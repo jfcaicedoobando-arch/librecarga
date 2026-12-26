@@ -11,6 +11,7 @@ import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { useActualizarPagoProveedor } from "@/features/cxp/hooks";
 import type { FacturaCxP } from "@/features/cxp/services";
@@ -74,11 +75,12 @@ export function DialogEditarPagoProveedor({ open, onOpenChange, factura, pago }:
 
   const footer = (
     <>
-      <Button variant="outline" onClick={() => onOpenChange(false)} disabled={actualizar.isPending}>
-        Cancelar
-      </Button>
-      <Hint label={f.validacion.error ?? undefined}>
-        <span className="inline-flex">
+      <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={actualizar.isPending} />
+      <Hint
+        label={f.validacion.error ?? "Corrige la fecha de pago."}
+        suppressed={!f.validacion.error && !fechaInvalida}
+      >
+        <span className="inline-flex" tabIndex={submitDisabled ? 0 : undefined}>
           <Button onClick={submit} disabled={submitDisabled} loading={actualizar.isPending}>
             {actualizar.isPending ? "Guardando…" : "Guardar cambios"}
           </Button>

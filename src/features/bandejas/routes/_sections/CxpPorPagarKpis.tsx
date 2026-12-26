@@ -39,7 +39,7 @@ export function CxpPorPagarKpis({ totalFacturas, resumen }: Props) {
           </div>
         )}
         {faltaTipoCambio > 0 && (
-          <p className="mt-0.5 text-2xs text-warning">
+          <p className="mt-0.5 text-label text-warning">
             {faltaTipoCambio} factura{faltaTipoCambio > 1 ? "s" : ""} sin TC capturado — no incluida
             {faltaTipoCambio > 1 ? "s" : ""} en homologado.
           </p>

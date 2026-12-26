@@ -105,12 +105,12 @@ export default function SeccionConceptosVentaCotizacion({
           {!resumenFiscal && <div className="flex flex-col items-end gap-1 pt-2 border-t">
             {hayIvaUSD ? (
               <>
-                <span className="text-body">Subtotal s/IVA: {formatCurrency(subtotalSinIvaUSD, 'USD')}</span>
-                <span className="text-body text-warning">IVA {etiquetaTasaIva(ventasUSD, tasaIva)}: {formatCurrency(ivaUSD, 'USD')}</span>
-                <span className="text-body font-semibold">Total USD: {formatCurrency(totalUSD, 'USD')}</span>
+                <span className="text-body tabular-nums">Subtotal s/IVA: {formatCurrency(subtotalSinIvaUSD, 'USD')}</span>
+                <span className="text-body text-warning tabular-nums">IVA {etiquetaTasaIva(ventasUSD, tasaIva)}: {formatCurrency(ivaUSD, 'USD')}</span>
+                <span className="text-body font-semibold tabular-nums">Total USD: {formatCurrency(totalUSD, 'USD')}</span>
               </>
             ) : (
-              <span className="text-body font-semibold">Total USD: {formatCurrency(totalUSD, 'USD')}</span>
+              <span className="text-body font-semibold tabular-nums">Total USD: {formatCurrency(totalUSD, 'USD')}</span>
             )}
           </div>}
         </>
@@ -156,17 +156,17 @@ export default function SeccionConceptosVentaCotizacion({
             />
           ))}
           {!resumenFiscal && <div className="flex flex-col items-end gap-1 pt-2 border-t">
-            <span className="text-body">Subtotal MXN: {formatCurrency(subtotalMXN, 'MXN')}</span>
-            <span className="text-body">{ivaMXN > 0 ? `IVA trasladado (${tasaPctMXN})` : "IVA trasladado"}: {formatCurrency(ivaMXN, 'MXN')}</span>
-            <span className="text-body font-semibold">Total MXN: {formatCurrency(totalMXN, 'MXN')}</span>
+            <span className="text-body tabular-nums">Subtotal MXN: {formatCurrency(subtotalMXN, 'MXN')}</span>
+            <span className="text-body tabular-nums">{ivaMXN > 0 ? `IVA trasladado (${tasaPctMXN})` : "IVA trasladado"}: {formatCurrency(ivaMXN, 'MXN')}</span>
+            <span className="text-body font-semibold tabular-nums">Total MXN: {formatCurrency(totalMXN, 'MXN')}</span>
           </div>}
         </>
       </WizardSection>
 
 
       {resumenFiscal ?? <div className="flex flex-col items-end gap-1 p-4 border rounded-md bg-muted/30">
-        <span className="text-base font-bold">Total USD: {formatCurrency(totalUSD, 'USD')}</span>
-        <span className="text-base font-bold">Total MXN: {formatCurrency(totalMXN, 'MXN')}</span>
+        <span className="text-card-title font-bold tabular-nums">Total USD: {formatCurrency(totalUSD, 'USD')}</span>
+        <span className="text-card-title font-bold tabular-nums">Total MXN: {formatCurrency(totalMXN, 'MXN')}</span>
         {hayIvaMXN && (
           <span className="text-body-sm text-muted-foreground">* Los conceptos en MXN incluyen IVA {tasaPctMXN}</span>
         )}

@@ -3,6 +3,7 @@
  * v13.305.11 · Soporta carga automática desde XML CFDI (nota de crédito
  * mexicana) además de la captura manual existente.
  */
+import { useState } from "react";
 import { baseNcProveedor } from "@/lib/financial/baseNcProveedor";
 import { FileMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,13 +41,14 @@ export function DialogNotaCreditoProveedor({ open, onOpenChange, facturaId, mone
   const subirAdjuntos = useSubirArchivosNcProveedor(facturaId);
   const busy = crear.isPending || subirAdjuntos.isPending;
   const { organizationId } = useOrgFilter();
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const montoNum = Number(monto);
   const baseValida = baseNcProveedor(subtotal) !== null;
   const conversion = useNcProveedorTipoCambio({ open, fecha, moneda, monedaFactura, tipoCambio });
   const cruceInvalido = esCruceNoConvertible(moneda, monedaFactura);
   const montoEnFactura = montoNcEnMonedaFactura(montoNum, moneda, monedaFactura, conversion.tipoCambio);
   const excede = montoEnFactura !== null && montoEnFactura > saldoFactura + 0.01;
-  const valido = baseValida && origenNcValido(mode, parsedCfdi, facturaId, cfdiFiles.xml) && Boolean(folio.trim()) && Boolean(fecha) && Number.isFinite(montoNum) && montoNum > 0 && montoEnFactura !== null && !excede && conversion.disponible;
+  const valido = !fechaInvalida && baseValida && origenNcValido(mode, parsedCfdi, facturaId, cfdiFiles.xml) && Boolean(folio.trim()) && Boolean(fecha) && Number.isFinite(montoNum) && montoNum > 0 && montoEnFactura !== null && !excede && conversion.disponible;
   const handleOpenChange = (o: boolean) => {
     onOpenChange(o);
     if (!o) reset();
@@ -142,7 +144,7 @@ export function DialogNotaCreditoProveedor({ open, onOpenChange, facturaId, mone
         origen={{ mode, facturaId, onModeChange: (next) => { clearCfdi(); setMode(next); }, parsedCfdi, onCfdiParsed: handleCfdiParsed, onClearCfdi: clearCfdi }}
         datos={{
           folio, onFolioChange: setFolio,
-          fecha, onFechaChange: setFecha,
+          fecha, onFechaChange: setFecha, onFechaInvalidChange: setFechaInvalida,
           monto, onMontoChange: setMonto,
           subtotal, onSubtotalChange: setSubtotal,
           motivo, onMotivoChange: setMotivo,

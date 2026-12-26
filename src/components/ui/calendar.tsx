@@ -33,7 +33,7 @@ function Calendar({
         caption_label: "inline-flex items-center gap-1 text-body font-medium capitalize",
         dropdowns: "flex items-center gap-1",
         dropdown_root:
-          "relative inline-flex min-h-11 md:min-h-0 items-center rounded-md border border-input bg-background px-2 md:px-1.5 py-1 text-body font-medium hover:bg-muted hover:text-foreground focus-within:ring-2 focus-within:ring-ring",
+          "relative inline-flex min-h-11 md:min-h-0 items-center rounded-md border border-input bg-background px-2 md:px-1.5 py-1 text-base md:text-body font-medium hover:bg-muted hover:text-foreground focus-within:ring-2 focus-within:ring-ring",
         dropdown: "absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 bg-popover text-popover-foreground",
         months_dropdown: "capitalize",
         nav: "z-10 pointer-events-none [&_button]:pointer-events-auto flex h-11 md:h-9 items-center absolute inset-x-0 top-0 justify-between",

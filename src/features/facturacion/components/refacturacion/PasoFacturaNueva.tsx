@@ -2,7 +2,8 @@
  * Paso 3 — Crear (y timbrar) la nueva factura al cliente destino.
  * El borrador se genera con la RPC `duplicar_factura_para_refacturacion`.
  */
-import { ArrowUpRight, CheckCircle2, Copy } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Copy, Info } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
@@ -54,7 +55,11 @@ export function PasoFacturaNueva(props: Props) {
         </div>
       )}
 
-      {bloqueo && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">{bloqueo}</p>}
+      {bloqueo && (
+        <Alert variant="destructive">
+          <AlertDescription>{bloqueo}</AlertDescription>
+        </Alert>
+      )}
       {!nueva && props.estadoFacturaNueva !== "sin_referencia" && (
         <Button variant="outline" onClick={props.onRefrescar} loading={props.consultando}>
           Actualizar estado
@@ -65,15 +70,18 @@ export function PasoFacturaNueva(props: Props) {
           <ReferenciaHistorica nueva={nueva} lista={lista} />
 
           {lista ? (
-            <div className="rounded-md border border-success/30 bg-success/5 p-3 text-body flex items-start gap-2">
-              <CheckCircle2 className="h-4 w-4 text-success mt-0.5" />
-              <span>La nueva factura está timbrada. Puedes continuar.</span>
-            </div>
+            <Alert variant="success" role="status">
+              <CheckCircle2 className="h-4 w-4" aria-hidden />
+              <AlertDescription>La nueva factura está timbrada. Puedes continuar.</AlertDescription>
+            </Alert>
           ) : vigente ? (
-            <div className="rounded-md border border-warning/30 bg-warning/5 p-3 text-body">
-              Abre el borrador, revisa los datos fiscales y tímbralo. Al volver, este
-              asistente retoma en este mismo paso.
-            </div>
+            <Alert variant="warning" role="status">
+              <Info className="h-4 w-4" aria-hidden />
+              <AlertDescription>
+                Abre el borrador, revisa los datos fiscales y tímbralo. Al volver, este
+                asistente retoma en este mismo paso.
+              </AlertDescription>
+            </Alert>
           ) : null}
 
           {props.consistencia && <ComparativoConsistencia data={props.consistencia} />}

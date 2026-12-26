@@ -73,7 +73,7 @@ const NumericInput = forwardRef<HTMLInputElement, NumericInputProps>(
           // notificaron onChange. No promover valores sugeridos a manuales.
           setText(toText(normalized));
         }}
-        className={cn("h-8 text-right tabular-nums", className)}
+        className={cn("h-11 md:h-8 text-right tabular-nums", className)}
       />
     );
   },
@@ -133,7 +133,7 @@ export const NullableNumericInput = forwardRef<HTMLInputElement, NullableNumeric
           const n = Number(text);
           setText(Number.isFinite(n) ? String(n) : "");
         }}
-        className={cn("h-10 text-right tabular-nums", className)}
+        className={cn("h-11 md:h-10 text-right tabular-nums", className)}
       />
     );
   },

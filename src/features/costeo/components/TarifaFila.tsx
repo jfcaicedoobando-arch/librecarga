@@ -119,7 +119,7 @@ export function TarifaFila({
         <TarifaEstadoUnificado estado={t.estado} estadoAprobacion={ap} vigenteHasta={t.vigente_hasta} vigenteDesde={t.vigente_desde} motivo={t.motivo_rechazo} />
       </div>
       <div className="text-right tabular-nums max-md:row-start-1 max-md:col-start-2">
-        <div className={`text-base font-semibold ${esMejor ? "text-success" : ""}`}>
+        <div className={`text-card-title ${esMejor ? "text-success" : ""}`}>
           {usd(t.total_comparable)}
         </div>
         <div className="hidden text-label text-muted-foreground 2xl:block">

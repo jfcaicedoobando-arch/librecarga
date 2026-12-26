@@ -36,7 +36,7 @@ export function CriteriosSalidaCard({ oportunidadId, etapaId, etapaNombre, canEd
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
+        <CardTitle className="flex items-center gap-2">
           <CheckSquare className="h-4 w-4 text-muted-foreground" />
           Criterios de salida{etapaNombre ? ` · ${etapaNombre}` : ""}
           <Badge variant={hechos === total ? "default" : "secondary"} className="ml-auto">

@@ -1,4 +1,5 @@
 import { Users, DollarSign, TrendingUp, Percent, AlertTriangle, type LucideIcon } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { KpiCard, type KpiVariant } from "@/components/shared/KpiCard";
 import { formatCurrency, formatCurrencyCompact, formatPercent } from "@/lib/formatters";
 
@@ -46,19 +47,16 @@ export default function ReportesKpiCards({ kpis, isLoading }: { kpis: Kpis; isLo
         ))}
       </div>
       {!isLoading && kpis.embarquesSinTc > 0 ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-body-sm text-warning"
-        >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <span>
+        <Alert variant="warning">
+          <AlertTriangle className="size-4" aria-hidden />
+          <AlertDescription>
             {kpis.embarquesSinTc === 1
               ? "Hay 1 embarque sin tipo de cambio resuelto."
               : `Hay ${kpis.embarquesSinTc} embarques sin tipo de cambio resuelto.`}{" "}
             Las cifras de venta, utilidad y margen mostradas están INCOMPLETAS: no se sumó
             correctamente ese embarque. No representan el total exacto.
-          </span>
-        </div>
+          </AlertDescription>
+        </Alert>
       ) : null}
     </div>
   );

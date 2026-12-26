@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { esUuid } from "@/lib/esUuid";
 import type { MotivoCancelacionSat } from "@/features/facturacion/services/facturapi";
@@ -45,9 +46,9 @@ function FormularioCancelarNotaCredito({ open, folio, onOpenChange, onConfirm, l
 
   const footer = (
     <>
-      <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
+      <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={loading}>
         Cerrar
-      </Button>
+      </FormDialogCancelarBoton>
       <Button
         variant="destructive"
         onClick={() => onConfirm(motivo, requiereUuid ? uuid.trim() : undefined)}
@@ -84,6 +85,7 @@ function FormularioCancelarNotaCredito({ open, folio, onOpenChange, onConfirm, l
           <Label htmlFor="nc-sub-uuid">UUID de la NC que la sustituye *</Label>
           <Input
             id="nc-sub-uuid" value={uuid} onChange={(e) => setUuid(e.target.value)}
+            className="font-mono"
             placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
             spellCheck={false}
             aria-invalid={errorUuid || undefined}

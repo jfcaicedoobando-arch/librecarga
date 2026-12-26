@@ -58,7 +58,7 @@ export default function PortSelect({
           aria-invalid={ariaInvalid}
           aria-describedby={ariaDescribedBy}
           disabled={disabled}
-          className={cn("min-h-10 w-full justify-between font-normal", className)}
+          className={cn("h-11 md:h-10 w-full justify-between font-normal", className)}
         >
 
           {value ? <span className="truncate">{value}</span> : <span className="truncate text-muted-foreground">{placeholder}</span>}
@@ -68,6 +68,7 @@ export default function PortSelect({
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-[280px] max-w-[92vw] p-0" align="start">
         <Command>
           <CommandInput
+            aria-label="Buscar puerto, país o código UN/LOCODE"
             placeholder="Buscar puerto, país o código UN/LOCODE…"
             value={search}
             onValueChange={setSearch}
@@ -77,7 +78,7 @@ export default function PortSelect({
               {search.trim() ? (
                 <button
                   type="button"
-                  className="min-h-9 w-full rounded px-2.5 py-2 text-left text-foreground hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                  className="min-h-11 md:min-h-9 w-full rounded px-2.5 py-2 text-left text-foreground hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                   onClick={() => { onValueChange(search.trim(), null); setSearch(""); setOpen(false); }}
                 >
                   Usar texto libre: "<span className="font-medium">{search.trim()}</span>"
@@ -93,7 +94,6 @@ export default function PortSelect({
                   <CommandItem
                     key={port.id}
                     value={`${port.name} ${port.country} ${port.code}`}
-                    className="min-h-10"
                     onSelect={() => { onValueChange(display, port.id); setSearch(""); setOpen(false); }}
                   >
                     <Check className={cn("mr-2 h-4 w-4 shrink-0", value === display ? "opacity-100" : "opacity-0")} />

@@ -173,7 +173,10 @@ it("solicita confirmación antes de quitar la relación al apunte legado", async
   quitarApunte.mockClear().mockImplementationOnce((_id, opciones: { onSuccess: () => void }) => opciones.onSuccess());
   render(<table><tbody><PagoFila pago={p} canEdit onEliminar={vi.fn()} /></tbody></table>);
 
-  expect(screen.getByText("Ref. SPEI-42")).toBeVisible();
+  const ref = screen.getByText("SPEI-42");
+  expect(ref).toBeVisible();
+  expect(ref.className).toContain("font-mono");
+  expect(ref.parentElement).toHaveTextContent("Ref. SPEI-42");
   const abrir = () => fireEvent.click(screen.getByRole("button", { name: "Quitar asociación al apunte" }));
   abrir();
   let confirmacion = within(screen.getByRole("alertdialog"));

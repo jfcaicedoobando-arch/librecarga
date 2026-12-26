@@ -13,8 +13,9 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, CheckCircle2, Globe } from "lucide-react";
+import { CheckCircle2, Globe } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
+import { MarketingPrimaryCta } from "../components/MarketingPrimaryCta";
 import {
   URL,
   INCOTERMS,
@@ -169,11 +170,7 @@ export default function GuiaIncoterms2020() {
               con validaciones por modo de transporte. Gratis para forwarders mexicanos.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Button asChild size="lg">
-                <Link to={ROUTES.LOGIN_SIGNUP}>
-                  Crear cuenta gratis <ArrowRight className="ml-1 h-4 w-4" />
-                </Link>
-              </Button>
+              <MarketingPrimaryCta size="lg" />
               <Button asChild size="lg" variant="outline">
                 <Link to={ROUTES.RECURSOS_GUIA_CARTA_PORTE}>Ver Guía Carta Porte 3.0</Link>
               </Button>

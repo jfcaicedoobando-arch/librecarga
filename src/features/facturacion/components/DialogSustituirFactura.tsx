@@ -46,9 +46,7 @@ export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, vincul
     },
   });
   const busy = duplicando || Boolean(cancelar.isPending);
-
-  if (!facturaId) return null;
-
+  const cancelarBloqueado = Boolean(cancelar.isPending) || !s.sustitutaTimbrada;
   const reset = () => { s.setStep("intro"); s.setNuevaId(null); };
 
   const handleIrABorrador = () => {
@@ -57,15 +55,16 @@ export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, vincul
     navigate(`/facturacion/${s.nuevaId}${s.sustitutaTimbrada ? "" : "?accion=timbrar"}`);
   };
 
-  const handleReiniciar = () => { clearPersisted(facturaId); reset(); };
+  const handleReiniciar = () => { if (facturaId) clearPersisted(facturaId); reset(); };
 
   const handleCancelarOriginal = () => {
     const vigente = capturar();
     if (!vigente() || !s.nuevaId || !s.sustitutaTimbrada) return;
-    cancelar.mutate({ facturaId, motivo: "01", sustituidaPorFacturaId: s.nuevaId }, {
-      onSuccess: () => { if (!vigente()) return; clearPersisted(facturaId); onOpenChange(false); reset(); },
+    cancelar.mutate({ facturaId: facturaId!, motivo: "01", sustituidaPorFacturaId: s.nuevaId }, {
+      onSuccess: () => { if (!vigente()) return; clearPersisted(facturaId!); onOpenChange(false); reset(); },
     });
   };
+  if (!facturaId) return null;
 
   return (
     <FormDialogShell
@@ -77,38 +76,21 @@ export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, vincul
       description="Sustitución SAT motivo 01. Se crea una nueva factura, la editas/timbras y al confirmar se cancela la original enlazándolas."
       size="lg"
       footer={
-        <>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cerrar</Button>
-
-          {s.step === "intro" && (
-            <Button onClick={handleDuplicar} disabled={duplicando || !uuidOriginal}>
-              {duplicando ? "Creando…" : (<>Crear borrador y continuar <ArrowRight className="h-4 w-4 ml-1" /></>)}
-            </Button>
-          )}
-
-          {s.step === "confirmar" && (
-            <>
-              {!vinculadaId && <Button variant="outline" onClick={handleReiniciar} disabled={busy}>
-                <RotateCw className="h-4 w-4 mr-1" /> Reiniciar
-              </Button>}
-              <Button variant="secondary" onClick={handleIrABorrador} disabled={busy}>
-                {s.sustitutaTimbrada ? "Ver sustituta" : "Volver al borrador"}
-              </Button>
-              <Hint label={!s.sustitutaTimbrada ? "La sustituta debe estar timbrada" : undefined}>
-                <span className="inline-flex">
-                  <Button
-                    variant="destructive"
-                    onClick={handleCancelarOriginal}
-                    disabled={cancelar.isPending || !s.sustitutaTimbrada}
-                  >
-                    <Ban className="size-4 mr-1" />
-                    {cancelar.isPending ? "Cancelando…" : "Cancelar original"}
-                  </Button>
-                </span>
-              </Hint>
-            </>
-          )}
-        </>
+        <SustitucionFooter
+          step={s.step}
+          busy={busy}
+          duplicando={duplicando}
+          uuidOriginal={uuidOriginal}
+          vinculadaId={vinculadaId}
+          sustitutaTimbrada={s.sustitutaTimbrada}
+          cancelarPending={Boolean(cancelar.isPending)}
+          cancelarBloqueado={cancelarBloqueado}
+          onClose={() => onOpenChange(false)}
+          onDuplicar={handleDuplicar}
+          onReiniciar={handleReiniciar}
+          onIrABorrador={handleIrABorrador}
+          onCancelarOriginal={handleCancelarOriginal}
+        />
       }
     >
       {s.step === "intro" && <IntroBody numero={numero} uuidOriginal={uuidOriginal} />}
@@ -122,5 +104,54 @@ export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, vincul
         />
       )}
     </FormDialogShell>
+  );
+}
+
+interface FooterProps {
+  step: "intro" | "confirmar";
+  busy: boolean;
+  duplicando: boolean;
+  uuidOriginal?: string | null;
+  vinculadaId?: string | null;
+  sustitutaTimbrada: boolean;
+  cancelarPending: boolean;
+  cancelarBloqueado: boolean;
+  onClose: () => void;
+  onDuplicar: () => void;
+  onReiniciar: () => void;
+  onIrABorrador: () => void;
+  onCancelarOriginal: () => void;
+}
+
+function SustitucionFooter(p: FooterProps) {
+  return (
+    <>
+      <Button variant="outline" onClick={p.onClose} disabled={p.busy}>Cerrar</Button>
+      {p.step === "intro" && (
+        <Button onClick={p.onDuplicar} disabled={p.duplicando || !p.uuidOriginal}>
+          {p.duplicando ? "Creando…" : (<>Crear borrador y continuar <ArrowRight className="h-4 w-4 ml-1" /></>)}
+        </Button>
+      )}
+      {p.step === "confirmar" && (
+        <>
+          {!p.vinculadaId && (
+            <Button variant="outline" onClick={p.onReiniciar} disabled={p.busy}>
+              <RotateCw className="h-4 w-4 mr-1" /> Reiniciar
+            </Button>
+          )}
+          <Button variant="secondary" onClick={p.onIrABorrador} disabled={p.busy}>
+            {p.sustitutaTimbrada ? "Ver sustituta" : "Volver al borrador"}
+          </Button>
+          <Hint label={!p.sustitutaTimbrada ? "La sustituta debe estar timbrada" : undefined}>
+            <span className="inline-flex" tabIndex={p.cancelarBloqueado ? 0 : undefined}>
+              <Button variant="destructive" onClick={p.onCancelarOriginal} disabled={p.cancelarBloqueado}>
+                <Ban className="size-4 mr-1" />
+                {p.cancelarPending ? "Cancelando…" : "Cancelar original"}
+              </Button>
+            </span>
+          </Hint>
+        </>
+      )}
+    </>
   );
 }

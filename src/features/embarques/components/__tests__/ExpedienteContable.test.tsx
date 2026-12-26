@@ -78,7 +78,7 @@ describe("Expediente contable", () => {
   });
   it("distingue una reversión aprobada de una baja sin póliza y separa la comisión de su pago", async () => {
     mock.bridge.mockResolvedValue({ linked: true, events: [
-      { ...base, kind: "accrual_cost", state: "cancelled", status: "approved", polizaId: "REV1" },
+      { ...base, kind: "accrual_cost", state: "cancelled", status: "approved", polizaId: "REV1", cancelledOn: "2026-04-10" },
       { ...base, state: "cancelled", status: "approved" },
       { ...base, kind: "commission", support: invoice },
       { ...base, kind: "commission_payment", shipmentAmount: 5 },

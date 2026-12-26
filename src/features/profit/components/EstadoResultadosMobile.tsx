@@ -64,7 +64,7 @@ function MobileSection({ label, filas, total, totalLabel }: {
         {label}
       </h2>
       {filas.length === 0
-        ? <p className="px-3 py-3 text-body-sm text-muted-foreground italic">Sin registros.</p>
+        ? <p className="px-3 py-3 text-body-sm text-muted-foreground">Sin registros.</p>
         : filas.map((fila) => <MobileAmounts key={fila.concepto} label={fila.concepto} fila={fila} />)}
       <MobileAmounts label={totalLabel} fila={total} variant="muted" />
     </div>

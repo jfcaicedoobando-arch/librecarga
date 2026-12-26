@@ -122,7 +122,7 @@ export function ProveedorEstadoCuentaTab({ proveedorId, proveedorNombre, rfc }: 
           {saldos.length > 0 && (
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Saldos por moneda</CardTitle>
+                <CardTitle>Saldos por moneda</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-wrap gap-6">
                 {saldos.map((s) => (

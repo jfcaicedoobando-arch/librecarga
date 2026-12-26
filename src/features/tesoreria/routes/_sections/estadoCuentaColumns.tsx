@@ -24,7 +24,7 @@ export function estadoCuentaColumns(
       accessorFn: (m) => m.fecha,
       meta: { width: "w-28" },
       cell: ({ row }) => (
-        <span className="whitespace-nowrap text-body-sm">{formatDate(row.original.fecha)}</span>
+        <span className="whitespace-nowrap text-body-sm tabular-nums">{formatDate(row.original.fecha)}</span>
       ),
     },
     {
@@ -39,8 +39,8 @@ export function estadoCuentaColumns(
             </span>
           </Hint>
           {row.original.referencia ? (
-            <span className="block truncate text-2xs text-muted-foreground">
-              Ref. {row.original.referencia}
+            <span className="block truncate text-label text-muted-foreground">
+              Ref. <span className="font-mono">{row.original.referencia}</span>
             </span>
           ) : null}
         </div>

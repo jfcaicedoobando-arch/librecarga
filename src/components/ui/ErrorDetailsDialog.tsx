@@ -36,7 +36,7 @@ function ErrorDetailsContent({ report }: { report: ErrorReport }) {
         spellCheck={false}
         value={json}
         onFocus={(event) => event.currentTarget.select()}
-        className="h-[min(40dvh,320px)] w-full resize-none overflow-auto rounded-md border bg-muted p-3 text-body-sm font-mono focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-[min(40dvh,320px)] w-full resize-none overflow-auto rounded-md border bg-muted p-3 text-base md:text-body-sm font-mono focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       />
       {status && <p role={copyError ? "alert" : "status"} className="text-body-sm text-muted-foreground">{status}</p>}
       <DialogFooter className="gap-2 sm:gap-2">

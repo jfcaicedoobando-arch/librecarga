@@ -7,6 +7,7 @@
  * hacer scroll a ciegas en pantallas de 720 px).
  */
 import { CalendarDays } from "lucide-react";
+import { hoyMx } from "@/lib/date/mx";
 import { Input } from "@/components/ui/input";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
@@ -23,11 +24,12 @@ interface Props {
   tcFechaAplicada?: string;
   onObtenerDof?: () => void;
   dofLoading?: boolean;
+  onEmisionInvalidChange?: (invalid: boolean) => void;
 }
 
 export function FechasEImportesBlock({
   values, onChange, errors = {},
-  tcOrigen = "vacio", tcFechaAplicada, onObtenerDof, dofLoading = false,
+  tcOrigen = "vacio", tcFechaAplicada, onObtenerDof, dofLoading = false, onEmisionInvalidChange,
 }: Props) {
   return (
     <div className="space-y-5">
@@ -41,6 +43,8 @@ export function FechasEImportesBlock({
               id="fp-emision"
               value={values.emision}
               onChange={(v) => onChange("emision", v)}
+              onInvalidChange={onEmisionInvalidChange}
+              max={hoyMx()}
               className="w-full"
               errorText={errors.emision}
               aria-label="Emisión"

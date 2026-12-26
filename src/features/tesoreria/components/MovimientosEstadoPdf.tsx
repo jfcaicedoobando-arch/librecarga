@@ -1,23 +1,33 @@
 import { useRef, useState } from "react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { SectionHeading } from "@/components/shared/SectionHeading";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { hoyMx } from "@/lib/date/hoyMx";
 import { MAX_LINEAS_PDF, MAX_PAGINAS_PDF, type LecturaPdf } from "../domain/estadoPdf";
 
 type Linea = LecturaPdf["lines"][number];
 const TAMANO = 20;
 
-export function MovimientosEstadoPdf({ lineas, cambiar, disabled, onInvalidChange }: {
+function lineaConDatos(linea: Linea) {
+  return Boolean(linea.date || linea.settlementDate || linea.reference.trim() || linea.description.trim() || linea.amount);
+}
+
+export function MovimientosEstadoPdf({ lineas, cambiar, disabled, onInvalidChange, desde, hasta }: {
   lineas: Linea[];
   cambiar: (lineas: Linea[]) => void;
   disabled?: boolean;
   onInvalidChange?: (invalida: boolean) => void;
+  desde?: string | null;
+  hasta?: string | null;
 }) {
   const [pagina, ir] = useState(0);
+  const [porQuitar, setPorQuitar] = useState<{ linea: Linea; index: number } | null>(null);
+  const hoy = hoyMx();
   const invalidasRef = useRef<Record<string, boolean>>({});
   const ultima = Math.max(0, Math.ceil(lineas.length / TAMANO) - 1);
   const actual = Math.min(pagina, ultima);
@@ -83,12 +93,14 @@ export function MovimientosEstadoPdf({ lineas, cambiar, disabled, onInvalidChang
                   <div className="space-y-1">
                     <Label htmlFor={`${linea.id}-date`}>Fecha</Label>
                     <DatePickerMx id={`${linea.id}-date`} value={linea.date} disabled={disabled}
+                      max={hoy} calendarMin={desde ?? undefined} calendarMax={hasta ?? hoy}
                       onInvalidChange={(inv) => marcarInvalida(`${linea.id}-date`, inv)}
                       onChange={(v) => modificar(index, { date: v })} />
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor={`${linea.id}-settlement`}>Fecha de liquidación</Label>
                     <DatePickerMx id={`${linea.id}-settlement`} value={linea.settlementDate ?? ""} disabled={disabled}
+                      max={hoy} calendarMin={linea.date || desde || undefined} calendarMax={hoy}
                       onInvalidChange={(inv) => marcarInvalida(`${linea.id}-settlement`, inv)}
                       onChange={(v) => modificar(index, { settlementDate: v || undefined })} />
                   </div>
@@ -99,7 +111,7 @@ export function MovimientosEstadoPdf({ lineas, cambiar, disabled, onInvalidChang
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor={`${linea.id}-ref`}>Referencia</Label>
-                    <Input id={`${linea.id}-ref`} aria-label="Referencia" type="text" value={linea.reference} maxLength={250}
+                    <Input id={`${linea.id}-ref`} aria-label="Referencia" type="text" className="font-mono" value={linea.reference} maxLength={250}
                       onChange={(e) => modificar(index, { reference: e.target.value })} />
                   </div>
                   <div className="flex items-end gap-2">
@@ -110,7 +122,7 @@ export function MovimientosEstadoPdf({ lineas, cambiar, disabled, onInvalidChang
                         onChange={(e) => modificar(index, { amount: Number(e.target.value) })} />
                     </div>
                     <Button type="button" variant="ghost" aria-label={"Quitar fila " + (index + 1)}
-                      onClick={() => quitar(linea, index)}>
+                      onClick={() => (lineaConDatos(linea) ? setPorQuitar({ linea, index }) : quitar(linea, index))}>
                       Quitar
                     </Button>
                   </div>
@@ -120,6 +132,15 @@ export function MovimientosEstadoPdf({ lineas, cambiar, disabled, onInvalidChang
           );
         })}
       </div>
+      {porQuitar && (
+        <ConfirmActionDialog
+          open onOpenChange={(open) => { if (!open) setPorQuitar(null); }} variant="destructive"
+          title={`¿Quitar fila ${porQuitar.index + 1}?`}
+          description="Se eliminará el movimiento y sus datos capturados de esta lectura."
+          confirmLabel="Quitar movimiento" cancelLabel="Conservar"
+          onConfirm={() => { quitar(porQuitar.linea, porQuitar.index); setPorQuitar(null); }}
+        />
+      )}
     </div>
   );
 }

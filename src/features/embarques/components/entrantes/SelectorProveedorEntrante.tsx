@@ -134,7 +134,7 @@ export function SelectorProveedorEntrante({
       </Popover>
 
       {seleccionado && (
-        <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => elegir(null)}>
+        <Button variant="ghost" size="sm" className="min-h-11 px-2 md:h-7 md:min-h-0" onClick={() => elegir(null)}>
           <X className="mr-1 h-3.5 w-3.5" />
           Quitar proveedor
         </Button>

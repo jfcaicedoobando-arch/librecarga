@@ -147,7 +147,7 @@ export function FacturaPagosTabla({
                       : "Eliminar pago"
                   }
                 >
-                  <span className="inline-flex">
+                  <span className="inline-flex" tabIndex={repVivo ? 0 : undefined}>
                     <Button
                       variant="ghost"
                       size="icon"

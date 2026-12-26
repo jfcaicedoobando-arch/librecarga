@@ -33,9 +33,10 @@ export default function EmptyState({
       {iconClickable ? (
         <button
           type="button"
+          tabIndex={-1}
+          aria-hidden="true"
           onClick={primaryAction!.onClick}
-          aria-label={primaryAction!.label}
-          className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-5 transition hover:bg-primary/20 hover:scale-105 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
+          className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-5 transition hover:bg-primary/20 [@media(hover:hover)]:hover:scale-105 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
         >
           <Icon className="h-8 w-8" />
         </button>

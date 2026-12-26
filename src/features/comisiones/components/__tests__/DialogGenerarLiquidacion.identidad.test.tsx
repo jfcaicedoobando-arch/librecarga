@@ -1,9 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { DialogGenerarLiquidacion } from "../DialogGenerarLiquidacion";
-const { generar } = vi.hoisted(() => ({ generar: vi.fn() }));
+const { generar, forceNullClose } = vi.hoisted(() => ({ generar: vi.fn(), forceNullClose: { value: false } }));
 vi.mock("@/lib/contexts/OrganizationContext", () => ({ useOrganization: () => ({ organizationId: "org-prueba" }) }));
 vi.mock("@/features/comisiones/hooks", () => ({ useGenerarLiquidacion: () => ({ mutate: generar, isPending: false }) }));
+vi.mock("@/components/shared/formDialogCloseContext", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/components/shared/formDialogCloseContext")>();
+  return { ...mod, useFormDialogCerrar: () => { const real = mod.useFormDialogCerrar(); return forceNullClose.value ? null : real; } };
+});
 
 describe("Generación de comisiones requiere identidad distinguible", () => {
   it("sin nombre no puede seleccionarse ni generar", () => {
@@ -42,6 +46,18 @@ describe("Generación de comisiones requiere identidad distinguible", () => {
     fireEvent.click(screen.getByRole("button", { name: "Generar" }));
     expect(generar).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
     expect(onOpenChange).toHaveBeenCalledTimes(2);
+  });
+  it("DialogGenerarLiquidacion cierra con Cancelar mediante fallback sin contexto", () => {
+    const onOpenChange = vi.fn();
+    forceNullClose.value = true;
+    try {
+      render(<DialogGenerarLiquidacion open onOpenChange={onOpenChange} vendedoras={[]} />);
+      fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    } finally {
+      forceNullClose.value = false;
+    }
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

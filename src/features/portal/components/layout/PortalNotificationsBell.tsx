@@ -71,7 +71,7 @@ export function PortalNotificationsBell() {
           headerRef.current.focus();
         }}
       >
-        <div ref={headerRef} tabIndex={-1} className="flex items-center justify-between gap-2 border-b px-3 py-2.5 focus:outline-hidden">
+        <div ref={headerRef} tabIndex={-1} className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5 focus:outline-hidden">
           <SectionHeading id={headingId} as="h3">Notificaciones</SectionHeading>
           {noLeidas > 0 && (
             <Button

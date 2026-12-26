@@ -26,7 +26,7 @@ export function crearMovimientoColumns(
     header: "Fecha",
     accessorFn: (m) => m.fecha,
     cell: ({ row }) => (
-      <span className="whitespace-nowrap text-body-sm">{formatDate(row.original.fecha)}</span>
+      <span className="whitespace-nowrap text-body-sm tabular-nums">{formatDate(row.original.fecha)}</span>
     ),
   },
   {
@@ -75,7 +75,6 @@ export function crearMovimientoColumns(
       <StatusBadge
         domain="conciliacion"
         status={estadoAuxiliar(row.original)}
-        className="text-2xs"
       />
     ),
   },

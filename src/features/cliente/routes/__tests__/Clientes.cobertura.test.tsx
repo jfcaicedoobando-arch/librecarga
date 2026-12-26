@@ -53,13 +53,13 @@ describe("Clientes · cobertura de acciones vacías, filas y móvil", () => {
   it("muestra EmptyState con Limpiar búsqueda y Crear cliente", () => {
     h.search = "acme";
     const { unmount } = renderClientes();
-    fireEvent.click(screen.getAllByRole("button", { name: "Limpiar búsqueda" })[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Limpiar búsqueda" }));
     expect(h.setSearch).toHaveBeenCalledWith("");
     unmount();
 
     h.search = "";
     renderClientes();
-    fireEvent.click(screen.getAllByRole("button", { name: "Crear cliente" })[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Crear cliente" }));
     expect(screen.getByText("Modal nuevo cliente")).toBeVisible();
   });
 

@@ -113,7 +113,7 @@ export function ConceptosCostoCard({
             <Badge variant="outline" className="border-primary text-primary">
               Filtrando: {FOCUS_LABEL[costoFocus]}
             </Badge>
-            <Button size="sm" variant="ghost" className="h-7 px-2 text-body-sm" onClick={clearFocus}>
+            <Button size="sm" variant="ghost" className="min-h-11 px-2 text-body-sm md:h-7 md:min-h-0" onClick={clearFocus}>
               <X className="mr-1 h-3 w-3" /> Limpiar
             </Button>
           </div>

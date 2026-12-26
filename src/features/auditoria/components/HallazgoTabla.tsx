@@ -44,7 +44,7 @@ export function HallazgoTabla({ hallazgos }: Props) {
         return (
           <Hint label={`Abrir embarque ${h.expediente} en nueva pestaña`}>
             <Button
-              size="sm" variant="ghost" className="h-7 gap-1 text-body-sm"
+              size="sm" variant="ghost" className="min-h-11 md:h-7 md:min-h-0 gap-1 text-body-sm"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();

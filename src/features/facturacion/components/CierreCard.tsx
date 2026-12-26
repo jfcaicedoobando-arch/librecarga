@@ -49,7 +49,7 @@ export function CierreCard({ tone, icon, titulo, embarques, lineas, footer }: Pr
               <span
                 className={cn(
                   "tabular-nums whitespace-nowrap",
-                  l.emphasis ? "text-lg font-semibold" : "text-body font-medium",
+                  l.emphasis ? "text-section" : "text-body font-medium",
                   l.className,
                 )}
               >

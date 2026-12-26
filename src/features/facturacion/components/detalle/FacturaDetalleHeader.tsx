@@ -62,7 +62,7 @@ export function FacturaDetalleHeader(props: Props) {
       backLabel={volverLabel ?? "Volver a Facturación"}
       icon={<Receipt className="h-6 w-6 text-accent shrink-0" />}
       title={
-        <span className="font-mono tabular-nums">
+        <span className="font-mono tabular-nums tracking-normal">
           {esBorradorSinFolio
             ? <span className="text-muted-foreground italic font-sans">Sin folio (borrador)</span>
             : numero}

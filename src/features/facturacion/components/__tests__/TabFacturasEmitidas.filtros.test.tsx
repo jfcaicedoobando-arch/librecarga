@@ -46,6 +46,17 @@ describe("Emitidas: vacío filtrado", () => {
     expect(screen.getByRole("textbox", { name: "Emisión hasta" })).toBeVisible();
   });
 
+  it("TabFacturasEmitidas deshabilita exportaciones filtradas cuando una fecha escrita es invalida", async () => {
+    render(<TabFacturasEmitidas {...makeProps()} />);
+    const desde = screen.getByRole("textbox", { name: "Emisión desde" });
+    fireEvent.change(desde, { target: { value: "99/99/9999" } });
+    fireEvent.blur(desde);
+    fireEvent.keyDown(screen.getByRole("button", { name: "Exportar" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "CSV de resultados filtrados" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: "Layout de resultados filtrados" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: "ZIP del mes (PAC)" })).not.toHaveAttribute("aria-disabled", "true");
+  });
+
   it("mantiene ZIP del mes independiente del rango invertido", async () => {
     const props = makeProps();
     props.filtros.rangoInvertido = true;

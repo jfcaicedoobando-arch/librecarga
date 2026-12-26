@@ -66,7 +66,7 @@ export function BudgetOverrunSheet({ open, onOpenChange, filas, periodo }: Props
                   <li key={f.categoria_id} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-body-sm">
                       <span className="font-medium truncate">{f.categoria_nombre}</span>
-                      <Badge variant={tono.badge} className="shrink-0 text-2xs tabular-nums">
+                      <Badge variant={tono.badge} className="shrink-0 tabular-nums">
                         {f.cumplimiento_pct.toFixed(0)}%
                       </Badge>
                     </div>

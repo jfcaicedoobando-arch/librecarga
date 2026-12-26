@@ -39,7 +39,7 @@ export function ProyeccionCierreSection({ k, mesLabel, filtrado = false }: Props
           variant="overline"
           className="mb-4"
           actions={
-            <Badge variant="outline" className="font-mono text-body-sm">
+            <Badge variant="outline" className="tabular-nums text-body-sm">
               {k.facturados}/{k.totalExpedientes} facturados · {formatPercent(k.avancePct, 0)}
             </Badge>
           }

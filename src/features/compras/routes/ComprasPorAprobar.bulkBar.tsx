@@ -31,6 +31,7 @@ export function ComprasPorAprobarBulkBar({
 }: Props) {
   const hasSelection = selectedCount > 0;
   const ocupado = isRunning || satRunning;
+  const satDisabled = validablesCount === 0 || ocupado;
   const activo = satRunning ? satProgreso : progreso;
   return (
     <div
@@ -62,11 +63,11 @@ export function ComprasPorAprobarBulkBar({
               : "Consulta el estatus del CFDI en el SAT para la selección"
           }
         >
-          <span className="inline-flex">
+          <span className="inline-flex" tabIndex={satDisabled ? 0 : undefined}>
             <Button loading={satRunning}
               size="sm"
               variant="outline"
-              disabled={validablesCount === 0 || ocupado}
+              disabled={satDisabled}
               onClick={onValidarSat}
             >
               <ShieldCheck className="h-4 w-4 mr-1" />

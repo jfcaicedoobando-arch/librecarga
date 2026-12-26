@@ -49,7 +49,8 @@ export const FIELD_STATE_RADIX_CLASS =
 export const FIELD_STATE_WITHIN_CLASS =
   "ring-offset-background transition-colors " +
   "hover:border-ring/40 focus-within:ring-2 focus-within:ring-ring/40 " +
-  "focus-within:ring-offset-0 focus-within:border-ring";
+  "focus-within:ring-offset-0 focus-within:border-ring " +
+  "has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:focus-within:ring-destructive/40";
 
 /** Mensaje de validación inline debajo de un control. */
 export const FIELD_ERROR_CLASS = "text-body-sm text-destructive";

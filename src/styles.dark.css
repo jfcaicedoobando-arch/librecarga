@@ -93,6 +93,8 @@
 /* Landing público (marketing) — paleta Navy Trust fija, independiente del tema interno. */
 .landing-scope {
   color-scheme: light;
+  font-size: 1rem;
+  line-height: 1.5;
   --background: 210 30% 99%;
   --foreground: 216 47% 12%;
   --card: 0 0% 100%;

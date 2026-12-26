@@ -42,7 +42,6 @@ export default function LeadDetalleHeader({
       backLabel={volverLabel}
       icon={<UserPlus className="h-6 w-6 text-accent shrink-0" />}
       title={lead.empresa}
-      titleAs="h2"
       badge={<Badge variant="outline" className="capitalize">{lead.estado}</Badge>}
       subtitle={`${esProspecto ? "Prospecto" : "Lead"} · ${lead.fuente} · creado ${formatFechaEs(lead.created_at)}`}
       meta={

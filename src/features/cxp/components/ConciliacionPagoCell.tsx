@@ -102,7 +102,7 @@ function ConciliacionPagoBancarioCell({
                         <p className="text-label text-muted-foreground truncate">{m.concepto}</p>
                       )}
                       {m.referencia && (
-                        <p className="text-label text-muted-foreground">Ref: {m.referencia}</p>
+                        <p className="text-label text-muted-foreground">Ref: <span className="font-mono">{m.referencia}</span></p>
                       )}
                       <p className="text-label text-muted-foreground mt-0.5">
                         Δ {formatCurrency(m.delta_monto, m.moneda_cuenta)} · {m.delta_dias}d

@@ -59,7 +59,7 @@ export const diagnosticoColumns: ColumnDef<AppLogRow, unknown>[] = defineColumns
     header: "Status",
     meta: { width: "70px", align: "right" },
     cell: ({ row }) => (
-      <span className="font-mono text-body-sm tabular-nums">
+      <span className="text-body-sm tabular-nums">
         {row.original.status_code ?? "—"}
       </span>
     ),
@@ -69,7 +69,7 @@ export const diagnosticoColumns: ColumnDef<AppLogRow, unknown>[] = defineColumns
     header: "ms",
     meta: { width: "70px", align: "right" },
     cell: ({ row }) => (
-      <span className="font-mono text-body-sm tabular-nums">
+      <span className="text-body-sm tabular-nums">
         {row.original.latency_ms != null ? row.original.latency_ms : "—"}
       </span>
     ),

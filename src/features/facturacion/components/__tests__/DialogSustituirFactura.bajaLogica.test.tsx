@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 describe("Sustitución vinculada desde el detalle", () => {
   it.each([false, true])("reanuda sin duplicar y respeta el timbrado (%s)", timbrada => {
-    m.state.mockReturnValue({ step: "confirmar", nuevaId: "nueva", sustitutaTimbrada: timbrada,
+    m.state.mockReturnValue({ step: "confirmar", setStep: vi.fn(), nuevaId: "nueva", setNuevaId: vi.fn(), sustitutaTimbrada: timbrada,
       sustitutaEstadoLabel: timbrada ? "Emitida" : "Borrador", sustitutaQuery: { isLoading: false } });
     const cerrar = vi.fn();
     render(<DialogSustituirFactura facturaId="original" vinculadaId="nueva" open uuidOriginal="uuid-a"
@@ -32,11 +32,15 @@ describe("Sustitución vinculada desde el detalle", () => {
     if (timbrada) {
       fireEvent.click(cancelar);
       expect(m.cancel).toHaveBeenCalledWith({ facturaId: "original", motivo: "01", sustituidaPorFacturaId: "nueva" }, expect.anything());
+      (m.cancel.mock.calls[0][1] as { onSuccess: () => void }).onSuccess();
+      expect(cerrar).toHaveBeenCalledWith(false);
     } else {
       expect(cancelar).toBeDisabled();
       fireEvent.click(cancelar);
       expect(m.cancel).not.toHaveBeenCalled();
     }
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(cerrar).toHaveBeenCalledWith(false);
     fireEvent.click(screen.getByRole("button", { name: timbrada ? "Ver sustituta" : "Volver al borrador" }));
     expect(m.navigate).toHaveBeenCalledWith(timbrada ? "/facturacion/nueva" : "/facturacion/nueva?accion=timbrar");
     expect(cerrar).toHaveBeenCalledWith(false);

@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { hoyMx } from "@/lib/date/hoyMx";
 import { MAX_PAGINAS_PDF, type LecturaPdf } from "../domain/estadoPdf";
 
 const SIN_ELEGIR = "__none__";
@@ -21,6 +22,21 @@ type Cambiar = (cambios: Partial<LecturaPdf>) => void;
 function paginasEsperadas(paginas: number | null) {
   return paginas && Number.isInteger(paginas) && paginas > 0 && paginas <= MAX_PAGINAS_PDF
     ? Array.from({ length: paginas }, (_, i) => i + 1) : [];
+}
+
+function FechaEstadoField({ id, label, value, disabled, max, calendarMin, calendarMax, onInvalidChange, onChange }: {
+  id: string; label: string; value: string | null; disabled?: boolean;
+  max: string; calendarMin?: string; calendarMax: string;
+  onInvalidChange: (inv: boolean) => void; onChange: (v: string | null) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={id}>{label}</Label>
+      <DatePickerMx id={id} aria-label={label} value={value ?? ""} disabled={disabled}
+        max={max} calendarMin={calendarMin} calendarMax={calendarMax}
+        onInvalidChange={onInvalidChange} onChange={(v) => onChange(v || null)} />
+    </div>
+  );
 }
 
 export function ResumenEstadoPdf({
@@ -41,6 +57,7 @@ export function ResumenEstadoPdf({
   const faltantes = paginasEsperadas(datos.pages);
   const revisadas = new Set(datos.readPages);
   const pendientes = faltantes.filter((n) => !revisadas.has(n));
+  const hoy = hoyMx();
   return (
     <div className="space-y-3">
       <p className="text-body-sm text-muted-foreground">
@@ -75,7 +92,7 @@ export function ResumenEstadoPdf({
         <div className="space-y-1">
           <Label htmlFor={last4Id}>Últimos 4 dígitos</Label>
           <Input id={last4Id} aria-label="Últimos 4 dígitos" type="text" inputMode="numeric" maxLength={4}
-            value={datos.accountLast4 ?? ""} onChange={(e) => cambiar({ accountLast4: e.target.value || null })} />
+            className="font-mono tabular-nums" value={datos.accountLast4 ?? ""} onChange={(e) => cambiar({ accountLast4: e.target.value || null })} />
         </div>
         <div className="space-y-1">
           <Label htmlFor={currencyId}>Moneda</Label>
@@ -91,20 +108,16 @@ export function ResumenEstadoPdf({
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1">
-          <Label htmlFor={fromId}>Inicio del estado</Label>
-          <DatePickerMx id={fromId} aria-label="Inicio del estado" value={datos.from ?? ""} disabled={disabled}
-            onInvalidChange={(inv) => onFechaInvalida("from", inv)} onChange={(v) => cambiar({ from: v || null })} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor={toId}>Fin del estado</Label>
-          <DatePickerMx id={toId} aria-label="Fin del estado" value={datos.to ?? ""} disabled={disabled}
-            onInvalidChange={(inv) => onFechaInvalida("to", inv)} onChange={(v) => cambiar({ to: v || null })} />
-        </div>
+        <FechaEstadoField id={fromId} label="Inicio del estado" value={datos.from} disabled={disabled}
+          max={hoy} calendarMax={datos.to ?? hoy}
+          onInvalidChange={(inv) => onFechaInvalida("from", inv)} onChange={(from) => cambiar({ from })} />
+        <FechaEstadoField id={toId} label="Fin del estado" value={datos.to} disabled={disabled}
+          max={hoy} calendarMin={datos.from ?? undefined} calendarMax={hoy}
+          onInvalidChange={(inv) => onFechaInvalida("to", inv)} onChange={(to) => cambiar({ to })} />
         <div className="space-y-1">
           <Label htmlFor={pagesId}>Páginas del PDF</Label>
           <Input id={pagesId} aria-label="Páginas del PDF" type="number" min={1} max={MAX_PAGINAS_PDF}
-            value={datos.pages ?? ""} readOnly={paginasFijas}
+            className="tabular-nums" value={datos.pages ?? ""} readOnly={paginasFijas}
             onChange={(e) => cambiar({ pages: e.target.valueAsNumber || null, readPages: [] })} />
         </div>
         {campos.map(([campo, nombre]) => (

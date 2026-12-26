@@ -6,6 +6,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { MonthPickerMx } from "@/components/ui/month-picker-mx";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormField } from "@/components/shared/FormField";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
@@ -61,7 +62,7 @@ export function DialogGenerarLiquidacion({
       size="md"
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={gen.isPending}>Cancelar</Button>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={gen.isPending} />
           <Button onClick={submit} disabled={!puedeGenerar} loading={gen.isPending}>
             Generar
           </Button>
@@ -84,7 +85,7 @@ export function DialogGenerarLiquidacion({
           </AlertDescription></Alert>
         )}
         <FormField label="Periodo" htmlFor="liquidacion-periodo" className="space-y-1">
-          <MonthPickerMx id="liquidacion-periodo" value={periodo} onChange={setPeriodo} onInvalidChange={setPeriodoInvalido} />
+          <MonthPickerMx id="liquidacion-periodo" value={periodo} onChange={setPeriodo} onInvalidChange={setPeriodoInvalido} clearable={false} max={ymMx()} />
         </FormField>
       </div>
     </FormDialogShell>

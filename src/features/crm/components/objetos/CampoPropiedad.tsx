@@ -65,7 +65,7 @@ export function CampoPropiedad(props: Props) {
       <>
       <div className="flex flex-wrap gap-3" role="group" aria-label={prop.etiqueta} aria-describedby={descripcionId}>
         {activas.map((o) => (
-          <Label key={o.id} size="sm" className="flex items-center gap-1.5 font-normal">
+          <Label key={o.id} size="sm" className="flex min-h-11 items-center gap-2 font-normal md:min-h-0">
             <Checkbox checked={seleccionados.includes(o.id)} disabled={disabled}
               onCheckedChange={(c) => alternar(o.id, c === true)} />
             {o.etiqueta}

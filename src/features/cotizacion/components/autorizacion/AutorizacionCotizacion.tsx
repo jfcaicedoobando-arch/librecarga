@@ -72,7 +72,7 @@ function BotonesAutorizacion({ est, p, margenMinimo, motivoInsuficiente, isPendi
       )}
       {p.puedeAutorizar && p.tieneTotal && (
         <Hint label={motivoInsuficiente ? `Captura al menos ${MIN_MOTIVO} caracteres de justificación` : `Mínimo configurado: ${margenMinimo}%`}>
-          <span>
+          <span className="inline-flex" tabIndex={motivoInsuficiente ? 0 : undefined}>
             <Button size="sm" loading={isPending} disabled={motivoInsuficiente} onClick={onAutorizar}>
               <ShieldCheck className="size-3.5 mr-1.5" aria-hidden />
               Autorizar

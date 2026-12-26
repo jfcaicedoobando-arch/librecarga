@@ -55,7 +55,7 @@ export function ApuntePagoVinculado({ movimiento, disabled, pilotoBancario, vinc
       </ToneBadge>
       <div className="flex flex-col text-label text-muted-foreground min-w-0">
         <span className="tabular-nums">{formatFechaDia(movimiento.fecha)} · {cargo}</span>
-        {movimiento.referencia && <span className="truncate">Ref. {movimiento.referencia}</span>}
+        {movimiento.referencia && <span className="truncate">Ref. <span className="font-mono">{movimiento.referencia}</span></span>}
       </div>
       {vinculoPdf?.href && <Link to={vinculoPdf.href} className="inline-flex min-h-11 items-center rounded-md border px-3 text-body-sm font-medium text-primary hover:bg-muted md:min-h-9">
         Ver evidencia bancaria

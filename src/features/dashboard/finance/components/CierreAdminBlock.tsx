@@ -68,7 +68,7 @@ function Tile({ label, value, fullValue }: { label: string; value: string; fullV
     <div className="rounded-md border p-3 min-w-0">
       <p className="text-body-sm text-muted-foreground truncate">{label}</p>
       <Hint label={fullValue ?? value}>
-        <p className="text-base font-semibold tabular-nums truncate">
+        <p className="text-card-title font-semibold tabular-nums truncate">
           {value}
         </p>
       </Hint>

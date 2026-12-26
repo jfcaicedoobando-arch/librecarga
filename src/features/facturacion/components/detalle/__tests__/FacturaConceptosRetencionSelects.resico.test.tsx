@@ -38,7 +38,7 @@ describe("ISR RESICO en el editor existente", () => {
   });
   it("muestra 1.25% y 4% en la lectura sin redondear ISR a entero", () => {
     render(<RetBadges isr={0.0125} iva={0.04} />);
-    expect(screen.getByText("ISR 1.25%")).toBeInTheDocument();
-    expect(screen.getByText("IVA 4%")).toBeInTheDocument();
+    expect(screen.getByText("ISR 1.25 %")).toBeInTheDocument();
+    expect(screen.getByText("IVA 4 %")).toBeInTheDocument();
   });
 });

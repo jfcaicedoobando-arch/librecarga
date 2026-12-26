@@ -86,7 +86,7 @@ export function EstadoCuentaExportButtons({ estado, movimientos, filtros }: Prop
         <p className="w-full text-body-sm text-muted-foreground">Exportar movimientos filtrados ({movimientos.length})</p>
       )}
       <Hint label={sinDatos ? "No hay movimientos para exportar" : "Descargar CSV"}>
-        <span className="inline-flex">
+        <span className="inline-flex" tabIndex={sinDatos ? 0 : undefined}>
           <Button
             type="button" variant="outline" size="sm"
             onClick={descargarCsv} disabled={sinDatos}
@@ -97,7 +97,7 @@ export function EstadoCuentaExportButtons({ estado, movimientos, filtros }: Prop
         </span>
       </Hint>
       <Hint label={sinDatos ? "No hay movimientos para exportar" : "Exportar PDF"}>
-        <span className="inline-flex">
+        <span className="inline-flex" tabIndex={sinDatos ? 0 : undefined}>
           <Button
             type="button" variant="outline" size="sm"
             onClick={descargarPdfEstado} disabled={sinDatos} loading={generandoPdf}

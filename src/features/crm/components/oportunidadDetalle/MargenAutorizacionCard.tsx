@@ -61,7 +61,7 @@ export function MargenAutorizacionCard({ oportunidadId, margenPct, autorizadoAt,
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle className="text-base">Margen y riesgo</CardTitle>
+        <CardTitle>Margen y riesgo</CardTitle>
         <EstadoMargenBadge autorizadoAt={autorizadoAt} bajoMinimo={bajoMinimo} />
       </CardHeader>
       <CardContent className="space-y-3 text-body">

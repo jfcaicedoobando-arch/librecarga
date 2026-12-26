@@ -77,7 +77,7 @@ export default function DemorasPendientes() {
       <TabsContent value="embarque" className="space-y-3">
         {grupos.length === 0 ? <Card><CardContent className="p-4">{vacio}</CardContent></Card> : grupos.map((g) => <Card key={g.embarqueId}>
           <CardHeader className="flex flex-row items-center gap-2 space-y-0 pb-2">
-            <CardTitle className="text-base"><Link to={`/embarques/${g.embarqueId}`} className="text-primary hover:underline">{g.expediente}</Link></CardTitle>
+            <CardTitle><Link to={`/embarques/${g.embarqueId}`} className="text-primary hover:underline">{g.expediente}</Link></CardTitle>
             {g.cliente && !g.expediente.includes(g.cliente) && <span className="text-body-sm text-muted-foreground">{g.cliente}</span>}
             {g.pendientes > 0 && <Badge variant="warning" size="xs" className="ml-auto">{g.pendientes} pendiente(s)</Badge>}
           </CardHeader>

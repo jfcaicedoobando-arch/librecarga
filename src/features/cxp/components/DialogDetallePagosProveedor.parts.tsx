@@ -23,7 +23,7 @@ export function Kpi({ label, value, tone = "default", emphasis = false, hint }: 
         {label}
       </p>
       <Hint label={value}>
-        <p className={cn("text-base font-semibold tabular-nums truncate", valueCls)}>
+        <p className={cn("text-section tabular-nums truncate", valueCls)}>
           {value}
         </p>
       </Hint>

@@ -7,7 +7,7 @@ import { COLORS, FONTS } from "../tokens";
 describe("PDF brand contract", () => {
   it("uses the app's Inter family with locally licensed assets", () => {
     const app = readFileSync(resolve("tailwind.config.ts"), "utf8");
-    expect(app).toContain('sans: ["Inter", "sans-serif"]');
+    expect(app).toMatch(/sans:\s*\["Inter",[^\]]*"sans-serif"\]/);
     expect(FONTS.regular).toBe("Inter");
     for (const file of ["Inter-Regular.woff", "Inter-SemiBold.woff", "Inter-Italic.woff", "Inter-OFL.txt"]) {
       expect(existsSync(resolve("src/pdf/assets", file))).toBe(true);

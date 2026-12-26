@@ -106,7 +106,7 @@ export function NotasCreditoRecientes() {
               <span className="text-body-sm text-muted-foreground">Importe de notas visibles sin canceladas</span>
             )}
             {!isError && Object.entries(totales).map(([mon, total]) => (
-              <Badge key={mon} variant="outline" className="font-mono text-body-sm">
+              <Badge key={mon} variant="outline" className="tabular-nums text-body-sm">
                 {formatCurrency(total, mon)}
               </Badge>
             ))}

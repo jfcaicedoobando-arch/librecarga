@@ -33,7 +33,7 @@ export interface PickerTriggerState {
 /** Clases del contenedor/trigger de un picker MX. */
 export function pickerTriggerClass({ showError, disabled, empty }: PickerTriggerState): string {
   return cn(
-    "inline-flex w-full items-center gap-1 rounded-md border border-input bg-background px-3 text-body shadow-xs",
+    "inline-flex w-full items-center gap-0.5 md:gap-1 rounded-md border border-input bg-background px-2.5 md:px-3 text-body shadow-xs",
     FIELD_HEIGHT_CLASS,
     FIELD_STATE_WITHIN_CLASS,
     showError && "border-destructive focus-within:border-destructive focus-within:ring-destructive/40",
@@ -58,7 +58,7 @@ export const pickerIconClass = "size-4 shrink-0 opacity-70";
 
 /** Clases del botón/afordancia para limpiar el valor. */
 export const pickerClearClass =
-  "inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground md:size-auto md:p-0.5";
+  "inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:size-auto md:p-0.5";
 
 /** Clases del icono (X) del botón de limpiar. */
 export const pickerClearIconClass = "h-3.5 w-3.5";

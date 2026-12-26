@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatDate } from "@/lib/formatters";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { centavos, fechaHistorica, libre, partida, resto, type AccionBanco, type Bandeja, type Linea } from "../domain/evidencia";
 
@@ -55,7 +56,8 @@ export function DistribuirEvidencia({
           return (
             <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
               <Label htmlFor={`dist-${m.id}`} className="min-w-0 flex-1 font-normal [overflow-wrap:anywhere]">
-                {[m.fecha, m.concepto, m.referencia && `Ref. ${m.referencia}`].filter(Boolean).join(" · ")}
+                {[formatDate(m.fecha), m.concepto].filter(Boolean).join(" · ")}
+                {m.referencia && <> · Ref. <span className="font-mono">{m.referencia}</span></>}
                 <span className="block tabular-nums text-muted-foreground">
                   Disponible {formatoImporteRevision(libre(m) / 100, datos.moneda)}
                 </span>

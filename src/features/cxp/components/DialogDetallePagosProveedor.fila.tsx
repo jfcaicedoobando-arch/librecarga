@@ -5,7 +5,7 @@
  */
 import { Pencil, Trash2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatCurrency, formatFechaDia } from "@/lib/formatters";
+import { formatCurrency, formatFechaDia, formatTipoCambio } from "@/lib/formatters";
 import { ConciliacionPagoCell } from "./ConciliacionPagoCell";
 import { Hint } from "@/components/shared/Hint";
 import { esPagoAnticipo, origenPagoAnticipo, type PagoConOrigenAnticipo } from "../domain/pagoAnticipoOrigen";
@@ -127,7 +127,7 @@ function AccionesPago(props: Props) {
 
 export function PagoFila(props: Props) {
   const { pago: p } = props;
-  const tc = p.tipo_cambio_usd ? Number(p.tipo_cambio_usd).toFixed(4) : "—";
+  const tc = formatTipoCambio(p.tipo_cambio_usd ? Number(p.tipo_cambio_usd) : null);
   const dif = p.diferencia_cambiaria_mxn != null
     ? formatCurrency(Number(p.diferencia_cambiaria_mxn), "MXN") : "—";
   return (
@@ -136,7 +136,7 @@ export function PagoFila(props: Props) {
       <TableCell>
         <div className="flex flex-col">
           <span className="font-medium text-foreground">{p.metodo_pago}</span>
-          {p.referencia && <span className="text-label text-muted-foreground">Ref: {p.referencia}</span>}
+          {p.referencia && <span className="text-label text-muted-foreground">Ref: <span className="font-mono">{p.referencia}</span></span>}
         </div>
       </TableCell>
       <TableCell className="whitespace-nowrap text-right tabular-nums font-medium text-foreground">
@@ -161,9 +161,9 @@ export function PagoTarjeta(props: Props) {
         <p className="font-medium">{formatFechaDia(p.fecha_pago)} · {p.metodo_pago}</p>
         <p className="whitespace-nowrap font-semibold tabular-nums">{formatCurrency(Number(p.monto), p.moneda)}</p>
       </div>
-      {p.referencia && <p className="break-words text-body-sm text-muted-foreground">Referencia · {p.referencia}</p>}
+      {p.referencia && <p className="break-words text-body-sm text-muted-foreground">Referencia · <span className="font-mono">{p.referencia}</span></p>}
       {p.tipo_cambio_usd != null && (p.moneda !== "MXN" || Number(p.tipo_cambio_usd) !== 1) && <p className="text-body-sm tabular-nums">
-        Tipo de cambio · {Number(p.tipo_cambio_usd).toFixed(4)}
+        Tipo de cambio · {formatTipoCambio(Number(p.tipo_cambio_usd))}
       </p>}
       {Number(p.diferencia_cambiaria_mxn ?? 0) !== 0 && <p className="text-body-sm tabular-nums">
         Diferencia cambiaria · {formatCurrency(Number(p.diferencia_cambiaria_mxn), "MXN")}

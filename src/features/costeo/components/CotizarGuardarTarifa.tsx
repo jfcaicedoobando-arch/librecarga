@@ -43,7 +43,7 @@ function CotizarGuardarTarifaPanel({ disabled, variasRutas, guardar }: Props) {
         </SelectContent>
       </Select>
       <Hint label={clienteId ? undefined : "Elige un cliente especial"}>
-        <span className="inline-flex">
+        <span className="inline-flex" tabIndex={disabled || !clienteId ? 0 : undefined}>
           <Button type="button" variant="secondary" disabled={disabled || !clienteId}
             onClick={() => guardar((t) => navigate(rutaCotizacionTarifa(t.id, clienteId)))}>
             Cotizar y guardar tarifa

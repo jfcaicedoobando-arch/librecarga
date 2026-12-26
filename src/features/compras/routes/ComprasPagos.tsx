@@ -46,6 +46,20 @@ export default function ComprasPagos() {
   const [desdeInvalida, setDesdeInvalida] = useState(false);
   const [hastaInvalida, setHastaInvalida] = useState(false);
   const fechaInvalida = desdeInvalida || hastaInvalida;
+  const PAGE_SIZE = 50;
+  const [page, setPage] = useState(0);
+  const filterKey = `${desde}|${hasta}|${moneda}|${metodoPago}|${search}`;
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
+    setPage(0);
+  }
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const pagedRows = useMemo(
+    () => rows.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE),
+    [rows, safePage],
+  );
   const columns = useMemo(() => buildPagosColumns(), []);
   const valorKpi = (valor: number | string) => isError ? "No disponible" : valor;
   const filtrosActivos = moneda !== "todas" || metodoPago !== "todos" || Boolean(search.trim());
@@ -127,8 +141,16 @@ export default function ComprasPagos() {
           ) : (
           <ResponsiveDataTable
             columns={columns}
-            data={rows}
+            data={pagedRows}
             isLoading={isLoading}
+            pagination={{
+              page: safePage,
+              totalPages,
+              onPageChange: setPage,
+              pageSize: PAGE_SIZE,
+              total: rows.length,
+              hideWhenSinglePage: true,
+            }}
             emptyState={filtrosActivos ? (
               <EmptyStateInline icon={SearchX} message="Sin pagos que coincidan con la búsqueda o los filtros"
                 hint="Conservamos el periodo seleccionado."

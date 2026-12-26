@@ -108,10 +108,10 @@ it("distingue el inicio del intercambio, el corte a mitad de mes y la baja poste
     },
   });
   mostrar();
-  expect(await screen.findByText(/Inicio del intercambio con LibrePaq/)).toHaveTextContent("2026-01-01");
-  expect(screen.getByText(/Inicio operativo de esta cuenta/)).toHaveTextContent(fecha);
+  expect(await screen.findByText(/Inicio del intercambio con LibrePaq/)).toHaveTextContent("01/01/2026");
+  expect(screen.getByText(/Inicio operativo de esta cuenta/)).toHaveTextContent("05/10/2026");
   expect(screen.getByText(/El PDF comienza/)).toHaveTextContent("USD 30.00");
-  expect(screen.getByText(/Apertura al 2026-10-05/)).toHaveTextContent("USD 100.00");
+  expect(screen.getByText(/Apertura al 05\/10\/2026/)).toHaveTextContent("USD 100.00");
   expect(screen.getByRole("alert")).toHaveTextContent("USD 145.00");
   expect(screen.getByLabelText("Incluir A-100")).toBeEnabled();
 });
@@ -146,7 +146,7 @@ it.each([40, 100])("advierte la baja de un vínculo por %s y reserva el importe 
   expect(screen.getByText("1 línea · USD")).toBeVisible();
   expect(screen.queryByLabelText("Incluir A-100")).toBeNull();
   await detalle();
-  expect(screen.getByText(/Un apunte vinculado se dio de baja el 2026-11-06/)).toBeVisible();
+  expect(screen.getByText(/Un apunte vinculado se dio de baja el 06\/11\/2026/)).toBeVisible();
   expect(screen.queryByText(/Confirmar distribución/)).toBeNull();
   expect(boton(/Seleccionar exactas/)).toBeDisabled();
   fireEvent.click(boton(/Revertir vínculo/));
@@ -314,10 +314,11 @@ it("comprueba el historial, la fecha de cobro y la emisión del REP en el mes po
   mostrar();
   await detalle();
   fireEvent.click(screen.getByText("Historial del vínculo"));
-  expect(screen.getByText(/Vínculo vinculo1/)).toHaveTextContent(/USD 100.00/);
-  expect(screen.getAllByText(/usuario persona1/)).toHaveLength(2);
-  expect(screen.getByText(/Reversión de vinculo1/)).toBeInTheDocument();
-  expect(screen.getByText(/Pago 2026-10-05 · REP Timbrado/)).toHaveTextContent(/timbrado .*nov|timbrado .*11/i);
+  const pMatch = (re: RegExp) => (_: string, el: Element | null) => el?.tagName === "P" && re.test(el.textContent ?? "");
+  expect(screen.getByText(pMatch(/Vínculo vinculo1/))).toHaveTextContent(/USD 100.00/);
+  expect(screen.getAllByText(pMatch(/usuario persona1/))).toHaveLength(2);
+  expect(screen.getByText(pMatch(/Reversión de vinculo1/))).toBeInTheDocument();
+  expect(screen.getByText(/Pago 05\/10\/2026 · REP Timbrado/)).toHaveTextContent(/timbrado .*nov|timbrado .*11/i);
   expect(screen.getByText(/REP Pendiente/)).toHaveTextContent(/sin fecha de timbrado/);
   expect(rpc).toHaveBeenCalledTimes(1);
 });
@@ -331,7 +332,7 @@ it("pide motivo distinto para separar un traspaso e identifica la orden y ambas 
   rpc.mockResolvedValueOnce({ data: { ...bandeja, filas: [{ ...linea, revision }] } });
   mostrar();
   await detalle();
-  expect(screen.getByText(/Contraparte en BBVA MXN/)).toHaveTextContent("20 MXN por USD");
+  expect(screen.getByText(/Contraparte en BBVA MXN/)).toHaveTextContent("20.0000 MXN por USD");
   const separar = boton(/Separar traspaso/);
   expect(separar).toBeDisabled();
   motivo();

@@ -104,7 +104,7 @@ function MoneyWithBreakdown({ e, value }: { e: EmbarqueConProfit; value: number 
             <div className="flex justify-between gap-3"><span>USD → MXN:</span><span className="tabular-nums">V {formatCurrency(e.ventaMxnFromUsd, "MXN")} · C {formatCurrency(e.costoMxnFromUsd, "MXN")}</span></div>
             <div className="flex justify-between gap-3"><span>EUR → MXN:</span><span className="tabular-nums">V {formatCurrency(e.ventaMxnFromEur, "MXN")} · C {formatCurrency(e.costoMxnFromEur, "MXN")}</span></div>
             <div className="flex justify-between gap-3"><span>MXN nativo:</span><span className="tabular-nums">V {formatCurrency(e.ventaMxnNative, "MXN")} · C {formatCurrency(e.costoMxnNative, "MXN")}</span></div>
-            <div className="pt-1 italic">TC USD {formatTipoCambio(e.tipoCambioUSD)} · TC EUR {formatTipoCambio(e.tipoCambioEUR)}</div>
+            <div className="pt-1">TC USD {formatTipoCambio(e.tipoCambioUSD)} · TC EUR {formatTipoCambio(e.tipoCambioEUR)}</div>
           </div>
         </div>
       </TooltipContent>

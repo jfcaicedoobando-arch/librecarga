@@ -43,7 +43,7 @@ export function NavieraSelect({ value, onSelect, placeholder = "Selecciona navie
             aria-expanded={open}
             aria-label={seleccionada ? `Naviera: ${seleccionada.name}` : placeholder}
             disabled={disabled || isLoading}
-            className={cn("min-h-10 w-full justify-between font-normal", !seleccionada && "text-muted-foreground")}
+            className={cn("h-11 md:h-10 w-full justify-between font-normal", !seleccionada && "text-muted-foreground")}
           >
             <span className="truncate">{seleccionada?.name ?? placeholder}</span>
             <ChevronsUpDown className="h-4 w-4 opacity-50 shrink-0" />
@@ -51,7 +51,7 @@ export function NavieraSelect({ value, onSelect, placeholder = "Selecciona navie
         </PopoverTrigger>
         <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-[260px] max-w-[92vw] p-0" align="start">
           <Command>
-            {!vacio && <CommandInput placeholder="Buscar naviera o código…" value={search} onValueChange={setSearch} />}
+            {!vacio && <CommandInput aria-label="Buscar naviera o código" placeholder="Buscar naviera o código…" value={search} onValueChange={setSearch} />}
             <CommandList>
               {vacio ? (
                 <div data-testid="naviera-select-empty">
@@ -65,7 +65,7 @@ export function NavieraSelect({ value, onSelect, placeholder = "Selecciona navie
                       type="button"
                       variant="secondary"
                       size="sm"
-                      className="min-h-9 w-full justify-start"
+                      className="min-h-11 md:min-h-9 w-full justify-start"
                       onClick={() => { setOpen(false); setCreando(true); }}
                     >
                       <Plus className="h-3.5 w-3.5 mr-1.5" /> Crear naviera
@@ -80,7 +80,6 @@ export function NavieraSelect({ value, onSelect, placeholder = "Selecciona navie
                       <CommandItem
                         key={n.id}
                         value={`${n.name} ${n.code ?? ""}`}
-                        className="min-h-10"
                         onSelect={() => { onSelect(n); setSearch(""); setOpen(false); }}
                       >
                         <Check className={cn("mr-2 h-4 w-4 shrink-0", seleccionada?.id === n.id ? "opacity-100" : "opacity-0")} />
@@ -94,7 +93,7 @@ export function NavieraSelect({ value, onSelect, placeholder = "Selecciona navie
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="min-h-9 w-full justify-start text-label"
+                      className="min-h-11 md:min-h-9 w-full justify-start text-label"
                       onClick={() => { setOpen(false); setCreando(true); }}
                     >
                       <Plus className="h-3.5 w-3.5 mr-1.5" /> Crear naviera

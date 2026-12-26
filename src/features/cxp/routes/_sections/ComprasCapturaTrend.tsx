@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { hoyMx } from "@/lib/date/mx";
+import { CHART_AXIS_STROKE, CHART_TICK } from "@/lib/chartTokens";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { FileText } from "lucide-react";
 
@@ -55,9 +56,9 @@ export function ComprasCapturaTrend({ rows }: { rows: CapturaTrendRow[] }) {
                   <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0.02} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" axisLine={false} tickLine={false} interval={1} />
-              <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" axisLine={false} tickLine={false} width={24} allowDecimals={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke={CHART_AXIS_STROKE} vertical={false} />
+              <XAxis dataKey="label" tick={CHART_TICK} axisLine={false} tickLine={false} interval={1} />
+              <YAxis tick={CHART_TICK} axisLine={false} tickLine={false} width={24} allowDecimals={false} />
               <RTooltip
                 content={<ChartTooltip />}
               />

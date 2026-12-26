@@ -59,7 +59,7 @@ export function ExpedienteResumenCard({ titulo, resumen, onAgregar }: Props) {
                 <IconoEstado estado={r.estado} />
                 <span className="truncate">{r.tipo}</span>
               </p>
-              <p className="text-2xs text-muted-foreground">
+              <p className="text-label text-muted-foreground">
                 {r.documento
                   ? r.documento.fecha_vencimiento
                     ? `${r.estado} · vigente hasta ${formatDate(r.documento.fecha_vencimiento)}`

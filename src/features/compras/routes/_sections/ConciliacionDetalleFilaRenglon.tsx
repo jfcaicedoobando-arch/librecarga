@@ -74,7 +74,7 @@ export function FilaRenglon({ fila, expandido, onToggle, costosHref }: Props) {
         </TableCell>
         <TableCell className="align-top">
           <div className="font-medium">{fila.concepto}</div>
-          <div className="text-2xs text-muted-foreground">{fila.proveedor_nombre || "-"}</div>
+          <div className="text-label text-muted-foreground">{fila.proveedor_nombre || "-"}</div>
           {fila.ajuste_presupuestario && (
             <div className="text-label text-muted-foreground">Ajusta sólo el presupuesto y no agrega importe facturado.</div>
           )}
@@ -92,7 +92,7 @@ export function FilaRenglon({ fila, expandido, onToggle, costosHref }: Props) {
           {fila.ajuste_presupuestario ? "N/D" : nd ?? formatPercent(fila.desviacion_pct)}
         </TableCell>
         <TableCell className="align-top">
-          <Badge variant={meta.variant} className="gap-1 text-2xs">
+          <Badge variant={meta.variant} className="gap-1 text-label">
             <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
             {meta.label}
           </Badge>
@@ -157,7 +157,7 @@ function PartidaExcluida({ p }: { p: FacturaVinculada }) {
       <TableCell>{p.fecha_emision ?? "—"}</TableCell>
       <TableCell>
         <div>{p.descripcion ?? "—"}</div>
-        <div className="text-2xs text-warning">{p.motivo_exclusion ?? "Pendiente de tipo de cambio"}</div>
+        <div className="text-label text-warning">{p.motivo_exclusion ?? "Pendiente de tipo de cambio"}</div>
       </TableCell>
       <TableCell className="text-right tabular-nums">
         {formatCurrency(p.monto_original ?? 0, p.moneda ?? "MXN")}

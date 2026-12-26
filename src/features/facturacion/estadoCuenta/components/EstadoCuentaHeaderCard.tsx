@@ -46,7 +46,7 @@ export function EstadoCuentaHeaderCard({
             <Building2 className="h-5 w-5 text-accent" />
           </div>
           <div className="min-w-0">
-            <div className="truncate text-base font-semibold" aria-busy={loading || undefined}>
+            <div className="truncate text-section" aria-busy={loading || undefined}>
               {loading ? (
                 <>
                   <span className="sr-only">Cargando…</span>

@@ -59,7 +59,7 @@ export function PortIdSelect({
           aria-invalid={ariaInvalid}
           disabled={disabled}
           className={cn(
-            "w-full justify-between font-normal",
+            "h-11 md:h-10 w-full justify-between font-normal",
             !seleccionado && "text-muted-foreground",
             ariaInvalid && "border-destructive",
             className,
@@ -74,6 +74,7 @@ export function PortIdSelect({
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-[280px] p-0" align="start">
         <Command shouldFilter={false}>
           <CommandInput
+            aria-label="Buscar puerto por nombre, país o código"
             placeholder="Buscar por nombre, país o código…"
             value={query}
             onValueChange={setQuery}

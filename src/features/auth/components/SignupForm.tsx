@@ -112,20 +112,27 @@ export function SignupForm() {
         <Input id="signup-email" type="email" spellCheck={false} placeholder="tu@agencia.com" autoComplete="email" {...register("email")} />
       </FormField>
       <FormField label="Contraseña" error={errors.password?.message}>
-        <Input
-          id="signup-password"
-          type={mostrarContrasena ? "text" : "password"}
-          placeholder={`Mínimo ${PASSWORD_MIN} caracteres`}
-          autoComplete="new-password"
-          maxLength={PASSWORD_MAX}
-          {...register("password")}
-        />
-        <Button type="button" variant="ghost" size="sm" className="min-h-11 sm:min-h-9"
-          aria-controls="signup-password signup-password2" aria-pressed={mostrarContrasena}
-          onClick={() => setMostrarContrasena(v => !v)}>
-          {mostrarContrasena ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-          {mostrarContrasena ? "Ocultar contraseña" : "Mostrar contraseña"}
-        </Button>
+        <div className="relative">
+          <Input
+            id="signup-password"
+            type={mostrarContrasena ? "text" : "password"}
+            placeholder={`Mínimo ${PASSWORD_MIN} caracteres`}
+            autoComplete="new-password"
+            maxLength={PASSWORD_MAX}
+            className="pr-11"
+            {...register("password")}
+          />
+          <button
+            type="button"
+            onClick={() => setMostrarContrasena((v) => !v)}
+            className="absolute right-0 top-1/2 -translate-y-1/2 flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            aria-controls="signup-password signup-password2"
+            aria-label={mostrarContrasena ? "Ocultar contraseña" : "Mostrar contraseña"}
+            aria-pressed={mostrarContrasena}
+          >
+            {mostrarContrasena ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+          </button>
+        </div>
         <PasswordStrengthMeter password={form.watch("password")} />
       </FormField>
 
@@ -139,7 +146,7 @@ export function SignupForm() {
           {...register("password2")}
         />
       </FormField>
-      <Label htmlFor="signup-accept-terms" className="flex items-start gap-2.5 text-label font-normal text-muted-foreground cursor-pointer py-1">
+      <div className="flex items-start gap-2.5 py-1 text-label font-normal text-muted-foreground">
         <Controller
           control={control}
           name="acceptTerms"
@@ -156,8 +163,10 @@ export function SignupForm() {
             />
           )}
         />
-        <span>
-          Acepto los{" "}
+        <p className="leading-snug">
+          <Label htmlFor="signup-accept-terms" className="inline cursor-pointer text-label font-normal text-muted-foreground">
+            Acepto los
+          </Label>{" "}
           <a href="/legal/terminos" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
             Términos
           </a>{" "}
@@ -166,8 +175,8 @@ export function SignupForm() {
             Aviso de privacidad
           </a>
           .
-        </span>
-      </Label>
+        </p>
+      </div>
       {errors.acceptTerms && <p id="signup-terms-error" role="alert" className="text-body-sm text-destructive">{errors.acceptTerms.message}</p>}
       <Button type="submit" className="w-full min-h-11 sm:min-h-10" loading={isSubmitting}>
         Crear cuenta gratis

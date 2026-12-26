@@ -5,9 +5,13 @@ import { createWrapper } from '@/test/utils/queryWrapper';
 import { DialogRecordatorioCobranza, type FacturaRecordatorio } from '../DialogRecordatorioCobranza';
 import { setAuthSnapshot } from '@/lib/auth/authSnapshot';
 
-const mocks = vi.hoisted(() => ({ invoke: vi.fn(), notifyError: vi.fn(), notifySuccess: vi.fn() }));
+const mocks = vi.hoisted(() => ({ invoke: vi.fn(), notifyError: vi.fn(), notifySuccess: vi.fn(), forceNullClose: false }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: mocks.invoke } } }));
 vi.mock('@/lib/ui/appFeedback', () => ({ notifyError: mocks.notifyError, notifySuccess: mocks.notifySuccess }));
+vi.mock('@/components/shared/formDialogCloseContext', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('@/components/shared/formDialogCloseContext')>();
+  return { ...mod, useFormDialogCerrar: () => { const real = mod.useFormDialogCerrar(); return mocks.forceNullClose ? null : real; } };
+});
 
 const factura: FacturaRecordatorio = {
   factura_id: 'factura-a', numero: 'F-001', total: 100, saldo: 50, moneda: 'MXN', dias_vencido: 2,
@@ -117,6 +121,8 @@ describe('confirmación del destinatario del recordatorio', () => {
     await waitFor(() => expect(enviar()).toBeEnabled());
     fireEvent.change(screen.getByLabelText('Mensaje opcional'), { target: { value: 'Nota descartada' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(p.onOpenChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
     expect(p.onOpenChange).toHaveBeenCalledWith(false);
     view.rerender(<DialogRecordatorioCobranza {...p} open={false} />);
     view.rerender(<DialogRecordatorioCobranza {...p} />);
@@ -155,5 +161,18 @@ describe('confirmación del destinatario del recordatorio', () => {
     expect(mocks.invoke).toHaveBeenLastCalledWith('cxc-recordatorio-confirmar', {
       body: { factura_id: 'factura-a', nota: '', canal: 'email', confirmacion_version: 2, destinatario_confirmado: confirmado('anterior@example.test') },
     });
+  });
+
+  it('DialogRecordatorioCobranza cierra con Cancelar mediante fallback sin contexto', async () => {
+    const p = props();
+    mocks.invoke.mockResolvedValueOnce(consulta('factura-a', null));
+    mocks.forceNullClose = true;
+    try {
+      render(<DialogRecordatorioCobranza {...p} />, { wrapper: createWrapper() });
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    } finally {
+      mocks.forceNullClose = false;
+    }
+    expect(p.onOpenChange).toHaveBeenCalledWith(false);
   });
 });

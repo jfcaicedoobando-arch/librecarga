@@ -9,7 +9,7 @@
  *  - `Hint` con `fullValue` (o `value` si no se pasa) para exponer el monto
  *    completo truncado (tooltip accesible; sin `title` nativo — CI-02).
  *  - `tabular-nums` para alinear dígitos.
- *  - `text-body sm:text-base` — jerarquía adaptativa; `highlight` sube a `accent`.
+ *  - `text-subsection` — jerarquía tabular compacta para grids estrechos; `highlight` sube a `accent`.
  *
  * Uso preferente: `MoneyCell label="Total" value={compact} fullValue={complete} highlight />`.
  */
@@ -49,7 +49,7 @@ export function MoneyCell({
         <p
           className={cn(
             // Permite que cada tarjeta reemplace las tres reglas sin conservar truncate.
-            "text-body sm:text-base font-semibold tabular-nums overflow-hidden text-ellipsis whitespace-nowrap",
+            "text-subsection tabular-nums overflow-hidden text-ellipsis whitespace-nowrap",
             highlight ? "text-accent" : "text-foreground",
             valueClassName,
           )}

@@ -3,6 +3,8 @@ import { useExpedienteContable } from "../hooks/useExpedienteContable";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionHeading } from "@/components/shared/SectionHeading";
+import { formatDate } from "@/lib/formatters";
 import { label, money, polizaDelAcuse } from "@/features/contabilidad";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { usePermissions } from "@/hooks/shared/usePermissions";
@@ -45,7 +47,7 @@ function Importes({ m, issue }: { m: MovimientoExpediente; issue?: string }) {
     return (
       <p className="tabular-nums">
         Original {money(m.originalAmount ?? null, m.currency)} · Facturado {money(m.coveredAmount ?? null, m.currency)}
-        {m.coveredOn && " al " + m.coveredOn}
+        {m.coveredOn && " al " + formatDate(m.coveredOn)}
         {m.state === "active" && !issue && <> · Residual {money(m.amount, m.currency)}</>}
       </p>
     );
@@ -74,7 +76,7 @@ function Contenido({ events, shipment }: { events: MovimientoExpediente[]; shipm
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p>{rows.length} movimientos · {reviewCount} por revisar</p>
+        <p className="tabular-nums">{rows.length} movimientos · {reviewCount} por revisar</p>
         {reviewCount > 0 && (
           <Button size="sm" variant="outline" aria-pressed={filtered} onClick={() => setOnlyReview(!filtered)}>
             {filtered ? "Ver todos" : "Solo por revisar"}
@@ -84,8 +86,10 @@ function Contenido({ events, shipment }: { events: MovimientoExpediente[]; shipm
       <ul className="divide-y">
         {rows.filter((r) => !filtered || r.review).map(({ m, issue, state }) => (
           <li key={m.kind + ":" + m.source} className="space-y-1 break-words py-3">
-            <h4 className="font-medium">{label(m.kind)} · {m.reference} · {m.date}</h4>
-            <p>{state}{m.cancelledOn && " · " + m.cancelledOn} · {m.status ? label(m.status) : "Sin envío"}</p>
+            <SectionHeading as="h3" variant="subsection">
+              {label(m.kind)} · <span className="font-mono">{m.reference}</span> · {formatDate(m.date)}
+            </SectionHeading>
+            <p>{state}{m.cancelledOn && " · " + formatDate(m.cancelledOn)} · {m.status ? label(m.status) : "Sin envío"}</p>
             <Importes m={m} issue={issue} />
             {issue && <p className="font-medium">{issue}</p>}
             {m.polizaId && <p>{polizaDelAcuse(m.polizaId, m.state === "cancelled")}</p>}

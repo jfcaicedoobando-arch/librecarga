@@ -92,7 +92,7 @@ export function CxpPorCapturarToolbar({
           variant="outline"
           size="sm"
           onClick={toggleDireccion}
-          className="h-9"
+          className="min-h-11 min-w-11 md:h-9 md:min-h-0 md:min-w-0"
           aria-label={`Orden ${state.direccion === "asc" ? "ascendente" : "descendente"}`}
         >
           {state.direccion === "asc"
@@ -119,7 +119,7 @@ export function CxpPorCapturarToolbar({
           onChange={(v) => set("antiguedad", v)}
         />
         {isFiltered && (
-          <Button variant="ghost" size="sm" onClick={reset} className="h-7 ml-auto">
+          <Button variant="ghost" size="sm" onClick={reset} className="min-h-11 min-w-11 md:h-7 md:min-h-0 md:min-w-0 ml-auto">
             <X className="h-3 w-3 mr-1" /> Limpiar filtros
           </Button>
         )}

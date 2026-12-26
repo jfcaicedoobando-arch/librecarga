@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { PortalPageShell } from "@/features/portal/components/layout/PortalPageShell";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { useParams } from "react-router";
@@ -5,10 +6,11 @@ import { ROUTES } from "@/constants/routes";
 import { Ship } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import EmptyState from "@/components/empty/EmptyState";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { DetailSkeleton } from "@/components/shared/skeletons";
 import { DetailHeader } from "@/components/shared/DetailHeader";
 import { DetailTabLabel } from "@/components/shared/DetailTabLabel";
+import { ScrollableTabsList } from "@/components/shared/ScrollableTabsList";
 import { ModoIcon } from "@/components/shared/ModoIcon";
 import { formatDate, getOrigen, getDestino } from "@/lib/formatters";
 import { PortalEmbarqueTimeline } from "@/features/portal/components/PortalEmbarqueTimeline";
@@ -28,6 +30,7 @@ import { Hint } from "@/components/shared/Hint";
 export default function PortalEmbarqueDetalle() {
   const { id } = useParams();
   const volver = useVolver(ROUTES.PORTAL_EMBARQUES);
+  const [activeTab, setActiveTab] = useState("resumen");
   const {
     embarque,
     isLoading,
@@ -44,7 +47,6 @@ export default function PortalEmbarqueDetalle() {
     estadoVisual,
     currentStepIndex,
     diasParaEta,
-    docsValidados,
     docsTotal,
     progressSteps,
   } = usePortalEmbarqueDetalleController(id);
@@ -145,17 +147,12 @@ export default function PortalEmbarqueDetalle() {
         </Card>
       </div>
 
-      <Tabs defaultValue="resumen" className="space-y-4">
-        <TabsList className="w-full max-w-full justify-start overflow-x-auto whitespace-nowrap sm:w-auto">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+        <ScrollableTabsList activeValue={activeTab} className="w-full sm:w-auto">
           <TabsTrigger value="resumen">Resumen</TabsTrigger>
           <TabsTrigger value="tracking"><DetailTabLabel count={eventosVisiblesCount}>Tracking</DetailTabLabel></TabsTrigger>
-          <TabsTrigger value="documentos">
-            <span className="flex items-center gap-1.5">
-              <span>Documentos</span>
-              {docsTotal > 0 && <span className="rounded-full bg-muted text-muted-foreground px-1.5 text-2xs font-medium tabular-nums">{docsValidados}/{docsTotal}</span>}
-            </span>
-          </TabsTrigger>
-        </TabsList>
+          <TabsTrigger value="documentos"><DetailTabLabel count={docsTotal}>Documentos</DetailTabLabel></TabsTrigger>
+        </ScrollableTabsList>
 
         <TabsContent value="resumen" className="space-y-4">
           <PortalEmbarqueResumenTab embarque={embarque} />

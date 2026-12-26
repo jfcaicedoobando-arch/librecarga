@@ -74,7 +74,7 @@ function MargenRow({ label = "Margen %", margen, ingresos, incompleta }: { label
 function EmptyRow({ label }: { label: string }) {
   return (
     <DetailTableRow hoverable={false}>
-      <TableCell colSpan={6} className="py-3 px-6 text-body text-muted-foreground italic">{label}</TableCell>
+      <TableCell colSpan={6} className="py-3 px-6 text-body text-muted-foreground">{label}</TableCell>
     </DetailTableRow>
   );
 }

@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import SearchInput from "@/components/shared/SearchInput";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, Search, Ship } from "lucide-react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -92,14 +93,14 @@ export function EmbarquesEstadoDialog({ open, onOpenChange, onCloseAutoFocus, op
       />
 
       {truncated && (
-        <div id={alcanceId} className="flex items-start gap-2 text-label text-warning bg-warning/10 border border-warning/30 rounded-md p-2">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>
+        <Alert id={alcanceId} variant="warning" className="py-2.5 px-3 [&>svg]:left-3 [&>svg]:top-3 [&>svg~*]:pl-6">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription className="text-label">
             Busca en los {items.length} embarques mostrados de {total}. {esFinalizado
               ? "En Embarques podrás consultar todos los estados de este operador."
               : `Usa “${destinoLabel}” para la lista completa.`}
-          </span>
-        </div>
+          </AlertDescription>
+        </Alert>
       )}
 
       {filtered.length === 0 ? (

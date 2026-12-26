@@ -19,7 +19,7 @@ export function ClientesPageActions({ onImport, onCreate }: { onImport: () => vo
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={onImport}>
-            <Upload aria-hidden /> Importar CSV
+            <Upload className="size-4" aria-hidden /> Importar CSV
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

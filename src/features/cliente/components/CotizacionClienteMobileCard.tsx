@@ -16,7 +16,7 @@ export function CotizacionClienteMobileCard({ c }: { c: CotizacionCliente }) {
           {c.origen || "-"} → {c.destino || "-"} · {formatDate(c.created_at)}
         </div>
         <div className="mt-1">
-          <StatusBadge domain="cotizacion" status={c.estado} className="text-2xs" />
+          <StatusBadge domain="cotizacion" status={c.estado} />
         </div>
       </div>
       <MoneyCell

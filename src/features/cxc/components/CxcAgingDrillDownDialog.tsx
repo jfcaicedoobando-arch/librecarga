@@ -156,7 +156,7 @@ function CxcAgingDrillDownBody({
             )}
           </div>
 
-          <div className="px-6 py-3 border-t flex justify-end bg-background">
+          <div className="px-6 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] border-t flex justify-end bg-background">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               <X className="size-4 mr-1" /> Cerrar
             </Button>

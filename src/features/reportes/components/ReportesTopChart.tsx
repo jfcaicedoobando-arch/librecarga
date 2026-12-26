@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartSkeleton } from "@/components/shared/ChartSkeleton";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { formatCurrency } from "@/lib/formatters";
-import { CHART, CHART_SERIES as CHART_COLORS } from "@/lib/chartTokens";
+import { CHART, CHART_SERIES as CHART_COLORS, CHART_TICK } from "@/lib/chartTokens";
 import { topChartHeightClass } from "@/features/reportes/domain/topChartHeight";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/shared/useIsMobile";
@@ -43,13 +43,13 @@ export default function ReportesTopChart({ data, isLoading }: Props) {
                 domain={([min, max]: readonly [number, number]) => [Math.min(0, min), Math.max(0, max)]}
                 allowDecimals={false}
                 tickFormatter={(v) => formatCurrencyCompact(Number(v) || 0, "USD")}
-                tick={{ fontSize: 11 }}
+                tick={CHART_TICK}
               />
               <YAxis
                 type="category"
                 dataKey="name"
                 width={isMobile ? 96 : 210}
-                tick={{ fontSize: 11 }}
+                tick={CHART_TICK}
                 // En móvil las etiquetas dejan espacio para las barras; el
                 // tooltip y el detalle inferior conservan el nombre completo.
                 tickFormatter={(v: string) => {

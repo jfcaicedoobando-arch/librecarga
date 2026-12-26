@@ -57,7 +57,7 @@ export function NotificacionesPopover() {
               <Badge
                 variant="destructive"
                 aria-hidden="true"
-                className="absolute top-1 right-1 md:-top-1 md:-right-1 h-4 min-w-4 px-1 text-2xs font-semibold leading-none flex items-center justify-center rounded-full tabular-nums"
+                className="absolute top-1 right-1 md:-top-1 md:-right-1 h-4 min-w-4 px-1 text-label font-semibold leading-none flex items-center justify-center rounded-full tabular-nums"
               >
                 {noLeidas > 9 ? "9+" : noLeidas}
               </Badge>
@@ -82,6 +82,7 @@ export function NotificacionesPopover() {
             as="h3"
             id={headingId}
             variant="subsection"
+            className="flex-wrap items-center gap-y-1"
             actions={
               noLeidas > 0 || marcandoTodasLeidas ? (
                 <Button
@@ -141,7 +142,7 @@ export function NotificacionesPopover() {
                           {avisoAbierto === n.id ? "Contraer mensaje" : "Leer mensaje completo"}
                         </span>
                       )}
-                      <div className="text-2xs text-muted-foreground mt-0.5">
+                      <div className="text-label text-muted-foreground mt-0.5">
                         {formatFechaHoraCorta(n.created_at)}
                       </div>
                     </div>

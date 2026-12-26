@@ -30,7 +30,7 @@ export function TarifaFormFooter({ pendiente, rutasBloqueadas = false, tooltipFa
     <div className="flex w-full justify-end gap-2">
       <BotonCancelarTarifa disabled={pendiente} onCerrarSinGuarda={onCerrar} />
       <Hint label={pendiente ? "Guardando…" : tooltipFaltantes}>
-        <span className="inline-flex">
+        <span className="inline-flex" tabIndex={pendiente || rutasBloqueadas ? 0 : undefined}>
           <Button
             type="submit"
             form="tarifa-form"

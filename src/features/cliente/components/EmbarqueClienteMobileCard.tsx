@@ -20,7 +20,7 @@ export function EmbarqueClienteMobileCard({ e }: { e: EmbarqueCliente }) {
           {e.eta ? ` · ETA ${formatDate(e.eta)}` : ""}
         </div>
       </div>
-      <StatusBadge domain="embarque" status={e.estado} className="text-2xs" />
+      <StatusBadge domain="embarque" status={e.estado} />
     </div>
   );
 }

@@ -32,8 +32,8 @@ export default function CrmCommandPalette({ open, onOpenChange }: Props) {
   const acts = hits.filter((h) => h.kind === "actividad");
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} shouldFilter={false} title="Buscar en CRM">
-      <CommandInput value={term} onValueChange={setTerm} placeholder="Buscar leads, oportunidades, actividades…" />
+    <CommandDialog open={open} onOpenChange={onOpenChange} shouldFilter={false} inputLabel="Buscar en CRM" title="Buscar en CRM">
+      <CommandInput aria-label="Buscar en CRM" value={term} onValueChange={setTerm} placeholder="Buscar leads, oportunidades, actividades…" />
       <CommandList>
         {isError ? (
           <div className="p-4 flex flex-col items-center gap-2 text-center">

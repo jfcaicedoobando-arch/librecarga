@@ -5,7 +5,7 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartSkeleton } from "@/components/shared/ChartSkeleton";
-import { CHART } from "@/lib/chartTokens";
+import { CHART, CHART_TICK } from "@/lib/chartTokens";
 import { Activity } from "lucide-react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ChartTooltip } from "@/components/shared/ChartTooltip";
@@ -38,8 +38,8 @@ export default function HealthTimelineChart({ loading, data }: Props) {
           <ResponsiveContainer width="100%" height={180}>
             <LineChart data={data}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+              <XAxis dataKey="label" tick={CHART_TICK} />
+              <YAxis tick={CHART_TICK} allowDecimals={false} />
               <Tooltip content={<ChartTooltip />} />
               <Line type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} name="Total" isAnimationActive={false} />
               <Line type="monotone" dataKey="errors" stroke="hsl(var(--destructive))" strokeWidth={2} dot={false} name="Errores" isAnimationActive={false} />

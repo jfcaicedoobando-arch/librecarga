@@ -127,7 +127,7 @@ export function MonthPickerMx({
               aria-invalid={ariaInvalid ?? (showError || undefined)}
               aria-describedby={describedBy}
               maxLength={7}
-              className="flex-1 min-w-0 bg-transparent text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
+              className="flex-1 min-w-0 bg-transparent text-base md:text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
             />
             {clearable && text && !bloqueado && (
               <button
@@ -151,7 +151,7 @@ export function MonthPickerMx({
                   tabIndex={-1}
                   disabled={bloqueado}
                   aria-label="Abrir selector de mes"
-                  className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
                 >
                   <CalendarIcon className={pickerIconClass} aria-hidden="true" />
                 </button>

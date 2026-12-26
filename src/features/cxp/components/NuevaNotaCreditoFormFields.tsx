@@ -2,6 +2,7 @@ import { BaseNcProveedorFields } from "./BaseNcProveedorFields";
 import { FormField } from "@/components/shared/FormField";
 import { Input } from "@/components/ui/input";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
+import { hoyMx } from "@/lib/date/mx";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,6 +41,7 @@ interface DatosNc {
   onFolioChange: (v: string) => void;
   fecha: string;
   onFechaChange: (v: string) => void;
+  onFechaInvalidChange?: (invalid: boolean) => void;
   subtotal: string;
   onSubtotalChange: (v: string) => void;
   monto: string;
@@ -71,7 +73,7 @@ const MONEDAS: MonedaNC[] = ["MXN", "USD", "EUR"];
 export function NuevaNotaCreditoFormFields({ origen, datos, divisa }: Props) {
   const { mode, onModeChange, parsedCfdi, onCfdiParsed, facturaId, onClearCfdi } = origen;
   const {
-    folio, onFolioChange, fecha, onFechaChange, monto, onMontoChange, subtotal, onSubtotalChange,
+    folio, onFolioChange, fecha, onFechaChange, onFechaInvalidChange, monto, onMontoChange, subtotal, onSubtotalChange,
     motivo, onMotivoChange, descripcion, onDescripcionChange,
   } = datos;
   const {
@@ -95,10 +97,10 @@ export function NuevaNotaCreditoFormFields({ origen, datos, divisa }: Props) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
           <div className="space-y-1.5">
             <Label htmlFor="nc-folio">Folio NC *</Label>
-            <Input id="nc-folio" name="folio" spellCheck={false} value={folio} onChange={(e) => onFolioChange(e.target.value)} placeholder="NC-001" />
+            <Input id="nc-folio" name="folio" className="font-mono" spellCheck={false} value={folio} onChange={(e) => onFolioChange(e.target.value)} placeholder="NC-001" />
           </div>
           <FormField label="Fecha" required htmlFor="nc-fecha">
-            <DatePickerMx id="nc-fecha" value={fecha} onChange={onFechaChange} className="w-full" aria-required />
+            <DatePickerMx id="nc-fecha" value={fecha} onChange={onFechaChange} onInvalidChange={onFechaInvalidChange} max={hoyMx()} className="w-full" aria-required />
           </FormField>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">

@@ -27,7 +27,7 @@ export function DetailTabLabel({ children, count, tone = "neutral" }: Props) {
           {" "}
           <span
             className={cn(
-              "rounded-full px-1.5 text-2xs font-medium tabular-nums",
+              "rounded-full px-1.5 text-label font-medium tabular-nums",
               TONE_CLASSES[tone],
             )}
           >

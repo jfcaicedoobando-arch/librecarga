@@ -29,7 +29,7 @@ export function ProveedorAgingCard({ aging }: Props) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-2">
           <CalendarClock className="h-4 w-4 text-accent" />
           Antigüedad de saldos por pagar
         </CardTitle>

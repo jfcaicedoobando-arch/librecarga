@@ -24,6 +24,7 @@ const FONT_SIZES = [
   "table-head",
   "body",
   "body-sm",
+  "overline",
 ] as const;
 
 const twMerge = extendTailwindMerge({

@@ -32,7 +32,7 @@ export function GraficaReporte({ tipo, datos, medida }: Props) {
   if (tipo === "numero") {
     const total = datos.reduce((acc, d) => acc + d.valor, 0);
     return (
-      <p className="py-6 text-center text-kpi font-bold tabular-nums text-foreground">
+      <p className="py-6 text-center text-kpi tabular-nums text-foreground">
         {formatoValor(total, medida)}
       </p>
     );

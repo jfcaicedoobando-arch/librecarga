@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { AsyncBoundary } from "@/components/shared/states/AsyncBoundary";
 import { KpiGridSkeleton } from "@/components/shared/skeletons";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -10,21 +10,58 @@ import { BotonVerPago } from "@/features/tesoreria/components/BotonVerPago";
 import type { MovimientoEstadoCuenta } from "@/features/tesoreria/domain/estadoCuenta";
 import type { RefPago } from "@/features/tesoreria/domain/pagoDetalle";
 import type { useEstadoCuenta } from "@/features/tesoreria/hooks/useEstadoCuenta";
-import { useVinculosPdfPorMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
+import { useVinculosPdfPorMovimiento, type VinculoPdfMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
 import { EstadoCuentaResumen } from "./EstadoCuentaResumen";
 import { EstadoCuentaMovimientosResumen } from "./EstadoCuentaMovimientosResumen";
 import { EstadoVinculoMovimiento } from "../../components/EstadoVinculoMovimiento";
 import { estadoCuentaColumns } from "./estadoCuentaColumns";
 
-export function EstadoCuentaExtracto({ consulta, visibles, onAbrirPago, onLimpiarFiltros }: {
+const PAGE_SIZE = 50;
+
+function ExtractoMobileCard({ movimiento, moneda, vinculo, onAbrirPago }: {
+  movimiento: MovimientoEstadoCuenta;
+  moneda: string;
+  vinculo?: VinculoPdfMovimiento;
+  onAbrirPago: (pago: RefPago) => void;
+}) {
+  return (
+    <div className="space-y-2 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-label tabular-nums text-muted-foreground">{formatDate(movimiento.fecha)}</span>
+        <EstadoVinculoMovimiento movimiento={movimiento} vinculo={vinculo} />
+      </div>
+      <p className="break-words font-medium">{movimiento.concepto ?? "—"}</p>
+      {movimiento.referencia && <p className="break-words text-body-sm text-muted-foreground">Ref. <span className="font-mono">{movimiento.referencia}</span></p>}
+      <div className="grid grid-cols-2 gap-2">
+        <MoneyCell label={movimiento.cargo > 0 ? "Salida" : "Entrada"} value={formatCurrency(movimiento.cargo || movimiento.abono, moneda)} />
+        <MoneyCell label="Saldo" value={formatCurrency(movimiento.saldo_corrido, moneda)} highlight />
+      </div>
+      <BotonVerPago movimiento={movimiento} onVerPago={onAbrirPago} />
+    </div>
+  );
+}
+
+const claveExtracto = (resetKey: string | undefined, estado: ReturnType<typeof useEstadoCuenta>["data"]) =>
+  resetKey ?? `${estado?.cuenta_id ?? ""}:${estado?.desde ?? ""}:${estado?.hasta ?? ""}`;
+
+export function EstadoCuentaExtracto({ consulta, visibles, onAbrirPago, onLimpiarFiltros, resetKey }: {
   consulta: ReturnType<typeof useEstadoCuenta>;
   visibles: MovimientoEstadoCuenta[];
   onAbrirPago: (pago: RefPago) => void;
   onLimpiarFiltros: () => void;
+  resetKey?: string;
 }) {
   const { data: estado, isLoading, isError, refetch } = consulta;
   const moneda = estado?.moneda ?? "MXN";
-  const { data: vinculosPdf } = useVinculosPdfPorMovimiento(visibles.map((movimiento) => movimiento.id));
+  const clave = claveExtracto(resetKey, estado);
+  const [paginaEstado, setPaginaEstado] = useState({ key: clave, page: 0 });
+  const totalPages = Math.max(1, Math.ceil(visibles.length / PAGE_SIZE));
+  const page = paginaEstado.key === clave ? Math.min(paginaEstado.page, totalPages - 1) : 0;
+  const paginaActual = useMemo(
+    () => visibles.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
+    [visibles, page],
+  );
+  const { data: vinculosPdf } = useVinculosPdfPorMovimiento(paginaActual.map((movimiento) => movimiento.id));
   const columns = useMemo(() => estadoCuentaColumns(moneda, onAbrirPago, vinculosPdf), [moneda, onAbrirPago, vinculosPdf]);
   const sinCobertura = estado?.cobertura_historica === "sin_cobertura";
   const filtradoSinResultados = !!estado?.movimientos.length && visibles.length === 0 && !sinCobertura;
@@ -45,24 +82,15 @@ export function EstadoCuentaExtracto({ consulta, visibles, onAbrirPago, onLimpia
             <EstadoCuentaMovimientosResumen estado={estado} visibles={visibles} moneda={moneda} />
             <ResponsiveDataTable
               columns={columns}
-              data={visibles}
+              data={paginaActual}
               rowKey={(m) => m.id}
               density={TABLE_DENSITY.listado}
+              pagination={{
+                page, totalPages, pageSize: PAGE_SIZE, total: visibles.length, hideWhenSinglePage: true,
+                onPageChange: (next) => setPaginaEstado({ key: clave, page: next }),
+              }}
               mobileCard={(movimiento) => (
-                <div className="space-y-2 min-w-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-label text-muted-foreground">{formatDate(movimiento.fecha)}</span>
-                    <EstadoVinculoMovimiento movimiento={movimiento} vinculo={vinculosPdf?.get(movimiento.id)} />
-                  </div>
-                  <p className="break-words font-medium">{movimiento.concepto ?? "—"}</p>
-                  {movimiento.referencia && <p className="break-words text-body-sm text-muted-foreground">Ref. {movimiento.referencia}</p>}
-                  <div className="grid grid-cols-2 gap-2">
-                    <MoneyCell label={movimiento.cargo > 0 ? "Salida" : "Entrada"}
-                      value={formatCurrency(movimiento.cargo || movimiento.abono, moneda)} />
-                    <MoneyCell label="Saldo" value={formatCurrency(movimiento.saldo_corrido, moneda)} highlight />
-                  </div>
-                  <BotonVerPago movimiento={movimiento} onVerPago={onAbrirPago} />
-                </div>
+                <ExtractoMobileCard movimiento={movimiento} moneda={moneda} vinculo={vinculosPdf?.get(movimiento.id)} onAbrirPago={onAbrirPago} />
               )}
               striped
               stickyHeader

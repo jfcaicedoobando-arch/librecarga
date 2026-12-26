@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, User as UserIcon } from "lucide-react";
+import { KeyRound, LogOut, User as UserIcon } from "lucide-react";
 import { Link } from "react-router";
 
 interface Props {
@@ -17,16 +17,24 @@ interface Props {
   email?: string | null;
   onSignOut: () => void;
   perfilRoute?: string;
+  onChangePassword?: () => void;
 }
 
-export function PortalUserMenu({ initials, clienteName, email, onSignOut, perfilRoute }: Props) {
+export function PortalUserMenu({
+  initials,
+  clienteName,
+  email,
+  onSignOut,
+  perfilRoute,
+  onChangePassword,
+}: Props) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
           size="sm"
-          className="px-1.5 sm:px-2 gap-2"
+          className="min-h-11 min-w-11 px-1.5 sm:px-2 gap-2 md:min-h-9 md:min-w-0"
           aria-label="Menú de usuario"
         >
           <Avatar aria-hidden="true" className="h-7 w-7">
@@ -55,12 +63,20 @@ export function PortalUserMenu({ initials, clienteName, email, onSignOut, perfil
             </DropdownMenuItem>
           </>
         )}
+        {onChangePassword && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onChangePassword}>
+              <KeyRound className="size-4 mr-2" aria-hidden="true" /> Cambiar contraseña
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={onSignOut}
           className="text-destructive focus:text-destructive focus:bg-destructive/10"
         >
-          <LogOut className="h-4 w-4 mr-2" aria-hidden="true" /> Cerrar sesión
+          <LogOut className="size-4 mr-2" aria-hidden="true" /> Cerrar sesión
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

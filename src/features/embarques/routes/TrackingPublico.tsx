@@ -38,7 +38,7 @@ export default function TrackingPublico() {
           noIndex
         />
         <main className="min-h-dvh bg-background">
-          <h1 className="px-4 pt-6 text-center text-lg font-semibold tracking-tight text-foreground">
+          <h1 className="px-4 pt-6 text-center text-section text-foreground">
             {COPY_PIE.seguimientoTitulo}
           </h1>
           <TrackingPublicoLoading />
@@ -55,7 +55,7 @@ export default function TrackingPublico() {
           noIndex
         />
         <main className="min-h-dvh bg-background">
-          <h1 className="px-4 pt-6 text-center text-lg font-semibold tracking-tight text-foreground">
+          <h1 className="px-4 pt-6 text-center text-section text-foreground">
             {COPY_PIE.seguimientoTitulo}
           </h1>
           <TrackingPublicoErrorCard message={error?.message} retrying={isFetching}

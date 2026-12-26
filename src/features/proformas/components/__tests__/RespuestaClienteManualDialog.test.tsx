@@ -3,9 +3,13 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest";
 import { RespuestaClienteManualDialog } from "../RespuestaClienteManualDialog";
 
-const { actualizar } = vi.hoisted(() => ({ actualizar: vi.fn() }));
+const { actualizar, forceNullClose } = vi.hoisted(() => ({ actualizar: vi.fn(), forceNullClose: { value: false } }));
 vi.mock("@/hooks/shared", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/features/proformas/services/respuestaCliente", () => ({ actualizarEstadoClienteProforma: actualizar }));
+vi.mock("@/components/shared/formDialogCloseContext", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/components/shared/formDialogCloseContext")>();
+  return { ...mod, useFormDialogCerrar: () => { const real = mod.useFormDialogCerrar(); return forceNullClose.value ? null : real; } };
+});
 
 describe("Respuesta manual de proforma", () => {
   it("describe el rechazo, enfoca su motivo vacío y no envía el formulario", () => {
@@ -40,5 +44,19 @@ describe("Respuesta manual de proforma", () => {
     await act(async () => rechazar(new Error("fallo simulado")));
     await waitFor(() => expect(dialog).toHaveAttribute("aria-busy", "false"));
     expect(motivo).toHaveValue("Revisar flete");
+  });
+
+  it("RespuestaClienteManualDialog cierra con Cancelar mediante fallback sin contexto", () => {
+    const onOpenChange = vi.fn();
+    forceNullClose.value = true;
+    try {
+      render(<QueryClientProvider client={new QueryClient()}>
+        <RespuestaClienteManualDialog open onOpenChange={onOpenChange} proformaId="pr" numero="PR-010" modo="rechazada" />
+      </QueryClientProvider>);
+      fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    } finally {
+      forceNullClose.value = false;
+    }
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

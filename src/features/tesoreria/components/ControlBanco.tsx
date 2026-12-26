@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { formatDate, formatTipoCambio } from "@/lib/formatters";
 import type { AccionBanco, Bandeja, Linea } from "../domain/evidencia";
 import { formatoImporteRevision as monto } from "../domain/import/importesRevision";
 import { useContrapartes } from "../hooks/useRevisionMes";
@@ -12,8 +13,8 @@ import { useContrapartes } from "../hooks/useRevisionMes";
 export function AperturaBancaria({ datos }: { datos: Bandeja }) {
   return (
     <div className="space-y-1 text-body-sm">
-      {datos.inicioIntercambio && <p>Inicio del intercambio con LibrePaq · {datos.inicioIntercambio}</p>}
-      {datos.corte && <p>Inicio operativo de esta cuenta · {datos.corte} (incluido)</p>}
+      {datos.inicioIntercambio && <p>Inicio del intercambio con LibrePaq · {formatDate(datos.inicioIntercambio)}</p>}
+      {datos.corte && <p>Inicio operativo de esta cuenta · {formatDate(datos.corte)} (incluido)</p>}
       {datos.aperturas?.map((item) => {
         const diferencia =
           item.auxiliar == null ? null : (Math.round(item.banco * 100) - Math.round(item.auxiliar * 100)) / 100;
@@ -21,12 +22,12 @@ export function AperturaBancaria({ datos }: { datos: Bandeja }) {
           <div key={item.desde} className="space-y-1 rounded-md border p-3">
             {item.compararDesde && item.aperturaPdf != null && (
               <p>
-                El PDF comienza el {item.desde} con {monto(item.aperturaPdf, datos.moneda)}. Para comparar
-                al inicio operativo se incluyen sólo los movimientos del banco anteriores a {item.compararDesde}.
+                El PDF comienza el {formatDate(item.desde)} con {monto(item.aperturaPdf, datos.moneda)}. Para comparar
+                al inicio operativo se incluyen sólo los movimientos del banco anteriores a {formatDate(item.compararDesde)}.
               </p>
             )}
             <p className="font-medium tabular-nums">
-              Apertura al {item.compararDesde ?? item.desde} · banco {monto(item.banco, datos.moneda)}
+              Apertura al {formatDate(item.compararDesde ?? item.desde)} · banco {monto(item.banco, datos.moneda)}
             </p>
             {diferencia === null ? (
               <p>Sin saldo comparable en el auxiliar. Revisa la apertura histórica con el despacho en LibrePaq.</p>
@@ -71,9 +72,9 @@ export function TraspasoBanco(props: TraspasoProps) {
   return (
     <div className="space-y-2">
       <p>
-        Contraparte en {actual.otraCuenta} · {actual.otraFecha} ·{" "}
+        Contraparte en {actual.otraCuenta} · {actual.otraFecha ? formatDate(actual.otraFecha) : "—"} ·{" "}
         {monto(actual.otroImporte ?? null, actual.otraMoneda ?? "")}
-        {actual.tipo_cambio ? " · " + actual.tipo_cambio + " MXN por USD" : ""}
+        {actual.tipo_cambio ? " · " + formatTipoCambio(actual.tipo_cambio) + " MXN por USD" : ""}
       </p>
       <Button
         type="button"
@@ -117,7 +118,7 @@ function ElegirContraparte({ cuenta, linea, moneda, motivo, enviar }: TraspasoPr
             <SelectItem value={SIN_ELEGIR}>Selecciona el otro movimiento</SelectItem>
             {opciones.data.map((x) => (
               <SelectItem key={x.id} value={x.id + x.versionLinea}>
-                {x.cuenta} · {x.fecha} · {monto(x.importe, x.moneda)} · {x.referencia} {x.concepto}
+                {x.cuenta} · {formatDate(x.fecha)} · {monto(x.importe, x.moneda)} · {x.referencia} {x.concepto}
               </SelectItem>
             ))}
           </SelectContent>

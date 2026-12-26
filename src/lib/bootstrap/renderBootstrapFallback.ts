@@ -42,7 +42,7 @@ export function renderBootstrapFallback(
   tarjeta.className = TARJETA_CLASSES;
 
   const titulo = document.createElement("h1");
-  titulo.className = "text-lg font-semibold";
+  titulo.className = "text-section";
   titulo.textContent = "No pudimos iniciar la aplicación";
 
   const detalle = document.createElement("p");

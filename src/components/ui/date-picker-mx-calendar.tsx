@@ -34,7 +34,7 @@ export function DatePickerMxCalendarTrigger({
           tabIndex={-1}
           disabled={disabled}
           aria-label={ariaLabel}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
         >
           <CalendarIcon className={pickerIconClass} aria-hidden="true" />
         </button>

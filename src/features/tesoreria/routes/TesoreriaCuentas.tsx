@@ -36,6 +36,8 @@ export default function TesoreriaCuentas() {
   const { canAdminCuentasBancarias, canCapturarMovimientoBancario } = usePermissions();
   const saldosQ = useSaldosCuentas();
   const [openTraspaso, setOpenTraspaso] = useState(false);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
+  const cerrarDialog = (v: boolean) => { if (!v) setFechaInvalida(false); setOpen(v); };
   const cuentasTraspaso = cuentasActivasParaTraspaso(cuentas);
   const traspasoProps = { cantidad: cuentasTraspaso.length, cargando: isLoading, error: isError,
     puedeAdministrar: canAdminCuentasBancarias, onAbrir: () => setOpenTraspaso(true) };
@@ -112,7 +114,7 @@ export default function TesoreriaCuentas() {
 
       <FormDialogShell
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={cerrarDialog}
         icon={Landmark}
         title={editTarget ? `Editar cuenta · ${editTarget.alias}` : "Nueva cuenta bancaria"}
         description={
@@ -126,12 +128,12 @@ export default function TesoreriaCuentas() {
         busy={submitting}
         footer={
           <FormDialogFooterActions
-            cancel={<FormDialogCancelarBoton onCancelar={() => setOpen(false)} disabled={submitting} />}
-            primary={<Button type="button" onClick={submit} loading={submitting}>Guardar</Button>}
+            cancel={<FormDialogCancelarBoton onCancelar={() => cerrarDialog(false)} disabled={submitting} />}
+            primary={<Button type="button" onClick={submit} loading={submitting} disabled={fechaInvalida}>Guardar</Button>}
           />
         }
       >
-        <NuevaCuentaFormFields form={form} setField={setField} monedaBloqueada={monedaBloqueada} />
+        <NuevaCuentaFormFields form={form} setField={setField} monedaBloqueada={monedaBloqueada} onFechaInvalida={setFechaInvalida} />
         {avisoRecalculo && (
           <Alert variant="warning">
             <AlertDescription>

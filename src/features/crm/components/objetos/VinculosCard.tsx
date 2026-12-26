@@ -39,7 +39,7 @@ export function VinculosCard({ titulo, relacion, duenoId, rutaBase, edicion, can
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-body font-semibold">{titulo}{!isLoading && !isError && ` (${data.length})`}</CardTitle>
+        <CardTitle className="text-subsection">{titulo}{!isLoading && !isError && ` (${data.length})`}</CardTitle>
         {editable && (
           <BuscadorObjetoCrm
             objeto={edicion.objeto}
@@ -64,14 +64,14 @@ export function VinculosCard({ titulo, relacion, duenoId, rutaBase, edicion, can
         )}
         <ul className="divide-y">
           {data.slice(0, limite).map((r) => (
-            <li key={r.id} className="flex items-center justify-between py-2">
+            <li key={r.id} className="flex min-h-11 items-center justify-between gap-2 py-2">
               {r.empresaEliminada && (relacion === "empresas-de-contacto" || relacion === "empresas-de-oportunidad") ? (
-                <div className="text-body-sm">
+                <div className="min-w-0 truncate text-body-sm">
                   <span>{r.nombre}</span>
                   <span className="ml-2 text-muted-foreground">Empresa eliminada</span>
                 </div>
               ) : (
-                <Link to={`${rutaBase}/${r.id}`} className="text-body-sm text-primary hover:underline">
+                <Link to={`${rutaBase}/${r.id}`} className="min-w-0 truncate text-body-sm text-primary hover:underline">
                   {r.nombre}
                 </Link>
               )}

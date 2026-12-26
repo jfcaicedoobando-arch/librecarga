@@ -73,3 +73,13 @@ it("recorre las monedas por teclado y conserva la selección y el flujo del tipo
   expect(screen.getByRole("spinbutton", { name: "Tipo de cambio (MXN por 1 EUR)" })).toHaveValue(20.45);
   expect(screen.getByRole("button", { name: "Traer TC DOF Banxico (EUR/MXN)" })).toBeEnabled();
 });
+
+it("FacturaManualDatosFiscales actualiza días de crédito sin valores negativos", () => {
+  const onChange = vi.fn();
+  render(<FacturaManualDatosFiscales value={INITIAL_FISCAL} onChange={onChange} />);
+  const dias = screen.getByRole("spinbutton", { name: "Días de crédito" });
+  fireEvent.change(dias, { target: { value: "30" } });
+  expect(onChange).toHaveBeenLastCalledWith({ diasCredito: 30 });
+  fireEvent.change(dias, { target: { value: "-5" } });
+  expect(onChange).toHaveBeenLastCalledWith({ diasCredito: 0 });
+});

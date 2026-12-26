@@ -58,7 +58,7 @@ function ResumenTotalesManual({
         <span>IVA retenido</span><span className="tabular-nums">{formatCurrency(retIva, moneda)}</span>
       </div>}
       <div className="pt-3 border-t border-primary-foreground/20 flex justify-between items-baseline">
-        <span className="text-base font-medium">Total</span>
+        <span className="text-section font-medium">Total</span>
         <span className="text-kpi tabular-nums">{etiquetaTotalFiscal(evaluando, error, total, moneda)}</span>
       </div>
       {totalCero && <p className="text-body-sm">El total debe ser mayor a cero.</p>}

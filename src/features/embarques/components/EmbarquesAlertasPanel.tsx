@@ -82,7 +82,7 @@ export function EmbarquesAlertasPanel({ resumen, activeAlerta, onSelect }: Props
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-body font-medium truncate">{titulo}</span>
-                  <span className="text-base font-semibold tabular-nums">{count}</span>
+                  <span className="text-card-title tabular-nums">{count}</span>
                 </div>
                 <p className="text-body-sm text-muted-foreground mt-0.5 line-clamp-2">{descripcion}</p>
               </div>

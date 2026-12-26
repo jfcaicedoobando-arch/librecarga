@@ -3,6 +3,7 @@
  * `auditoria_snapshots`. Usa recharts (ya en el bundle del dashboard).
  */
 import { ChartTooltip } from "@/components/shared/ChartTooltip";
+import { CHART_TICK } from "@/lib/chartTokens";
 import {
   CartesianGrid,
   Line,
@@ -46,12 +47,12 @@ export function AuditoriaTendenciaChart() {
               margin={{ top: 5, right: 10, left: 0, bottom: 0 }}
             >
               <CartesianGrid yAxisId="left" strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis dataKey="fecha" className="text-label" />
-              <YAxis yAxisId="left" className="text-label" domain={[0, 100]} />
+              <XAxis dataKey="fecha" tick={CHART_TICK} />
+              <YAxis yAxisId="left" tick={CHART_TICK} domain={[0, 100]} />
               <YAxis
                 yAxisId="right"
                 orientation="right"
-                className="text-label"
+                tick={CHART_TICK}
                 allowDecimals={false}
               />
               <Tooltip content={<ChartTooltip />} />

@@ -58,4 +58,19 @@ describe("architecture — ChartTooltip único (RN-2)", () => {
     }
     expect(ofensores).toEqual([]);
   });
+
+  it("ningún eje de Recharts usa tick={{ fontSize: ... }} artesanal (usa CHART_TICK)", () => {
+    const ofensores: string[] = [];
+    const TICK_FONT = /<(?:XAxis|YAxis)\b[^>]*tick=\{\{[^}]*fontSize[^}]*\}\}/;
+    for (const f of archivosTsx()) {
+      const src = readFileSync(f, "utf8");
+      if (!src.includes('from "recharts"')) continue;
+      if (TICK_FONT.test(normalizar(src))) ofensores.push(relPath(ROOT, f));
+    }
+    expect(
+      ofensores,
+      "Usa tick={CHART_TICK} de @/components/shared/charts/chartTokens:\n" +
+        ofensores.join("\n"),
+    ).toEqual([]);
+  });
 });

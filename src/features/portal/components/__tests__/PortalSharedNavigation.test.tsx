@@ -38,4 +38,15 @@ describe("navegación compartida de portales", () => {
     expect(screen.getByText("Detalle")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Detalle" })).toBeNull();
   });
+
+  it("PortalUserMenu muestra Cambiar contraseña cuando se pasa onChangePassword", async () => {
+    const onChangePassword = vi.fn();
+    render(<MemoryRouter><PortalUserMenu initials="LC" onSignOut={vi.fn()} onChangePassword={onChangePassword} /></MemoryRouter>);
+    const trigger = screen.getByRole("button", { name: "Menú de usuario" });
+    expect(trigger.className).toContain("min-h-11 min-w-11");
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    const item = await screen.findByRole("menuitem", { name: "Cambiar contraseña" });
+    fireEvent.click(item);
+    expect(onChangePassword).toHaveBeenCalledOnce();
+  });
 });

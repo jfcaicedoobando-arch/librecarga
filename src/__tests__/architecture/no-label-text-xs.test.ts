@@ -1,7 +1,7 @@
 /**
  * Guardrail UX-08 — el tamaño del label es la variante `size` del primitivo
  * (`src/components/ui/label.tsx`), no un `className="text-xs"` suelto.
- * Etiquetas de formulario: `<Label>` sin clases (text-sm por defecto).
+ * Etiquetas de formulario: `<Label>` sin clases (text-body por defecto).
  * Micro-labels de filas editables: `<Label size="sm">`.
  *
  * La deuda `LABEL_TEXT_XS_DEBT` nace VACÍA tras la migración de la Ola 11 y
@@ -34,7 +34,7 @@ describe("architecture — no <Label className=text-xs> (UX-08)", () => {
     }
     expect(
       violations,
-      `Labels con className="text-xs" detectados. Usa <Label> (text-sm por\n` +
+      `Labels con className="text-xs" detectados. Usa <Label> (text-body por\n` +
         `defecto) o <Label size="sm"> para micro-labels de filas editables.\n\n` +
         violations.join("\n"),
     ).toEqual([]);

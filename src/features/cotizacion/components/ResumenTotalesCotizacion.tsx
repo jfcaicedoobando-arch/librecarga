@@ -56,14 +56,14 @@ export default function ResumenTotalesCotizacion({
   return (
     <div className="flex flex-col items-end gap-1 p-4 border rounded-md bg-muted/30">
       {mostrarUSD && (
-        <span className="text-base font-bold tabular-nums">
+        <span className="text-card-title font-bold tabular-nums">
           {/* Bug 5: se etiqueta la base — este total sí incluye el IVA de los
               conceptos en USD que lo llevan; el margen se calcula sin IVA. */}
           {etiquetaTotalUSD(ivaUSD)} {formatCurrency(totalUSD, 'USD')}
         </span>
       )}
       {mostrarMXN && (
-        <span className="text-base font-bold tabular-nums">
+        <span className="text-card-title font-bold tabular-nums">
           {sinIva ? "Total MXN:" : "Total MXN (c/IVA):"} {formatCurrency(totalMXN, 'MXN')}
         </span>
       )}

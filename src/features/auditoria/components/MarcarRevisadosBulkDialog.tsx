@@ -3,7 +3,8 @@
  * misma "acción tomada". UI sigue el patrón `FormDialogShell`.
  */
 import { useEffect, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { Button } from "@/components/ui/button";
@@ -107,14 +108,17 @@ export function MarcarRevisadosBulkDialog({ open, hallazgos, onOpenChange, onSuc
       </div>
 
       {bulk.data && bulk.data.fail > 0 && (
-        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-body-sm text-destructive">
-          <p>{bulk.data.ok} revisados · {bulk.data.fail} pendientes</p>
-          <ul className="mt-1 list-disc pl-5">
-            {bulk.data.errores.map(({ id, expediente, mensaje }) => (
-              <li key={id}>{expediente} · {mensaje}</li>
-            ))}
-          </ul>
-        </div>
+        <Alert variant="destructive" className="px-3 py-2 [&>svg]:left-3 [&>svg]:top-2.5 [&>svg~*]:pl-6">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="text-body-sm text-destructive">
+            <p>{bulk.data.ok} revisados · {bulk.data.fail} pendientes</p>
+            <ul className="mt-1 list-disc pl-5">
+              {bulk.data.errores.map(({ id, expediente, mensaje }) => (
+                <li key={id}>{expediente} · {mensaje}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
       )}
     </FormDialogShell>
   );

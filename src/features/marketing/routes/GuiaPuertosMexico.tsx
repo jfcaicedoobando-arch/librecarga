@@ -8,8 +8,9 @@ import { Seo } from "@/components/shared/Seo";
 import { LandingNav } from "../components/sections/LandingNav";
 import { LandingFooter } from "../components/sections/LandingFooter";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Anchor } from "lucide-react";
+import { Anchor } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
+import { MarketingPrimaryCta } from "../components/MarketingPrimaryCta";
 import {
   URL,
   SECCIONES,
@@ -102,11 +103,7 @@ export default function GuiaPuertosMexico() {
               y documentación operativa sin recapturar datos.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Button asChild size="lg">
-                <Link to={ROUTES.LOGIN_SIGNUP}>
-                  Crear cuenta gratis <ArrowRight className="ml-1 h-4 w-4" />
-                </Link>
-              </Button>
+              <MarketingPrimaryCta size="lg" />
               <Button asChild size="lg" variant="outline">
                 <Link to={ROUTES.LANDING}>Ver la plataforma</Link>
               </Button>

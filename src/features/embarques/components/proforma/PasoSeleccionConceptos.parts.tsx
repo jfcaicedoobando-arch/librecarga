@@ -71,14 +71,14 @@ export function TotalesProformaBox({ totales, tasaIva, seleccionadosVisibles, et
           {totales.iva_usd > 0 && (
             <div className="flex justify-between text-muted-foreground"><span>IVA USD:</span><span>{formatCurrency(totales.iva_usd, "USD")}</span></div>
           )}
-          <div className="flex justify-between font-bold text-base pt-1 border-t"><span>Total USD:</span><span>{formatCurrency(totales.total_usd, "USD")}</span></div>
+          <div className="flex justify-between font-bold text-card-title pt-1 border-t"><span>Total USD:</span><span>{formatCurrency(totales.total_usd, "USD")}</span></div>
         </div>
       )}
       {totales.subtotal_mxn > 0 && (
         <div className={`space-y-1 text-body tabular-nums ${totales.subtotal_usd > 0 ? "mt-3 pt-3 border-t" : ""}`}>
           <div className="flex justify-between"><span>Subtotal MXN:</span><span>{formatCurrency(totales.subtotal_mxn, "MXN")}</span></div>
           <div className="flex justify-between text-muted-foreground"><span>IVA ({etiquetaIvaMxn ?? `${(tasaIva * 100).toFixed(0)}%`}) MXN:</span><span>{formatCurrency(totales.iva_mxn, "MXN")}</span></div>
-          <div className="flex justify-between font-bold text-base pt-1 border-t"><span>Total MXN:</span><span>{formatCurrency(totales.total_mxn, "MXN")}</span></div>
+          <div className="flex justify-between font-bold text-card-title pt-1 border-t"><span>Total MXN:</span><span>{formatCurrency(totales.total_mxn, "MXN")}</span></div>
         </div>
       )}
       {seleccionadosVisibles === 0 && (

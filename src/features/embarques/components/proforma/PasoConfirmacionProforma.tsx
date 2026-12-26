@@ -1,4 +1,5 @@
 import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatCurrency } from "@/lib/formatters";
@@ -33,17 +34,19 @@ export function PasoConfirmacionProforma({
   return (
     <div className="space-y-4">
       {pendientesIva.length > 0 && (
-        <div role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-body">
-          Hay {pendientesIva.length} concepto(s) con IVA por confirmar. Vuelve y clasifícalos antes de generar la proforma.
-        </div>
+        <Alert variant="warning">
+          <AlertDescription>
+            Hay {pendientesIva.length} concepto(s) con IVA por confirmar. Vuelve y clasifícalos antes de generar la proforma.
+          </AlertDescription>
+        </Alert>
       )}
-      <div className="rounded-md border bg-warning/10 border-warning/30 p-3 text-body">
-        <p className="text-warning">
+      <Alert variant={numeroCreado ? "info" : "warning"}>
+        <AlertDescription>
           {numeroCreado
             ? `Proforma ${numeroCreado} creada. Si la descarga falló, reintenta sólo su PDF; no se generará otra proforma.`
             : "Aún no se ha guardado nada. Revisa el resumen y confirma para generar la proforma y descargar el PDF."}
-        </p>
-      </div>
+        </AlertDescription>
+      </Alert>
 
       <div className="border rounded-md overflow-hidden">
         <div className="bg-muted/50 px-3 py-2 border-b">
@@ -82,14 +85,14 @@ export function PasoConfirmacionProforma({
           <div className="space-y-1 text-body tabular-nums">
             <div className="flex justify-between"><span>Subtotal USD:</span><span>{formatCurrency(totales.subtotal_usd, "USD")}</span></div>
             <div className="flex justify-between text-muted-foreground"><span>IVA USD:</span><span>{formatCurrency(totales.iva_usd, "USD")}</span></div>
-            <div className="flex justify-between font-bold text-base pt-1 border-t"><span>Total USD:</span><span>{formatCurrency(totales.total_usd, "USD")}</span></div>
+            <div className="flex justify-between font-bold text-card-title pt-1 border-t"><span>Total USD:</span><span>{formatCurrency(totales.total_usd, "USD")}</span></div>
           </div>
         )}
         {totales.subtotal_mxn > 0 && (
           <div className={`space-y-1 text-body tabular-nums ${totales.subtotal_usd > 0 ? "mt-3 pt-3 border-t" : ""}`}>
             <div className="flex justify-between"><span>Subtotal MXN:</span><span>{formatCurrency(totales.subtotal_mxn, "MXN")}</span></div>
             <div className="flex justify-between text-muted-foreground"><span>IVA ({etiquetaIvaMxn}) MXN:</span><span>{formatCurrency(totales.iva_mxn, "MXN")}</span></div>
-            <div className="flex justify-between font-bold text-base pt-1 border-t"><span>Total MXN:</span><span>{formatCurrency(totales.total_mxn, "MXN")}</span></div>
+            <div className="flex justify-between font-bold text-card-title pt-1 border-t"><span>Total MXN:</span><span>{formatCurrency(totales.total_mxn, "MXN")}</span></div>
           </div>
         )}
       </div>}

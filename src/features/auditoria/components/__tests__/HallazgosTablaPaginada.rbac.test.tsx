@@ -151,4 +151,26 @@ describe("HallazgosTablaPaginada RBAC", () => {
     fireEvent.click(screen.getByRole("button", { name: "Quitar filtro de ETA vencida" }));
     expect(screen.queryByText("ETA vencida")).not.toBeInTheDocument();
   });
+
+  it("HallazgosTablaPaginada permite abrir revisión para estados revisado y en_progreso con permisos", () => {
+    authState.effectiveRole = "coordinador_logistico";
+    revisionesState.data = new Map([
+      [revisionKey(hallazgoRevisado), rev({ id: "r-2", embarque_id: "emb-2", estado_revision: "revisado" })],
+      [revisionKey(hallazgoEnProgreso), rev({ id: "r-3", embarque_id: "emb-3", estado_revision: "en_progreso" })],
+    ]);
+    render(
+      <MemoryRouter>
+        <HallazgosTablaPaginada
+          hallazgos={[hallazgoRevisado, hallazgoEnProgreso]}
+          mostrarRevisadosDefault
+        />
+      </MemoryRouter>,
+    );
+    const btnRevisado = screen.getByRole("button", { name: "Revisado" });
+    const btnEnProgreso = screen.getByRole("button", { name: "En progreso" });
+    expect(btnRevisado).toHaveClass("min-h-11", "md:h-7", "md:min-h-0");
+    expect(btnEnProgreso).toHaveClass("min-h-11", "md:h-7", "md:min-h-0");
+    const btnAbrir = screen.getByRole("button", { name: "Abrir embarque EXP-200" });
+    expect(btnAbrir).toHaveClass("min-h-11", "min-w-11", "md:h-7", "md:w-7");
+  });
 });

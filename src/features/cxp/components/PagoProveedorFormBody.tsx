@@ -2,6 +2,8 @@
  * Cuerpo del formulario para DialogRegistrarPagoProveedor.
  * Extraído para mantener el dialog <= 200 líneas.
  */
+import { AlertTriangle, Info } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -27,35 +29,36 @@ import type {
 function AvisosValidacion({ avisos }: { avisos: string[] }) {
   if (avisos.length === 0) return null;
   return (
-    <div role="status" className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 space-y-1">
-      <p className="text-body-sm font-semibold [color:hsl(var(--warning))]">Revisa la factura</p>
-      <ul className="list-disc pl-4 space-y-0.5">
-        {avisos.map((a) => (
-          <li key={a} className="text-body-sm [color:hsl(var(--warning))]">{a}</li>
-        ))}
-      </ul>
-    </div>
+    <Alert variant="warning" role="status" className="py-2.5">
+      <AlertTriangle className="size-4" aria-hidden />
+      <AlertTitle className="text-body-sm font-semibold">Revisa la factura</AlertTitle>
+      <AlertDescription><ul className="list-disc pl-4 space-y-0.5 text-body-sm">{avisos.map((a) => <li key={a}>{a}</li>)}</ul></AlertDescription>
+    </Alert>
   );
 }
-
 function AlertaSobregiro({ p }: { p: Props }) {
   if (!p.sobregiro || !p.cuentaSeleccionada || p.saldoCuentaSeleccionada == null) return null;
   return (
-    <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-body-sm text-destructive">
-      Saldo insuficiente en la cuenta bancaria ({etiquetaCuenta(p.cuentaSeleccionada)}). Saldo disponible:{" "}
-      <strong className="tabular-nums">{formatCurrency(p.saldoCuentaSeleccionada, p.cuentaSeleccionada.moneda)}</strong>.
-    </div>
+    <Alert variant="destructive" className="py-2.5">
+      <AlertTriangle className="size-4" aria-hidden />
+      <AlertDescription className="text-body-sm">
+        Saldo insuficiente en la cuenta bancaria ({etiquetaCuenta(p.cuentaSeleccionada)}). Saldo disponible:{" "}
+        <strong className="tabular-nums">{formatCurrency(p.saldoCuentaSeleccionada, p.cuentaSeleccionada.moneda)}</strong>.
+      </AlertDescription>
+    </Alert>
   );
 }
-
 function ResumenPago({ p }: { p: Props }) {
   if (!p.requiereCuenta || !p.cuentaSeleccionada || !p.factura || !p.fecha) return null;
   return (
-    <div role="status" className="rounded-md border bg-muted/40 p-3 text-body-sm">
-      <p className="font-semibold">Revisa el pago antes de guardar</p>
-      <p>{p.factura.proveedor_nombre} · {formatDate(p.fecha)}</p>
-      <p>{etiquetaCuenta(p.cuentaSeleccionada)}</p>
-    </div>
+    <Alert variant="info" role="status" className="py-2.5">
+      <Info className="size-4" aria-hidden />
+      <AlertTitle className="text-body-sm font-semibold">Revisa el pago antes de guardar</AlertTitle>
+      <AlertDescription className="text-body-sm">
+        <p>{p.factura.proveedor_nombre} · {formatDate(p.fecha)}</p>
+        <p>{etiquetaCuenta(p.cuentaSeleccionada)}</p>
+      </AlertDescription>
+    </Alert>
   );
 }
 
