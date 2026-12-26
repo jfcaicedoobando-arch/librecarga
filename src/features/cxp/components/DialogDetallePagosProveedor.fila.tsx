@@ -37,6 +37,9 @@ interface Props {
   canEdit: boolean;
   pilotoBancario?: boolean;
   cuentaActual?: string;
+  conCambio?: boolean;
+  verificando?: boolean;
+  falloPdf?: boolean;
   vinculosPdf?: ReadonlyMap<string, VinculoPdfMovimiento>;
   onEliminar: (id: string) => void;
   onEditar?: (pago: PagoRow) => void;
@@ -47,7 +50,7 @@ function apuntePorPago(p: PagoRow) {
   return movimientos?.find(m => !m.deleted_at && (p.es_ajuste || m.estado_conciliacion === "Conciliado")) ?? null;
 }
 
-function BancoPago({ pago: p, canEdit, pilotoBancario, cuentaActual, vinculosPdf }: Props) {
+function BancoPago({ pago: p, canEdit, pilotoBancario, cuentaActual, vinculosPdf, verificando, falloPdf }: Props) {
   const mov = apuntePorPago(p);
   const esEfectivo = ["efectivo", "01"].includes(p.metodo_pago.trim().toLowerCase());
   return (
@@ -68,18 +71,35 @@ function BancoPago({ pago: p, canEdit, pilotoBancario, cuentaActual, vinculosPdf
           vinculoPdf={mov ? vinculosPdf?.get(mov.id) : undefined}
           consultaPdfDisponible={vinculosPdf !== undefined}
           origenAnticipo={origenPagoAnticipo(p)}
-          disabled={!canEdit || !!p.lote_id || esEfectivo}
+          disabled={!canEdit || !!p.lote_id || esEfectivo || !!verificando || !!falloPdf}
         />}
         {p.lote_id && <p className="text-label text-muted-foreground">Cargo compartido del lote</p>}
     </div>
   );
 }
 
-function AccionesPago({ pago: p, canEdit, onEliminar, onEditar, pilotoBancario }: Props) {
+function proteccionBancaria({ pago: p, vinculosPdf, verificando, falloPdf }: Props) {
+  const apunte = apuntePorPago(p);
+  if (apunte && !esPagoAnticipo(p) && !p.es_ajuste) {
+    if (verificando) return <span role="status" className="text-body-sm">Consultando evidencia…</span>;
+    if (falloPdf) return <p role="alert" className="text-body-sm">Actualiza el pago para verificar el vínculo antes de modificarlo.</p>;
+    if (vinculosPdf?.has(apunte.id)) {
+      return <p className="max-w-xs text-left text-body-sm text-muted-foreground">
+        Para corregir o eliminar el pago, primero revisa el vínculo en Conciliación.
+      </p>;
+    }
+  }
+  return null;
+}
+
+function AccionesPago(props: Props) {
+  const { pago: p, canEdit, onEliminar, onEditar, pilotoBancario } = props;
   if (!canEdit || p.lote_id) return null;
   const esAnticipo = esPagoAnticipo(p);
   const esEfectivo = ["efectivo", "01"].includes(p.metodo_pago.trim().toLowerCase());
   const correccionBancaria = pilotoBancario && !!p.cuenta_bancaria_id;
+  const aviso = correccionBancaria && proteccionBancaria(props);
+  if (aviso) return aviso;
   const etiquetaEditar = correccionBancaria ? "Corregir cuenta o fecha" : "Editar pago";
   return (
       <div className="flex flex-wrap items-center gap-1 md:justify-end">
@@ -119,11 +139,13 @@ export function PagoFila(props: Props) {
           {p.referencia && <span className="text-label text-muted-foreground">Ref: {p.referencia}</span>}
         </div>
       </TableCell>
-      <TableCell className="text-right tabular-nums font-medium text-foreground">
+      <TableCell className="whitespace-nowrap text-right tabular-nums font-medium text-foreground">
         {formatCurrency(Number(p.monto), p.moneda)}
       </TableCell>
-      <TableCell className="text-right tabular-nums text-body-sm text-muted-foreground">{tc}</TableCell>
-      <TableCell className="text-right tabular-nums text-body-sm text-muted-foreground">{dif}</TableCell>
+      {props.conCambio !== false && <>
+        <TableCell className="text-right tabular-nums text-body-sm text-muted-foreground">{tc}</TableCell>
+        <TableCell className="text-right tabular-nums text-body-sm text-muted-foreground">{dif}</TableCell>
+      </>}
       <TableCell><BancoPago {...props} /></TableCell>
       <TableCell className="text-right"><AccionesPago {...props} /></TableCell>
     </TableRow>
@@ -134,10 +156,10 @@ export function PagoFila(props: Props) {
 export function PagoTarjeta(props: Props) {
   const { pago: p } = props;
   return (
-    <li className="space-y-2 rounded-md border p-3">
+    <li className="min-w-0 space-y-3 rounded-lg border bg-card p-4 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <p className="font-medium">{formatFechaDia(p.fecha_pago)} · {p.metodo_pago}</p>
-        <p className="font-medium tabular-nums">{formatCurrency(Number(p.monto), p.moneda)}</p>
+        <p className="whitespace-nowrap font-semibold tabular-nums">{formatCurrency(Number(p.monto), p.moneda)}</p>
       </div>
       {p.referencia && <p className="break-words text-body-sm text-muted-foreground">Referencia · {p.referencia}</p>}
       {p.tipo_cambio_usd && <p className="text-body-sm tabular-nums">

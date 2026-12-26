@@ -1,19 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import type { VinculoPdfMovimiento } from "@/features/tesoreria";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { PagoFila, PagoTarjeta, type PagoRow } from "../DialogDetallePagosProveedor.fila";
 import { PagosTable } from "../DialogDetallePagosProveedor.sections";
 
-const { leerVinculosPdf, quitarApunte } = vi.hoisted(() => ({
+const { leerVinculosPdf, quitarApunte, movil } = vi.hoisted(() => ({
   leerVinculosPdf: vi.fn(),
+  movil: vi.fn(() => true),
   quitarApunte: vi.fn(),
 }));
 vi.mock("@/features/tesoreria", () => ({
   useCuentasBancarias: () => ({ data: [] }),
   useVinculosPdfPorMovimiento: leerVinculosPdf,
 }));
-vi.mock("@/hooks/shared/useIsMobile", () => ({ useIsMobile: () => true }));
+vi.mock("@/hooks/shared/useIsMobile", () => ({ useIsMobile: movil }));
 
 vi.mock("@/features/cxp/hooks/useConciliacionPagoCellController", () => ({
   useConciliacionPagoCellController: () => ({
@@ -93,8 +94,10 @@ it.each([
     onEditar={vi.fn()} onEliminar={vi.fn()} /></ul></MemoryRouter>);
   expect(screen.getByText(etiqueta)).toBeInTheDocument();
   expect(screen.getByText(/Cuenta actual.*7288/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Ver vínculo con el PDF" })).toHaveAttribute("href", ruta);
-  expect(screen.getByRole("button", { name: "Corregir cuenta o fecha" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Ver evidencia bancaria" })).toHaveAttribute("href", ruta);
+  expect(screen.queryByRole("button", { name: "Corregir cuenta o fecha" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Eliminar pago" })).toBeNull();
+  expect(screen.getByText(/primero revisa el vínculo/)).toBeVisible();
   expect(screen.queryByRole("button", { name: "Quitar asociación al apunte" })).not.toBeInTheDocument();
 });
 
@@ -119,7 +122,47 @@ it("consulta el estado por el apunte visible y lo presenta en la lista móvil", 
   expect(leerVinculosPdf).toHaveBeenCalledWith(["movimiento-fixture"]);
   const lista = within(screen.getByRole("list", { name: "Pagos de la factura" }));
   expect(lista.getByText("Vinculado al PDF")).toBeVisible();
-  expect(lista.getByRole("button", { name: "Corregir cuenta o fecha" })).toBeVisible();
+  expect(lista.queryByRole("button", { name: "Corregir cuenta o fecha" })).toBeNull();
+  expect(lista.queryByRole("button", { name: "Eliminar pago" })).toBeNull();
+  expect(lista.getByText(/primero revisa el vínculo/)).toBeVisible();
+});
+
+it.each([{ isFetching: true }, { isError: true }])("protege las acciones si falta verificar el vínculo %o", estado => {
+  leerVinculosPdf.mockReturnValue(estado);
+  render(<PagosTable pagos={[pago("MXN", "MXN")]} pilotoBancario canEdit isLoading={false} isError={false}
+    retrying={false} onRetry={vi.fn()} onEliminarPago={vi.fn()} onEditarPago={vi.fn()} />);
+  expect(screen.getByText(/Consultando evidencia|Actualiza el pago/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Corregir cuenta|Eliminar pago/ })).toBeNull();
+});
+
+it("se adapta al ancho del panel en escritorio y sólo muestra el tipo de cambio si aplica", () => {
+  let cambiar = (_ancho: number) => {};
+  const desconectar = vi.fn();
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(efecto: (entradas: { contentRect: { width: number } }[]) => void) {
+      cambiar = width => efecto([{ contentRect: { width } }]);
+    }
+    observe() {}
+    disconnect = desconectar;
+  });
+  movil.mockReturnValue(false);
+  leerVinculosPdf.mockReturnValue({ data: new Map() });
+  try {
+    const panel = (p: PagoRow) => <PagosTable pagos={[p]} pilotoBancario canEdit isLoading={false}
+      isError={false} retrying={false} onRetry={vi.fn()} onEliminarPago={vi.fn()} onEditarPago={vi.fn()} />;
+    const { unmount, rerender } = render(panel(pago("MXN", "MXN")));
+    expect(screen.queryByText("TC Pago")).toBeNull();
+    act(() => cambiar(664));
+    expect(screen.getByRole("list", { name: "Pagos de la factura" })).toBeVisible();
+    act(() => cambiar(1150));
+    rerender(panel({ ...pago("USD", "MXN"), tipo_cambio_usd: 18 }));
+    expect(screen.getByText("18.0000")).toBeVisible();
+    unmount();
+    expect(desconectar).toHaveBeenCalled();
+  } finally {
+    movil.mockReturnValue(true);
+    vi.unstubAllGlobals();
+  }
 });
 
 it("solicita confirmación antes de quitar la relación al apunte legado", async () => {

@@ -43,7 +43,7 @@ export function BotonVerPago({ movimiento, onVerPago }: Props) {
     <Button
       variant="ghost"
       size="sm"
-      className="h-7 px-2 text-2xs"
+      className="min-h-11 px-2 text-body-sm md:min-h-9"
       onClick={(e) => {
         e.stopPropagation();
         onVerPago(ref);

@@ -4,7 +4,8 @@
  * Se separan del Sheet para mantener cada archivo corto y enfocado:
  * datos del pago, movimiento bancario conciliado y facturas aplicadas.
  */
-import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
+import { EstadoPagoBancario } from "./EstadoVinculoMovimiento";
+import { Button } from "@/components/ui/button";
 import { Link } from "react-router";
 import { Landmark } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -106,6 +107,8 @@ export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
 
 export function BloqueMovimiento({
   movimiento,
+  cerrar,
+  volverAlAuxiliar,
   cuentaId,
   monedaCuentaPago = null,
   cuentaBancariaPagoId = null,
@@ -113,6 +116,8 @@ export function BloqueMovimiento({
   esAjuste,
 }: {
   movimiento: MovimientoConciliado | null;
+  cerrar?: () => void;
+  volverAlAuxiliar?: () => void;
   cuentaId: string | null;
   /** Moneda del pago: sólo se usa si el movimiento es de la misma cuenta bancaria. */
   monedaCuentaPago?: string | null;
@@ -149,15 +154,15 @@ export function BloqueMovimiento({
         as="h3"
         variant="subsection"
         actions={
-          <StatusBadge domain="conciliacion" status={estadoAuxiliar(movimiento)} />
+          <EstadoPagoBancario movimiento={movimiento} cerrar={cerrar} />
         }
       >
         Movimiento bancario
       </SectionHeading>
       <div className="space-y-2 rounded-md border p-3">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-body font-medium">{movimiento.concepto ?? "Movimiento del banco"}</p>
+            <p className="break-words text-body font-medium">{movimiento.concepto ?? "Movimiento del banco"}</p>
             <p className="text-body-sm text-muted-foreground">
               {formatDate(movimiento.fecha)} · {movimiento.cuenta_alias ?? "Cuenta"} ·{" "}
               {esCargo ? "Cargo" : "Abono"}
@@ -175,17 +180,18 @@ export function BloqueMovimiento({
             Registro en el auxiliar el {formatDate(movimiento.conciliado_at)}
           </p>
         ) : null}
-        {cuentaId ? (
+        {volverAlAuxiliar ? (
+          <Button variant="outline" size="sm" className="min-h-11" onClick={volverAlAuxiliar}>Volver al auxiliar</Button>
+        ) : cuentaId ? (
           <Link
-            to={`/tesoreria/estado-cuenta?cuenta=${cuentaId}`}
-            className="inline-flex items-center gap-1 text-body-sm font-medium text-primary hover:underline"
+            to={`/tesoreria/estado-cuenta?cuenta=${cuentaId}&mes=${movimiento.fecha.slice(0, 7)}`}
+            className="inline-flex min-h-11 items-center gap-1 text-body-sm font-medium text-primary hover:underline"
           >
             <Landmark className="h-3.5 w-3.5" />
-            Ver en el estado de cuenta
+            Ver en el auxiliar
           </Link>
         ) : null}
       </div>
     </section>
   );
 }
-

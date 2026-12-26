@@ -11,9 +11,10 @@ import type { EstadoDocumentoResumen } from "@/lib/domain/documentoEstados";
 interface Props {
   resumen: EstadoDocumentoResumen;
   className?: string;
+  multilinea?: boolean;
 }
 
-export function DocumentoStatusStepper({ resumen, className }: Props) {
+export function DocumentoStatusStepper({ resumen, className, multilinea }: Props) {
   if (resumen.terminal) {
     return (
       <div
@@ -32,7 +33,7 @@ export function DocumentoStatusStepper({ resumen, className }: Props) {
     // timbrar" quedaba en dos líneas); el riel se desplaza en horizontal sólo
     // cuando de plano no cabe.
     <div className={cn("flex max-w-full items-center gap-2 overflow-x-auto", className)}>
-      <ol className="flex min-w-0 flex-nowrap items-center gap-1" aria-label="Ciclo de vida del documento">
+      <ol className={cn("flex min-w-0 items-center gap-1", multilinea ? "flex-wrap" : "flex-nowrap")} aria-label="Ciclo de vida del documento">
 
       {resumen.pasos.map((paso, i) => {
         const omitido = resumen.pasosOmitidos?.includes(paso.id) ?? false;

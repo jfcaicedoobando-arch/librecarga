@@ -50,8 +50,8 @@ export function BloqueAplicaciones({ aplicaciones }: { aplicaciones: AplicacionP
               <DetailTableRow key={`${a.documento_id}-${a.pago_id ?? a.fecha_aplicacion ?? ""}`}>
                 <TableCell className="align-top">
                   <Link
-                    to={rutaAplicacion(a)}
-                    className="text-body font-medium text-primary hover:underline"
+                    to={rutaAplicacion(a) + (a.documento_tipo === "proveedor" ? "?tab=pagos" : "")}
+                    className="inline-flex min-h-11 items-center text-body font-medium text-primary hover:underline"
                   >
                     {a.folio ?? "Sin folio"}
                   </Link>

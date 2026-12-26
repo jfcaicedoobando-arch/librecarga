@@ -110,7 +110,7 @@ function FilaEvento({ ev }: { ev: EventoHistorialFactura }) {
         {ev.actor_email && (
           <>
             <span>·</span>
-            <Badge variant="outline" className="font-normal text-label py-0 px-1.5 h-4">
+            <Badge variant="outline" className="max-w-full whitespace-normal py-0 px-1.5 text-label font-normal [overflow-wrap:anywhere]">
               {ev.actor_email}
             </Badge>
           </>

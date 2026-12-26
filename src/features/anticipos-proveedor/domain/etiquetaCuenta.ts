@@ -24,6 +24,10 @@ export function etiquetaCuenta(c: CuentaOption) {
   const alias = (c.alias ?? "").trim();
   const banco = (c.banco ?? "").trim();
   const numero = (c.numero_cuenta ?? "").replace(/[^0-9]/g, "");
+  const final = numero.slice(-4);
+  if (banco && final.length === 4 && normalizar(alias) === normalizar([banco, c.moneda, final].join(" "))) {
+    return [banco, final, c.moneda].join(" · ");
+  }
   const terminacion = numero.length >= 4 ? " · •" + numero.slice(-4) : "";
   const nombre = !alias ? banco : !banco || normalizar(alias).includes(normalizar(banco))
     ? alias : alias + " — " + banco;

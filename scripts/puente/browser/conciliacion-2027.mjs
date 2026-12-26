@@ -47,7 +47,11 @@ function seed(key) {
   );
 }
 function rpc(key, fn, input) {
-  assert.ok(["banco_operar", "invoice_documentar", "erp27_bank", "erp27_fiscal", "banco_estado_pdf", "erp27_statements"].includes(fn));
+  if (key === "lc" && fn === "estado_cuenta_bancario") {
+    assert.deepEqual(input, { p_cuenta_bancaria_id: account, p_desde: "2026-11-28", p_hasta: "2026-11-28" });
+  } else {
+    assert.ok(["banco_operar", "invoice_documentar", "erp27_bank", "erp27_fiscal", "banco_estado_pdf", "erp27_statements"].includes(fn));
+  }
   const result = docker(
     [
       "exec",
@@ -188,7 +192,7 @@ async function check(browser, repo) {
     if (
       input.p_selection ||
       input.p_decision ||
-      input.p_accion === "confirmar" ||
+      input.p_accion === "confirmar" || input.p_accion === "revertir" ||
       (url.pathname.endsWith("invoice_documentar") && input.p_datos)
     )
       writes.push(input);
@@ -215,6 +219,14 @@ async function check(browser, repo) {
       await page.getByRole("button", { name: /Vincular cargo por USD 37\.25/ }).click();
       await page.getByText(/Aplicado USD 37\.25.*Pendiente USD 0\.00/).waitFor();
       assert.equal(writes[1].p_datos.partidas[0].movimiento, "11110000-1000-4000-8000-000000000006");
+      const detalle = page.getByRole("region", { name: "Detalle de la línea bancaria" });
+      await detalle.getByText("Conciliación bancaria confirmada").waitFor();
+      assert.equal(await detalle.getByRole("textbox", { name: /Justificación/ }).isVisible(), false);
+      assert.equal(await page.getByText("Seleccionar exactas").isDisabled(), true);
+      await detalle.getByRole("button", { name: "Revertir vínculo" }).click();
+      assert.equal(await page.getByRole("button", { name: "Confirmar reversión" }).isDisabled(), true);
+      await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+      assert.equal(writes.length, 2);
       for (const name of ["pais", "identificacion", "beneficiario", "transporte", "comprobante", "remesa"])
         await page.locator("[name=" + name + "]").fill(name === "pais" ? "CHN" : "Referencia");
       await page.locator("[name=fin_servicio]").fill("03/10/2026");

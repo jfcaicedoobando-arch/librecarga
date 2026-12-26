@@ -2,7 +2,7 @@
  * Pestañas del detalle de factura de proveedor: reutiliza las secciones ya
  * existentes, repartidas por tema (estilo Odoo).
  * v13.350.0: nombres, orden y contadores en espejo con facturas emitidas
- * (Conceptos · Proveedor y datos fiscales · Pagos · Notas de crédito · Documentos).
+ * (Conceptos · Pagos · Proveedor y datos fiscales · Notas de crédito · Documentos).
  */
 import { useState } from "react";
 import { DocumentoTabs, type DocumentoTabItem } from "@/components/shared/documento/DocumentoTabs";
@@ -84,11 +84,6 @@ export function FacturaProveedorTabs({
       ),
     },
     {
-      id: "fiscal",
-      label: "Proveedor y datos fiscales",
-      content: <InfoFacturaSection factura={f} canEdit={canEdit} />,
-    },
-    {
       id: "pagos",
       label: "Pagos",
       count: countIfReady(isLoading, isError, pagos.length),
@@ -138,6 +133,11 @@ export function FacturaProveedorTabs({
       ),
     },
     {
+      id: "fiscal",
+      label: "Proveedor y datos fiscales",
+      content: <InfoFacturaSection factura={f} canEdit={canEdit} />,
+    },
+    {
       id: "notas-credito",
       label: "Notas de crédito",
       count: consultaNotas.isLoading || consultaNotas.isError ? undefined : consultaNotas.data?.length,
@@ -162,7 +162,7 @@ export function FacturaProveedorTabs({
 
   return (
     <>
-      <DocumentoTabs tabs={tabs} />
+      <DocumentoTabs tabs={tabs} multilinea />
       <EditorPago factura={f} pago={pagoEditar} permitido={corregir} piloto={piloto} cerrar={() => setPagoEditar(null)} />
     </>
   );

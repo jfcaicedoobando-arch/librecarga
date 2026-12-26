@@ -1,3 +1,4 @@
+import { useAutorEvento } from "@/hooks/shared/useAutorEvento";
 /**
  * Fila de la bitácora de tesorería (presentación pura).
  */
@@ -91,10 +92,15 @@ export function BitacoraTesoreriaFila({
       )}
       <EtiquetaMovimiento estado={str(detalles, "movimiento_tesoreria")} />
       <span className="ml-auto text-body-sm text-muted-foreground">
-        {formatDateTimeShort(createdAt)} · {usuarioEventoPago(usuarioEmail, usuarioId)}
+        {formatDateTimeShort(createdAt)} · {<Autor email={usuarioEmail} id={usuarioId} />}
       </span>
     </li>
   );
+}
+
+function Autor({ email, id }: { email: string; id?: string | null }) {
+  const nombre = useAutorEvento(id);
+  return <span className="[overflow-wrap:anywhere]">{nombre ?? usuarioEventoPago(email, id)}</span>;
 }
 
 function FilaCorreccion({ createdAt, usuarioEmail, usuarioId, detalles, nombreCuenta }: Omit<
@@ -108,7 +114,7 @@ function FilaCorreccion({ createdAt, usuarioEmail, usuarioId, detalles, nombreCu
       {correccion.cuenta && <span className="text-body-sm">{correccion.cuenta}</span>}
       {correccion.fecha && <span className="text-body-sm">Fecha del cargo · {correccion.fecha}</span>}
       <span className="ml-auto text-body-sm text-muted-foreground">
-        {formatDateTimeShort(createdAt)} · {usuarioEventoPago(usuarioEmail, usuarioId)}
+        {formatDateTimeShort(createdAt)} · {<Autor email={usuarioEmail} id={usuarioId} />}
       </span>
       {correccion.motivo && <p className="w-full break-words text-body-sm text-muted-foreground">
         Motivo · {correccion.motivo}

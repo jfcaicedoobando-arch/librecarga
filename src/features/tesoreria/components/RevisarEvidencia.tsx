@@ -3,13 +3,15 @@ import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { formatDate } from "@/lib/formatters";
+import { RevertirVinculo } from "./RevertirVinculo";
 import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  bajaVinculada, fechaHistorica, naturalezas, soportes,
+  bajaVinculada, fechaHistorica, naturalezas, resto, soportes,
   type AccionBanco, type Bandeja, type Linea,
 } from "../domain/evidencia";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
@@ -30,6 +32,15 @@ const opcionales = (linea: Linea) => ({
   relacionada: !!linea.revision?.contraparte,
   aclaracion: !!linea.revision?.aclaracion,
 });
+
+function estadoRevision(datos: Bandeja, linea: Linea, ocupado: boolean) {
+  const baja = bajaVinculada(linea);
+  const cerrado = periodoCerrado(datos, linea);
+  const completa = linea.vinculos.length > 0 && !resto(linea) && !baja;
+  const previaAlInicio = fechaHistorica(datos, linea.fecha);
+  const distribuible = !baja && !previaAlInicio && !completa;
+  return { baja, cerrado, completa, previaAlInicio, distribuible, bloqueado: ocupado || cerrado };
+}
 
 function MarcaHistorica({ previa, manual, asignar, bloqueada }: {
   previa: boolean; manual: boolean; asignar: (valor: boolean) => void; bloqueada: boolean;
@@ -68,31 +79,13 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
   const [soporte, setSoporte] = useState(anterior.soporte);
   const [aclaracion, aclarar] = useState(anterior.aclaracion);
   const previas = opcionales(l);
-  const previaAlInicio = fechaHistorica(datos, l.fecha);
   const [historica, asignarHistorica] = useState(previas.historica);
   const [detalle, anotar] = useState(anterior.detalle);
   const relacionada = previas.relacionada;
   const traspaso = naturaleza === "Traspaso";
-  const cerrado = periodoCerrado(datos, l);
-  const baja = bajaVinculada(l);
-  return (
-    <fieldset disabled={ocupado || cerrado} className="min-w-0 space-y-3 rounded-md border p-3 text-body-sm">
-      <legend className="max-w-full px-1 font-medium tabular-nums [overflow-wrap:anywhere]">
-        {l.fecha} · {l.referencia} · {formatoImporteRevision(l.importe, datos.moneda)} · {l.archivo} · ocurrencia {l.ocurrencia}
-      </legend>
-      {previas.aclaracion && <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
-      {cerrado && <p>Periodo cerrado</p>}
-      {baja && (
-        <Alert variant="destructive">
-          <AlertCircle className="size-4" aria-hidden />
-          <AlertDescription>
-            Un apunte vinculado se dio de baja el {baja}. Revisa el historial y el comprobante con el despacho.
-            Si procede, revierte el vínculo con justificación antes de volver a distribuir el importe.
-          </AlertDescription>
-        </Alert>
-      )}
-      <ResumenVinculoBancario linea={l} moneda={datos.moneda} />
-      <HistorialBancario linea={l} moneda={datos.moneda} cuenta={cuenta} movimientos={datos.movimientos} />
+  const { baja, cerrado, completa, previaAlInicio, distribuible, bloqueado } = estadoRevision(datos, l, ocupado);
+  const formulario = (
+    <div className="space-y-3">
       <p className="font-medium">Clasificación y soporte</p>
       <p className="text-muted-foreground">Identifica la operación y su soporte. El despacho evalúa el tratamiento fiscal en LibrePaq.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -118,7 +111,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
       <MarcaHistorica previa={previaAlInicio} manual={historica} asignar={asignarHistorica} bloqueada={relacionada || !!l.vinculos.length} />
       <div className="space-y-1">
         <Label htmlFor={detId}>Justificación, orden o referencia del soporte</Label>
-        <Input id={detId} value={detalle} onChange={(e) => anotar(e.target.value)} />
+        <Textarea rows={3} id={detId} value={detalle} onChange={(e) => anotar(e.target.value)} />
       </div>
       {traspaso && !historica && !cerrado && (
         <TraspasoBanco cuenta={cuenta} linea={l} moneda={datos.moneda} motivo={detalle} enviar={enviar} />
@@ -129,16 +122,49 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
           Guardar clasificación
         </Button>
       )}
-      {l.vinculos.map((v) => (
-        <div key={v.id} className="flex flex-wrap items-center gap-2">
-          <span className="tabular-nums">Vínculo {v.id.slice(0, 8)} · {formatoImporteRevision(v.importe, datos.moneda)}</span>
-          <Button size="sm" variant="outline" disabled={!detalle.trim() || detalle === v.motivo}
-            onClick={() => enviar("revertir", { partidas: [{ vinculo: v.id, motivo: detalle }] })}>
-            Revertir con justificación
-          </Button>
-        </div>
-      ))}
-      {!baja && !previaAlInicio && !historica && (
+    </div>
+  );
+  return (
+    <fieldset disabled={bloqueado} className="min-w-0 space-y-3 rounded-md border p-3 text-body-sm">
+      <legend className="max-w-full px-1 font-medium tabular-nums [overflow-wrap:anywhere]">
+        {formatDate(l.fecha)} · {l.referencia} · {formatoImporteRevision(l.importe, datos.moneda)}
+        {l.ocurrencia > 1 && ` · ocurrencia ${l.ocurrencia}`}
+      </legend>
+      <p className="text-body-sm text-muted-foreground [overflow-wrap:anywhere]">Original · {l.archivo}</p>
+      {previas.aclaracion && <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
+      {cerrado && <p>Periodo cerrado</p>}
+      {baja && (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden />
+          <AlertDescription>
+            Un apunte vinculado se dio de baja el {baja}. Revisa el historial y el comprobante con el despacho.
+            Si procede, revierte el vínculo con justificación antes de volver a distribuir el importe.
+          </AlertDescription>
+        </Alert>
+      )}
+      <ResumenVinculoBancario linea={l} moneda={datos.moneda} />
+      <HistorialBancario linea={l} moneda={datos.moneda} cuenta={cuenta} movimientos={datos.movimientos} />
+      {completa ? (
+        <details className="rounded-md border p-3">
+          <summary className="cursor-pointer font-medium">Revisar clasificación y soporte</summary>
+          <div className="mt-3">{formulario}</div>
+        </details>
+      ) : formulario}
+      {l.vinculos.map((v) => {
+        const registro = l.historial?.find(r => r.id === v.id);
+        const referencia = registro?.referencia || l.referencia || l.concepto;
+        return (
+          <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+            <span className="tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
+              {referencia} · {formatoImporteRevision(v.importe, datos.moneda)}
+              {l.vinculos.length > 1 && ` · ${v.id.slice(0, 8)}`}
+            </span>
+            <RevertirVinculo vinculo={v} referencia={referencia} moneda={datos.moneda} bloqueado={bloqueado}
+              revertir={motivo => enviar("revertir", { partidas: [{ vinculo: v.id, motivo }] })} />
+          </div>
+        );
+      })}
+      {distribuible && !historica && (
         <DistribuirEvidencia linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} />
       )}
     </fieldset>

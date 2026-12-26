@@ -67,10 +67,9 @@ export function FacturaProveedorHeader({ factura: f, actions }: Props) {
           )}
         </span>
       }
-      meta={<DocumentoStatusStepper resumen={resumen} />}
+      meta={<DocumentoStatusStepper resumen={resumen} multilinea />}
       trailing={actions ? <div className="w-full lg:w-auto">{actions}</div> : undefined}
 
     />
   );
 }
-

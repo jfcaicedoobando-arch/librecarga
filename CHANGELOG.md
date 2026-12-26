@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.132] - 2026-12-25
+
+- **Compras.** La pestaña Pagos queda a la vista en móvil. El detalle se adapta al ancho disponible y protege los pagos con vínculo bancario total o parcial. Las cuentas con alias estándar muestran una sola vez el banco, la terminación y la moneda.
+- **Tesorería.** Ver pago muestra la evidencia del PDF y conserva el periodo al volver al auxiliar. El detalle bancario muestra el importe aplicado, el pendiente y la justificación completa. Revertir el vínculo exige un motivo independiente y confirmación.
+
 ## [13.824.131] - 2026-12-25
 
 - **Tesorería.** Conciliación y Estado de cuenta conservan la cuenta y el mes al navegar. El original verificado aparece primero. Puedes usar el importe disponible para preparar un cruce y consultar el vínculo al confirmarlo. Las tarjetas de evidencia muestran el estado y la acción de detalle en pantallas angostas.

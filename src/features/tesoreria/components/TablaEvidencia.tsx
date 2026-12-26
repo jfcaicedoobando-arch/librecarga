@@ -2,6 +2,8 @@ import { DataTable, defineColumns } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { StatusBadge } from "@/components/shared/StatusBadge";
+import { formatDate } from "@/lib/formatters";
+import { useContenedorEstrecho } from "@/hooks/shared/useContenedorEstrecho";
 import { useIsMobile } from "@/hooks/shared/useIsMobile";
 import { clavePropuesta, etiquetaEstado, type propuestas } from "../domain/evidencia";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
@@ -18,6 +20,7 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
   seleccion?: string;
   detalleId: string;
 }) {
+  const { medir, estrecho } = useContenedorEstrecho(1060);
   const mobile = useIsMobile();
   const seleccionLote = (fila: FilaEvidencia) => {
     const { linea, exacto } = fila;
@@ -35,14 +38,15 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
   };
   const verDetalle = (fila: FilaEvidencia) => (
     <Button id={`${detalleId}-${fila.linea.id}`} size="sm" variant="outline"
-      className="min-h-11 sm:min-h-0" aria-expanded={seleccion === fila.linea.id}
+      className="min-h-11 md:min-h-9" aria-expanded={seleccion === fila.linea.id}
       aria-controls={seleccion === fila.linea.id ? detalleId : undefined}
       onClick={() => setSeleccion(fila.linea.id)}>
       Detalle
     </Button>
   );
   const estado = (fila: FilaEvidencia) => (
-    <StatusBadge domain="conciliacion" status={etiquetaEstado(fila.estado)} label={etiquetaEstado(fila.estado)} />
+    <StatusBadge domain="conciliacion" status={etiquetaEstado(fila.estado)}
+      label={/\.pdf$/i.test(fila.linea.archivo) && fila.estado === "Vinculada" ? "Vinculado al PDF" : etiquetaEstado(fila.estado)} />
   );
   const incluidoEnApertura = (fila: FilaEvidencia) =>
     fila.estado === "Histórica" && !!corte && fila.linea.fecha < corte;
@@ -50,12 +54,12 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
     ? "Incluido en apertura"
     : formatoImporteRevision(fila.pendiente / 100, moneda);
 
-  if (mobile && filas.length > 0) return (
+  return <div ref={medir} className="min-w-0">{(mobile || estrecho) && filas.length > 0 ? (
     <ul className="max-h-96 divide-y overflow-y-auto rounded-md border text-body-sm" aria-label="Líneas del estado bancario">
       {filas.map((fila) => (
         <li key={fila.linea.id} className="space-y-2 px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="tabular-nums text-muted-foreground">{fila.linea.fecha}</p>
+            <p className="tabular-nums text-muted-foreground">{formatDate(fila.linea.fecha)}</p>
             {estado(fila)}
           </div>
           <p className="font-medium [overflow-wrap:anywhere]">{fila.linea.referencia} {fila.linea.concepto}</p>
@@ -71,8 +75,7 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
         </li>
       ))}
     </ul>
-  );
-  return (
+  ) : (
     <div className="max-h-72 overflow-auto">
       <DataTable
         data={filas}
@@ -84,7 +87,7 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
             header: "Lote",
             cell: ({ row }) => seleccionLote(row.original),
           },
-          { id: "fecha", header: "Fecha", accessorFn: (x) => x.linea.fecha },
+          { id: "fecha", header: "Fecha", accessorFn: (x) => x.linea.fecha, cell: ({ row }) => formatDate(row.original.linea.fecha) },
           {
             id: "concepto",
             header: "Referencia y concepto",
@@ -120,5 +123,5 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
         ])}
       />
     </div>
-  );
+  )}</div>;
 }
