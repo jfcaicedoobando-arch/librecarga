@@ -71,6 +71,7 @@ function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
   const lista = consulta.isSuccess ? consulta.data : [];
   const ocupado = accion.isPending;
   const tieneVerificado = lista.some((estado) => estado.status === "verified");
+  const [rolAviso, colorAviso] = accion.isError ? ["alert", "text-destructive"] : ["status", "text-muted-foreground"];
   const formulario = (
     <div className="space-y-2 text-muted-foreground">
       <p>LibreCarga comparte el PDF automáticamente con el despacho en LibrePaq, incluso con los envíos contables en pausa.
@@ -95,7 +96,7 @@ function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
       {consulta.isSuccess && lista.length === 0 && <p>Sin PDF para esta cuenta y periodo.</p>}
       {ocupado && <p role="status">{leyendo ? "Lectura con IA en curso…" : "Procesando solicitud…"}</p>}
       {consulta.isSuccess && aviso && (
-        <p role={accion.isError ? "alert" : "status"} className={accion.isError ? "text-body-sm text-destructive" : "text-body-sm text-muted-foreground"}>
+        <p role={rolAviso} className={`text-body-sm ${colorAviso}`}>
           {aviso}
         </p>
       )}
