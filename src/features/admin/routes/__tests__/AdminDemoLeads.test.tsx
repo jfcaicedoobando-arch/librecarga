@@ -32,14 +32,22 @@ it("distingue el total del bloque visible y avisa cuando no se pudo copiar", asy
   expect(ui.ok).not.toHaveBeenCalled();
   fireEvent.click(correo);
   await waitFor(() => expect(ui.ok).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getAllByRole("button", { name: /Copiar teléfono/i })[0]);
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith("+525512345678"));
 });
 
-it("renderiza tarjetas en móvil y mantiene el botón de cargar más fuera del scroll", () => {
+it("renderiza tarjetas en móvil con botones de copiar y cargar más fuera del scroll", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
   ui.mobile = true;
   render(<AdminDemoLeads />);
   expect(screen.queryByRole("table")).toBeNull();
   expect(screen.getByText("Nombre 0")).toBeVisible();
   expect(screen.getByText("ref: https://referrer.example/landing-campaign-long-url")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Copiar email qa0@example.test" }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith("qa0@example.test"));
+  fireEvent.click(screen.getAllByRole("button", { name: /Copiar teléfono/i })[0]);
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith("+525512345678"));
   fireEvent.click(screen.getByRole("button", { name: /Cargar más contactos/ }));
   expect(screen.getByText("Nombre 50")).toBeVisible();
 });
