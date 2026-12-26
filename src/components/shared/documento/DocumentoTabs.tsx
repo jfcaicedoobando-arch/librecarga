@@ -22,9 +22,10 @@ interface Props {
   /** Nombre del parámetro en la URL. */
   param?: string;
   className?: string;
+  multilinea?: boolean;
 }
 
-export function DocumentoTabs({ tabs, param = "tab", className }: Props) {
+export function DocumentoTabs({ tabs, param = "tab", className, multilinea }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   const fromUrl = searchParams.get(param);
   const activo = tabs.some((t) => t.id === fromUrl) ? (fromUrl as string) : tabs[0]?.id;
@@ -48,7 +49,7 @@ export function DocumentoTabs({ tabs, param = "tab", className }: Props) {
       {/* v13.548.0: cuando las pestañas no caben, el degradado del borde
           derecho avisa que hay más secciones a las que se puede desplazar. */}
       <div className="relative">
-        <TabsList className="flex h-auto w-full max-w-full justify-start gap-1 overflow-x-auto whitespace-nowrap">
+        <TabsList className={cn("flex h-auto w-full max-w-full justify-start gap-1 overflow-x-auto whitespace-nowrap", multilinea && "flex-wrap")}>
           {tabs.map((t) => (
             <TabsTrigger key={t.id} value={t.id} className="shrink-0 gap-1.5">
               {t.label}
@@ -60,10 +61,10 @@ export function DocumentoTabs({ tabs, param = "tab", className }: Props) {
             </TabsTrigger>
           ))}
         </TabsList>
-        <div
+        {!multilinea && <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-md bg-linear-to-l/srgb from-background to-transparent"
-        />
+        />}
       </div>
 
       {tabs.map((t) => (

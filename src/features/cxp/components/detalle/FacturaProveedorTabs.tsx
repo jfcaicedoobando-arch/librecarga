@@ -162,7 +162,7 @@ export function FacturaProveedorTabs({
 
   return (
     <>
-      <DocumentoTabs tabs={tabs} className="[&_[role=tablist]]:flex-wrap [&_[role=tablist]+div[aria-hidden]]:hidden" />
+      <DocumentoTabs tabs={tabs} multilinea />
       <EditorPago factura={f} pago={pagoEditar} permitido={corregir} piloto={piloto} cerrar={() => setPagoEditar(null)} />
     </>
   );

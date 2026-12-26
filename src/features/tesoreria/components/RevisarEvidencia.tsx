@@ -130,6 +130,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
         {formatDate(l.fecha)} · {l.referencia} · {formatoImporteRevision(l.importe, datos.moneda)}
         {l.ocurrencia > 1 && ` · ocurrencia ${l.ocurrencia}`}
       </legend>
+      <p className="text-body-sm text-muted-foreground [overflow-wrap:anywhere]">Original · {l.archivo}</p>
       {previas.aclaracion && <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
       {cerrado && <p>Periodo cerrado</p>}
       {baja && (

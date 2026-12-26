@@ -166,11 +166,9 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
         </Button>
       </div>
       <AvisosRevision
-        desactualizado={elegidas.length !== marcados.length}
-        isError={accion.isError}
+        desactualizado={elegidas.length !== marcados.length} isError={accion.isError}
         completada={accion.isSuccess ? accion.variables?.tipo : undefined}
-        error={error}
-        errorDescarga={descargar.isError}
+        error={error} errorDescarga={descargar.isError}
       />
       <TablaEvidencia filas={visible} moneda={moneda} corte={q.data.corte} marcados={marcados}
         marcar={marcar} setSeleccion={setSeleccion} seleccion={activa?.linea.id} detalleId={detalleId} />
@@ -178,7 +176,7 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
         <section key={activa.linea.id} id={detalleId} ref={enfocarDetalle} tabIndex={-1}
           aria-label="Detalle de la línea bancaria" className="min-w-0 space-y-2 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button variant="outline" size="sm" title={activa.linea.archivo} className="h-auto min-h-11 max-w-full whitespace-normal py-2"
+            <Button variant="outline" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2"
               loading={descargar.isPending} disabled={descargar.isPending} onClick={() => descargar.mutate(activa.linea)}>
               Descargar original
             </Button>
@@ -188,8 +186,7 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
             }}>Cerrar detalle</Button>
           </div>
           <RevisarEvidencia
-            key={activa.linea.id + activa.linea.versionLinea}
-            cuenta={cuenta} linea={activa.linea} datos={q.data}
+            key={activa.linea.id + activa.linea.versionLinea} cuenta={cuenta} linea={activa.linea} datos={q.data}
             ocupado={accion.isPending || q.isFetching}
             enviar={(tipo, datos) => accion.mutate({ tipo, datos })}
           />
