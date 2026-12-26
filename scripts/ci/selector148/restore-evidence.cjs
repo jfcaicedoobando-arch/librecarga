@@ -5,7 +5,7 @@ const {restore_evidence:expected}=require('./contract.json');
 function verifyRestoreEvidence(log) {
   assert.equal(typeof log,'string');
   assert(!/\b(?:ERROR|FATAL|PANIC):/.test(log),'Restore successor contains a SQL error');
-  assert.equal(expected.notices.length,expected.retained_assertions+expected.h14_assertions);
+  assert.equal(expected.notices.length,expected.restore_assertions+expected.h14_assertions);
   // psql may add a source/line prefix and verbose SQLSTATE. Keep every NOTICE,
   // including non-PASS messages, and never let whitespace cross a line boundary.
   const notices=log.split(/\r?\n/).filter(line=>/\bNOTICE:/.test(line)).map(line=>{
@@ -14,7 +14,7 @@ function verifyRestoreEvidence(log) {
     return notice[1];
   });
   // Historical-parent labels repeat legitimately; exact order also pins counts.
-  assert.deepEqual(notices,expected.notices,'Restore successor must finish the exact 64 retained and 23 H14 assertions in order');
+  assert.deepEqual(notices,expected.notices,'Restore successor must finish the exact 65 restore and 23 H14 assertions in order');
   return notices;
 }
 

@@ -63,7 +63,16 @@ python3 scripts/ci/demo-guard/test_persisted.py
 ) &
 pid_demo_static=$!
 
-wait "$pid_aud147" "$pid_rec155" "$pid_sel148" "$pid_aud54_syntax" "$pid_demo_static"
+# Con varios PID, wait devuelve únicamente el resultado del último.
+# Recoger los cinco resultados antes de iniciar la reconstrucción SQL.
+preflight_status=0
+for pid in "$pid_aud147" "$pid_rec155" "$pid_sel148" "$pid_aud54_syntax" "$pid_demo_static"; do
+  wait "$pid" || preflight_status=1
+done
+if (( preflight_status != 0 )); then
+  echo "::error::Falló al menos una verificación previa al replay SQL"
+  exit 1
+fi
 
 # Preparar BD (bootstrap + squash + replay de migraciones)
 (
