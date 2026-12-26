@@ -14,11 +14,10 @@ import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { toleranciaMonto, TOLERANCIA_DIAS } from "@/lib/domain/tolerancia";
+import { etiquetasFiltroAuxiliar, type EstadoFiltroAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-
-type EstadoFiltro = "Pendiente" | "Conciliado" | "Ignorado" | "todos";
 
 interface CuentaOpcion {
   id: string;
@@ -35,8 +34,9 @@ interface Props {
   reintentandoCuentas?: boolean;
   onRetryCuentas?: () => void;
   onCuentaChange: (id: string) => void;
-  estado: EstadoFiltro;
-  onEstadoChange: (estado: EstadoFiltro) => void;
+  estado: EstadoFiltroAuxiliar;
+  onEstadoChange: (estado: EstadoFiltroAuxiliar) => void;
+  filtroEnAuxiliar?: boolean;
   pendientesCount: number;
   pendientesCuenta?: number;
   isAutoConciliando: boolean;
@@ -54,7 +54,7 @@ const permiteImportar = (piloto: boolean | null, revisar: boolean) =>
 
 export function ConciliacionToolbar({
   cuentas, cuentaId, cuentasLoading, cuentasError, reintentandoCuentas, onRetryCuentas,
-  onCuentaChange, estado, onEstadoChange,
+  onCuentaChange, estado, onEstadoChange, filtroEnAuxiliar,
   pendientesCount, pendientesCuenta, isAutoConciliando, onConciliarExactos, onAbrirManual,
   fileRef, onFile, importando, permisos: { capturar: puedeCapturar, revisar: puedeRevisar, piloto = conciliacion2027, onRetryPiloto },
 }: Props) {
@@ -76,15 +76,7 @@ export function ConciliacionToolbar({
           </div>
         )}
 
-        <Select value={estado} onValueChange={(v) => onEstadoChange(v as EstadoFiltro)} disabled={!cuentaId}>
-          <SelectTrigger aria-label="Estado de conciliación" className="w-full sm:w-[160px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="Pendiente">Pendientes</SelectItem>
-            <SelectItem value="Conciliado">Registrados o vinculados</SelectItem>
-            <SelectItem value="Ignorado">Ignorados</SelectItem>
-            <SelectItem value="todos">Todos</SelectItem>
-          </SelectContent>
-        </Select>
+        <FiltroEstadoAuxiliar estado={estado} onEstadoChange={onEstadoChange} disabled={!cuentaId} visible={!filtroEnAuxiliar} />
 
         <div className="flex-1" />
 
@@ -133,6 +125,20 @@ export function ConciliacionToolbar({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+export function FiltroEstadoAuxiliar({ estado, onEstadoChange, disabled, visible = true }: Pick<Props, "estado" | "onEstadoChange">
+  & { disabled?: boolean; visible?: boolean }) {
+  if (!visible) return null;
+  return (
+    <Select value={estado} onValueChange={(v) => onEstadoChange(v as EstadoFiltroAuxiliar)} disabled={disabled}>
+      <SelectTrigger aria-label="Estado de conciliación" className="w-full sm:w-52"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        {Object.entries(etiquetasFiltroAuxiliar).map(([valor, etiqueta]) =>
+          <SelectItem key={valor} value={valor}>{etiqueta}</SelectItem>)}
+      </SelectContent>
+    </Select>
   );
 }
 

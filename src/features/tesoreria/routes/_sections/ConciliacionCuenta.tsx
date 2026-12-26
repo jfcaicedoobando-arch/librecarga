@@ -13,11 +13,13 @@ import { useAutoConciliarExactos } from "@/features/tesoreria/hooks/useAutoConci
 import { ResumenConciliacionCards } from "@/features/tesoreria/components/ResumenConciliacionCards";
 import { PanelConciliacionMovimiento } from "@/features/tesoreria/components/PanelConciliacionMovimiento";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { VirtualDataTable } from "@/components/shared/VirtualDataTable";
 import { crearMovimientoColumns } from "./movimientoColumns";
 import { DetallePagoSheet } from "@/features/tesoreria/components/DetallePagoSheet";
 import { MovimientoManualDialog } from "./MovimientoManualDialog";
-import { ConciliacionToolbar } from "./ConciliacionToolbar";
+import { ConciliacionToolbar, FiltroEstadoAuxiliar } from "./ConciliacionToolbar";
+import { auxiliarVacio } from "@/features/tesoreria/domain/conciliacionPago";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useFiltroUrl } from "@/hooks/shared/useFiltroUrl";
 import { useImportarEstadoCuenta } from "@/features/tesoreria/hooks/useImportarEstadoCuenta";
@@ -28,9 +30,9 @@ import { useIsMobile } from "@/hooks/shared/useIsMobile";
 import { ConciliacionMovimientosMobile } from "./ConciliacionMovimientosMobile";
 
 const ESTADOS_MOVIMIENTO = ["Pendiente", "Conciliado", "Ignorado", "todos"] as const;
-export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }: {
-  cuentaId: string;
-  cambiarCuenta: (id: string) => void;
+export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, periodo, cambiarPeriodo, linea }: {
+  cuentaId: string; cambiarCuenta: (id: string) => void;
+  periodo?: string; cambiarPeriodo?: (mes: string) => void; linea?: string;
 }) {
   const mobile = useIsMobile();
   const consultaCuentas = useCuentasBancarias();
@@ -56,7 +58,8 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
   const registrarManual = useRegistrarMovimientoManual();
   const [intentoPiloto, verificarPiloto] = useState(0);
   const piloto = usePilotoBancario(intentoPiloto);
-  const importacion = useImportarEstadoCuenta(cuentaId, piloto);
+  const puedeRevisarPdf = piloto === true && revisaBanco(role);
+  const importacion = useImportarEstadoCuenta(cuentaId, piloto, cambiarPeriodo);
   const columns = useMemo(() => crearMovimientoColumns(setRefPago, moneda), [setRefPago, moneda]);
   const { isAutoConciliando, handleConciliarExactos } = useAutoConciliarExactos(movs, conciliarPago.mutateAsync);
 
@@ -91,7 +94,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
 
   return (
     <PageContainer width="wide">
-      <EncabezadoConciliacion cuentaId={cuentaId} />
+      <EncabezadoConciliacion cuentaId={cuentaId} mes={periodo} />
       <ConciliacionToolbar
         cuentas={cuentas}
         cuentaId={cuentaId}
@@ -102,6 +105,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         onCuentaChange={cambiarCuenta}
         estado={estado}
         onEstadoChange={setEstado}
+        filtroEnAuxiliar={puedeRevisarPdf && !!cuentaId}
         pendientesCount={pendientesCount}
         pendientesCuenta={resumen.isError ? undefined : resumen.data?.pendientes}
         isAutoConciliando={isAutoConciliando}
@@ -114,7 +118,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
           onRetryPiloto: () => verificarPiloto((n) => n + 1) }}
       />
 
-      {piloto === true && revisaBanco(role) && <SolicitudesMcp cuenta={cuentaId} />}
+      {puedeRevisarPdf && <SolicitudesMcp cuenta={cuentaId} />}
       {cuentasOcupadas ? null : !cuentaId ? (
         <Card>
           <CardContent density="compact">
@@ -126,9 +130,10 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         <EvidenciaCuenta
           cuenta={cuentaId}
           datosCuenta={cuentas.find((c) => c.id === cuentaId)}
-          permiso={piloto === true && revisaBanco(role)}
-          recibido={importacion.recibido}
+          permiso={puedeRevisarPdf}
+          recibido={importacion.recibido} periodo={periodo} cambiarPeriodo={cambiarPeriodo} linea={linea}
         />
+        <SectionHeading description="Resumen de todos los periodos de esta cuenta.">Auxiliar de la cuenta</SectionHeading>
         <ResumenConciliacionCards
           resumen={resumen.data}
           moneda={moneda}
@@ -138,11 +143,12 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
           retrying={resumen.isFetching}
           onRetry={() => void resumen.refetch()}
         />
+        {puedeRevisarPdf && <FiltroEstadoAuxiliar estado={estado} onEstadoChange={setEstado} />}
         {mobile ? (
           <ConciliacionMovimientosMobile columns={columns} movimientos={movs} isLoading={isLoading}
             isError={movsError} onRetry={() => void refetchMovs()} seleccionado={movimientoSeleccionado}
             onSeleccionar={seleccionarMovimiento} onCerrar={cerrarMovimiento} onVerPago={setRefPago}
-            moneda={moneda} alias={alias} />
+            moneda={moneda} alias={alias} mensajeVacio={auxiliarVacio(estado)} />
         ) : <div className="grid lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2 space-y-1">
             <p className="px-1 text-body-sm text-muted-foreground">{movs.length} movimientos · {alias}</p>
@@ -155,7 +161,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
               isLoading={isLoading}
               isError={movsError}
               onRetry={() => void refetchMovs()}
-              emptyMessage="No hay movimientos."
+              emptyMessage={auxiliarVacio(estado)}
               maxHeight={560}
             />
           </div>

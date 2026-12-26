@@ -12,6 +12,7 @@ import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useBitacora } from "@/features/auditoria";
 import { useCuentasBancarias } from "@/features/tesoreria";
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { BitacoraTesoreriaFila } from "./BitacoraTesoreriaSection.fila";
 import { BitacoraTesoreriaToolbar } from "./BitacoraTesoreriaToolbar";
 import { BitacoraTesoreriaExportButtons } from "./BitacoraTesoreriaExportButtons";
@@ -53,7 +54,7 @@ export function BitacoraTesoreriaSection({
 
   const nombreCuenta = useMemo(() => {
     const mapa = new Map<string, string>();
-    for (const c of cuentas) mapa.set(c.id, `${c.banco} · ${c.alias ?? "Cuenta"} (${c.moneda})`);
+    for (const c of cuentas) mapa.set(c.id, etiquetaCuenta(c));
     return mapa;
   }, [cuentas]);
 
@@ -70,6 +71,7 @@ export function BitacoraTesoreriaSection({
           accion: e.accion,
           created_at: e.created_at,
           usuario_email: e.usuario_email,
+          usuario_id: e.usuario_id,
           // SAFE-CAST: `detalles` es jsonb; las lecturas son defensivas por clave.
           detalles: (e.detalles ?? {}) as Record<string, unknown>,
         })),
@@ -95,7 +97,7 @@ export function BitacoraTesoreriaSection({
       <header className="flex flex-wrap items-start justify-between gap-2">
         <SectionHeading
           as="h3"
-          description="Movimientos bancarios generados al registrar o eliminar pagos de esta factura."
+          description="Historial de registro, correcciones y bajas. Cada evento conserva la cuenta que tenía en ese momento."
         >
           Bitácora de tesorería
         </SectionHeading>
@@ -143,6 +145,7 @@ export function BitacoraTesoreriaSection({
               accion={e.accion}
               createdAt={e.created_at}
               usuarioEmail={e.usuario_email}
+            usuarioId={e.usuario_id}
               detalles={(e.detalles ?? {}) as Record<string, unknown>}
               monedaFactura={monedaFactura}
               nombreCuenta={nombreCuenta}

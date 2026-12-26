@@ -257,7 +257,7 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     mockUseMovimientos.mockReturnValue({ data: [], isLoading: false });
     renderPage();
     seleccionarCuenta();
-    expect(screen.getByText("No hay movimientos.")).toBeInTheDocument();
+    expect(screen.getByText("No hay movimientos en el auxiliar con el filtro «Pendientes».")).toBeInTheDocument();
   });
 
   it("borra la selección al cambiar de cuenta y muestra sólo la moneda del movimiento elegido", async () => {
@@ -299,7 +299,7 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     mockUseMovimientos.mockReturnValue({ data: [], isLoading: true });
     renderPage();
     seleccionarCuenta();
-    expect(screen.queryByText("No hay movimientos.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/No hay movimientos en el auxiliar/)).not.toBeInTheDocument();
     expect(screen.getByText("Fecha")).toBeInTheDocument();
   });
 

@@ -3,17 +3,19 @@
  * Formato tipo extracto bancario: salida, entrada y saldo corrido.
  */
 import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { BotonVerPago } from "@/features/tesoreria/components/BotonVerPago";
 import type { RefPago } from "@/features/tesoreria/domain/pagoDetalle";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import type { MovimientoEstadoCuenta } from "@/features/tesoreria/domain/estadoCuenta";
 import { Hint } from "@/components/shared/Hint";
+import type { VinculoPdfMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
+import { EstadoVinculoMovimiento } from "./EstadoVinculoMovimiento";
 
 export function estadoCuentaColumns(
   moneda: string,
   onVerPago: (ref: RefPago) => void,
+  vinculosPdf?: ReadonlyMap<string, VinculoPdfMovimiento>,
 ): ColumnDef<MovimientoEstadoCuenta, unknown>[] {
   return defineColumns<MovimientoEstadoCuenta>([
     {
@@ -80,14 +82,10 @@ export function estadoCuentaColumns(
     {
       id: "estado",
       header: "Estado",
-      accessorFn: (m) => estadoAuxiliar(m),
+      accessorFn: (m) => vinculosPdf?.get(m.id)?.estado ?? estadoAuxiliar(m),
       meta: { width: "w-24" },
       cell: ({ row }) => (
-        <StatusBadge
-          domain="conciliacion"
-          status={estadoAuxiliar(row.original)}
-          className="text-2xs"
-        />
+        <EstadoVinculoMovimiento movimiento={row.original} vinculo={vinculosPdf?.get(row.original.id)} />
       ),
     },
     {

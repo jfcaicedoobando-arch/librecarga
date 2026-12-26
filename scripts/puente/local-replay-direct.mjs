@@ -36,7 +36,10 @@ async function runDirect(keys, review = false) {
       console.log(key, "migraciones en PG nuevo:", sql(key, "SELECT count(*) FROM puente_test.migrations"));
     }
     execFileSync(process.execPath, [path.join(dir, "local-sql.mjs"), ...keys], { stdio: "inherit" });
-    if (review) await import("./browser/conciliacion-2027.mjs");
+    if (review) {
+      const { checkConciliacion } = await import("./browser/conciliacion-2027.mjs");
+      await checkConciliacion(keys);
+    }
   } finally {
     // Las etiquetas y la lista exacta delimitan el retiro aun cuando sólo alcanzó a arrancar un servicio.
     const owned = docker(["ps", "-a", "--filter", "label=" + label, "--format", "{{.Names}}"])
@@ -52,14 +55,17 @@ const args = process.argv.slice(2);
 if (!args.length || (args.length === 1 && ["--plan", "--help"].includes(args[0]))) {
   console.log("Replay directo opcional: --run crea una red Docker interna y dos PG17 nuevos con UUID propio.");
   console.log("Con --run --lc verifica sólo LibreCarga sin necesitar el repositorio de LibrePaq.");
+  console.log("Con --run --conciliacion-2027-lc incluye el navegador sólo para LibreCarga.");
   console.log("Prepara Auth/REST/Storage, aplica el historial de cada worktree de una sola vez, comprueba los catálogos y ejecuta ambas suites SQL con ROLLBACK.");
   console.log("La red y los contenedores temporales se retiran al terminar. El plan no accede a Docker.");
 } else if (args.length === 1 && args[0] === "--run") {
   await runDirect(["lc", "lp"]);
 } else if (args.length === 2 && args[0] === "--run" && args[1] === "--conciliacion-2027") {
   await runDirect(["lc", "lp"], true);
+} else if (args.length === 2 && args[0] === "--run" && args[1] === "--conciliacion-2027-lc") {
+  await runDirect(["lc"], true);
 } else if (args.length === 2 && args[0] === "--run" && args[1] === "--lc") {
   await runDirect(["lc"]);
 } else {
-  throw new Error("Uso: node scripts/puente/local-replay-direct.mjs [--plan | --run [--lc | --conciliacion-2027]]");
+  throw new Error("Uso: node scripts/puente/local-replay-direct.mjs [--plan | --run [--lc | --conciliacion-2027 | --conciliacion-2027-lc]]");
 }

@@ -29,3 +29,17 @@ export function estadoPagoVisible(pago: Parameters<typeof estadoConciliacionPago
 export function filtroRegistro(opcion: string) {
   return opcion === "conciliados" ? "Registrados" : opcion;
 }
+
+export const etiquetasFiltroAuxiliar = {
+  Pendiente: "Pendientes",
+  Conciliado: "Registrados o vinculados",
+  Ignorado: "Ignorados",
+  todos: "Todos",
+} as const;
+
+export type EstadoFiltroAuxiliar = keyof typeof etiquetasFiltroAuxiliar;
+
+export function auxiliarVacio(estado: EstadoFiltroAuxiliar) {
+  return estado === "todos" ? "No hay movimientos en el auxiliar."
+    : `No hay movimientos en el auxiliar con el filtro «${etiquetasFiltroAuxiliar[estado]}».`;
+}

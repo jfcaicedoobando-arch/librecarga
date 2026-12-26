@@ -1,5 +1,4 @@
 import { useId, useState } from "react";
-import { formatFechaHoraTexto } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,37 +54,6 @@ export function AperturaBancaria({ datos }: { datos: Bandeja }) {
         );
       })}
     </div>
-  );
-}
-
-export function HistorialBancario({ linea, moneda }: { linea: Linea; moneda: string }) {
-  if (!linea.historial?.length) return null;
-  return (
-    <details className="rounded-md border p-3">
-      <summary className="cursor-pointer font-medium">Vínculos, reversiones y REP</summary>
-      <p>Vincular evidencia conserva la cartera y los saldos. La emisión del REP se revisa en Cobranza.</p>
-      {linea.historial.map((registro) => (
-        <div key={registro.id} className="space-y-1 border-t py-2">
-          <p>
-            {registro.reverso
-              ? "Reversión de " + registro.reverso.slice(0, 8)
-              : "Vínculo " + registro.id.slice(0, 8)}
-            {" · "}
-            {formatFechaHoraTexto(registro.creado)} · usuario {registro.autor.slice(0, 8)}
-          </p>
-          <p>
-            Apunte {registro.fecha} · {registro.referencia} · {monto(registro.importe, moneda)} · {registro.motivo}
-          </p>
-          {registro.baja && <p>Apunte dado de baja el {registro.baja}.</p>}
-          {registro.cobros.map((p, i) => (
-            <p key={i}>
-              Pago {p.fechaPago} · REP {p.estadoRep} ·{" "}
-              {p.timbrado ? "timbrado " + formatFechaHoraTexto(p.timbrado) : "sin fecha de timbrado"}
-            </p>
-          ))}
-        </div>
-      ))}
-    </details>
   );
 }
 

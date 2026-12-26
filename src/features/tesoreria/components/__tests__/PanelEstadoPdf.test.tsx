@@ -173,6 +173,11 @@ it("Tesorería distingue el acuse de la lectura verificada de la conciliación y
   expect(screen.queryByRole("button", { name: "Reintentar entrega" })).toBeNull();
   expect(api.reenviarEstadoPdf).not.toHaveBeenCalled();
   expect(api.guardarOriginalPdf).not.toHaveBeenCalled();
+  expect(boton("Descargar PDF original")).toBeVisible();
+  expect(screen.getByText(/proveedor de IA puede conservar el documento/)).not.toBeVisible();
+  fireEvent.click(screen.getByText("Cargar otro PDF"));
+  expect(screen.getByText(/proveedor de IA puede conservar el documento/)).toBeVisible();
+  expect(boton("Guardar y compartir PDF")).toBeDisabled();
 });
 
 it("conserva la lectura sin acuse del despacho y permite reintentar sólo la entrega pendiente", async () => {

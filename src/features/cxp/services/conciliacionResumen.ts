@@ -19,7 +19,7 @@ export function resumenConciliacion(r: ReporteConciliacion | null): ResumenConci
   if (!r) {
     return {
       saldoPorMoneda: [], sinMovimiento: 0, descuadres: 0, cuadrado: true,
-      mensaje: "Sin conciliar todavía",
+      mensaje: "Pendiente de comprobación",
     };
   }
   const sinMovimiento = r.incidencias.filter((i) => i.tipo === "sin_movimiento").length;
@@ -62,7 +62,7 @@ export function mensajeConciliacion(r: ReporteConciliacion): string {
   }
   if (anticipos > 0) partes.push(`${plural(anticipos, "aplicación de anticipo", "aplicaciones de anticipo")} por revisar`);
   if (partes.length === 0) {
-    return `Todo cuadra: ${plural(r.facturasRevisadas, "factura revisada", "facturas revisadas")}.`;
+    return `Los pagos registrados coinciden con el saldo · ${plural(r.facturasRevisadas, "factura revisada", "facturas revisadas")}.`;
   }
-  return `Conciliación: ${partes.join("; ")}.`;
+  return `Comprobación de pagos · ${partes.join(" · ")}.`;
 }

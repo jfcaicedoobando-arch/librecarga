@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Pencil } from "lucide-react";
+import { CheckCircle2, Pencil } from "lucide-react";
+import { Link } from "react-router";
+import { ROUTES } from "@/constants/routes";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { Button } from "@/components/ui/button";
@@ -20,7 +22,7 @@ import { useCuentasBancarias } from "@/features/tesoreria";
 import { invalidatePagoProveedorQueries } from "../hooks/usePagosProveedor";
 import type { PagoEditable } from "../hooks/usePagoProveedorForm";
 import type { FacturaCxP } from "../services";
-import { corregirPagoProveedor, type PropuestaPago } from "../services/corregirPagoProveedor";
+import { CorreccionPagoProveedorError, corregirPagoProveedor, type PropuestaPago } from "../services/corregirPagoProveedor";
 
 interface Props {
   factura: Pick<FacturaCxP, "id" | "proveedor_nombre" | "folio_proveedor" | "folio_interno">;
@@ -48,15 +50,22 @@ function useBancos(pago: PagoEditable, banco: string, fecha: string) {
   return { cuentas, origen, destino, previo, habilitado, cambio, fallo: consulta.isError };
 }
 
-function Resumen({ propuesta: p, distinta }: { propuesta: PropuestaPago; distinta: boolean }) {
+function Resumen({ propuesta: p, origen, destino, fecha, cambiaCuenta }: {
+  propuesta: PropuestaPago;
+  origen: string;
+  destino: string;
+  fecha: string;
+  cambiaCuenta: boolean;
+}) {
   const moneda = (n: number) => formatCurrency(n, p.moneda);
   return <div className="space-y-1 rounded-md border p-3">
-    <p>PDF verificado · {p.concepto} · {p.referencia}</p>
-    {distinta ? <>
-      <p>Saldo en la cuenta original · {moneda(p.saldoOrigen)} → {moneda(p.saldoOrigen + p.importe)}</p>
-      <p>Saldo en la cuenta correcta · {moneda(p.saldoDestino)} → {moneda(p.saldoDestino - p.importe)}</p>
+    <p><strong>Cargo del PDF verificado</strong> · {formatDate(fecha)} · {p.concepto} · {p.referencia}</p>
+    {cambiaCuenta ? <>
+      <p className="font-medium">Saldos actuales antes y después</p>
+      <p>{origen} · {moneda(p.saldoOrigen)} → {moneda(p.saldoOrigen + p.importe)}</p>
+      <p>{destino} · {moneda(p.saldoDestino)} → {moneda(p.saldoDestino - p.importe)}</p>
     </> : <p>El saldo actual se mantiene en {moneda(p.saldoOrigen)}. Cambian los cortes entre las dos fechas.</p>}
-    <p>Comprueba el beneficiario, la factura y el rastreo. La conciliación se confirma por separado.</p>
+    <p>Comprueba el beneficiario, la factura y el rastreo. Después de corregir el pago podrás vincular el cargo del PDF.</p>
   </div>;
 }
 
@@ -67,7 +76,8 @@ function Editor({ pago, factura, cerrar }: Props) {
   const [propuesta, proponer] = useState<PropuestaPago>();
   const [motivo, anotar] = useState("");
   const [ocupado, esperar] = useState(false);
-  const [error, advertir] = useState("");
+  const [error, advertir] = useState<Error>();
+  const [corregido, marcarCorregido] = useState(false);
   const qc = useQueryClient();
   const bancos = useBancos(pago, banco, fecha);
   const habilitado = bancos.habilitado && !fechaInvalida && !ocupado && (!propuesta || motivo.trim().length >= 10);
@@ -76,7 +86,7 @@ function Editor({ pago, factura, cerrar }: Props) {
     if (!habilitado) return;
     const scope = captureAuthOperationScope();
     esperar(true);
-    advertir("");
+    advertir(undefined);
     try {
       const r = await corregirPagoProveedor(pago, factura.id, banco, fecha,
         propuesta && { version: propuesta.version, motivo });
@@ -87,16 +97,26 @@ function Editor({ pago, factura, cerrar }: Props) {
         return;
       }
       invalidatePagoProveedorQueries(qc, factura.id, true);
-      notifySuccess(undefined, { title: r.estado === "registrado"
-        ? "Pago corregido. Falta confirmar el cruce bancario." : "El pago ya tiene esa fecha y cuenta." });
-      cerrar();
+      if (r.estado === "registrado") {
+        marcarCorregido(true);
+      } else {
+        notifySuccess(undefined, { title: "El pago ya tiene esa fecha y cuenta." });
+        cerrar();
+      }
     } catch (e) {
       if (!scope.isCurrent()) return;
       proponer(undefined);
-      advertir(e instanceof Error ? e.message : "Actualiza el pago antes de reintentar.");
+      advertir(e instanceof Error ? e : new Error("Actualiza el pago antes de reintentar."));
     } finally {
       if (scope.isCurrent()) esperar(false);
     }
+  }
+
+  const cuentaOrigen = bancos.origen ? etiquetaCuenta(bancos.origen) : "Cuenta original";
+  const cuentaDestino = bancos.destino ? etiquetaCuenta(bancos.destino) : "Cuenta del cargo";
+  const estadoUrl = `${ROUTES.TESORERIA_CONCILIACION}?${new URLSearchParams({ cuenta: banco, mes: fecha.slice(0, 7) })}`;
+  if (corregido) {
+    return <PagoCorregido {...{ cerrar, pago, fecha, cuentaDestino, estadoUrl }} referencia={propuesta?.referencia} />;
   }
 
   const bloqueado = ocupado || !!propuesta;
@@ -113,25 +133,55 @@ function Editor({ pago, factura, cerrar }: Props) {
     isDirty={bancos.cambio} busy={ocupado} footer={footer}>
     <div className="space-y-3 text-body-sm">
       <p>{factura.proveedor_nombre} · {factura.folio_proveedor || factura.folio_interno} · {formatCurrency(pago.monto, pago.moneda)}</p>
-      <p>Registrado el {formatDate(pago.fecha_pago)} · {bancos.origen && etiquetaCuenta(bancos.origen)}</p>
-      <p>En Conciliación, clasifica antes el cargo del PDF como costo, gasto o activo. Indica su CFDI, invoice extranjera,
-        contrato, orden bancaria o pedimento y resuelve las aclaraciones.</p>
-      <Label htmlFor="cuenta-pago-revisada">Cuenta del cargo</Label>
+      <p>Pago registrado · {formatDate(pago.fecha_pago)} · {cuentaOrigen}</p>
+      {!propuesta && <p>Para revisar el cambio, el cargo del PDF debe estar clasificado como costo, gasto o activo,
+        con soporte identificado y sus aclaraciones resueltas.</p>}
+      <Label htmlFor="cuenta-pago-revisada">Cuenta del cargo en el PDF</Label>
       <Select value={banco} onValueChange={elegir} disabled={bloqueado}>
         <SelectTrigger id="cuenta-pago-revisada"><SelectValue /></SelectTrigger>
         <SelectContent>{bancos.cuentas.map(c => <SelectItem key={c.id} value={c.id}>{etiquetaCuenta(c)}</SelectItem>)}</SelectContent>
       </Select>
       <Label htmlFor="fecha-pago-revisada">Fecha del cargo</Label>
-      <DatePickerMx value={fecha} onChange={fechar} onInvalidChange={setFechaInvalida} disabled={bloqueado} id="fecha-pago-revisada" />
-      {bancos.fallo && <p role="alert" className="text-body-sm text-destructive">No se pudieron verificar las cuentas. Vuelve a abrir el detalle.</p>}
-      {bancos.previo && <p role="alert" className="text-body-sm text-warning">La fecha es anterior al inicio de la cuenta. Conserva el pago y coteja el estado,
-        el REP y el saldo de apertura con el despacho en LibrePaq. Evita duplicar el cargo en LibreCarga.</p>}
-      {error && <p role="alert" className="text-body-sm text-destructive">{error}</p>}
+      <DatePickerMx value={fecha} onChange={fechar} onInvalidChange={setFechaInvalida}
+        disabled={bloqueado} id="fecha-pago-revisada" />
+      <AvisosCorreccion fallo={bancos.fallo} previo={bancos.previo} {...{ error, estadoUrl }} />
       {propuesta && <>
-        <Resumen propuesta={propuesta} distinta={banco !== pago.cuenta_bancaria_id} />
+        <Resumen propuesta={propuesta} origen={cuentaOrigen} destino={cuentaDestino} fecha={fecha}
+          cambiaCuenta={banco !== pago.cuenta_bancaria_id} />
         <Label htmlFor="motivo-pago-revisado">Motivo y referencia del comprobante (mínimo 10 caracteres)</Label>
         <Textarea id="motivo-pago-revisado" value={motivo} maxLength={500} disabled={ocupado} onChange={e => anotar(e.target.value)} />
       </>}
     </div>
+  </FormDialogShell>;
+}
+
+function AvisosCorreccion({ fallo, previo, error, estadoUrl }: {
+  fallo: boolean; previo: boolean; error?: Error; estadoUrl: string;
+}) {
+  const revisarPdf = error instanceof CorreccionPagoProveedorError &&
+    ["LC_PAGO_SOPORTE", "LC_PAGO_CLASIFICACION", "LC_PAGO_VINCULO"].includes(error.codigo);
+  return <>
+    {fallo && <p role="alert" className="text-body-sm text-destructive">No se pudieron verificar las cuentas. Vuelve a abrir el detalle.</p>}
+    {previo && <p role="alert" className="text-body-sm text-warning">La fecha es anterior al inicio de la cuenta. Conserva el pago y coteja el estado,
+      el REP y el saldo de apertura con el despacho en LibrePaq. Evita duplicar el cargo en LibreCarga.</p>}
+    {error && <div role="alert" className="space-y-2">
+      <p className="text-body-sm text-destructive">{error.message}</p>
+      {revisarPdf && <Link to={estadoUrl} className="text-primary underline">Abrir estado bancario</Link>}
+    </div>}
+  </>;
+}
+
+function PagoCorregido({ cerrar, pago, fecha, cuentaDestino, estadoUrl, referencia }: Pick<Props, "cerrar" | "pago"> & {
+  fecha: string; cuentaDestino: string; estadoUrl: string; referencia?: string;
+}) {
+  return <FormDialogShell open onOpenChange={o => !o && cerrar()} title="Pago corregido" icon={CheckCircle2}
+    description="Falta vincular el cargo en el estado bancario." footer={<>
+      <Button variant="outline" onClick={cerrar}>Cerrar</Button>
+      <Button asChild><Link to={estadoUrl}>Abrir estado bancario</Link></Button>
+    </>}>
+    <p role="status" className="text-body">
+      {cuentaDestino} · {formatDate(fecha)} · {formatCurrency(pago.monto, pago.moneda)}
+      {referencia && <> · Referencia {referencia}</>}
+    </p>
   </FormDialogShell>;
 }

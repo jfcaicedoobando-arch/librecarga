@@ -43,7 +43,11 @@ function revisionVigente(revision: ImportacionPendiente | null, cuentaId: string
   return !!revision && revision.cuenta.id === cuentaId && piloto !== null && Boolean(revision.original) === piloto;
 }
 
-export function useImportarEstadoCuenta(cuentaId: string, piloto: boolean | null = conciliacion2027) {
+export function useImportarEstadoCuenta(
+  cuentaId: string,
+  piloto: boolean | null = conciliacion2027,
+  alRecibirPeriodo?: (mes: string) => void,
+) {
   const importar = useImportarMovimientos();
   const [recibido,setRecibido]=useState<{mes:string;cuenta:string;revision:number}>();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -97,7 +101,9 @@ export function useImportarEstadoCuenta(cuentaId: string, piloto: boolean | null
   async function recibirEvidencia(revision:ImportacionPendiente,solicitud:number,scope:ReturnType<typeof captureAuthOperationScope>){
         const r=await recibir(cuentaId,revision.cuenta.moneda,revision.original,revision.movimientos);
         if (solicitud===solicitudRef.current && scope.isCurrent()){
-          setRecibido({mes:revision.resumen.desde.slice(0,7),cuenta:cuentaId,revision:solicitud});
+          const mes = revision.resumen.desde.slice(0, 7);
+          setRecibido({ mes, cuenta: cuentaId, revision: solicitud });
+          alRecibirPeriodo?.(mes);
           notifySuccess(undefined,{ title: `Evidencia recibida · ${r.nuevas} nuevas · ${r.repetidas} repetidas. Saldos intactos.` });
           setRevision(null);
         }

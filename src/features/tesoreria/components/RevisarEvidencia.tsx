@@ -13,7 +13,8 @@ import {
   type AccionBanco, type Bandeja, type Linea,
 } from "../domain/evidencia";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
-import { HistorialBancario, TraspasoBanco } from "./ControlBanco";
+import { TraspasoBanco } from "./ControlBanco";
+import { HistorialBancario, ResumenVinculoBancario } from "./HistorialBancario";
 import { DistribuirEvidencia } from "./DistribuirEvidencia";
 
 interface Props {
@@ -75,8 +76,8 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
   const cerrado = periodoCerrado(datos, l);
   const baja = bajaVinculada(l);
   return (
-    <fieldset disabled={ocupado || cerrado} className="space-y-3 rounded-md border p-3 text-body-sm">
-      <legend className="px-1 font-medium tabular-nums">
+    <fieldset disabled={ocupado || cerrado} className="min-w-0 space-y-3 rounded-md border p-3 text-body-sm">
+      <legend className="max-w-full px-1 font-medium tabular-nums [overflow-wrap:anywhere]">
         {l.fecha} · {l.referencia} · {formatoImporteRevision(l.importe, datos.moneda)} · {l.archivo} · ocurrencia {l.ocurrencia}
       </legend>
       {previas.aclaracion && <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
@@ -90,8 +91,10 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
           </AlertDescription>
         </Alert>
       )}
-      <HistorialBancario linea={l} moneda={datos.moneda} />
-      <p className="text-muted-foreground">Identifica primero la operación y su soporte. El despacho evalúa el tratamiento fiscal en LibrePaq.</p>
+      <ResumenVinculoBancario linea={l} moneda={datos.moneda} />
+      <HistorialBancario linea={l} moneda={datos.moneda} cuenta={cuenta} movimientos={datos.movimientos} />
+      <p className="font-medium">Clasificación y soporte</p>
+      <p className="text-muted-foreground">Identifica la operación y su soporte. El despacho evalúa el tratamiento fiscal en LibrePaq.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="space-y-1">
           <Label htmlFor={natId}>Naturaleza</Label>
@@ -128,7 +131,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
       )}
       {l.vinculos.map((v) => (
         <div key={v.id} className="flex flex-wrap items-center gap-2">
-          <span className="tabular-nums">{formatoImporteRevision(v.importe, datos.moneda)} · {v.motivo} · {v.movimiento}</span>
+          <span className="tabular-nums">Vínculo {v.id.slice(0, 8)} · {formatoImporteRevision(v.importe, datos.moneda)}</span>
           <Button size="sm" variant="outline" disabled={!detalle.trim() || detalle === v.motivo}
             onClick={() => enviar("revertir", { partidas: [{ vinculo: v.id, motivo: detalle }] })}>
             Revertir con justificación

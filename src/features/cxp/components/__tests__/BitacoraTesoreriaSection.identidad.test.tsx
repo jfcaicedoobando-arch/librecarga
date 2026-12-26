@@ -53,3 +53,19 @@ describe("bitácora: identidad y snapshot de la misma factura", () => {
     expect(screen.getByText("Aún no hay movimientos de tesorería para esta factura.")).toBeInTheDocument();
   });
 });
+
+it("mantiene el registro histórico y distingue la corrección con su actor y motivo", () => {
+  mocks.query.mockReturnValue({ data: { datos: [
+    { id: "inicio", accion: "pagar", created_at: "2026-08-28T10:00:00Z",
+      usuario_email: "tesoreria@example.test", detalles: { cuenta_bancaria_id: "anterior" } },
+    { id: "correccion", accion: "corregir_pago_proveedor", created_at: "2026-08-31T15:00:00Z",
+      usuario_email: "", usuario_id: "aabb1234-prueba",
+      detalles: { anterior: "anterior", nueva: "nueva", motivo: "Pago de Gong cotejado en el PDF" } },
+  ] } });
+  render(<BitacoraTesoreriaSection facturaId="factura-a" monedaFactura="MXN" />);
+  expect(screen.getByText("Cuenta al registrar · Cuenta bancaria")).toBeInTheDocument();
+  expect(screen.getByText("Pago corregido")).toBeInTheDocument();
+  expect(screen.getByText("Cuenta anterior → Cuenta nueva")).toBeInTheDocument();
+  expect(screen.getByText(/Usuario aabb1234/)).toBeInTheDocument();
+  expect(screen.getByText("Motivo · Pago de Gong cotejado en el PDF")).toBeInTheDocument();
+});

@@ -25,10 +25,11 @@ interface Props {
   onVerPago: (pago: RefPago) => void;
   moneda: string;
   alias?: string;
+  mensajeVacio: string;
 }
 
 export function ConciliacionMovimientosMobile({ columns, movimientos, isLoading, isError, onRetry, seleccionado,
-  onSeleccionar, onCerrar, onVerPago, moneda, alias }: Props) {
+  onSeleccionar, onCerrar, onVerPago, moneda, alias, mensajeVacio }: Props) {
   const filaActiva = useRef<HTMLButtonElement>(null);
   const listaMovimientos = useRef<HTMLParagraphElement>(null);
 
@@ -38,7 +39,7 @@ export function ConciliacionMovimientosMobile({ columns, movimientos, isLoading,
         {movimientos.length} movimientos · {alias}
       </p>
       <ResponsiveDataTable columns={columns} data={movimientos} rowKey={(m) => m.id}
-        isLoading={isLoading} isError={isError} onRetry={onRetry} emptyMessage="No hay movimientos."
+        isLoading={isLoading} isError={isError} onRetry={onRetry} emptyMessage={mensajeVacio}
         mobileCard={(m) => (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">

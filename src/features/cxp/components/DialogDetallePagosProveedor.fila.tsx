@@ -10,6 +10,7 @@ import { ConciliacionPagoCell } from "./ConciliacionPagoCell";
 import { Hint } from "@/components/shared/Hint";
 import { esPagoAnticipo, origenPagoAnticipo, type PagoConOrigenAnticipo } from "../domain/pagoAnticipoOrigen";
 import type { PagoProveedorConMov } from "../services/pagosProveedorTypes";
+import type { VinculoPdfMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
 
 import { TableCell, TableRow } from "@/components/ui/table";
 export interface PagoRow extends PagoConOrigenAnticipo {
@@ -34,16 +35,24 @@ export interface PagoRow extends PagoConOrigenAnticipo {
 interface Props {
   pago: PagoRow;
   canEdit: boolean;
+  pilotoBancario?: boolean;
+  cuentaActual?: string;
+  vinculosPdf?: ReadonlyMap<string, VinculoPdfMovimiento>;
   onEliminar: (id: string) => void;
   onEditar?: (pago: PagoRow) => void;
 }
 
-function ConciliacionFila({ pago: p, canEdit }: Pick<Props, "pago" | "canEdit">) {
+function apuntePorPago(p: PagoRow) {
   const movimientos = p.lote_id ? p.pagos_proveedor_lote?.bbva_movimientos : p.bbva_movimientos;
-  const mov = movimientos?.find(m => !m.deleted_at && (p.es_ajuste || m.estado_conciliacion === "Conciliado")) ?? null;
+  return movimientos?.find(m => !m.deleted_at && (p.es_ajuste || m.estado_conciliacion === "Conciliado")) ?? null;
+}
+
+function BancoPago({ pago: p, canEdit, pilotoBancario, cuentaActual, vinculosPdf }: Props) {
+  const mov = apuntePorPago(p);
   const esEfectivo = ["efectivo", "01"].includes(p.metodo_pago.trim().toLowerCase());
   return (
-    <TableCell>
+    <div className="space-y-1">
+        {cuentaActual && <p className="text-label text-muted-foreground">Cuenta actual · {cuentaActual}</p>}
         {esEfectivo && !esPagoAnticipo(p) && !p.es_ajuste && !mov ? (
           <span className="text-label text-muted-foreground">Efectivo · sin cargo bancario</span>
         ) : <ConciliacionPagoCell
@@ -55,31 +64,31 @@ function ConciliacionFila({ pago: p, canEdit }: Pick<Props, "pago" | "canEdit">)
           tipoCambio={Number(p.tipo_cambio_usd) || null}
           cuentaBancariaId={p.cuenta_bancaria_id ?? null}
           movimiento={mov}
+          pilotoBancario={pilotoBancario}
+          vinculoPdf={mov ? vinculosPdf?.get(mov.id) : undefined}
+          consultaPdfDisponible={vinculosPdf !== undefined}
           origenAnticipo={origenPagoAnticipo(p)}
           disabled={!canEdit || !!p.lote_id || esEfectivo}
         />}
         {p.lote_id && <p className="text-label text-muted-foreground">Cargo compartido del lote</p>}
-    </TableCell>
+    </div>
   );
 }
 
-function AccionesPagoFila({ pago: p, canEdit, onEliminar, onEditar }: Props) {
-  if (!canEdit || p.lote_id) return <TableCell />;
+function AccionesPago({ pago: p, canEdit, onEliminar, onEditar, pilotoBancario }: Props) {
+  if (!canEdit || p.lote_id) return null;
   const esAnticipo = esPagoAnticipo(p);
+  const esEfectivo = ["efectivo", "01"].includes(p.metodo_pago.trim().toLowerCase());
+  const correccionBancaria = pilotoBancario && !!p.cuenta_bancaria_id;
+  const etiquetaEditar = correccionBancaria ? "Corregir cuenta o fecha" : "Editar pago";
   return (
-      <TableCell className="text-right">
-        {onEditar && !esAnticipo && !p.es_ajuste && (
-          <Hint label="Editar pago">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0 text-muted-foreground hover:text-primary hover:bg-primary/10"
-              onClick={() => onEditar(p)}
-              aria-label="Editar pago"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </Button>
-          </Hint>
+      <div className="flex flex-wrap items-center gap-1 md:justify-end">
+        {onEditar && !esAnticipo && !p.es_ajuste && !(correccionBancaria && esEfectivo) && (
+          <Button variant="outline" size="sm" className="min-h-11 md:min-h-0"
+            onClick={() => onEditar(p)}>
+            <Pencil className="h-3.5 w-3.5" aria-hidden />
+            {etiquetaEditar}
+          </Button>
         )}
           <Hint label={esAnticipo ? "Revertir aplicación de anticipo: conserva el cargo original" : "Eliminar pago"}>
             <Button
@@ -92,12 +101,12 @@ function AccionesPagoFila({ pago: p, canEdit, onEliminar, onEditar }: Props) {
               {esAnticipo ? <Undo2 className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
             </Button>
           </Hint>
-      </TableCell>
+      </div>
   );
 }
 
 export function PagoFila(props: Props) {
-  const { pago: p, canEdit } = props;
+  const { pago: p } = props;
   const tc = p.tipo_cambio_usd ? Number(p.tipo_cambio_usd).toFixed(4) : "—";
   const dif = p.diferencia_cambiaria_mxn != null
     ? formatCurrency(Number(p.diferencia_cambiaria_mxn), "MXN") : "—";
@@ -115,9 +124,30 @@ export function PagoFila(props: Props) {
       </TableCell>
       <TableCell className="text-right tabular-nums text-body-sm text-muted-foreground">{tc}</TableCell>
       <TableCell className="text-right tabular-nums text-body-sm text-muted-foreground">{dif}</TableCell>
-      <ConciliacionFila pago={p} canEdit={canEdit} />
-      <AccionesPagoFila {...props} />
+      <TableCell><BancoPago {...props} /></TableCell>
+      <TableCell className="text-right"><AccionesPago {...props} /></TableCell>
     </TableRow>
   );
 }
 
+
+export function PagoTarjeta(props: Props) {
+  const { pago: p } = props;
+  return (
+    <li className="space-y-2 rounded-md border p-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <p className="font-medium">{formatFechaDia(p.fecha_pago)} · {p.metodo_pago}</p>
+        <p className="font-medium tabular-nums">{formatCurrency(Number(p.monto), p.moneda)}</p>
+      </div>
+      {p.referencia && <p className="break-words text-body-sm text-muted-foreground">Referencia · {p.referencia}</p>}
+      {p.tipo_cambio_usd && <p className="text-body-sm tabular-nums">
+        Tipo de cambio · {Number(p.tipo_cambio_usd).toFixed(4)}
+      </p>}
+      {p.diferencia_cambiaria_mxn != null && <p className="text-body-sm tabular-nums">
+        Diferencia cambiaria · {formatCurrency(Number(p.diferencia_cambiaria_mxn), "MXN")}
+      </p>}
+      <BancoPago {...props} />
+      <AccionesPago {...props} />
+    </li>
+  );
+}

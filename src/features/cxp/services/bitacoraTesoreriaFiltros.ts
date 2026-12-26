@@ -8,7 +8,7 @@
 
 import { diaMx } from "@/lib/date/mx";
 
-export type TipoMovimientoBitacora = "todos" | "pagar" | "editar_pago" | "eliminar_pago";
+export type TipoMovimientoBitacora = "todos" | "pagar" | "editar_pago" | "eliminar_pago" | "corregir_pago_proveedor";
 export type OrdenBitacora = "reciente" | "antiguo";
 
 export interface FiltrosBitacoraTesoreria {
@@ -35,6 +35,7 @@ export const TIPO_MOVIMIENTO_LABELS: Record<TipoMovimientoBitacora, string> = {
   pagar: "Pago registrado",
   editar_pago: "Pago editado",
   eliminar_pago: "Pago eliminado",
+  corregir_pago_proveedor: "Pago corregido",
 };
 
 export const ORDEN_BITACORA_LABELS: Record<OrdenBitacora, string> = {

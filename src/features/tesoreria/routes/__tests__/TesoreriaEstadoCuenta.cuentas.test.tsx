@@ -2,12 +2,17 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { TooltipProvider } from "@/components/ui/tooltip";
-const mock = vi.hoisted(() => ({ cuentas: vi.fn(), permisos: vi.fn(), estado: vi.fn(), mobile: vi.fn(() => false), pago: vi.fn() }));
+const mock = vi.hoisted(() => ({
+  cuentas: vi.fn(), permisos: vi.fn(), estado: vi.fn(), mobile: vi.fn(() => false), pago: vi.fn(), vinculos: vi.fn(),
+}));
 vi.mock("@/hooks/shared/useIsMobile", () => ({ useIsMobile: mock.mobile }));
 vi.mock("@/features/tesoreria/hooks", () => ({ useCuentasBancarias: mock.cuentas }));
 vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: mock.permisos }));
 vi.mock("@/features/tesoreria/hooks/useEstadoCuenta", () => ({
   useEstadoCuenta: mock.estado,
+}));
+vi.mock("@/features/tesoreria/hooks/useVinculosPdfPorMovimiento", () => ({
+  useVinculosPdfPorMovimiento: mock.vinculos,
 }));
 vi.mock("@/features/tesoreria/components/DetallePagoSheet", () => ({ DetallePagoSheet: mock.pago }));
 import TesoreriaEstadoCuenta from "../TesoreriaEstadoCuenta";
@@ -16,6 +21,7 @@ describe("N03/N04 · estado de cuenta sin cuentas", () => {
   beforeEach(() => {
     mock.mobile.mockReturnValue(false);
     mock.pago.mockReset().mockReturnValue(null);
+    mock.vinculos.mockReset().mockReturnValue({ data: undefined });
     document.title = "Iniciar sesión · Libre Carga";
     mock.permisos.mockReturnValue({ canAdminCuentasBancarias: false });
     mock.estado.mockReturnValue({ data: undefined, isLoading: false, isError: false });
@@ -60,6 +66,35 @@ describe("N03/N04 · estado de cuenta sin cuentas", () => {
     abrir();
     expect(screen.getByText(/No se pudieron cargar las cuentas bancarias/i)).toBeInTheDocument();
     expect(screen.queryByText(/No hay cuentas bancarias activas/i)).toBeNull();
+  });
+
+  it("abre la cuenta en el mes del PDF y conserva el periodo en el enlace a conciliación", () => {
+    mock.cuentas.mockReturnValue({ data: [{ id: "c1", alias: "BBVA", banco: "BBVA", moneda: "MXN" }] });
+    render(<MemoryRouter initialEntries={["/tesoreria/estado-cuenta?cuenta=c1&mes=2028-02"]}>
+      <TesoreriaEstadoCuenta />
+    </MemoryRouter>);
+    expect(mock.estado.mock.lastCall).toEqual(["c1", "2028-02-01", "2028-02-29"]);
+    expect(screen.getByRole("link", { name: /Ver conciliación de febrero de 2028/ })).toHaveAttribute(
+      "href", "/tesoreria/conciliacion?cuenta=c1&mes=2028-02",
+    );
+  });
+  it("muestra el vínculo vigente del PDF y fecha del saldo final en el auxiliar", () => {
+    const href = "/tesoreria/conciliacion?cuenta=c1&mes=2026-08&linea=l1";
+    mock.cuentas.mockReturnValue({ data: [{ id: "c1", alias: "BBVA", banco: "BBVA", moneda: "MXN" }] });
+    mock.vinculos.mockReturnValue({ data: new Map([["m1", { estado: "vinculado", href }]]) });
+    mock.estado.mockReturnValue({ data: {
+      cuenta_id: "c1", alias: "BBVA", moneda: "MXN", desde: "2026-08-19", hasta: "2026-08-31",
+      desde_solicitado: "2026-08-01", cobertura_historica: "parcial", saldo_inicial: 100, saldo_final: 60,
+      movimientos: [{ id: "m1", fecha: "2026-08-28", concepto: "Pago de proveedor", cargo: 40, abono: 0,
+        saldo_corrido: 60, estado_conciliacion: "Conciliado" }],
+    } });
+    render(<MemoryRouter initialEntries={["/tesoreria/estado-cuenta?cuenta=c1&mes=2026-08"]}>
+      <TooltipProvider><TesoreriaEstadoCuenta /></TooltipProvider>
+    </MemoryRouter>);
+    expect(screen.getByText("Saldo final al 31/08/2026")).toBeVisible();
+    expect(screen.getByText("Auxiliar del 19/08/2026 al 31/08/2026")).toBeVisible();
+    expect(screen.getByText("Vinculado al PDF")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ver evidencia bancaria" })).toHaveAttribute("href", href);
   });
   it("muestra un solo error del extracto, recuperando la cuenta y las fechas elegidas", () => {
     mock.cuentas.mockReturnValue({

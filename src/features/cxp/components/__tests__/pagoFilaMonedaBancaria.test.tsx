@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
+import type { VinculoPdfMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
 import { render, screen, within } from "@testing-library/react";
-import { PagoFila, type PagoRow } from "../DialogDetallePagosProveedor.fila";
+import { PagoFila, PagoTarjeta, type PagoRow } from "../DialogDetallePagosProveedor.fila";
 
 vi.mock("@/features/cxp/hooks/useConciliacionPagoCellController", () => ({
   useConciliacionPagoCellController: () => ({
@@ -64,4 +66,36 @@ describe("AUD42: moneda bancaria en la fila de un pago conciliado", () => {
     expect(columnas[5]).toHaveTextContent("Moneda bancaria no disponible");
     expect(columnas[5]).not.toHaveTextContent(/MXN|USD/);
   });
+});
+
+it.each([
+  ["vinculado", "Vinculado al PDF"],
+  ["parcial", "Vínculo parcial al PDF"],
+] as const)("el vínculo %s prevalece sobre el origen automático y se puede abrir", (estado, etiqueta) => {
+  const p = pago("MXN", "MXN");
+  const movimiento = p.bbva_movimientos?.[0];
+  if (!movimiento) throw new Error("Falta el apunte sintético");
+  movimiento.origen = "sistema";
+  const ruta = "/tesoreria/conciliacion?cuenta=prueba&mes=2026-10&linea=prueba";
+  render(<MemoryRouter><ul><PagoTarjeta pago={p} canEdit pilotoBancario cuentaActual="BBVA · •7288 (MXN)"
+    vinculosPdf={new Map([[movimiento.id, { estado, href: ruta }]])}
+    onEditar={vi.fn()} onEliminar={vi.fn()} /></ul></MemoryRouter>);
+  expect(screen.getByText(etiqueta)).toBeInTheDocument();
+  expect(screen.getByText(/Cuenta actual.*7288/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Ver vínculo con el PDF" })).toHaveAttribute("href", ruta);
+  expect(screen.getByRole("button", { name: "Corregir cuenta o fecha" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Quitar asociación al apunte" })).not.toBeInTheDocument();
+});
+
+it("muestra ausencia de vínculo sólo cuando la lectura del PDF está disponible", () => {
+  const p = pago("MXN", "MXN");
+  const movimiento = p.bbva_movimientos?.[0];
+  if (!movimiento) throw new Error("Falta el apunte sintético");
+  movimiento.origen = "sistema";
+  const vista = (vinculosPdf?: ReadonlyMap<string, VinculoPdfMovimiento>) => <table><tbody><PagoFila pago={p} canEdit
+    pilotoBancario vinculosPdf={vinculosPdf} onEliminar={vi.fn()} /></tbody></table>;
+  const { rerender } = render(vista());
+  expect(screen.getByText("Registrado")).toBeInTheDocument();
+  rerender(vista(new Map<string, VinculoPdfMovimiento>()));
+  expect(screen.getByText("Registrado · sin vínculo al PDF")).toBeInTheDocument();
 });

@@ -102,7 +102,7 @@ it("avisa si se pierde autorización al descargar o confirmar", async () => {
   await waitFor(() => expect(notifyError).toHaveBeenCalledWith(undefined, expect.objectContaining({
     title: "No se pudo guardar la revisión bancaria",
   })));
-  expect(screen.queryByText("Revisión guardada.")).toBeNull();
+  expect(screen.queryByText("Cruce bancario confirmado.")).toBeNull();
 });
 it("prepara, filtra y confirma un lote sin escritura durante la selección", async () => {
   mostrar();
@@ -114,7 +114,7 @@ it("prepara, filtra y confirma un lote sin escritura durante la selección", asy
   click(/Seleccionar exactas/);
   expect(rpc).toHaveBeenCalledTimes(1);
   click(/Confirmar selección/);
-  await screen.findByText("Revisión guardada.");
+  await screen.findByText("Cruce bancario confirmado.");
   expect(rpc).toHaveBeenCalledWith(
     "banco_operar",
     expect.objectContaining({
@@ -142,7 +142,7 @@ it("clasifica y guarda una aclaración sin confundir soporte con deducibilidad",
   fireEvent.click(screen.getByLabelText("En aclaración"));
   fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: "Orden" } });
   click(/Guardar clasificación/);
-  await screen.findByText("Revisión guardada.");
+  await screen.findByText("Clasificación guardada.");
   expect(rpc.mock.calls[1][1].p_datos).toMatchObject({
     aclaracion: true,
     naturaleza: "Costo",
@@ -157,7 +157,7 @@ it("distribuye y exige motivo, saldo disponible y sentido", async () => {
   expect(screen.getByText(/Confirmar distribución/)).toBeDisabled();
   fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "15" } });
   click(/Confirmar distribución/);
-  await screen.findByText("Revisión guardada.");
+  await screen.findByText("Cruce bancario confirmado.");
   expect(rpc.mock.calls[1][1].p_datos).toMatchObject({ modo: "remesa", partidas: [{ importe: 15 }] });
 });
 it("revierte sólo el vínculo elegido", async () => {
@@ -171,7 +171,7 @@ it("revierte sólo el vínculo elegido", async () => {
   await detalle();
   fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: "Folio duplicado" } });
   click(/Revertir con/);
-  await screen.findByText("Revisión guardada.");
+  await screen.findByText("Vínculo revertido.");
   expect(rpc.mock.calls[1][1].p_datos.partidas).toEqual([{ vinculo: "a", motivo: "Folio duplicado" }]);
 });
 it("recibe los bytes y descarga el original verificado por cuenta", async () => {

@@ -4,6 +4,7 @@ export const tesoreria = {
   contrapartes: (cuenta: string, linea: string) => ["tesoreria", "contrapartes", cuenta, linea] as const,
   estadosPdf: (org: string, cuenta: string, mes: string) => ["tesoreria", "estados-pdf", org, cuenta, mes] as const,
   evidencias:(id:string,mes:string)=>["tesoreria","evidencias",id,mes] as const,
+  vinculosPdfAll: ["tesoreria", "vinculos-pdf"] as const,
   all: ["tesoreria"] as const,
   cuentas: (activas?: boolean, org?: string | null) => ["tesoreria", "cuentas", activas, org ?? null] as const,
   cuentasAll: ["tesoreria", "cuentas"] as const,

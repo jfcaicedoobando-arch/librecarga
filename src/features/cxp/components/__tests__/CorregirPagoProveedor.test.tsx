@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -54,7 +55,7 @@ const propuesta = {
   referencia: "SPEI-2027-QA", concepto: "Depósito de prueba", saldoOrigen: 100, saldoDestino: 600,
 };
 const mostrar = () => render(<QueryClientProvider client={new QueryClient()}>
-  <CorregirPagoProveedor factura={factura} pago={pago} cerrar={h.cerrar} />
+  <MemoryRouter><CorregirPagoProveedor factura={factura} pago={pago} cerrar={h.cerrar} /></MemoryRouter>
 </QueryClientProvider>);
 const fecha = (value: string) => fireEvent.change(screen.getByLabelText("Fecha del cargo"), { target: { value } });
 const cambiarBanco = () => fireEvent.change(screen.getByRole("combobox"), { target: { value: destino } });
@@ -116,12 +117,15 @@ it("el tesorero revisa el cargo del PDF y ambos saldos antes de confirmar", asyn
   });
   fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: " Cotejo del comprobante " } });
   fireEvent.click(boton("Confirmar corrección"));
-  await waitFor(() => expect(h.cerrar).toHaveBeenCalled());
+  const enlace = await screen.findByRole("link", { name: "Abrir estado bancario" });
+  expect(enlace).toHaveAttribute("href", `/tesoreria/conciliacion?cuenta=${destino}&mes=2027-01`);
+  expect(screen.getByRole("status")).toHaveTextContent("Referencia SPEI-2027-QA");
+  expect(h.cerrar).not.toHaveBeenCalled();
   expect(h.rpc).toHaveBeenLastCalledWith("banco_corregir_pago_proveedor", {
     p_pago: pago.id, p_cuenta: destino, p_fecha: pago.fecha_pago, p_version: version, p_motivo: "Cotejo del comprobante",
   });
   expect(h.invalidar).toHaveBeenCalledTimes(1);
-  expect(h.avisar).toHaveBeenCalledWith(undefined, { title: expect.stringContaining("Falta confirmar") });
+  expect(screen.queryByRole("button", { name: "Confirmar corrección" })).not.toBeInTheDocument();
 });
 
 it("al modificar solo fecha muestra el efecto en cortes y permite volver", async () => {

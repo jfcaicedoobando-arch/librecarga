@@ -5,6 +5,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Json, Tables } from "@/integrations/supabase/types";
 import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
+import { fetchInChunks } from "@/lib/supabase/chunkedIn";
 
 export type { EntradaBitacora, FiltrosBitacora, CursorBitacora } from "@/types/bitacora";
 import type { CursorBitacora, EntradaBitacora, FiltrosBitacora } from "@/types/bitacora";
@@ -24,14 +25,22 @@ async function leerHistorialPagoProveedor(facturaId: string, organizationId: str
   const base = () => supabase.from("bitacora_actividad").select(BITACORA_COLUMNS)
     .eq("organization_id", organizationId)
     .order("created_at", { ascending: false }).order("id", { ascending: false });
-  const [manuales, programados] = await Promise.all([
+  const [manuales, programados, pagos] = await Promise.all([
     leerTodasLasPaginas("bitacora.pagosProveedor", (inicio, fin) => base()
       .eq("modulo", "cxp").eq("entidad_id", facturaId)
       .in("accion", ["pagar", "editar_pago", "eliminar_pago"]).range(inicio, fin), { lote: 50 }),
     leerTodasLasPaginas("bitacora.pagosProgramados", (inicio, fin) => base()
       .eq("modulo", "tesoreria").eq("detalles->>factura_id", facturaId)
       .eq("accion", "Ejecutó pago programado").range(inicio, fin), { lote: 50 }),
+    leerTodasLasPaginas("bitacora.idsPagosProveedor", (inicio, fin) => supabase.from("pagos_proveedor")
+      .select("id").eq("organization_id", organizationId).eq("proveedor_factura_id", facturaId)
+      .order("id").range(inicio, fin)),
   ]);
+  // Las correcciones se registran contra el pago, incluso si luego se da de baja.
+  const correcciones = await fetchInChunks(pagos.map(({ id }) => id), ids =>
+    leerTodasLasPaginas("bitacora.correccionesPagoProveedor", (inicio, fin) => base()
+      .eq("modulo", "tesoreria").eq("accion", "corregir_pago_proveedor")
+      .in("entidad_id", ids).range(inicio, fin), { lote: 50 }));
   const pagosVistos = new Set<string>();
   const unicos = programados.reverse().filter(({ entidad_id }) => {
     if (!entidad_id) return true;
@@ -42,6 +51,7 @@ async function leerHistorialPagoProveedor(facturaId: string, organizationId: str
   const datos = [
     ...manuales,
     ...unicos.map((fila) => ({ ...fila, accion: "pagar" })),
+    ...correcciones,
   ].map(mapearEntrada);
   return { datos, total: datos.length, cursorSiguiente: null };
 }

@@ -40,7 +40,7 @@ describe("resumenConciliacion", () => {
   it("marca cuadrado cuando no hay incidencias", () => {
     const r = resumenConciliacion(reporte());
     expect(r.cuadrado).toBe(true);
-    expect(r.mensaje).toContain("Todo cuadra");
+    expect(r.mensaje).toContain("Los pagos registrados coinciden con el saldo");
   });
 
   it("cuenta incidencias por tipo", () => {
@@ -69,7 +69,7 @@ describe("resumenConciliacion", () => {
   });
 
   it("devuelve estado neutro sin reporte", () => {
-    expect(resumenConciliacion(null).mensaje).toBe("Sin conciliar todavía");
+    expect(resumenConciliacion(null).mensaje).toBe("Pendiente de comprobación");
   });
 });
 
@@ -93,7 +93,7 @@ describe("mapReporteConciliacion", () => {
     expect(r.incidencias[0]).toMatchObject({ tipo: "anticipo_inconsistente", motivo: "el cargo original está duplicado" });
     expect(resumenConciliacion(r).cuadrado).toBe(false);
     expect(mensajeConciliacion(r)).toMatch(/aplicación de anticipo.*por revisar/);
-    expect(mensajeConciliacion(r)).not.toMatch(/Todo cuadra/);
+    expect(mensajeConciliacion(r)).not.toMatch(/coinciden con el saldo/);
   });
   it("normaliza el jsonb de la RPC", () => {
     const r = mapReporteConciliacion({
