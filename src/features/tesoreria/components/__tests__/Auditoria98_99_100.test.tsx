@@ -28,7 +28,7 @@ const devolucion: PagoDetalleEncabezado = {
 };
 
 describe("Tesorería AUD98/99/100 visible", () => {
-  it("FP11 expresa saldo actual0 y preserva el destino del enlace", () => {
+  it("FP11 expresa saldo actual cero y abre Pagos de la misma factura", () => {
     render(<MemoryRouter><BloqueAplicaciones aplicaciones={[{
       documento_id: "fp11", documento_tipo: "proveedor", folio: "FP-000011", folio_proveedor: null,
       embarque_id: null, moneda: "USD", monto_aplicado: 0.5, total: 1, pagado: 0.5,
@@ -36,7 +36,7 @@ describe("Tesorería AUD98/99/100 visible", () => {
     }]} /></MemoryRouter>);
     expect(screen.getByText("Saldo actual")).toBeInTheDocument();
     expect(screen.getByText("USD 0.00")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "FP-000011" })).toHaveAttribute("href", "/compras/facturas/fp11");
+    expect(screen.getByRole("link", { name: "FP-000011" })).toHaveAttribute("href", "/compras/facturas/fp11?tab=pagos");
   });
   it.each(["Efectivo", "01"])("%s figura No aplica y la explicación coincide", (metodo) => {
     render(<MemoryRouter>{celdaConciliacion(metodo)}<MovimientoAusente metodoPago={metodo} /></MemoryRouter>);
