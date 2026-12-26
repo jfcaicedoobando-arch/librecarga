@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { TooltipProvider } from "@/components/ui/tooltip";
 const mock = vi.hoisted(() => ({
   cuentas: vi.fn(), permisos: vi.fn(), estado: vi.fn(), mobile: vi.fn(() => false), pago: vi.fn(), vinculos: vi.fn(),
@@ -16,6 +16,10 @@ vi.mock("@/features/tesoreria/hooks/useVinculosPdfPorMovimiento", () => ({
 }));
 vi.mock("@/features/tesoreria/components/DetallePagoSheet", () => ({ DetallePagoSheet: mock.pago }));
 import TesoreriaEstadoCuenta from "../TesoreriaEstadoCuenta";
+
+function ConsultaVisible() {
+  return <output aria-label="Fechas en la dirección">{useLocation().search}</output>;
+}
 
 describe("N03/N04 · estado de cuenta sin cuentas", () => {
   beforeEach(() => {
@@ -76,6 +80,24 @@ describe("N03/N04 · estado de cuenta sin cuentas", () => {
     expect(mock.estado.mock.lastCall).toEqual(["c1", "2028-02-01", "2028-02-29"]);
     expect(screen.getByRole("link", { name: /Ver conciliación de febrero de 2028/ })).toHaveAttribute(
       "href", "/tesoreria/conciliacion?cuenta=c1&mes=2028-02",
+    );
+  });
+  it("reemplaza el mes del PDF por el rango elegido y conserva la cuenta al navegar", () => {
+    mock.cuentas.mockReturnValue({ data: [{ id: "c1", alias: "BBVA", banco: "BBVA", moneda: "MXN" }] });
+    render(<MemoryRouter initialEntries={["/tesoreria/estado-cuenta?cuenta=c1&mes=2028-02&desde=2028-02-31"]}>
+      <TesoreriaEstadoCuenta />
+      <ConsultaVisible />
+    </MemoryRouter>);
+    expect(mock.estado.mock.lastCall).toEqual(["c1", "2028-02-01", "2028-02-29"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Año", exact: true }));
+    const anio = new Date().getFullYear();
+    expect(mock.estado.mock.lastCall).toEqual(["c1", `${anio}-01-01`, `${anio}-12-31`]);
+    expect(screen.getByLabelText("Fechas en la dirección")).toHaveTextContent(
+      `?cuenta=c1&desde=${anio}-01-01&hasta=${anio}-12-31`,
+    );
+    expect(screen.getByRole("link", { name: `Ver conciliación de enero de ${anio}` })).toHaveAttribute(
+      "href", `/tesoreria/conciliacion?cuenta=c1&mes=${anio}-01`,
     );
   });
   it("muestra el vínculo vigente del PDF y fecha del saldo final en el auxiliar", () => {

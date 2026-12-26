@@ -60,6 +60,21 @@ describe("<ConciliacionToolbar /> permisos de captura", () => {
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 
+  it("selecciona los movimientos registrados o vinculados sin iniciar una conciliación", async () => {
+    const cambiarEstado = vi.fn();
+    const conciliar = vi.fn();
+    renderToolbar(true, {
+      filtro: { estado: "Pendiente", onEstadoChange: cambiarEstado },
+      onConciliarExactos: conciliar,
+    });
+    const selector = screen.getByRole("combobox", { name: "Estado de conciliación" });
+    fireEvent.keyDown(selector, { key: "ArrowDown" });
+    const registrados = await screen.findByRole("option", { name: "Registrados o vinculados" });
+    fireEvent.keyDown(registrados, { key: "Enter" });
+    expect(cambiarEstado).toHaveBeenCalledExactlyOnceWith("Conciliado");
+    expect(conciliar).not.toHaveBeenCalled();
+  });
+
   it("oculta las acciones de escritura y explica por qué cuando el rol es de lectura", () => {
     renderToolbar(false);
     expect(screen.queryByRole("button", { name: /movimiento manual/i })).not.toBeInTheDocument();

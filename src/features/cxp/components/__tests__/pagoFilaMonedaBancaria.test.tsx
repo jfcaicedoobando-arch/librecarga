@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import type { VinculoPdfMovimiento } from "@/features/tesoreria";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { PagoFila, PagoTarjeta, type PagoRow } from "../DialogDetallePagosProveedor.fila";
 import { PagosTable } from "../DialogDetallePagosProveedor.sections";
 
-const { leerVinculosPdf } = vi.hoisted(() => ({ leerVinculosPdf: vi.fn() }));
+const { leerVinculosPdf, quitarApunte } = vi.hoisted(() => ({
+  leerVinculosPdf: vi.fn(),
+  quitarApunte: vi.fn(),
+}));
 vi.mock("@/features/tesoreria", () => ({
   useCuentasBancarias: () => ({ data: [] }),
   useVinculosPdfPorMovimiento: leerVinculosPdf,
@@ -16,7 +19,7 @@ vi.mock("@/features/cxp/hooks/useConciliacionPagoCellController", () => ({
   useConciliacionPagoCellController: () => ({
     open: false, setOpen: vi.fn(), candidatos: { data: [], isLoading: false },
     vincular: { mutate: vi.fn(), isPending: false },
-    desvincular: { mutate: vi.fn(), isPending: false },
+    desvincular: { mutate: quitarApunte, isPending: false },
   }),
 }));
 
@@ -117,4 +120,29 @@ it("consulta el estado por el apunte visible y lo presenta en la lista móvil", 
   const lista = within(screen.getByRole("list", { name: "Pagos de la factura" }));
   expect(lista.getByText("Vinculado al PDF")).toBeVisible();
   expect(lista.getByRole("button", { name: "Corregir cuenta o fecha" })).toBeVisible();
+});
+
+it("solicita confirmación antes de quitar la relación al apunte legado", async () => {
+  const p = pago("MXN", "MXN");
+  const movimiento = p.bbva_movimientos?.[0];
+  if (!movimiento) throw new Error("Falta el apunte sintético");
+  movimiento.referencia = "SPEI-42";
+  quitarApunte.mockClear().mockImplementationOnce((_id, opciones: { onSuccess: () => void }) => opciones.onSuccess());
+  render(<table><tbody><PagoFila pago={p} canEdit onEliminar={vi.fn()} /></tbody></table>);
+
+  expect(screen.getByText("Ref. SPEI-42")).toBeVisible();
+  const abrir = () => fireEvent.click(screen.getByRole("button", { name: "Quitar asociación al apunte" }));
+  abrir();
+  let confirmacion = within(screen.getByRole("alertdialog"));
+  expect(confirmacion.getByText("El apunte volverá a Pendiente y el pago seguirá registrado.")).toBeVisible();
+  expect(quitarApunte).not.toHaveBeenCalled();
+  fireEvent.click(confirmacion.getByRole("button", { name: "Cancelar" }));
+  expect(quitarApunte).not.toHaveBeenCalled();
+
+  abrir();
+  confirmacion = within(screen.getByRole("alertdialog"));
+  fireEvent.click(confirmacion.getByRole("button", { name: "Quitar asociación" }));
+  expect(quitarApunte).toHaveBeenCalledOnce();
+  expect(quitarApunte).toHaveBeenCalledWith(movimiento.id, { onSuccess: expect.any(Function) });
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
 });
