@@ -57,4 +57,29 @@ describe("DemoraMobileCard", () => {
     expect(screen.getByText("Fecha de descarga")).toBeInTheDocument();
     expect(screen.getByText("Fecha de devolución")).toBeInTheDocument();
   });
+
+  it("deshabilita Guardar cuando una fecha tiene formato inválido", () => {
+    render(
+      <DemoraMobileCard
+        row={row}
+        canEdit
+        hasDraft
+        savingId={null}
+        valorActual={(r, k) => (r as unknown as Record<string, never>)[k]}
+        setDraft={vi.fn()}
+        guardar={vi.fn()}
+        tiposContenedor={[]}
+      />,
+    );
+
+    const descarga = screen.getByRole("textbox", { name: /Fecha de descarga, contenedor MSCU1234567/i });
+    const guardar = screen.getByRole("button", { name: /Guardar demoras/i });
+    expect(guardar).toBeEnabled();
+    fireEvent.change(descarga, { target: { value: "99/99/9999" } });
+    fireEvent.blur(descarga);
+    expect(guardar).toBeDisabled();
+    fireEvent.change(descarga, { target: { value: "02/05/2026" } });
+    fireEvent.blur(descarga);
+    expect(guardar).toBeEnabled();
+  });
 });

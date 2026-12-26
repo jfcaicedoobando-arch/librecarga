@@ -170,7 +170,7 @@ export function FormDialogShell({
             (p.ej. "Cancelar") pueden usar `useFormDialogCerrar()` y respetar
             la confirmación de descarte cuando hay captura. */}
         <FormDialogCloseContext.Provider value={cerrarGuardado}>
-          <div className="border-t bg-background px-4 sm:px-6 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] flex flex-wrap justify-end items-center gap-2">
+          <div className="border-t bg-background px-4 sm:px-6 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] flex flex-wrap justify-end items-center gap-2">
             {footer}
           </div>
         </FormDialogCloseContext.Provider>

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatFechaHora } from "@/lib/formatters";
 
@@ -44,14 +46,14 @@ export function FormularioConexionMcp({ credencial, ocupado, lleno, emitir, copi
       </div>
     ) : (
       <form className="space-y-3" onSubmit={enviar}>
-        <label className="block max-w-md space-y-1">
-          <span>Nombre del asistente</span>
+        <div className="max-w-md space-y-1">
+          <Label htmlFor="nombre-asistente-mcp">Nombre del asistente</Label>
           <Input id="nombre-asistente-mcp" value={nombre} placeholder="Codex" maxLength={60} onChange={event => setNombre(event.target.value)} required />
-        </label>
-        <label className="flex min-h-10 items-center gap-2">
-          <input type="checkbox" checked={preparar} onChange={event => habilitar(event.target.checked)} />
-          Permitir también preparar propuestas
-        </label>
+        </div>
+        <div className="flex min-h-10 items-center gap-2">
+          <Checkbox id="permitir-propuestas-mcp" checked={preparar} onCheckedChange={v => habilitar(v === true)} />
+          <Label htmlFor="permitir-propuestas-mcp" className="font-normal">Permitir también preparar propuestas</Label>
+        </div>
         <Button type="submit" disabled={ocupado || lleno || !nombre.trim()}>Generar clave por 7 días</Button>
         {lleno && <p>Ya tienes cinco conexiones activas. Revoca una para emitir otra.</p>}
       </form>

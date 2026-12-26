@@ -24,7 +24,7 @@ export function AdjuntosPendientes({ archivos, onChange, disabled, peligrosa }: 
 
   return (
     <div className="space-y-2">
-      <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">Archivos adjuntos</p>
+      <p className="text-overline text-muted-foreground">Archivos adjuntos</p>
       {peligrosa && <>
         <p role="status" className={`text-body-sm ${faltaMsdsPricing(true, archivos.map((f) => f.name)) ? "text-destructive" : "text-success"}`}>
           {faltaMsdsPricing(true, archivos.map((f) => f.name)) ? "Carga peligrosa: adjunta la hoja de seguridad (MSDS) en PDF antes de enviar a Pricing." : "MSDS seleccionada; se adjuntará al guardar el borrador."}
@@ -39,7 +39,7 @@ export function AdjuntosPendientes({ archivos, onChange, disabled, peligrosa }: 
               <span className="truncate">{f.name}</span>
               <Button type="button" variant="ghost" size="icon" className="h-11 w-11 sm:h-7 sm:w-7" disabled={disabled}
                 aria-label={`Quitar ${f.name}`} onClick={() => onChange(archivos.filter((_, j) => j !== i))}>
-                <X className="h-4 w-4" />
+                <X className="size-4" />
               </Button>
             </li>
           ))}

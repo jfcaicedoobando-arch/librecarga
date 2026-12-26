@@ -29,4 +29,3 @@ export type CaseHistory = {
     eventId: string; createdAt: string; actorName: string | null; action: string;
   }>;
 };
-export const selectStyle = "h-9 rounded-md border bg-background px-2 text-sm w-full min-w-0";

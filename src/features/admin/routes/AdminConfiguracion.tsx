@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Settings, CreditCard, Shield, BookOpen } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollableTabsList } from "@/components/shared/ScrollableTabsList";
 import { Separator } from "@/components/ui/separator";
 import TabPlanes from "@/features/admin/components/TabPlanes";
 import TabSeguridadGlobal from "@/features/admin/components/TabSeguridadGlobal";
@@ -11,7 +13,8 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { useDocumentTitle } from "@/hooks/shared";
 
 export default function AdminConfiguracion() {
-  useDocumentTitle('Configuración Global');
+  useDocumentTitle("Configuración Global");
+  const [tab, setTab] = useState("seguridad");
   return (
     <PageContainer>
       <PageHeader
@@ -20,18 +23,18 @@ export default function AdminConfiguracion() {
         description="Parámetros globales de la plataforma que aplican a todas las organizaciones."
       />
 
-      <Tabs defaultValue="seguridad">
-        <TabsList variant="underline" className="w-max min-w-full overflow-x-auto scrollbar-thin">
-          <TabsTrigger variant="underline" value="seguridad" className="gap-1.5 px-3 py-2.5">
+      <Tabs value={tab} onValueChange={setTab}>
+        <ScrollableTabsList activeValue={tab} variant="seccion" className="flex-nowrap">
+          <TabsTrigger variant="seccion" value="seguridad" className="gap-1.5">
             <Shield className="h-3.5 w-3.5" /> Seguridad
           </TabsTrigger>
-          <TabsTrigger variant="underline" value="planes" className="gap-1.5 px-3 py-2.5">
+          <TabsTrigger variant="seccion" value="planes" className="gap-1.5">
             <CreditCard className="h-3.5 w-3.5" /> Planes
           </TabsTrigger>
-          <TabsTrigger variant="underline" value="catalogos" className="gap-1.5 px-3 py-2.5">
+          <TabsTrigger variant="seccion" value="catalogos" className="gap-1.5">
             <BookOpen className="h-3.5 w-3.5" /> Catálogos
           </TabsTrigger>
-        </TabsList>
+        </ScrollableTabsList>
 
         <TabsContent value="seguridad" className="mt-6">
           <TabSeguridadGlobal />

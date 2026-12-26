@@ -100,7 +100,7 @@ async function receipts(lc, lp) {
 async function journal(page) {
   const day = "2026-11-30";
   await page.getByRole("tab", { name: "Conciliación" }).click();
-  await page.getByLabel("Saldo al cierre del día").fill(day);
+  await page.getByLabel("Saldo al cierre del día").fill("30/11/2026");
   await page.getByRole("table", { name: /2026-11-30/ }).waitFor();
   await page.getByText("Pendientes de revisión en LibrePaq").waitFor();
   const initialViewport = page.viewportSize();

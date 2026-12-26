@@ -1,3 +1,5 @@
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { bridgeKeys } from "./queryKeys";
 import { useBridgeField, usePilotBankStart } from "./useBridgeView";
@@ -27,7 +29,7 @@ function SourceLinks({ data }: { data: Detail }) {
       {kind === "sale" && esUuid(source) && <Link className={linkStyle} to={`/facturacion/${source}`}>Abrir factura de venta</Link>}
       {kind === "purchase" && esUuid(source) && <Link className={linkStyle} to={`/compras/facturas/${source}`}>Abrir factura de proveedor</Link>}
       {data.originalAmount != null && data.coveredAmount != null && (
-        <p>
+        <p className="tabular-nums">
           Original {money(data.originalAmount, data.currency)} · Facturado {money(data.coveredAmount, data.currency)}
           {data.coveredOn && <> al {data.coveredOn}</>}
         </p>
@@ -81,17 +83,18 @@ export function EventDetail({ org, id }: { org: string; id: string }) {
     retry: false,
   });
   if (query.error) return (
-    <div className="space-y-2">
-      <p role="alert">{query.error.message}</p>
-      <Button variant="outline" onClick={() => void query.refetch()}>Reintentar consulta del documento</Button>
-    </div>
+    <ErrorStateInline
+      message={query.error.message}
+      onRetry={() => void query.refetch()}
+      retrying={query.isFetching}
+    />
   );
   const data = query.data;
   if (!data) return <p role="status">Consultando documento…</p>;
   return (
     <div className="grid min-w-0 gap-1 rounded-md bg-muted p-3 text-body-sm [overflow-wrap:anywhere]">
       <SourceHeading data={data} />
-      <p>{data.date} · {data.reference} · {money(data.amount, data.currency)} · TC {data.rate ?? "N/D"}</p>
+      <p className="tabular-nums">{data.date} · {data.reference} · {money(data.amount, data.currency)} · TC {data.rate ?? "N/D"}</p>
       {data.state === "cancelled" && <p>Baja · {data.cancelledOn || "Fecha por confirmar"}</p>}
       {data.paymentOn && <p>Fecha del pago · {data.paymentOn}</p>}
       {data.reclassifiedOn && <p>Desvinculación · {data.reclassifiedOn}</p>}
@@ -138,9 +141,9 @@ export function Movements(
   const [selected, setSelected] = useBridgeField("selectedMovement", "");
   const pilotStart = usePilotBankStart();
   if (!events.length) return (
-    <p role="status">{batchOnly
+    <EmptyStateInline message={batchOnly
       ? "Sin eventos en el lote mensual. Selecciona «Ver todos los movimientos» para ampliar la consulta."
-      : "Sin movimientos en esta página. Revisa el mes en Configuración para consultar los documentos de origen."}</p>
+      : "Sin movimientos en esta página. Revisa el mes en Configuración para consultar los documentos de origen."} />
   );
   return (
     <ul className="divide-y">

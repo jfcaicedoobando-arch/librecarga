@@ -1,5 +1,6 @@
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { clavePropuesta, etiquetaEstado, type propuestas } from "../domain/evidencia";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 
@@ -27,13 +28,12 @@ export function TablaEvidencia({ filas, moneda, marcados, marcar, setSeleccion }
             }) => (
               <>
                 {exacto && (
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     aria-label={"Incluir " + l.referencia}
                     checked={marcados.includes(clavePropuesta(l, exacto))}
-                    onChange={(e) =>
+                    onCheckedChange={(checked) =>
                       marcar(
-                        e.target.checked
+                        checked === true
                           ? [...marcados, clavePropuesta(l, exacto)]
                           : marcados.filter((id) => id !== clavePropuesta(l, exacto)),
                       )
@@ -61,11 +61,13 @@ export function TablaEvidencia({ filas, moneda, marcados, marcar, setSeleccion }
           {
             id: "importe",
             header: "Importe",
+            meta: { className: "tabular-nums" },
             accessorFn: (x) => formatoImporteRevision(x.linea.importe, moneda),
           },
           {
             id: "pendiente",
             header: "Pendiente",
+            meta: { className: "tabular-nums" },
             accessorFn: (x) => formatoImporteRevision(x.pendiente / 100, moneda),
           },
           { id: "estado", header: "Estado", accessorFn: (x) => etiquetaEstado(x.estado) },

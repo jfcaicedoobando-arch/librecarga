@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import {
   useMetasActividad, useGuardarMetaActividad,
@@ -27,9 +29,20 @@ type Borrador = Partial<Record<PeriodoMeta, Partial<Record<CampoMeta, string>>>>
 
 export default function MetasActividadEditor() {
   const { organizationId } = useOrganization();
-  const { data = [] } = useMetasActividad();
+  const { data = [], isLoading, isError, refetch } = useMetasActividad();
   const guardar = useGuardarMetaActividad();
   const [borrador, setBorrador] = useState<Borrador>({});
+
+  if (isLoading) return <ListSkeleton rows={4} />;
+  if (isError) {
+    return (
+      <ErrorStateInline
+        title="No se pudieron cargar las metas de actividad"
+        message="Revisa tu conexión e intenta de nuevo."
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   const valorDe = (periodo: PeriodoMeta, campo: CampoMeta): string => {
     const draft = borrador[periodo]?.[campo];
@@ -59,45 +72,48 @@ export default function MetasActividadEditor() {
   };
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Periodo</TableHead>
-          {CAMPOS.map((c) => (
-            <TableHead key={c.key} className="text-right">{c.label}</TableHead>
-          ))}
-          <TableHead className="w-28" />
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {PERIODOS_META.map(({ value, label }) => (
-          <TableRow key={value}>
-            <TableCell>{label}</TableCell>
-            {CAMPOS.map((campo) => (
-              <TableCell key={campo.key} className="text-right">
-                <Input
-                  type="number"
-                  min={0}
-                  className="text-right"
-                  aria-label={`${campo.label} para ${label}`}
-                  value={valorDe(value, campo.key)}
-                  onChange={(e) => setValor(value, campo.key, e.target.value)}
-                />
-              </TableCell>
+    <div className="overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Periodo</TableHead>
+            {CAMPOS.map((c) => (
+              <TableHead key={c.key} className="text-right">{c.label}</TableHead>
             ))}
-            <TableCell>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={borrador[value] === undefined}
-                onClick={() => handleGuardar(value)}
-              >
-                Guardar
-              </Button>
-            </TableCell>
+            <TableHead className="w-28" />
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {PERIODOS_META.map(({ value, label }) => (
+            <TableRow key={value}>
+              <TableCell>{label}</TableCell>
+              {CAMPOS.map((campo) => (
+                <TableCell key={campo.key} className="text-right">
+                  <Input
+                    type="number"
+                    min={0}
+                    className="text-right tabular-nums"
+                    aria-label={`${campo.label} para ${label}`}
+                    value={valorDe(value, campo.key)}
+                    onChange={(e) => setValor(value, campo.key, e.target.value)}
+                  />
+                </TableCell>
+              ))}
+              <TableCell>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={guardar.isPending && guardar.variables?.periodo === value}
+                  disabled={borrador[value] === undefined}
+                  onClick={() => handleGuardar(value)}
+                >
+                  Guardar
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }

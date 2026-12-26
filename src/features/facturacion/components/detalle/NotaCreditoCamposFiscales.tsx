@@ -27,6 +27,7 @@ interface Props {
   fechaMinima?: string | null;
   fecha: string;
   setFecha: (v: string) => void;
+  onFechaInvalidChange?: (invalida: boolean) => void;
   motivo: Motivo;
   setMotivo: (m: Motivo) => void;
   formaPago: string;
@@ -41,7 +42,7 @@ interface Props {
 
 export function NotaCreditoCamposFiscales(props: Props) {
   const {
-    fechaMinima, fecha, setFecha, motivo, setMotivo, formaPago, setFormaPago,
+    fechaMinima, fecha, setFecha, onFechaInvalidChange, motivo, setMotivo, formaPago, setFormaPago,
     explicacionFormaPago, descripcion, setDescripcion, facturaNumero, uuidFacturaOriginal,
   } = props;
   return (
@@ -53,6 +54,7 @@ export function NotaCreditoCamposFiscales(props: Props) {
             id="nc-fecha"
             value={fecha}
             onChange={setFecha}
+            onInvalidChange={onFechaInvalidChange}
             className="w-full"
             min={fechaMinima ? fechaMinima.slice(0, 10) : undefined}
             max={hoyMx()}

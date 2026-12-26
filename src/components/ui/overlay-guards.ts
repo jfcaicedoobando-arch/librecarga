@@ -1,7 +1,7 @@
 /**
- * Guardas compartidas para overlays Radix (`DialogContent` y `SheetContent`).
- * Evitan que interactuar con toasts de Sonner o pulsar Escape con un
- * Popover/Select abierto cierre el modal o panel contenedor.
+ * Guardas compartidas para overlays Radix (`DialogContent`, `SheetContent`,
+ * `AlertDialogContent`). Evitan que interactuar con toasts de Sonner o pulsar
+ * Escape con un Popover/Select abierto cierre el modal o panel contenedor.
  */
 export const isEventInsideSonnerToaster = (event: { target: EventTarget | null }): boolean => {
   const target = event.target as Element | null;
@@ -14,7 +14,13 @@ export const hasOpenInteractivePopper = (): boolean => {
   const wrappers = document.querySelectorAll("[data-radix-popper-content-wrapper]");
   for (const wrapper of wrappers) {
     // Los Tooltip usan Popper pero no son popovers interactivos: no deben bloquear Escape.
-    if (!wrapper.querySelector('[role="tooltip"]')) return true;
+    // Ignorar poppers ya cerrados (`data-state="closed"`) que siguen desmontando animación.
+    if (
+      !wrapper.querySelector('[role="tooltip"]') &&
+      wrapper.querySelector('[data-state="open"]')
+    ) {
+      return true;
+    }
   }
   return false;
 };

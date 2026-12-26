@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -39,6 +39,7 @@ export function MarcarLlegadaForm({
   const hoy = todayLocalISO();
   const fechaSalida = etd?.slice(0, 10);
   const salidaFutura = Boolean(fechaSalida && fechaSalida > hoy);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const { control, handleSubmit, formState: { errors, isValid, isDirty } } = useForm<LlegadaInput, unknown, LlegadaForm>({
     resolver: zodResolver(llegadaSchema(hoy, fechaSalida)),
     defaultValues: {
@@ -53,13 +54,13 @@ export function MarcarLlegadaForm({
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-primary" /> Registrar llegada real
+          <MapPin className="size-4 text-primary" /> Registrar llegada real
         </CardTitle>
       </CardHeader>
       <CardContent>
         <form
           noValidate
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={handleSubmit((values) => { if (!fechaInvalida) void onSubmit(values); })}
           className="grid grid-cols-1 md:grid-cols-2 gap-4"
         >
           <div className="md:col-span-2 space-y-2 text-body-sm text-muted-foreground">
@@ -91,8 +92,9 @@ export function MarcarLlegadaForm({
                   className="w-full"
                   calendarMin={salidaFutura ? undefined : fechaSalida}
                   calendarMax={hoy}
+                  onInvalidChange={setFechaInvalida}
                   disabled={isPending || salidaFutura}
-                  errorText={errors.fecha?.message ?? null}
+                  errorText={fechaInvalida ? null : errors.fecha?.message ?? null}
                 />
               )}
             />
@@ -112,7 +114,7 @@ export function MarcarLlegadaForm({
             <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={isPending}>
               Volver
             </Button>
-            <Button type="submit" size="sm" disabled={!isValid || isPending || salidaFutura}>
+            <Button type="submit" size="sm" disabled={!isValid || fechaInvalida || isPending || salidaFutura}>
               {isPending ? "Guardando…" : "Registrar llegada real"}
             </Button>
           </div>

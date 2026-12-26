@@ -113,16 +113,18 @@ export function CxpFiltrosSheetFields(props: Props) {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label>{rangoLabel("Emisión", "desde")}</Label>
+          <Label htmlFor="cxp-sheet-desde">{rangoLabel("Emisión", "desde")}</Label>
           <DatePickerMx
+            id="cxp-sheet-desde"
             value={props.fechaDesde}
             onChange={props.onFechaDesdeChange}
             className="w-full"
           />
         </div>
         <div className="space-y-1">
-          <Label>{rangoLabel("Emisión", "hasta")}</Label>
+          <Label htmlFor="cxp-sheet-hasta">{rangoLabel("Emisión", "hasta")}</Label>
           <DatePickerMx
+            id="cxp-sheet-hasta"
             value={props.fechaHasta}
             onChange={props.onFechaHastaChange}
             className="w-full"

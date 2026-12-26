@@ -1,33 +1,72 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { ExpedienteInvoice } from "../ExpedienteInvoice";
 
-vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn() }));
-import { notifyError } from "@/lib/ui/appFeedback";
-const { rpc } = vi.hoisted(() => {
-  vi.stubEnv("VITE_CONCILIACION_2027", "true");
-  vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:58431");
-  return { rpc: vi.fn().mockResolvedValue({ data: { id: 1, pais: "CHN" } }) };
-});
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
+const mockHook = vi.hoisted(() => ({
+  consulta: { isError: false, isPending: false, data: undefined as Record<string, unknown> | undefined },
+  guardar: { mutate: vi.fn(), isPending: false, isError: false, isSuccess: false },
+}));
 
-it("lee el expediente anterior y guarda una nueva versión", async () => {
-  rpc.mockClear();
-  const client = new QueryClient();
-  render(
-    <QueryClientProvider client={client}>
-      <ExpedienteInvoice id="invoice" editar />
-    </QueryClientProvider>,
-  );
-  expect(await screen.findByLabelText("País del emisor")).toHaveValue("CHN");
-  fireEvent.change(screen.getByLabelText(/Fin efectivo/), { target: { value: "2027-01-02" } });
-  fireEvent.submit(screen.getByText("Guardar versión").closest("form")!);
-  await screen.findByText("Versión guardada.");
-  expect(rpc.mock.calls[1][1].p_datos.fin_servicio).toBe("2027-01-02");
-  rpc.mockRejectedValueOnce(new Error("LC_CXP_PERMISO"));
-  fireEvent.submit(screen.getByText("Guardar versión").closest("form")!);
-  await waitFor(() => expect(notifyError).toHaveBeenCalledWith(undefined, expect.objectContaining({
-    title: "No se pudo guardar el expediente de la invoice",
-  })));
+vi.mock("../../../hooks/useExpedienteInvoice", () => ({
+  useExpedienteInvoice: () => mockHook,
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockHook.consulta = {
+    isError: false,
+    isPending: false,
+    data: {
+      id: "inv-1",
+      pais: "CHN",
+      identificacion: "TAX-1",
+      beneficiario: "ACME",
+      transporte: "BL-1",
+      fin_servicio: "2026-10-03",
+      comprobante: "POD-1",
+      remesa: "",
+      notas: "",
+    },
+  };
+  mockHook.guardar = { mutate: vi.fn(), isPending: false, isError: false, isSuccess: false };
+});
+
+describe("ExpedienteInvoice", () => {
+  it("muestra error y estado de carga con alertas y skeleton", () => {
+    mockHook.consulta = { isError: true, isPending: false, data: undefined };
+    const { rerender } = render(<ExpedienteInvoice id="f-1" editar org="org-1" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("No se pudo consultar el expediente");
+
+    mockHook.consulta = { isError: false, isPending: true, data: undefined };
+    rerender(<ExpedienteInvoice id="f-1" editar org="org-1" />);
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("usa DatePickerMx en DD/MM/AAAA, bloquea fecha inválida y envía ISO al guardar", () => {
+    render(<ExpedienteInvoice id="f-1" editar org="org-1" />);
+    const fin = screen.getByLabelText("Fin efectivo del servicio");
+    expect(fin).toHaveValue("03/10/2026");
+
+    fireEvent.change(fin, { target: { value: "99/99/2026" } });
+    fireEvent.blur(fin);
+    expect(screen.getByRole("button", { name: "Guardar versión" })).toBeDisabled();
+
+    fireEvent.change(fin, { target: { value: "15/10/2026" } });
+    fireEvent.blur(fin);
+    fireEvent.click(screen.getByRole("button", { name: "Guardar versión" }));
+    expect(mockHook.guardar.mutate).toHaveBeenCalledWith(expect.objectContaining({
+      pais: "CHN",
+      fin_servicio: "2026-10-15",
+    }));
+  });
+
+  it("muestra alertas de error y éxito al guardar", () => {
+    mockHook.guardar.isError = true;
+    const { rerender } = render(<ExpedienteInvoice id="f-1" editar org="org-1" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Revisa permisos");
+
+    mockHook.guardar = { mutate: vi.fn(), isPending: false, isError: false, isSuccess: true };
+    rerender(<ExpedienteInvoice id="f-1" editar org="org-1" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Versión guardada.");
+  });
 });

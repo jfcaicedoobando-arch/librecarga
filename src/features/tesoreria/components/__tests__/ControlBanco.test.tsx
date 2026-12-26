@@ -48,6 +48,10 @@ const detalle = async () => fireEvent.click(await screen.findByRole("button", { 
 const boton = (nombre: RegExp) => screen.getByRole("button", { name: nombre });
 const motivo = () =>
   fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: "Orden revisada" } });
+const elegir = async (etiqueta: string | RegExp, opcion: string | RegExp) => {
+  fireEvent.keyDown(screen.getByLabelText(etiqueta), { key: "ArrowDown" });
+  fireEvent.keyDown(await screen.findByRole("option", { name: opcion }), { key: "Enter" });
+};
 beforeEach(() => {
   window.history.replaceState({}, "", "/?mes=2026-10");
   rpc.mockReset().mockImplementation((_fn, p) => {
@@ -109,7 +113,7 @@ it("protege la evidencia previa en lote y detalle y permite documentar traspasos
   expect(screen.getByLabelText(/Operación histórica/)).toBeDisabled();
   expect(screen.getByText(/Si el cobro está sin cuenta/)).toHaveTextContent("Evita registrar otro abono");
   expect(screen.queryByText(/Confirmar distribución/)).toBeNull();
-  fireEvent.change(screen.getByLabelText("Naturaleza"), { target: { value: "Traspaso" } });
+  await elegir("Naturaleza", "Traspaso");
   expect(await screen.findByLabelText(/Contraparte del traspaso/)).toBeInTheDocument();
 });
 
@@ -125,7 +129,7 @@ it.each([40, 100])("advierte la baja de un vínculo por %s y reserva el importe 
   ] } });
   mostrar();
   expect(await screen.findByRole("alert")).toHaveTextContent("El importe continúa reservado");
-  fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "Revisar baja" } });
+  await elegir("Estado", "Revisar baja");
   expect(screen.getByText("1 línea · USD")).toBeVisible();
   expect(screen.queryByLabelText("Incluir A-100")).toBeNull();
   await detalle();
@@ -181,9 +185,9 @@ it("la confirmación incluye versiones de ambos saldos y explica un cambio tard�
 it("ofrece traspaso entre dos cuentas y exige tipo de cambio con USD", async () => {
   mostrar();
   await detalle();
-  fireEvent.change(screen.getByLabelText("Naturaleza"), { target: { value: "Traspaso" } });
-  const otra = await screen.findByLabelText(/Contraparte del traspaso/);
-  fireEvent.change(otra, { target: { value: "otral2" } });
+  await elegir("Naturaleza", "Traspaso");
+  await screen.findByLabelText(/Contraparte del traspaso/);
+  await elegir(/Contraparte del traspaso/, /BBVA MXN/);
   motivo();
   expect(boton(/Relacionar ambos/)).toBeDisabled();
   fireEvent.change(screen.getByLabelText(/Tipo de cambio documentado/), { target: { value: "20" } });
@@ -215,7 +219,7 @@ it("la marca histórica conserva el control en LibrePaq y excluye el detalle del
   });
   mostrar();
   await detalle();
-  expect(screen.getAllByText("Histórica")).toHaveLength(2);
+  expect(screen.getByRole("cell", { name: "Histórica" })).toBeInTheDocument();
   expect(screen.queryByLabelText("Incluir A-100")).toBeNull();
   expect(screen.queryByText(/Confirmar distribución/)).toBeNull();
   expect(screen.getByText(/sin duplicarlo/)).toBeInTheDocument();
@@ -280,7 +284,7 @@ it("permite consultar de nuevo las contrapartes sin escribir cuando no hay candi
   mostrar();
   await detalle();
   rpc.mockResolvedValueOnce({ error: { message: "LC_BANCO_REVISAR" } }).mockResolvedValueOnce({ data: [] });
-  fireEvent.change(screen.getByLabelText("Naturaleza"), { target: { value: "Traspaso" } });
+  await elegir("Naturaleza", "Traspaso");
   fireEvent.click(await screen.findByRole("button", { name: "Volver a consultar contrapartes" }));
   await screen.findByText(/Sin contraparte disponible/);
   expect(screen.queryByText("Relacionar ambos movimientos")).toBeNull();
@@ -291,7 +295,7 @@ it("reintenta únicamente los movimientos del periodo y la cuenta que fallaron",
   rpc.mockRejectedValueOnce(new Error("503"));
   mostrar();
   expect(await screen.findByRole("alert")).toHaveTextContent("consultar los movimientos");
-  fireEvent.click(boton(/Reintentar consulta de movimientos/));
+  fireEvent.click(boton(/^Reintentar$/));
   expect(await screen.findByLabelText("Incluir A-100")).toBeEnabled();
   expect(screen.queryByRole("alert")).toBeNull();
   expect(rpc).toHaveBeenCalledTimes(2);
@@ -308,8 +312,8 @@ it("cambiar de filtro cierra el editor, la descarga y el lote aunque se regrese 
   fireEvent.click(boton(/Seleccionar exactas/));
   expect(boton(/Guardar clasificación/)).toBeEnabled();
   expect(boton(/Confirmar selección/)).toBeEnabled();
-  for (const filtro of ["Histórica", ""]) {
-    fireEvent.change(screen.getByLabelText("Estado"), { target: { value: filtro } });
+  for (const filtro of ["Histórica", "Todos"]) {
+    await elegir("Estado", filtro);
     expect(screen.queryByText(/Guardar clasificación/)).toBeNull();
     expect(screen.queryByText(/Descargar original/)).toBeNull();
     expect(boton(/Confirmar selección/)).toBeDisabled();

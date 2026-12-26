@@ -62,14 +62,14 @@ export default function DocumentChecklist({
         <div key={doc.nombre} className="flex items-center justify-between gap-2 rounded-md border p-3">
           <div className="flex items-center gap-2 min-w-0">
             {doc.adjuntado ? (
-              <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />
             ) : (
-              <div className="h-4 w-4 shrink-0 rounded-full border-2 border-muted-foreground/40" />
+              <div className="size-4 shrink-0 rounded-full border-2 border-muted-foreground/40" />
             )}
             <div className="min-w-0">
               <span className="text-body font-medium">{doc.nombre}</span>
               {doc.requerido === false && (
-                <span className="ml-2 text-2xs uppercase tracking-wide text-muted-foreground">Opcional</span>
+                <span className="ml-2 text-overline text-muted-foreground">Opcional</span>
               )}
               {doc.archivo && (
                 <p className="text-body-sm text-muted-foreground truncate">{doc.archivo}</p>

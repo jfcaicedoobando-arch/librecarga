@@ -14,6 +14,7 @@ import { ROUTES } from "@/constants/routes";
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { ErrorState } from "@/components/shared/states/ErrorState";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 
 export default function PortalLayout() {
   const { signOut, user } = useAuth();
@@ -77,7 +78,9 @@ export default function PortalLayout() {
           ) : sinClienteVinculado ? (
             <PortalSinCliente email={user?.email} onSignOut={handleSignOut} />
           ) : (
-            <Outlet />
+            <ErrorBoundary resetKey={location.pathname}>
+              <Outlet />
+            </ErrorBoundary>
           )}
         </PageContainer>
       </main>

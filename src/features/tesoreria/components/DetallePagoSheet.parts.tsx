@@ -34,7 +34,7 @@ function monedaDelMovimiento(
 function Dato({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-0.5">
-      <p className="text-2xs uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-overline text-muted-foreground">{label}</p>
       <p className="text-body">{children}</p>
     </div>
   );
@@ -62,7 +62,7 @@ export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
         ) : null}
       </div>
       <div className="rounded-md border p-3">
-        <p className="text-2xs uppercase tracking-wide text-muted-foreground">
+        <p className="text-overline text-muted-foreground">
           {presentacion.importe}
         </p>
         <p className={`text-kpi tabular-nums ${presentacion.color}`}>

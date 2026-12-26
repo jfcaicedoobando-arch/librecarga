@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseFlexible } from "./date-picker-mx-helpers";
 
-
 export const MESES_ES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
@@ -20,6 +19,10 @@ export const MESES_ES_SHORT = [
 export function ymADisplay(ym: string): string {
   if (!/^\d{4}-\d{2}/.test(ym)) return "";
   return `${ym.slice(5, 7)}/${ym.slice(0, 4)}`;
+}
+
+function esPeriodoValido(anio: number, mes: number): boolean {
+  return mes >= 1 && mes <= 12 && anio >= 1900 && anio <= 2100;
 }
 
 /** Máscara `MM/AAAA` tolerante a separadores tecleados. */
@@ -46,69 +49,140 @@ export function parsearPeriodo(texto: string): string | null {
   if (!m) return null;
   const mes = Number(m[1]);
   const anio = Number(m[2]);
-  if (mes < 1 || mes > 12 || anio < 1900 || anio > 2100) return null;
+  if (!esPeriodoValido(anio, mes)) return null;
   return `${anio}-${String(mes).padStart(2, "0")}`;
 }
 
-export function useMonthPickerMxValor(value: string, onChange: (v: string) => void) {
+/** `YYYY-MM` (o separador `/`/`.`) validado en rango calendario 1900–2100 y mes 1–12. */
+function parsearIsoPeriodo(texto: string): string | null {
+  const m = texto.trim().match(/^(\d{4})[/.-](\d{1,2})$/);
+  if (!m) return null;
+  const anio = Number(m[1]);
+  const mes = Number(m[2]);
+  if (!esPeriodoValido(anio, mes)) return null;
+  return `${anio}-${String(mes).padStart(2, "0")}`;
+}
+
+function periodoEnRango(ym: string, min?: string, max?: string): boolean {
+  const minYm = min?.slice(0, 7);
+  const maxYm = max?.slice(0, 7);
+  if (minYm && ym < minYm) return false;
+  if (maxYm && ym > maxYm) return false;
+  return true;
+}
+
+export interface MonthPickerValorOptions {
+  min?: string;
+  max?: string;
+  clearable?: boolean;
+  disabled?: boolean;
+  onInvalidChange?: (invalid: boolean) => void;
+}
+
+export function useMonthPickerMxValor(
+  value: string,
+  onChange: (v: string) => void,
+  options: MonthPickerValorOptions = {},
+) {
+  const { min, max, clearable = true, disabled = false, onInvalidChange } = options;
   const [text, setText] = useState(() => ymADisplay(value));
   const [invalid, setInvalid] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const purgingRef = useRef(false);
+  const onInvalidChangeRef = useRef(onInvalidChange);
+
+  if (disabled && (invalid || text !== ymADisplay(value))) {
+    setText(ymADisplay(value));
+    setInvalid(false);
+  }
 
   useEffect(() => {
+    onInvalidChangeRef.current = onInvalidChange;
+  }, [onInvalidChange]);
+
+  useEffect(() => {
+    onInvalidChangeRef.current?.(invalid);
+  }, [invalid]);
+
+  useEffect(() => {
+    if (purgingRef.current) {
+      purgingRef.current = false;
+      if (!value) return;
+    }
     if (document.activeElement !== inputRef.current) {
       setText(ymADisplay(value));
       setInvalid(false);
     }
   }, [value]);
 
+  const purgarSiAplica = useCallback(() => {
+    if (value && clearable) {
+      purgingRef.current = true;
+      onChange("");
+    }
+  }, [clearable, onChange, value]);
+
   const emitir = useCallback((ym: string) => {
+    if (!periodoEnRango(ym, min, max)) {
+      setText(ymADisplay(ym));
+      setInvalid(true);
+      purgarSiAplica();
+      return;
+    }
+    purgingRef.current = false;
     setText(ymADisplay(ym));
     setInvalid(false);
     if (ym !== value) onChange(ym);
-  }, [onChange, value]);
+  }, [max, min, onChange, purgarSiAplica, value]);
 
   const commit = useCallback((raw: string) => {
+    if (disabled) return;
     const trimmed = raw.trim();
     if (!trimmed) {
+      purgingRef.current = false;
       setInvalid(false);
-      if (value) onChange("");
+      if (!clearable) setText(ymADisplay(value));
+      else if (value) onChange("");
       return;
     }
     const ym = parsearPeriodo(trimmed);
     if (ym) { emitir(ym); return; }
     setInvalid(true);
-    if (value) onChange("");
-  }, [emitir, onChange, value]);
+    purgarSiAplica();
+  }, [clearable, disabled, emitir, onChange, purgarSiAplica, value]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (disabled) return;
     const masked = aplicarMascaraPeriodo(e.target.value);
     setText(masked);
+    purgingRef.current = false;
     if (invalid) setInvalid(false);
     if (masked.length === 7) {
       const ym = parsearPeriodo(masked);
-      if (ym && ym !== value) onChange(ym);
-    } else if (masked.length === 0 && value) {
+      if (ym) emitir(ym);
+    } else if (masked.length === 0 && value && clearable) {
       onChange("");
     }
   };
 
   /** Pegado tolerante (v13.823.290): `MM/AAAA`, `YYYY-MM`, fecha completa. */
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    if (disabled) return;
     e.preventDefault();
     const pegado = e.clipboardData.getData("text").trim();
     if (!pegado) return;
-    const directo = parsearPeriodo(pegado)
-      ?? (/^\d{4}[/.-]\d{1,2}$/.test(pegado)
-        ? `${pegado.slice(0, 4)}-${String(Number(pegado.slice(5))).padStart(2, "0")}`
-        : null);
-    const ym = directo ?? parseFlexible(pegado)?.slice(0, 7) ?? null;
+    const ym = parsearPeriodo(pegado)
+      ?? parsearIsoPeriodo(pegado)
+      ?? parseFlexible(pegado)?.slice(0, 7)
+      ?? null;
     if (ym) { emitir(ym); return; }
     setInvalid(true);
-    if (value) onChange("");
+    purgarSiAplica();
   };
 
   const limpiar = () => {
+    if (!clearable || disabled) return;
+    purgingRef.current = false;
     setText("");
     setInvalid(false);
     onChange("");
@@ -116,4 +190,3 @@ export function useMonthPickerMxValor(value: string, onChange: (v: string) => vo
 
   return { text, invalid, inputRef, commit, handleChange, handlePaste, emitir, limpiar };
 }
-

@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Hint } from "@/components/ui/hint";
 import { Popover, PopoverAnchor } from "@/components/ui/popover";
 import { isoToDisplay } from "./date-picker-mx-helpers";
 import { useDatePickerMxValor } from "./date-picker-mx-valor";
@@ -13,13 +12,14 @@ import { PATRON_FECHA } from "./date-picker-mx-segmentos";
 import { manejarAtajosSegmento } from "./date-picker-mx-teclado";
 import { motivoInhabilMx } from "@/lib/date/festivosMx";
 import {
-  MENSAJE_FECHA_INVALIDA, PICKER_AYUDA_TECLADO, PLACEHOLDER_FECHA, pickerAvisoClass,
+  MENSAJE_FECHA_INVALIDA, PLACEHOLDER_FECHA, pickerAvisoClass,
   pickerClearClass, pickerClearIconClass, pickerErrorClass, pickerRootClass, pickerTriggerClass,
 } from "@/components/ui/picker-mx-shell";
 
 interface DatePickerMxAria {
   "aria-label"?: string;
   "aria-required"?: boolean;
+  "aria-invalid"?: boolean | "true" | "false";
   "aria-describedby"?: string;
 }
 
@@ -62,7 +62,8 @@ export function DatePickerMx({
   value, onChange, placeholder = PLACEHOLDER_FECHA, className, title, calendarLabel,
   disabled = false, readOnly = false, allowClear = true, min, max, calendarMin, calendarMax,
   errorText, onInvalidChange, id, name, autoFocus = false, avisarInhabil = false,
-  "aria-label": ariaLabel, "aria-describedby": ariaDescribedBy, "aria-required": ariaRequired,
+  "aria-label": ariaLabel, "aria-describedby": ariaDescribedBy,
+  "aria-required": ariaRequired, "aria-invalid": ariaInvalid,
 }: DatePickerMxProps) {
   const autoErrorId = useId();
   const errorId = id ? `${id}-error` : autoErrorId;
@@ -87,88 +88,81 @@ export function DatePickerMx({
         onOpenChange={(o) => {
           if (disabled || readOnly) return;
           setOpen(o);
-          if (!o) inputRef.current?.focus();
         }}
       >
-        <Hint
-          label={title ?? PICKER_AYUDA_TECLADO}
-          suppressed={isOpen}
-          className="max-w-[min(24rem,calc(100vw-2rem))] whitespace-normal [overflow-wrap:anywhere]"
-        >
-          <PopoverAnchor asChild>
-            <div
-              role="group"
-              aria-label={title}
-              aria-disabled={disabled || undefined}
-              className={cn(pickerTriggerClass({ showError, disabled }))}
-            >
-              {/* v13.550.0 — el input va PRIMERO en el DOM: al tabular el foco cae
-                  directo en la captura de la fecha y no en el icono del calendario. */}
-              <input
-                ref={inputRef}
-                id={id}
-                name={name}
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                autoFocus={autoFocus}
-                value={text}
-                onChange={handleChange}
-                // v13.823.290 — al enfocar se selecciona TODO: el primer dígito
-                // reinicia la captura y se puede teclear la fecha corrida encima.
-                onFocus={() => inputRef.current?.select()}
-                onKeyDown={(e) => {
-                  const consumida = manejarTeclaFecha(e, {
-                    open: isOpen,
-                    setOpen,
-                    commit: () => commit(text),
-                    pendiente: text !== isoToDisplay(value),
-                    disabled,
-                    readOnly,
-                  });
-                  if (consumida) return;
-                  manejarAtajosSegmento(e, {
-                    patron: PATRON_FECHA,
-                    base: value,
-                    min,
-                    max,
-                    aplicar: onPick,
-                    inputRef,
-                    disabled,
-                    readOnly,
-                  });
-                }}
-                onPaste={handlePaste}
-                onBlur={() => commit(text)}
-                placeholder={placeholder}
-                disabled={disabled}
-                readOnly={readOnly}
-                aria-label={ariaLabel ?? (id ? undefined : title)}
-                aria-required={ariaRequired}
-                aria-invalid={showError || undefined}
-                aria-describedby={describedBy}
-                className="flex-1 min-w-0 bg-transparent text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
-              />
+        <PopoverAnchor asChild>
+          <div
+            role="group"
+            aria-label={title}
+            aria-disabled={disabled || undefined}
+            className={cn(pickerTriggerClass({ showError, disabled }))}
+          >
+            {/* v13.550.0 — el input va PRIMERO en el DOM: al tabular el foco cae
+                directo en la captura de la fecha y no en el icono del calendario. */}
+            <input
+              ref={inputRef}
+              id={id}
+              name={name}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              autoFocus={autoFocus}
+              value={text}
+              onChange={handleChange}
+              // v13.823.290 — al enfocar se selecciona TODO: el primer dígito
+              // reinicia la captura y se puede teclear la fecha corrida encima.
+              onFocus={() => inputRef.current?.select()}
+              onKeyDown={(e) => {
+                const consumida = manejarTeclaFecha(e, {
+                  open: isOpen,
+                  setOpen,
+                  commit: () => commit(text),
+                  pendiente: text !== isoToDisplay(value),
+                  disabled,
+                  readOnly,
+                });
+                if (consumida) return;
+                manejarAtajosSegmento(e, {
+                  patron: PATRON_FECHA,
+                  base: value,
+                  min,
+                  max,
+                  aplicar: onPick,
+                  inputRef,
+                  disabled,
+                  readOnly,
+                });
+              }}
+              onPaste={handlePaste}
+              onBlur={() => commit(text)}
+              placeholder={placeholder}
+              disabled={disabled}
+              readOnly={readOnly}
+              aria-label={ariaLabel ?? (id ? undefined : title)}
+              aria-required={ariaRequired}
+              aria-invalid={ariaInvalid ?? (showError || undefined)}
+              aria-describedby={describedBy}
+              className="flex-1 min-w-0 bg-transparent text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
+            />
 
-              {text && allowClear && !disabled && !readOnly && (
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onClick={clear}
-                  className={pickerClearClass}
-                  aria-label="Limpiar fecha"
-                >
-                  <X className={pickerClearIconClass} aria-hidden="true" />
-                </button>
-              )}
+            {text && allowClear && !disabled && !readOnly && (
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={clear}
+                className={pickerClearClass}
+                aria-label="Limpiar fecha"
+              >
+                <X className={pickerClearIconClass} aria-hidden="true" />
+              </button>
+            )}
 
-              <DatePickerMxCalendarTrigger
-                ariaLabel={calendarLabel}
-                disabled={disabled || readOnly}
-              />
-            </div>
-          </PopoverAnchor>
-        </Hint>
+            <DatePickerMxCalendarTrigger
+              ariaLabel={calendarLabel}
+              disabled={disabled || readOnly}
+            />
+          </div>
+        </PopoverAnchor>
 
         <DatePickerMxCalendarContent
           value={value}

@@ -54,7 +54,7 @@ export function OnboardingForm({
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       {error && (
         <Alert variant="destructive" role="alert">
-          <AlertCircle className="h-4 w-4" aria-hidden="true" />
+          <AlertCircle className="size-4" aria-hidden="true" />
           <AlertDescription id="onb-error">{error}</AlertDescription>
         </Alert>
       )}
@@ -116,13 +116,13 @@ export function OnboardingForm({
       </div>
 
       <div className="flex flex-col gap-2 pt-2 sm:flex-row-reverse">
-        <Button type="submit" className="flex-1 min-h-11 sm:min-h-10" loading={submitting}>
+        <Button type="submit" className="flex-1" loading={submitting}>
           Guardar y continuar
         </Button>
         <Button
           type="button"
           variant="outline"
-          className="flex-1 min-h-11 sm:min-h-10"
+          className="flex-1"
           onClick={onSkip}
           disabled={submitting}
         >

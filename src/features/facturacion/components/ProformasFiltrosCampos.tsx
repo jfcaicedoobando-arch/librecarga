@@ -5,6 +5,8 @@
  *   - `stacked-all`        → sheet mobile: todos con labels
  *   - `stacked-secondary`  → sheet desktop: Operador + rango de fecha de emisión
  */
+import { useId } from "react";
+import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -37,6 +39,8 @@ export interface ProformasFiltrosCamposProps {
 }
 
 export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
+  const desdeId = useId();
+  const hastaId = useId();
   const EstadoSelect = (
     <Select value={props.filtroEstado} onValueChange={props.onFiltroEstadoChange}>
       <SelectTrigger className="w-full md:w-[180px]" title="Filtrar por estado" aria-label="Estado de la proforma">
@@ -81,6 +85,7 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
 
   const FechaDesde = (
     <DatePickerMx
+      id={desdeId}
       value={props.fechaDesde}
       onChange={props.onFechaDesdeChange}
       className="w-full"
@@ -90,6 +95,7 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
 
   const FechaHasta = (
     <DatePickerMx
+      id={hastaId}
       value={props.fechaHasta}
       onChange={props.onFechaHastaChange}
       className="w-full"
@@ -116,8 +122,8 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
     return (
       <div className="space-y-4">
         <FieldGroup label="Operador">{OperadorSelect}</FieldGroup>
-        <FieldGroup label={rangoLabel("Emisión", "desde")}>{FechaDesde}</FieldGroup>
-        <FieldGroup label={rangoLabel("Emisión", "hasta")}>{FechaHasta}</FieldGroup>
+        <FieldGroup htmlFor={desdeId} label={rangoLabel("Emisión", "desde")}>{FechaDesde}</FieldGroup>
+        <FieldGroup htmlFor={hastaId} label={rangoLabel("Emisión", "hasta")}>{FechaHasta}</FieldGroup>
       </div>
     );
   }
@@ -127,16 +133,16 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
       <FieldGroup label="Estado">{EstadoSelect}</FieldGroup>
       <FieldGroup label="Cliente">{ClienteSelect}</FieldGroup>
       <FieldGroup label="Operador">{OperadorSelect}</FieldGroup>
-      <FieldGroup label={rangoLabel("Emisión", "desde")}>{FechaDesde}</FieldGroup>
-      <FieldGroup label={rangoLabel("Emisión", "hasta")}>{FechaHasta}</FieldGroup>
+      <FieldGroup htmlFor={desdeId} label={rangoLabel("Emisión", "desde")}>{FechaDesde}</FieldGroup>
+      <FieldGroup htmlFor={hastaId} label={rangoLabel("Emisión", "hasta")}>{FechaHasta}</FieldGroup>
     </div>
   );
 }
 
-function FieldGroup({ label, children }: { label: string; children: React.ReactNode }) {
+function FieldGroup({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-body-sm font-medium text-muted-foreground">{label}</label>
+      <Label htmlFor={htmlFor} className="text-body-sm font-medium text-muted-foreground">{label}</Label>
       {children}
     </div>
   );

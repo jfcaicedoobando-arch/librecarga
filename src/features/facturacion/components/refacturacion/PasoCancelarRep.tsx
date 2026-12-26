@@ -41,7 +41,7 @@ export function PasoCancelarRep({
 
       {!cargando && conRep.length === 0 && (
         <div className="rounded-md border border-success/30 bg-success/5 p-3 text-body flex items-start gap-2">
-          <CheckCircle2 className="h-4 w-4 text-success mt-0.5" />
+          <CheckCircle2 className="size-4 text-success mt-0.5" />
           <span>
             El pago recibido no tiene complemento de pago timbrado. Puedes continuar.
           </span>
@@ -50,7 +50,7 @@ export function PasoCancelarRep({
 
       {enVerificacion && (
         <div className="rounded-md border border-warning/30 bg-warning/5 p-3 text-body flex items-start gap-2">
-          <Clock3 className="h-4 w-4 text-warning mt-0.5 shrink-0" />
+          <Clock3 className="size-4 text-warning mt-0.5 shrink-0" />
           <span>{AVISO_REP_EN_VERIFICACION}</span>
         </div>
       )}
@@ -103,19 +103,19 @@ export function PasoCancelarRep({
                     disabled={!puedeOperar}
                     onClick={() => onCancelarRep(p.id)}
                   >
-                    <Ban className="h-4 w-4 mr-1" /> Cancelar REP
+                    <Ban className="size-4 mr-1" /> Cancelar REP
                   </Button>
                 )}
               </div>
               {verificando && (
                 <p className="basis-full flex items-start gap-2 text-body-sm text-muted-foreground">
-                  <Clock3 className="h-4 w-4 shrink-0" />
+                  <Clock3 className="size-4 shrink-0" />
                   El SAT está verificando la solicitud. El estado se actualizará automáticamente.
                 </p>
               )}
               {noAceptada && (
                 <p className="basis-full flex items-start gap-2 text-body-sm text-destructive">
-                  <TriangleAlert className="h-4 w-4 shrink-0" />
+                  <TriangleAlert className="size-4 shrink-0" />
                   La solicitud fue rechazada o expiró. Puedes enviarla nuevamente.
                 </p>
               )}

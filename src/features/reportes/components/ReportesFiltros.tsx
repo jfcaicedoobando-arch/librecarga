@@ -46,7 +46,7 @@ function ModoField({ value, onChange, fullWidth }: { value: string; onChange: (m
   return (
     <FormField label="Modo">
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className={cn("h-9", fullWidth ? "w-full" : "w-[180px]")}>
+        <SelectTrigger className={cn(fullWidth ? "w-full" : "w-[180px]")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

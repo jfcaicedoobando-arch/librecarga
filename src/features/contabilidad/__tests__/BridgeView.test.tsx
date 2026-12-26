@@ -277,7 +277,7 @@ it("reintenta equivalencias y el documento elegido sin cambiar la empresa ni ped
   tab("Movimientos");
   fake.bridge.mockRejectedValueOnce(new Error("Documento en espera"));
   fireEvent.click(boton(/QA-27/));
-  fireEvent.click(await screen.findByRole("button", { name: "Reintentar consulta del documento" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
   await screen.findByText(/Referencia interna a/);
   expect(acciones().filter((a) => a !== "status")).toEqual(["catalogs", "catalogs", "detail", "detail"]);
   expect(fake.bridge).toHaveBeenLastCalledWith("a", "detail", { id: evento.id });
@@ -291,7 +291,7 @@ it("reintenta el auxiliar del mismo periodo y conserva su filtro al avanzar y vo
   render(<QueryClientProvider client={cache}>
     <Journal org="a" metric="exceptions" period="2026-10-31" />
   </QueryClientProvider>);
-  fireEvent.click(await screen.findByRole("button", { name: "Reintentar auxiliar" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
   await screen.findByText(/Registro-50/);
   expect(screen.queryByText(/Registro-51/)).toBeNull();
   expect(boton("Anteriores")).toBeDisabled();

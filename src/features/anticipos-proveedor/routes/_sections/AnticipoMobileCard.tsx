@@ -47,21 +47,21 @@ export function AnticipoMobileCard({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label="Acciones del anticipo">
-                <MoreHorizontal className="h-4 w-4" />
+                <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem disabled={!canApply || !canEditFinance} onClick={() => onAplicar(row)}>
-                <Link2 className="mr-2 h-4 w-4" /> Aplicar
+                <Link2 className="mr-2 size-4" /> Aplicar
               </DropdownMenuItem>
               <DropdownMenuItem disabled={row.estado === "cancelado" || !canEditFinance} onClick={() => onVincularEmbarque(row)}>
-                <Ship className="mr-2 h-4 w-4" /> Vincular embarque
+                <Ship className="mr-2 size-4" /> Vincular embarque
               </DropdownMenuItem>
               <DropdownMenuItem disabled={!canDevolver || !canEditFinance} onClick={() => onDevolver(row)}>
-                <Undo2 className="mr-2 h-4 w-4" /> Registrar devolución
+                <Undo2 className="mr-2 size-4" /> Registrar devolución
               </DropdownMenuItem>
               <DropdownMenuItem className="text-destructive" disabled={!canCancel || !canEditFinance} onClick={() => onCancelar(row)}>
-                <Ban className="mr-2 h-4 w-4" /> Anular registro
+                <Ban className="mr-2 size-4" /> Anular registro
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

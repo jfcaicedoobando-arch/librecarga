@@ -23,7 +23,7 @@ export function PortalBottomNav() {
                 to={item.href}
                 className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 text-label transition-colors w-full min-h-[56px] min-w-[44px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
                   isActive
-                    ? "text-accent font-semibold"
+                    ? "text-accent font-medium"
                     : "text-muted-foreground font-medium hover:text-foreground"
                 }`}
                 aria-current={isActive ? "page" : undefined}
@@ -36,7 +36,7 @@ export function PortalBottomNav() {
                 )}
                 <span
                   className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                    isActive ? "bg-accent/15" : ""
+                    isActive ? "bg-accent/10" : ""
                   }`}
                 >
                   <Icon className="h-5 w-5" aria-hidden="true" />

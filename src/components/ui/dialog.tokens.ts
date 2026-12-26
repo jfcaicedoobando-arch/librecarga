@@ -32,7 +32,7 @@ export const dialogSize = {
  * (formularios largos, tablas, listas). Garantiza scroll interno
  * sin romper layout.
  */
-export const scrollableDialog = "max-h-[85dvh] overflow-y-auto";
+export const scrollableDialog = "max-h-[85dvh] overflow-y-auto overscroll-contain";
 
 /**
  * Clase canónica para `<SheetContent side="right">` cuando se usa como

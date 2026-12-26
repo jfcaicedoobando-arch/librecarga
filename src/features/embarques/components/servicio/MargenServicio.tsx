@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Link } from "react-router";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ function Servicio({ fila, abrir, contable }: {
   return <li className="space-y-2 rounded-md border p-3">
     <p className="font-medium">{fila.expediente} · {formatDate(fila.fecha)} · {estados[fila.estado]}</p>
     <p>{fila.alcance} · {fila.documento} · Versión {fila.revision}</p>
-    <p>Venta {importe(fila.venta)} · Costo {importe(fila.costo)} · Utilidad {importe(fila.utilidad)}</p>
+    <p className="tabular-nums">Venta {importe(fila.venta)} · Costo {importe(fila.costo)} · Utilidad {importe(fila.utilidad)}</p>
     <div className="grid gap-1 sm:grid-cols-2">
       <p>Facturación · {fechas(fila.facturacion)}</p>
       <p>Cobro registrado · {fechas(fila.cobros)}</p>
@@ -84,10 +85,14 @@ function Informe({ sesion, abrir, contable }: { sesion: ContextoServicio; abrir:
     />
     {consulta.isError ? <ErrorStateInline title="No se pudo consultar el margen" message="Verifica tu empresa y tus permisos."
       onRetry={() => void consulta.refetch()} /> : datos ? <>
-      <p role="status">Servicios con fecha en el mes · {datos.filas.length} · Utilidad {importe(datos.utilidad)}
+      <p role="status" className="tabular-nums">Servicios con fecha en el mes · {datos.filas.length} · Utilidad {importe(datos.utilidad)}
         {" · Margen "}{datos.margen === null ? "N/D" : datos.margen + "%"}</p>
       <Pendientes pendientes={datos.pendientes} abrir={abrir} pagina={pagina} setPagina={setPagina} />
-      <ul className="space-y-3">{datos.filas.map(fila => <Servicio key={fila.id} fila={fila} abrir={abrir} contable={contable} />)}</ul>
+      {datos.filas.length === 0 ? (
+        <EmptyStateInline message="Sin servicios registrados en este mes." density="compact" />
+      ) : (
+        <ul className="space-y-3">{datos.filas.map(fila => <Servicio key={fila.id} fila={fila} abrir={abrir} contable={contable} />)}</ul>
+      )}
     </> : <p role="status">{consulta.isFetching ? "Consultando margen…" : "Selecciona un mes válido."}</p>}
   </section>;
 }

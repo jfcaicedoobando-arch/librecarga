@@ -14,64 +14,65 @@ function cutoffRules(link: Overview["link"]) {
   return { originalCutoff, pending, canRecover };
 }
 
-export function Settings({ org, result, busy, run }: { org: string; result: Overview; busy: boolean; run: BridgeRun }) {
-  const [code, setCode] = useState("");
+function isCutoffValid(fechaInvalida: boolean, fecha: string): boolean {
+  return !fechaInvalida && Boolean(fecha);
+}
+
+function ConnectedSettings({ org, link, canManage, busy, run }: {
+  org: string; link: NonNullable<Overview["link"]>; canManage: boolean; busy: boolean; run: BridgeRun;
+}) {
   const [confirmRevoke, setConfirmRevoke] = useState(false);
-  const [cutoff, setCutoff] = useState(() => result.link?.cutoff || todayLocalISO().slice(0, 7) + "-01");
-  const link = result.link;
-  const { originalCutoff, pending, canRecover } = cutoffRules(link);
-  const connected = link && ["paused", "active"].includes(link.state);
   return (
     <>
-      {connected
-        ? (
-          <>
-            <p className="break-all">Empresa en LibrePaq · {link.company}</p>
-            <p className="text-body-sm text-muted-foreground">
-              Al activar, los eventos se envían cada cinco minutos. El contador aprueba las propuestas en LibrePaq.
-            </p>
-            {link.conciliacion_2027 && (
-              <p className="text-body-sm">
-                Los PDF bancarios se comparten con el despacho desde Tesorería incluso con los envíos contables en pausa.
-                La suspensión técnica o la revocación del vínculo detienen también la entrega de los PDF.
-              </p>
-            )}
-            {link.cutoff
-              ? (
-                <HistoryPlanner
-                  key={[link.company, link.cutoff, link.history_month, result.canManage].join("-")}
-                  org={org}
-                  link={link}
-                  canManage={result.canManage}
-                  run={run}
-                />
-              )
-              : <p>Falta la fecha de inicio para revisar los históricos.</p>}
-            {result.canManage && (
-              <div className="space-y-2">
-                {confirmRevoke && <p>Se detendrán los envíos y se revocará la credencial de esta empresa.</p>}
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => confirmRevoke ? run.mutate({ action: "revoke" }) : setConfirmRevoke(true)}
-                >
-                  {confirmRevoke ? "Confirmar desvinculación" : "Desvincular empresa"}
-                </Button>
-                {confirmRevoke && (
-                  <Button variant="ghost" onClick={() => setConfirmRevoke(false)}>Cancelar</Button>
-                )}
-              </div>
-            )}
-          </>
-        )
-        : result.canManage
-        ? (
+      <p className="break-all">Empresa en LibrePaq · {link.company}</p>
+      <p className="text-body-sm text-muted-foreground">
+        Al activar, los eventos se envían cada cinco minutos. El contador aprueba las propuestas en LibrePaq.
+      </p>
+      {link.conciliacion_2027 && (
+        <p className="text-body-sm">
+          Los PDF bancarios se comparten con el despacho desde Tesorería incluso con los envíos contables en pausa.
+          La suspensión técnica o la revocación del vínculo detienen también la entrega de los PDF.
+        </p>
+      )}
+      {link.cutoff ? (
+        <HistoryPlanner
+          key={[link.company, link.cutoff, link.history_month, canManage].join("-")}
+          org={org} link={link} canManage={canManage} run={run}
+        />
+      ) : <p>Falta la fecha de inicio para revisar los históricos.</p>}
+      {canManage && (
+        <div className="space-y-2">
+          {confirmRevoke && <p>Se detendrán los envíos y se revocará la credencial de esta empresa.</p>}
+          <Button variant="outline" disabled={busy}
+            onClick={() => confirmRevoke ? run.mutate({ action: "revoke" }) : setConfirmRevoke(true)}>
+            {confirmRevoke ? "Confirmar desvinculación" : "Desvincular empresa"}
+          </Button>
+          {confirmRevoke && <Button variant="ghost" onClick={() => setConfirmRevoke(false)}>Cancelar</Button>}
+        </div>
+      )}
+    </>
+  );
+}
+
+export function Settings({ org, result, busy, run }: { org: string; result: Overview; busy: boolean; run: BridgeRun }) {
+  const [code, setCode] = useState("");
+  const [cutoff, setCutoff] = useState(() => result.link?.cutoff || todayLocalISO().slice(0, 7) + "-01");
+  const [fechaInvalida, setFechaInvalida] = useState(false);
+  const link = result.link;
+  const { originalCutoff, pending, canRecover } = cutoffRules(link);
+  const fechaElegida = pending ?? cutoff;
+  const fechaOk = isCutoffValid(fechaInvalida, fechaElegida);
+  if (link && ["paused", "active"].includes(link.state)) {
+    return <ConnectedSettings org={org} link={link} canManage={result.canManage} busy={busy} run={run} />;
+  }
+  if (!result.canManage) return <p>Un administrador debe vincular la empresa.</p>;
+  return (
           <form
             className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
-              if (busy) return;
-              run.mutate({ action: "connect", options: { code: code.trim(), cutoff: pending ?? cutoff } });
+              if (busy || !fechaOk) return;
+              run.mutate({ action: "connect", options: { code: code.trim(), cutoff: fechaElegida } });
             }}
           >
             <label className="block">
@@ -96,6 +97,7 @@ export function Settings({ org, result, busy, run }: { org: string; result: Over
                 allowClear={false}
                 readOnly={!!pending}
                 value={pending ?? cutoff}
+                onInvalidChange={setFechaInvalida}
                 onChange={setCutoff}
               />
             </div>
@@ -124,10 +126,7 @@ export function Settings({ org, result, busy, run }: { org: string; result: Over
               Genera el código en Integraciones → LibreCarga con el mismo RFC. La conexión inicia en pausa para
               revisar los históricos.
             </p>
-            <Button disabled={busy} type="submit">Vincular empresa</Button>
+            <Button disabled={busy || !fechaOk} type="submit">Vincular empresa</Button>
           </form>
-        )
-        : <p>Un administrador debe vincular la empresa.</p>}
-    </>
   );
 }

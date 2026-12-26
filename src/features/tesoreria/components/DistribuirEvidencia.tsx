@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { centavos, fechaHistorica, libre, partida, resto, type AccionBanco, type Bandeja, type Linea } from "../domain/evidencia";
 
@@ -43,11 +45,14 @@ export function DistribuirEvidencia({
       )}
       <div className="max-h-52 overflow-auto">
         {opciones.map((m) => (
-          <label key={m.id} className="flex items-center justify-between gap-2 border-b py-1">
-            {m.fecha} · {m.referencia} {m.concepto} · disponible{" "}
-            {formatoImporteRevision(libre(m) / 100, datos.moneda)}
-            <input
-              className="w-32 rounded border p-1"
+          <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-1.5">
+            <Label htmlFor={`dist-${m.id}`} className="font-normal">
+              {m.fecha} · {m.referencia} {m.concepto} · disponible{" "}
+              <span className="tabular-nums">{formatoImporteRevision(libre(m) / 100, datos.moneda)}</span>
+            </Label>
+            <Input
+              id={`dist-${m.id}`}
+              className="w-32 tabular-nums"
               type="number"
               min={0}
               max={libre(m) / 100}
@@ -55,10 +60,10 @@ export function DistribuirEvidencia({
               value={montos[m.id] ?? ""}
               onChange={(e) => aplicar({ ...montos, [m.id]: e.target.value })}
             />
-          </label>
+          </div>
         ))}
       </div>
-      <p>Por aplicar {formatoImporteRevision(saldo / 100, datos.moneda)}</p>
+      <p className="tabular-nums">Por aplicar {formatoImporteRevision(saldo / 100, datos.moneda)}</p>
       <Button
         disabled={invalida || !detalle.trim() || !total || saldo < 0}
         onClick={() => enviar("confirmar", { modo: "remesa", partidas })}

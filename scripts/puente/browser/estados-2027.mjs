@@ -204,7 +204,8 @@ export async function checkStatements(browser, bundle, rpc, root, paq) {
       if (index === 0) {
         await page.getByText(/Diferencias por revisar/).waitFor();
         assert.ok(await page.getByLabel(/Cotejé los saldos/).isDisabled());
-        await page.getByLabel("Fecha", { exact: true }).first().fill(lectura.lines[0].date);
+        const [y, m, d] = lectura.lines[0].date.split("-");
+        await page.getByLabel("Fecha", { exact: true }).first().fill(`${d}/${m}/${y}`);
         await page.getByText(/Diferencias por revisar/).waitFor({ state: "detached" });
       }
       const filas = lectura.lines.length;

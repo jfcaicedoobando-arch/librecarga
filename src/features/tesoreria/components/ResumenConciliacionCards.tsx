@@ -54,7 +54,7 @@ export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, 
           ? Array.from({ length: 7 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
           : items.map((it) => (
               <div key={it.label}>
-                <p className="text-body-sm uppercase tracking-wide text-muted-foreground">{it.label}</p>
+                <p className="text-overline text-muted-foreground">{it.label}</p>
                 <p className={`mt-1 text-kpi tabular-nums ${it.tone ?? ""}`}>{it.valor}</p>
               </div>
             ))}

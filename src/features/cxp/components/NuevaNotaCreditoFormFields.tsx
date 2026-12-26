@@ -98,7 +98,7 @@ export function NuevaNotaCreditoFormFields({ origen, datos, divisa }: Props) {
             <Input id="nc-folio" name="folio" spellCheck={false} value={folio} onChange={(e) => onFolioChange(e.target.value)} placeholder="NC-001" />
           </div>
           <FormField label="Fecha" required htmlFor="nc-fecha">
-            <DatePickerMx value={fecha} onChange={onFechaChange} className="w-full" aria-required />
+            <DatePickerMx id="nc-fecha" value={fecha} onChange={onFechaChange} className="w-full" aria-required />
           </FormField>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">

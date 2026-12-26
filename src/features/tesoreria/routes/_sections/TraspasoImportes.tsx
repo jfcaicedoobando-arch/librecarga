@@ -22,12 +22,13 @@ interface TraspasoImportesProps {
   onMontoChange: (v: number) => void;
   onComisionChange: (v: number) => void;
   onCaptura: (campo: "montoOrigen" | "comision", raw: string) => void;
+  onFechaInvalidChange?: (invalida: boolean) => void;
   capturasNegativas: { montoOrigen: boolean; comision: boolean };
 }
 
 export function TraspasoImportes({
   fecha, fechaMinima, corteOrigen, corteDestino, errorFecha, montoOrigen, comision, monedaOrigen,
-  onFechaChange, onMontoChange, onComisionChange, onCaptura, capturasNegativas,
+  onFechaChange, onMontoChange, onComisionChange, onCaptura, onFechaInvalidChange, capturasNegativas,
 }: TraspasoImportesProps) {
   // El raw y MoneyInput se procesan en el mismo evento change. Capturar input
   // puede restaurar el DOM controlado antes de que React procese onChange.
@@ -39,6 +40,7 @@ export function TraspasoImportes({
       <div className="space-y-1.5">
         <Label htmlFor="traspaso-fecha">Fecha</Label>
         <DatePickerMx id="traspaso-fecha" value={fecha} onChange={onFechaChange}
+          onInvalidChange={onFechaInvalidChange}
           calendarMin={fechaMinima} calendarMax={hoyMx()} errorText={errorFecha} />
         {fechaMinima && <div className="text-body-sm text-muted-foreground" aria-live="polite">
           {corteOrigen && <p>Corte de cuenta origen: {formatDate(corteOrigen)}.</p>}

@@ -18,7 +18,7 @@ export default function Seguridad() {
       <Seo title={title} description={desc} canonical={url} ogTitle={title} ogDescription={desc} ogUrl={url} />
 
       <LegalShell eyebrow="Centro de confianza" title="Seguridad y privacidad" updatedAt="18 de junio de 2026" backTo={ROUTES.LANDING}>
-        <p className="mt-3 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+        <p className="mt-3 rounded-md border border-border bg-muted/40 px-3 py-2 text-label text-muted-foreground">
           Esta página es contenido editable mantenido por Libre Carga para responder dudas frecuentes
           sobre seguridad y privacidad de la plataforma. No constituye una certificación independiente
           ni una auditoría de terceros.
@@ -98,15 +98,15 @@ export default function Seguridad() {
         <div className="mt-10 flex flex-col gap-3 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <ShieldCheck className="mt-0.5 h-5 w-5 text-accent" />
-            <p className="text-sm text-muted-foreground">
+            <p className="text-body text-muted-foreground">
               ¿Tienes preguntas adicionales sobre seguridad o privacidad para tu organización?
             </p>
           </div>
           <a
             href="mailto:contacto@librecarga.com"
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-body font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Mail className="h-4 w-4" /> Contactar al equipo
+            <Mail className="size-4" /> Contactar al equipo
           </a>
         </div>
       </LegalShell>
@@ -121,7 +121,7 @@ function Card({ icon, title, children }: { icon: React.ReactNode; title: string;
         {icon}
       </div>
       <h3 className="mb-1.5 text-base font-semibold tracking-tight text-foreground">{title}</h3>
-      <p className="text-sm leading-relaxed text-muted-foreground">{children}</p>
+      <p className="text-body leading-relaxed text-muted-foreground">{children}</p>
     </div>
   );
 }

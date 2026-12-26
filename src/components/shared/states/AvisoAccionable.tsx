@@ -50,7 +50,7 @@ export function AvisoAccionable({
           <p className="text-body text-muted-foreground">{descripcion}</p>
           {pasos && pasos.length > 0 && (
             <div className="space-y-1">
-              <p className="text-body-sm font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="text-overline text-muted-foreground">
                 Qué puedes hacer
               </p>
               <ul className="list-disc pl-5 text-body text-muted-foreground space-y-1">

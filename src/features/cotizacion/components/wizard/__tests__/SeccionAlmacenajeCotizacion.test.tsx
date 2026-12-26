@@ -129,4 +129,14 @@ it("OPS-H3: permite cantidades fraccionarias con hasta 3 decimales y rechaza inv
   fireEvent.change(input, { target: { value: "1.2345" } });
   fireEvent.click(screen.getByRole("button", { name: "Validar" }));
   expect(await screen.findByText(/hasta 3 decimales/)).toBeVisible();
+
+  const ingreso = screen.getByRole("textbox", { name: "Fecha de ingreso al almacén" });
+  expect(ingreso).toHaveAttribute("id", "almacenaje-fecha-ingreso");
+  expect(screen.getByRole("textbox", { name: "Fecha estimada de salida del almacén" })).toHaveAttribute("id", "almacenaje-fecha-salida");
+  fireEvent.change(ingreso, { target: { value: "99/99/9999" } });
+  fireEvent.blur(ingreso);
+  expect(await screen.findByText(/Fecha inválida\. Usa DD\/MM\/AAAA\./)).toBeVisible();
+  fireEvent.change(ingreso, { target: { value: "01/01/2027" } });
+  fireEvent.blur(ingreso);
+  expect(screen.queryByText(/Fecha inválida\. Usa DD\/MM\/AAAA\./)).toBeNull();
 });

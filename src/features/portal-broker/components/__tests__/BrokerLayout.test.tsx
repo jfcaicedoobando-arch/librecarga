@@ -3,13 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import BrokerLayout from "../BrokerLayout";
 
-const { useAuthMock, signOutMock, signOutWithFeedbackMock } = vi.hoisted(() => ({
+const { useAuthMock, signOutMock, signOutWithFeedbackMock, useBrokerOrgsMock } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
   signOutMock: vi.fn(),
   signOutWithFeedbackMock: vi.fn(),
+  useBrokerOrgsMock: vi.fn(),
 }));
 
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: useAuthMock }));
+vi.mock("../../hooks/useBrokerPortal", () => ({ useBrokerOrganizaciones: useBrokerOrgsMock }));
 vi.mock("@/lib/auth/signOutWithFeedback", () => ({
   signOutWithFeedback: signOutWithFeedbackMock,
 }));
@@ -59,6 +61,7 @@ describe("BrokerLayout", () => {
       signOut: signOutMock,
       user: { email: "ana.perez@broker.mx", user_metadata: { full_name: "Ana Pérez" } },
     });
+    useBrokerOrgsMock.mockReturnValue({ data: [{ broker_id: "b1", organizacion: "Agencia Demo" }] });
   });
 
   it("muestra iniciales del nombre, navegación y omite la barra de migas en /broker", () => {
@@ -67,6 +70,9 @@ describe("BrokerLayout", () => {
     expect(screen.getByText("Vista empresas")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Portal de Brokers" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /Breadcrumb|Migas/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Saltar al contenido principal" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mis empresas" }).className).toContain("bg-accent/10");
+    expect(screen.getByText(/Agencia Demo · Portal de Brokers/)).toBeInTheDocument();
   });
 
   it("agrega la miga de la sección activa y deriva iniciales del correo si no hay nombre", () => {
@@ -84,11 +90,29 @@ describe("BrokerLayout", () => {
 
   it("usa ? cuando no hay nombre ni correo y redirige a /login al cerrar sesión", () => {
     useAuthMock.mockReturnValue({ signOut: signOutMock, user: null });
+    useBrokerOrgsMock.mockReturnValue({ data: [] });
     renderBroker("/broker/consultar");
     expect(screen.getByTestId("initials")).toHaveTextContent("?");
+    expect(screen.getByText(/Libre Carga · Portal de Brokers/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
     expect(signOutWithFeedbackMock).toHaveBeenCalledOnce();
     expect(signOutMock).toHaveBeenCalledOnce();
     expect(screen.getByText("Pantalla login")).toBeInTheDocument();
+  });
+
+  it("aísla fallos de la ruta hija con ErrorBoundary", () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const Crash = () => { throw new Error("boom-broker"); };
+    render(
+      <MemoryRouter initialEntries={["/broker"]}>
+        <Routes>
+          <Route path="/broker" element={<BrokerLayout />}>
+            <Route index element={<Crash />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/algo salió mal/i)).toBeInTheDocument();
+    errSpy.mockRestore();
   });
 });

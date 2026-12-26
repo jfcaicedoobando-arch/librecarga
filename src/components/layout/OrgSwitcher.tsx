@@ -38,7 +38,7 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
         onClick={salirATablero}
         className={!organization ? "bg-accent text-accent-foreground font-medium" : ""}
       >
-        <ShieldCheck className="h-4 w-4 mr-2" aria-hidden="true" />
+        <ShieldCheck className="size-4 mr-2" aria-hidden="true" />
         Plataforma · Libre Carga
       </DropdownMenuItem>
       {organizations.map((org) => (
@@ -47,7 +47,7 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
           onClick={() => cambiarA(org.id)}
           className={org.id === organization?.id ? "bg-accent text-accent-foreground font-medium" : ""}
         >
-          <Building2 className="h-4 w-4 mr-2" aria-hidden="true" />
+          <Building2 className="size-4 mr-2" aria-hidden="true" />
           {org.nombre}
         </DropdownMenuItem>
       ))}
@@ -59,7 +59,7 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className="w-full" aria-label="Cambiar de organización">
-            {organization ? <Building2 className="h-4 w-4" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
+            {organization ? <Building2 className="size-4" aria-hidden="true" /> : <ShieldCheck className="size-4" aria-hidden="true" />}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="right" align="start">
@@ -75,7 +75,7 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
         className="w-full text-left px-1 py-0.5 rounded-sm hover:bg-sidebar-accent/40 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         aria-label="Cambiar de organización"
       >
-        <div className="text-2xs font-medium uppercase tracking-wider text-sidebar-foreground/75">
+        <div className="text-overline text-sidebar-foreground/75">
           {organization ? "Organización" : "Contexto"}
         </div>
         <div className="flex items-center gap-1.5 text-body font-semibold text-sidebar-foreground/95">

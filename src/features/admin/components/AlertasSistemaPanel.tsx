@@ -58,7 +58,7 @@ export default function AlertasSistemaPanel() {
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <Badge variant={severityVariant[a.severity] ?? "secondary"} className="uppercase text-label">
+                      <Badge variant={severityVariant[a.severity] ?? "secondary"} className="text-overline">
                         {a.severity}
                       </Badge>
                       <span className="text-body-sm text-muted-foreground">{a.source}</span>

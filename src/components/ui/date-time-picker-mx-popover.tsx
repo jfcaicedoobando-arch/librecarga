@@ -1,16 +1,43 @@
+import { Calendar as CalendarIcon } from "lucide-react";
 import { es } from "react-day-picker/locale/es";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { Hint } from "@/components/ui/hint";
 import { Input } from "@/components/ui/input";
-import { PopoverContent } from "@/components/ui/popover";
+import { PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { pickerIconClass } from "@/components/ui/picker-mx-shell";
 import { cn } from "@/lib/utils";
 import { esDiaInhabilMx } from "@/lib/date/festivosMx";
 import { dateToIso, isoToDate } from "./date-picker-mx-helpers";
+
+/** Botón disparador del calendario embebido en `DateTimePickerMx`. */
+export function DateTimePickerMxTrigger({ disabled }: { disabled: boolean }) {
+  return (
+    <Hint
+      label="Abrir calendario (Alt + Flecha abajo)"
+      className="max-w-[min(24rem,calc(100vw-2rem))] whitespace-normal [overflow-wrap:anywhere]"
+    >
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          tabIndex={-1}
+          disabled={disabled}
+          aria-label="Abrir calendario"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
+        >
+          <CalendarIcon className={pickerIconClass} aria-hidden="true" />
+        </button>
+      </PopoverTrigger>
+    </Hint>
+  );
+}
 
 interface Props {
   horaId: string;
   iso: string;
   hora: string;
+  min?: string;
+  max?: string;
   avisarInhabil: boolean;
   onSelectDate: (iso: string) => void;
   onChangeHora: (hora: string) => void;
@@ -19,25 +46,41 @@ interface Props {
 
 /** Contenido del popover de `DateTimePickerMx` (extraído por Power of 10). */
 export function DateTimePickerMxPopoverContent({
-  horaId, iso, hora, avisarInhabil, onSelectDate, onChangeHora, onDone,
+  horaId, iso, hora, min, max, avisarInhabil, onSelectDate, onChangeHora, onDone,
 }: Props) {
+  const minDate = min ? isoToDate(min) : undefined;
+  const maxDate = max ? isoToDate(max) : undefined;
+  const dayDisabled: Array<{ before: Date } | { after: Date }> = [];
+  if (minDate) dayDisabled.push({ before: minDate });
+  if (maxDate) dayDisabled.push({ after: maxDate });
+
   return (
-    <PopoverContent className="w-auto p-0 pointer-events-auto" align="start">
-      <Calendar
-        mode="single"
-        selected={isoToDate(iso)}
-        defaultMonth={isoToDate(iso)}
-        onSelect={(d) => onSelectDate(d ? dateToIso(d) : "")}
-        modifiers={avisarInhabil ? { inhabil: (d: Date) => esDiaInhabilMx(dateToIso(d)) } : undefined}
-        modifiersClassNames={avisarInhabil ? { inhabil: "text-warning" } : undefined}
-        autoFocus
-        locale={es}
-        captionLayout="dropdown"
-        startMonth={new Date(1900, 0)}
-        endMonth={new Date(2100, 11)}
-        className={cn("p-3 pointer-events-auto")}
-      />
-      <div className="border-t p-3 flex items-center justify-between gap-2">
+    <PopoverContent
+      className="flex max-h-[var(--radix-popover-content-available-height)] w-auto flex-col overflow-hidden p-0 pointer-events-auto"
+      align="start"
+      onEscapeKeyDown={() => onDone()}
+    >
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <Calendar
+          mode="single"
+          selected={isoToDate(iso)}
+          defaultMonth={isoToDate(iso) ?? maxDate ?? minDate}
+          disabled={dayDisabled.length ? dayDisabled : undefined}
+          // No borrar la fecha al volver a hacer clic en el día ya seleccionado.
+          onSelect={(d) => {
+            if (d) onSelectDate(dateToIso(d));
+          }}
+          modifiers={avisarInhabil ? { inhabil: (d: Date) => esDiaInhabilMx(dateToIso(d)) } : undefined}
+          modifiersClassNames={avisarInhabil ? { inhabil: "text-warning" } : undefined}
+          autoFocus
+          locale={es}
+          captionLayout="dropdown"
+          startMonth={new Date(1900, 0)}
+          endMonth={new Date(2100, 11)}
+          className={cn("p-3 pointer-events-auto")}
+        />
+      </div>
+      <div className="shrink-0 border-t p-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <label htmlFor={horaId} className="text-body-sm text-muted-foreground">Hora</label>
           <Input
@@ -45,7 +88,7 @@ export function DateTimePickerMxPopoverContent({
             type="time"
             value={hora}
             onChange={(e) => onChangeHora(e.target.value)}
-            className="h-11 md:h-9 w-32"
+            className="h-11 md:h-9 w-36"
           />
         </div>
         <Button type="button" size="sm" variant="secondary" onClick={onDone}>

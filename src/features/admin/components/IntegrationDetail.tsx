@@ -2,6 +2,7 @@ import { Cable } from "lucide-react";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -67,7 +68,7 @@ function Actions({ item, controls }: { item: Integration; controls: Controls }) 
       )}
       {pending && (
         <form
-          className="space-y-3 rounded-lg border p-3 text-body"
+          className="space-y-3 border-t pt-4 text-body"
           onSubmit={event => {
             event.preventDefault();
             if (!canSubmit) return;
@@ -103,14 +104,14 @@ function Actions({ item, controls }: { item: Integration; controls: Controls }) 
 }
 
 function Feedback({ operation }: { operation: Controls["operation"] }) {
-  if (operation.error) return <p role="alert">{operation.error.message}</p>;
+  if (operation.error) return <Alert variant="destructive"><AlertDescription>{operation.error.message}</AlertDescription></Alert>;
   if (!operation.data) return null;
   const { retried, diagnosis } = operation.data;
   const message = retried ? `Envíos devueltos a la cola: ${retried}.`
     : diagnosis === "OK" ? "Acción registrada. Conexión verificada."
     : diagnosis ? "Acción registrada. No se pudo verificar la conexión. " + diagnosis
     : "La solicitud ya se había registrado.";
-  return <p role="status" className="text-body">{message}</p>;
+  return <Alert variant={diagnosis && diagnosis !== "OK" ? "warning" : "info"}><AlertDescription>{message}</AlertDescription></Alert>;
 }
 
 function History({ data }: { data: Awaited<ReturnType<typeof loadIntegration>> }) {
@@ -176,12 +177,9 @@ export function IntegrationDetail({ org, close }: { org: string; close: () => vo
         <>
           <IntegrationStatus item={item} />
           {item.errorCode && <p className="text-body break-all">Último error · {item.errorCode}</p>}
-          <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3 text-body sm:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-3 border-b pb-4 text-body sm:grid-cols-3">
             {details(item).map(([key, value]) => (
-              <div key={key}>
-                <dt className="text-muted-foreground">{key}</dt>
-                <dd className="tabular-nums font-medium">{value ?? "Sin datos"}</dd>
-              </div>
+              <div key={key}><dt className="text-muted-foreground">{key}</dt><dd className="tabular-nums font-medium">{value ?? "Sin datos"}</dd></div>
             ))}
           </dl>
           <Actions item={item} controls={controls} />

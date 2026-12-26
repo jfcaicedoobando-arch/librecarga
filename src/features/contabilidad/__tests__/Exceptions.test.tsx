@@ -28,8 +28,10 @@ function mount(ops = false) {
 }
 const button = (name: string) => screen.findByRole("button", { name });
 const click = async (name: string) => fireEvent.click(await button(name));
-const select = (name: string, value: string) =>
-  fireEvent.change(screen.getByRole("combobox", { name }), { target: { value } });
+const select = async (name: string, optionLabel: string) => {
+  fireEvent.keyDown(screen.getByRole("combobox", { name }), { key: "ArrowDown" });
+  fireEvent.keyDown(await screen.findByRole("option", { name: optionLabel }), { key: "Enter" });
+};
 
 describe("Excepciones de LibreCarga", () => {
   it("filtra en el servidor, vuelve al inicio y mantiene el ámbito de la organización", async () => {
@@ -38,9 +40,9 @@ describe("Excepciones de LibreCarga", () => {
     await click("Siguiente");
     expect(bridge).toHaveBeenLastCalledWith("org", "exceptions", expect.objectContaining({ page: 1 }));
     await click("Anterior");
-    select("Área", "operaciones");
-    select("Responsable", "mine");
-    select("Seguimiento", "verify");
+    await select("Área", "Operaciones");
+    await select("Responsable", "Mis pendientes");
+    await select("Seguimiento", "Listo para comprobar");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "  BL  " } });
     await click("Buscar");
     expect(bridge).toHaveBeenLastCalledWith("org", "exceptions",
@@ -63,7 +65,7 @@ describe("Excepciones de LibreCarga", () => {
     mount();
     await click("Gestionar caso");
     expect(await button("Asignar")).toBeDisabled();
-    select("Asignar a", "op");
+    await select("Asignar a", "Ana");
     await click("Asignar");
     expect(bridge).toHaveBeenCalledWith("org", "exception-action", { operation: "assign", id, revision: 3, owner: "op" });
     expect(await screen.findByRole("alert")).toHaveTextContent("El caso cambió");
@@ -125,7 +127,7 @@ describe("Excepciones de LibreCarga", () => {
     bridge.mockRejectedValueOnce(new Error("No disponible")).mockResolvedValue({ ...list, total: 0, rows: [] });
     mount();
     expect(await screen.findByRole("alert")).toHaveTextContent("No disponible");
-    await click("Actualizar casos");
+    await click("Reintentar");
     expect(await screen.findByText(/No hay casos/)).toBeVisible();
   });
 });

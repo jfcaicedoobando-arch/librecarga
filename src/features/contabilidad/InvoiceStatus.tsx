@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
+import { AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
@@ -72,9 +74,17 @@ function InspectionPanel(props: PanelProps) {
     </button>
   </p>;
   if (!visible) return aviso;
-  if (data.draftIssue) return <>{aviso}<p role="status" className="mb-3 rounded-md border border-warning/60 p-3 text-body-sm">
-    <strong>Revisión previa de LibrePaq</strong> · {data.draftIssue}
-  </p></>;
+  if (data.draftIssue) return (
+    <>
+      {aviso}
+      <Alert className="mb-3">
+        <AlertTriangle className="size-4 text-warning" aria-hidden />
+        <AlertDescription role="status">
+          <strong>Revisión previa de LibrePaq</strong> · {data.draftIssue}
+        </AlertDescription>
+      </Alert>
+    </>
+  );
   const { events } = data;
   const { kind } = props;
   const invoices = events.filter(row=>row.kind===kind);

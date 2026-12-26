@@ -42,9 +42,9 @@ export default function PipelineResumen({ oportunidades, etapas }: Props) {
       <CardContent density="tight" className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
         {items.map(({ icon: Icon, label, valor }) => (
           <div key={label} className="flex items-center gap-2">
-            <Icon className="h-4 w-4 text-muted-foreground" />
+            <Icon className="size-4 text-muted-foreground" />
             <div>
-              <div className="text-label uppercase text-muted-foreground">{label}</div>
+              <div className="text-overline text-muted-foreground">{label}</div>
               <div className="text-body font-semibold tabular-nums">{valor}</div>
             </div>
           </div>

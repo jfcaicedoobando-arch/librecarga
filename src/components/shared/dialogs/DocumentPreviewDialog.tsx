@@ -68,7 +68,7 @@ export function DocumentPreviewDialog({
       <DialogContent
         className={cn(dialogSize.xl, "max-h-[90dvh] flex flex-col gap-0 p-0", className)}
       >
-        <DialogHeader className="px-6 pt-6 pb-3 border-b">
+        <DialogHeader className="px-4 sm:px-6 pt-6 pb-3 border-b">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="sr-only">
             Vista previa del documento: {title}
@@ -85,7 +85,7 @@ export function DocumentPreviewDialog({
                 className="mx-auto h-auto w-auto max-h-full max-w-full object-contain"
               />
             ) : (
-              <PdfObjectViewer url={url} title={title} className="h-[70vh] w-full" />
+              <PdfObjectViewer url={url} title={title} className="h-[70dvh] w-full" />
             )
           ) : (
             <div className="flex h-full items-center justify-center p-8">
@@ -93,13 +93,13 @@ export function DocumentPreviewDialog({
             </div>
           )}
         </div>
-        <DialogFooter className="px-6 py-3 border-t gap-2 sm:justify-between">
+        <DialogFooter className="px-4 sm:px-6 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] border-t gap-2 sm:justify-between">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            <X className="mr-2 h-4 w-4" aria-hidden /> Cerrar
+            <X className="mr-2 size-4" aria-hidden /> Cerrar
           </Button>
           {onDownload ? (
             <Button onClick={onDownload}>
-              <Download className="mr-2 h-4 w-4" aria-hidden />
+              <Download className="mr-2 size-4" aria-hidden />
               {downloadLabel}
             </Button>
           ) : null}

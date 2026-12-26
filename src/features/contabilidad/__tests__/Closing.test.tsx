@@ -84,7 +84,7 @@ describe("Conciliación y cierre mensual", () => {
     mount();
     await click("Revisar cobertura de origen");
     expect(await screen.findByRole("alert")).toHaveTextContent("Consulta interrumpida");
-    await click("Reintentar origen");
+    await click("Reintentar");
     expect(await screen.findByText("Falta preparar este origen")).toBeVisible();
     expect(screen.getByText("Falta equivalencia")).toBeVisible();
     expect(screen.queryByText("Compartir corte")).toBeNull();
@@ -109,5 +109,19 @@ describe("Conciliación y cierre mensual", () => {
     await waitFor(() => expect(screen.getByText(/Desactualizado/)).toBeVisible());
     expect(request).toHaveBeenCalledWith("A", "share-close", { period: day });
     expect(clicks).toBe(2);
+  });
+
+  it("reintenta la conciliación cuando falla la consulta inicial", async () => {
+    let attempts = 0;
+    request.mockImplementation(async (_org, _action, options) => {
+      if (options.metric) return [];
+      if (options.period === day && !attempts++) throw new Error("Sin conexión");
+      return report;
+    });
+    mount();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sin conexión");
+    await click("Reintentar");
+    expect(await screen.findByText(/Saldos conciliados/)).toBeVisible();
+    expect(attempts).toBe(2);
   });
 });

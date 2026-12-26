@@ -20,9 +20,11 @@ export function DatePickerMxCalendarTrigger({
 }: TriggerProps) {
   return (
     /* Hint va POR FUERA de PopoverTrigger: `asChild` clona props (onClick, ref)
-       en su hijo directo, y `Hint` no las reenvía, así que al invertirlo el
-       botón perdía el handler y el calendario nunca abría. */
-    <Hint label="Abrir calendario (Alt + Flecha abajo)">
+       en su hijo directo, y `Hint` no las reenvía. */
+    <Hint
+      label="Abrir calendario (Alt + Flecha abajo)"
+      className="max-w-[min(24rem,calc(100vw-2rem))] whitespace-normal [overflow-wrap:anywhere]"
+    >
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -46,7 +48,7 @@ interface ContentProps {
   marcarInhabiles?: boolean;
   onPick: (iso: string) => void;
   onClear: () => void;
-  /** Se invoca al cerrar el popover para devolver el foco al input. */
+  /** Se invoca al cerrar por selección o Escape para devolver foco al input. */
   onCerrar?: () => void;
 }
 
@@ -62,7 +64,11 @@ export function DatePickerMxCalendarContent({
   if (maxDate) dayDisabled.push({ after: maxDate });
 
   return (
-    <PopoverContent className="w-auto p-0" align="start">
+    <PopoverContent
+      className="w-auto p-0"
+      align="start"
+      onEscapeKeyDown={() => onCerrar?.()}
+    >
       <Calendar
         mode="single"
         selected={selectedDate}

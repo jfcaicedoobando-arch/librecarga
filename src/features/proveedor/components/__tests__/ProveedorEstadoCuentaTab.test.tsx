@@ -91,4 +91,16 @@ describe("ProveedorEstadoCuentaTab", () => {
     expect(hasta).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(desde < hasta).toBe(true);
   });
+
+  it("bloquea descargas CSV/PDF cuando una fecha tiene borrador inválido", async () => {
+    const { fireEvent } = await import("@testing-library/react");
+    h.useProveedorMovimientos.mockReturnValue({ data: datos, isLoading: false, isFetching: false, isError: false });
+    renderTab();
+    expect(screen.getByRole("button", { name: "CSV" })).toBeEnabled();
+    const desde = screen.getByLabelText("Fecha inicial del estado de cuenta");
+    fireEvent.change(desde, { target: { value: "99/99/2026" } });
+    fireEvent.blur(desde);
+    expect(screen.getByRole("button", { name: "CSV" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "PDF" })).toBeDisabled();
+  });
 });

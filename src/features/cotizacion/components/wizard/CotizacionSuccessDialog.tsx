@@ -63,22 +63,22 @@ export function CotizacionSuccessDialog({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
           <Button variant="default" onClick={onEnviarProforma} className="justify-start">
-            <Send className="h-4 w-4 mr-2" /> Enviar cotización
+            <Send className="size-4 mr-2" /> Enviar cotización
           </Button>
           {puedeCrearEmbarque ? (
             <Button variant="outline" onClick={onCrearEmbarque} className="justify-start">
-              <Truck className="h-4 w-4 mr-2" /> Crear embarque
+              <Truck className="size-4 mr-2" /> Crear embarque
             </Button>
           ) : (
             <Button variant="outline" onClick={onVerDetalle} className="h-auto min-h-10 justify-start whitespace-normal text-left">
-              <Truck className="h-4 w-4 mr-2" /> {cotizacionAceptada ? "Ver estado del embarque" : "Ver cotización y aceptar"}
+              <Truck className="size-4 mr-2" /> {cotizacionAceptada ? "Ver estado del embarque" : "Ver cotización y aceptar"}
             </Button>
           )}
           <Button variant="outline" onClick={onDuplicar} className="justify-start">
-            <Copy className="h-4 w-4 mr-2" /> Duplicar
+            <Copy className="size-4 mr-2" /> Duplicar
           </Button>
           <Button variant="outline" onClick={onIrAlListado} className="justify-start">
-            <List className="h-4 w-4 mr-2" /> Ver listado
+            <List className="size-4 mr-2" /> Ver listado
           </Button>
         </div>
 
@@ -94,7 +94,7 @@ export function CotizacionSuccessDialog({
         {onGuardarComoPlantilla && (
           <div className="pt-1">
             <Button variant="ghost" onClick={onGuardarComoPlantilla} className="w-full text-body">
-              <BookmarkPlus className="h-4 w-4 mr-2" /> Guardar como plantilla
+              <BookmarkPlus className="size-4 mr-2" /> Guardar como plantilla
             </Button>
           </div>
         )}

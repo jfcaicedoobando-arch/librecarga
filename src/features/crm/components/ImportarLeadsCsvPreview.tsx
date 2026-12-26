@@ -48,7 +48,7 @@ export function ImportarLeadsCsvPreview({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-body">
-        <FileText className="h-4 w-4" />
+        <FileText className="size-4" />
         <span>{rows.length} filas leídas</span>
         <Badge variant="default">{validCount} válidas</Badge>
         {errorCount > 0 && <Badge variant="destructive">{errorCount} con errores</Badge>}
@@ -88,12 +88,12 @@ export function ImportarLeadsCsvPreview({
             ))}
           </TableBody>
         </Table>
-        {rows.length > PREVIEW_LIMIT && (
-          <p className="text-center p-2 text-muted-foreground">
-            … {rows.length - PREVIEW_LIMIT} filas más
-          </p>
-        )}
       </div>
+      {rows.length > PREVIEW_LIMIT && (
+        <p className="text-center text-body-sm text-muted-foreground">
+          … {rows.length - PREVIEW_LIMIT} filas más
+        </p>
+      )}
     </div>
   );
 }

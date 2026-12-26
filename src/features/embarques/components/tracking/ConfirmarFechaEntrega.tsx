@@ -17,6 +17,7 @@ export function ConfirmarFechaEntrega({ fechaLlegada, isPending = false, confirm
 }) {
   const hoy = useDiaNegocio();
   const [fecha, setFecha] = useState(hoy);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const errorFecha = !fecha
     ? "Selecciona la fecha efectiva de entrega."
     : fecha > hoy
@@ -24,6 +25,7 @@ export function ConfirmarFechaEntrega({ fechaLlegada, isPending = false, confirm
       : fechaLlegada && fecha < fechaLlegada
         ? `La entrega no puede ser anterior a la llegada real (${fechaLlegada}).`
         : null;
+  const bloqueado = fechaInvalida || Boolean(errorFecha) || isPending;
 
   return (
     <FormDialogShell
@@ -38,12 +40,12 @@ export function ConfirmarFechaEntrega({ fechaLlegada, isPending = false, confirm
       formId={FORM_ID}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!errorFecha && !isPending) void confirmar(fecha);
+        if (!bloqueado) void confirmar(fecha);
       }}
       footer={
         <>
           <FormDialogCancelarBoton onCancelar={cerrar} disabled={isPending} />
-          <Button type="submit" form={FORM_ID} disabled={Boolean(errorFecha) || isPending} loading={isPending}>
+          <Button type="submit" form={FORM_ID} disabled={bloqueado} loading={isPending}>
             {isPending ? "Guardando…" : "Marcar Entregado"}
           </Button>
         </>
@@ -55,10 +57,11 @@ export function ConfirmarFechaEntrega({ fechaLlegada, isPending = false, confirm
           id="fecha-efectiva-entrega"
           value={fecha}
           onChange={setFecha}
+          onInvalidChange={setFechaInvalida}
           calendarMin={fechaLlegada}
           calendarMax={hoy}
           disabled={isPending}
-          errorText={errorFecha}
+          errorText={fechaInvalida ? null : errorFecha}
           className="w-full"
         />
       </div>

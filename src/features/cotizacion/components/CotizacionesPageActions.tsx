@@ -37,7 +37,7 @@ export function CotizacionesPageActions({
     <>
       <Button variant="outline" asChild className="hidden md:inline-flex">
         <Link to="/cotizaciones/plantillas">
-          <Sparkles className="h-4 w-4 mr-2" /> Plantillas
+          <Sparkles className="size-4 mr-2" /> Plantillas
         </Link>
       </Button>
       <Hint label={motivoExportar}>
@@ -51,7 +51,7 @@ export function CotizacionesPageActions({
           aria-describedby={motivoExportar ? "exportar-csv-motivo" : undefined}
           className="hidden md:inline-flex"
         >
-          <Download className="h-4 w-4 mr-2" /> {etiquetaExportar}
+          <Download className="size-4 mr-2" /> {etiquetaExportar}
         </Button>
       </Hint>
       {motivoExportar && (
@@ -65,25 +65,25 @@ export function CotizacionesPageActions({
       {canEdit && (
         <Button variant="outline" asChild className="hidden md:inline-flex">
           <Link to="/cotizaciones/nueva/tarifario">
-            <Plus className="h-4 w-4 mr-2" /> Nuevo tarifario
+            <Plus className="size-4 mr-2" /> Nuevo tarifario
           </Link>
         </Button>
       )}
       {canEdit && (
         <Button onClick={onNueva} className="hidden md:inline-flex">
-          <Plus className="h-4 w-4 mr-2" /> Nueva cotización
+          <Plus className="size-4 mr-2" /> Nueva cotización
         </Button>
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="icon" className="md:hidden" aria-label="Más acciones">
-            <MoreHorizontal className="h-4 w-4" />
+            <MoreHorizontal className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild>
             <Link to="/cotizaciones/plantillas">
-              <Sparkles className="mr-2 h-4 w-4" /> Plantillas
+              <Sparkles className="mr-2 size-4" /> Plantillas
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -91,12 +91,12 @@ export function CotizacionesPageActions({
             disabled={exportacionBloqueada}
             aria-describedby={motivoExportar ? "exportar-csv-motivo" : undefined}
           >
-            <Download className="mr-2 h-4 w-4" /> {etiquetaExportar}
+            <Download className="mr-2 size-4" /> {etiquetaExportar}
           </DropdownMenuItem>
           {canEdit && (
             <DropdownMenuItem asChild>
               <Link to="/cotizaciones/nueva/tarifario">
-                <Plus className="mr-2 h-4 w-4" /> Nuevo tarifario
+                <Plus className="mr-2 size-4" /> Nuevo tarifario
               </Link>
             </DropdownMenuItem>
           )}

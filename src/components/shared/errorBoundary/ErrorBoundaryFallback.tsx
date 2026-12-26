@@ -29,12 +29,12 @@ export function ErrorBoundaryFallback({
   const openByDefault = Boolean(import.meta.env?.DEV);
 
   return (
-    <div className="flex items-center justify-center min-h-[50vh] p-6">
+    <div className="flex items-center justify-center min-h-[50dvh] p-6">
       <Card className="max-w-2xl w-full">
         <CardContent className="pt-6 space-y-4">
           <div className="text-center space-y-2">
             <AlertTriangle className="h-12 w-12 mx-auto text-destructive" aria-hidden="true" />
-            <h2 className="text-lg font-semibold">Algo salió mal</h2>
+            <h2 className="text-section">Algo salió mal</h2>
             <p className="text-body text-muted-foreground">
               Ocurrió un error inesperado al cargar esta sección. Puedes intentar recargar
               o volver al inicio.
@@ -83,16 +83,16 @@ export function ErrorBoundaryFallback({
 
           <div className="flex flex-wrap gap-2 justify-center">
             <Button onClick={onReset}>
-              <RefreshCw className="h-4 w-4 mr-1" aria-hidden="true" /> Reintentar
+              <RefreshCw className="size-4 mr-1" aria-hidden="true" /> Reintentar
             </Button>
             <Button asChild variant="outline">
               <a href="/">Ir al inicio</a>
             </Button>
             <Button variant="secondary" onClick={onReport}>
-              <MessageSquarePlus className="h-4 w-4 mr-1" aria-hidden="true" /> Reportar
+              <MessageSquarePlus className="size-4 mr-1" aria-hidden="true" /> Reportar
             </Button>
             <Button variant="ghost" onClick={onCopyDetails}>
-              <ClipboardCopy className="h-4 w-4 mr-1" aria-hidden="true" /> Copiar detalles
+              <ClipboardCopy className="size-4 mr-1" aria-hidden="true" /> Copiar detalles
             </Button>
           </div>
         </CardContent>

@@ -164,8 +164,8 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
                 name="fechaAplicacion"
                 value={field.value ?? ""}
                 onChange={field.onChange}
-                min={fechaMinima}
-                max={hoyMx()}
+                calendarMin={fechaMinima}
+                calendarMax={hoyMx()}
                 className="w-full"
               />
             )}

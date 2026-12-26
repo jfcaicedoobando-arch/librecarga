@@ -35,11 +35,6 @@ export default function Usuarios() {
   const portalCliente = portalClienteQ.data ?? [];
   const portalAgente = portalAgenteQ.data ?? [];
 
-  // Sólo la pestaña activa consulta datos; la red de seguridad usa el estado
-  // de esa consulta activa.
-  const activeQuery =
-    tab === "internos" ? usuariosQ : tab === "cliente" ? portalClienteQ : tab === "agente" ? portalAgenteQ : null;
-
   return (
     <PageContainer>
       <PageHeader
@@ -49,7 +44,7 @@ export default function Usuarios() {
         actions={
           tab === "internos" ? (
             <Button onClick={() => setDialogOpen(true)}>
-              <UserPlus className="h-4 w-4" />
+              <UserPlus className="size-4" />
               Nuevo Usuario
             </Button>
           ) : null
@@ -64,15 +59,8 @@ export default function Usuarios() {
         }}
       />
 
-      <CargaGuard
-        isLoading={activeQuery?.isLoading ?? false}
-        isError={activeQuery?.isError ?? false}
-        onRetry={() => void activeQuery?.refetch()}
-        errorTitle="No se pudo cargar el listado de usuarios"
-        errorDescription="Revisa tu conexión y vuelve a intentar."
-      >
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-        <TabsList variant="seccion">
+        <TabsList variant="seccion" className="flex-wrap h-auto gap-1">
           <TabsTrigger variant="seccion" value="internos">
             <DetailTabLabel count={tab === "internos" ? internos.length : undefined}>Internos</DetailTabLabel>
           </TabsTrigger>
@@ -88,22 +76,30 @@ export default function Usuarios() {
         </TabsList>
 
         <TabsContent value="internos">
-          <UsuariosInternosTab />
+          <CargaGuard isLoading={usuariosQ.isLoading} isError={usuariosQ.isError} onRetry={() => void usuariosQ.refetch()}
+            errorTitle="No se pudo cargar el listado de usuarios" errorDescription="Revisa tu conexión y vuelve a intentar.">
+            <UsuariosInternosTab />
+          </CargaGuard>
         </TabsContent>
 
         <TabsContent value="cliente">
-          <PortalUsuariosTab tipo="cliente" />
+          <CargaGuard isLoading={portalClienteQ.isLoading} isError={portalClienteQ.isError} onRetry={() => void portalClienteQ.refetch()}
+            errorTitle="No se pudo cargar el listado de usuarios" errorDescription="Revisa tu conexión y vuelve a intentar.">
+            <PortalUsuariosTab tipo="cliente" />
+          </CargaGuard>
         </TabsContent>
 
         <TabsContent value="agente">
-          <PortalUsuariosTab tipo="agente" />
+          <CargaGuard isLoading={portalAgenteQ.isLoading} isError={portalAgenteQ.isError} onRetry={() => void portalAgenteQ.refetch()}
+            errorTitle="No se pudo cargar el listado de usuarios" errorDescription="Revisa tu conexión y vuelve a intentar.">
+            <PortalUsuariosTab tipo="agente" />
+          </CargaGuard>
         </TabsContent>
 
         <TabsContent value="brokers">
           <BrokersTab />
         </TabsContent>
       </Tabs>
-      </CargaGuard>
     </PageContainer>
   );
 }

@@ -6,7 +6,7 @@ vi.mock("@/hooks/shared", () => ({ usePermissions: () => ({ canEmitirFactura: tr
 vi.mock("@/components/shared/dataTable/ResponsiveDataTable", () => ({ ResponsiveDataTable: ({ emptyState }: { emptyState: React.ReactNode }) => emptyState }));
 vi.mock("../FacturasMasivasToolbar", () => ({ FacturasMasivasToolbar: () => null }));
 vi.mock("../FacturasEmitidasFooter", () => ({ FacturasEmitidasFooter: () => null }));
-vi.mock("../DialogDescargarZipMes", () => ({ DialogDescargarZipMes: () => null }));
+vi.mock("../DialogDescargarZipMes", () => ({ DialogDescargarZipMes: ({ open }: { open: boolean }) => (open ? <div role="dialog">ZIP del mes abierto</div> : null) }));
 vi.mock("@/components/shared/filters/UnifiedFiltersBar", () => ({ UnifiedFiltersBar: ({ secondary }: { secondary: React.ReactNode }) => secondary }));
 vi.mock("@/components/empty/EmptyState", () => ({ default: ({ title, primaryAction }: { title: string; primaryAction?: { label: string; onClick: () => void } }) => <div><h2>{title}</h2>{primaryAction && <button onClick={primaryAction.onClick}>{primaryAction.label}</button>}</div> }));
 const makeProps = () => ({
@@ -53,6 +53,9 @@ describe("Emitidas: vacío filtrado", () => {
     fireEvent.keyDown(screen.getByRole("button", { name: "Exportar" }), { key: "Enter" });
     expect(await screen.findByRole("menuitem", { name: "CSV de resultados filtrados" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("menuitem", { name: "Layout de resultados filtrados" })).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByRole("menuitem", { name: "ZIP del mes (PAC)" })).not.toHaveAttribute("aria-disabled", "true");
+    const zipItem = screen.getByRole("menuitem", { name: "ZIP del mes (PAC)" });
+    expect(zipItem).not.toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(zipItem);
+    expect(await screen.findByRole("dialog")).toHaveTextContent("ZIP del mes abierto");
   });
 });

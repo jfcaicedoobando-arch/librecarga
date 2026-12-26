@@ -1,14 +1,19 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SectionHeading } from "@/components/shared/SectionHeading";
+import { AlertCircle, AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { CardSkeleton } from "@/components/shared/skeletons";
+import { useBridgeField } from "./useBridgeView";
 import { Button } from "@/components/ui/button";
 import { MonthPickerMx } from "@/components/ui/month-picker-mx";
 import { calendarMonthBoundsIso } from "@/lib/date/dateOnly";
-import { formatDate } from "@/lib/formatters";
-import { bridge, type HistoryPreview, label, type Overview } from "./bridge";
+import { bridge, type HistoryPreview, type Overview } from "./bridge";
+import { PreviewResult } from "./HistoryPreviewResult";
 import type { BridgeRun } from "./LibrePaq";
+import { formatDate } from "@/lib/formatters";
 import { bridgeKeys } from "./queryKeys";
-import { useBridgeField } from "./useBridgeView";
 
 interface Props {
   org: string;
@@ -34,7 +39,7 @@ export function HistoryPlanner(props: Props) {
         <MonthPickerMx
           id="librepaq-mes-revisar"
           aria-label="Mes para revisar"
-          min={min}
+          calendarMin={min}
           value={month}
           clearable={false}
           disabled={run.isPending}
@@ -46,7 +51,12 @@ export function HistoryPlanner(props: Props) {
       </p>}
       {start && month >= min
         ? <MonthlyPreview key={start} {...props} month={start} />
-        : <p role="alert">Selecciona un mes a partir de {formatDate(link.cutoff, "MMMM yyyy")}.</p>}
+        : (
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" aria-hidden />
+            <AlertDescription>Selecciona un mes a partir de {formatDate(link.cutoff, "MMMM yyyy")}.</AlertDescription>
+          </Alert>
+        )}
       {canManage && link.state === "paused" && (
         <AllMonths key={month} link={link} run={run} />
       )}
@@ -79,16 +89,30 @@ function MonthlyPreview({ org, link, month, run, canManage }: Props & { month: s
       >
         {data ? "Actualizar vista previa" : "Consultar mes"}
       </Button>
-      {preview.isFetching && <p role="status">Consultando movimientos…</p>}
-      {preview.error && <p role="alert" className="text-destructive">{preview.error.message} Conservamos el mes elegido. Vuelve a pulsar «Consultar mes».</p>}
+      {preview.isFetching && (
+        <div className="space-y-2">
+          <p role="status" className="text-body-sm text-muted-foreground">Consultando movimientos…</p>
+          <CardSkeleton lines={3} showHeader={false} />
+        </div>
+      )}
+      {preview.error && (
+        <ErrorStateInline
+          message={`${preview.error.message} Conservamos el mes elegido. Vuelve a pulsar «Consultar mes».`}
+          onRetry={() => void preview.refetch()}
+          retrying={preview.isFetching}
+        />
+      )}
       {data && (
         <>
           <PreviewResult data={data} />
           {link.conciliacion_2027 && data.openings > 0 && (
-            <p className="rounded-md border border-warning/60 p-3">
-              Si hay aperturas bancarias, coteja cada cuenta y moneda con el mayor de LibrePaq al cierre del día anterior al arranque.
-              Si el histórico ya cubre el saldo, conserva solo la evidencia. Aclara cualquier diferencia antes de activar.
-            </p>
+            <Alert>
+              <AlertTriangle className="size-4 text-warning" aria-hidden />
+              <AlertDescription>
+                Si hay aperturas bancarias, coteja cada cuenta y moneda con el mayor de LibrePaq al cierre del día anterior al arranque.
+                Si el histórico ya cubre el saldo, conserva solo la evidencia. Aclara cualquier diferencia antes de activar.
+              </AlertDescription>
+            </Alert>
           )}
           {canManage && link.state === "active" && <p>Pausa la sincronización para cambiar los meses de envío.</p>}
           {canManage && link.state === "paused" && data.total > 0 && (
@@ -109,52 +133,6 @@ function MonthlyPreview({ org, link, month, run, canManage }: Props & { month: s
           )}
         </>
       )}
-    </div>
-  );
-}
-
-function PreviewResult({ data }: { data: HistoryPreview }) {
-  const period = formatDate(data.month, "MMMM yyyy");
-  if (data.total === 0) return <p role="status">Sin movimientos para preparar en {period}.</p>;
-  return (
-    <div className="space-y-3">
-      <p role="status" className="font-medium">Vista previa de {period} · {data.total} {data.total === 1 ? "movimiento" : "movimientos"}</p>
-      <dl className="grid grid-cols-2 gap-3 rounded-md bg-muted p-3 sm:grid-cols-3">
-        {[
-          ["Sin incidencias", data.ready], ["Por revisar", data.review], ["Bajas", data.cancelled],
-          ["Eventos nuevos", data.newEvents], ["En cola", data.queued], ["Sin cambios", data.unchanged],
-        ].map(([title, value]) => (
-          <div key={title}>
-            <dt className="text-muted-foreground">{title}</dt>
-            <dd className="text-base font-semibold tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p>Aperturas incluidas · {data.openings}. Pendientes fuera del lote · {data.deferred}.</p>
-      {data.issues.length > 0 && (
-        <div className="rounded-md border border-warning/60 p-3">
-          <SectionHeading as="h3" variant="subsection">Motivos de revisión</SectionHeading>
-          <ul className="mt-2 space-y-1">
-            {data.issues.map(({ issue, total }) => (
-              <li key={issue} className="break-words"><strong>{total}</strong> · {issue}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <details>
-        <summary className="cursor-pointer font-medium text-primary">Desglose por tipo de movimiento</summary>
-        <dl className="mt-2 divide-y">
-          {data.kinds.map(({ kind, total }) => (
-            <div key={kind} className="flex justify-between gap-3 py-1">
-              <dt>{label(kind)}</dt>
-              <dd className="tabular-nums">{total}</dd>
-            </div>
-          ))}
-        </dl>
-      </details>
-      <p className="text-muted-foreground">
-        LibrePaq cotejará los documentos y las pólizas existentes al recibir los movimientos.
-      </p>
     </div>
   );
 }

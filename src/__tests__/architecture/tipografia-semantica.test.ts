@@ -60,6 +60,7 @@ const MODULOS_MIGRADOS: readonly string[] = [
   "src/features/catalogos",
   "src/features/onboarding",
   "src/features/auth",
+  "src/features/legal",
   "src/components/layout",
 ];
 

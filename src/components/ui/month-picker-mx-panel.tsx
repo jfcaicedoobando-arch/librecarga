@@ -26,17 +26,19 @@ export function MonthPickerMxPanel({ value, min, max, onSelect }: Props) {
     <>
       <div className="flex items-center justify-between mb-2">
         <Button
+          type="button"
           variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
           onClick={() => setViewYear((y) => y - 1)} aria-label="Año anterior"
         >
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          <ChevronLeft className="size-4" aria-hidden="true" />
         </Button>
         <div className="text-body font-medium tabular-nums">{viewYear}</div>
         <Button
+          type="button"
           variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
           onClick={() => setViewYear((y) => y + 1)} aria-label="Año siguiente"
         >
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          <ChevronRight className="size-4" aria-hidden="true" />
         </Button>
       </div>
       <div className="grid grid-cols-3 gap-1">
@@ -46,6 +48,7 @@ export function MonthPickerMxPanel({ value, min, max, onSelect }: Props) {
           return (
             <Button
               key={label}
+              type="button"
               variant={parsed?.year === viewYear && parsed?.month === idx + 1 ? "default" : "ghost"}
               size="sm"
               disabled={outOfRange}

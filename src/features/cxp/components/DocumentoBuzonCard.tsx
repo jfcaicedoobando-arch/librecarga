@@ -30,7 +30,7 @@ const TEXTOS: Record<EstadoAutocarga, string> = {
 function EstadoLectura({ estado, mensaje }: { estado: EstadoAutocarga; mensaje: string | null }) {
   return (
     <p className="flex items-center gap-1.5 text-body-sm text-muted-foreground" aria-live="polite">
-      {estado === "cargando" && <Loader2 className="h-4 w-4 animate-spin" />}
+      {estado === "cargando" && <Loader2 className="size-4 animate-spin" />}
       {estado === "listo" && <CheckCircle2 className="h-3.5 w-3.5 text-success" />}
       {estado === "error" && <AlertTriangle className="h-3.5 w-3.5 text-warning" />}
       {mensaje ?? TEXTOS[estado]}
@@ -46,7 +46,7 @@ export function DocumentoBuzonCard({ entrante, estado, mensaje, onVerArchivo, on
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <FileText className="h-4 w-4 shrink-0 text-info" aria-hidden />
+            <FileText className="size-4 shrink-0 text-info" aria-hidden />
             <span className="truncate text-body font-semibold">{entrante.nombreArchivo}</span>
             <Badge variant="outline" size="xs">
               <Ship className="mr-1 h-3 w-3" aria-hidden />
@@ -65,7 +65,7 @@ export function DocumentoBuzonCard({ entrante, estado, mensaje, onVerArchivo, on
         <div className="flex shrink-0 flex-wrap gap-2">
           {estado === "error" && onReintentar && (
             <Button size="sm" variant="outline" onClick={onReintentar}>
-              <RefreshCw className="mr-2 h-4 w-4" aria-hidden /> Reintentar lectura
+              <RefreshCw className="mr-2 size-4" aria-hidden /> Reintentar lectura
             </Button>
           )}
           {estado === "cargando" && (
@@ -79,7 +79,7 @@ export function DocumentoBuzonCard({ entrante, estado, mensaje, onVerArchivo, on
               variant="outline"
               onClick={() => onVerArchivo(entrante.archivoPath, entrante.nombreArchivo)}
             >
-              <FileText className="mr-2 h-4 w-4" /> Ver PDF
+              <FileText className="mr-2 size-4" /> Ver PDF
             </Button>
           )}
           {entrante.xmlPath && (
@@ -90,7 +90,7 @@ export function DocumentoBuzonCard({ entrante, estado, mensaje, onVerArchivo, on
                 onVerArchivo(entrante.xmlPath as string, entrante.xmlNombre ?? "cfdi.xml")
               }
             >
-              <FileCode2 className="mr-2 h-4 w-4" /> Ver XML
+              <FileCode2 className="mr-2 size-4" /> Ver XML
             </Button>
           )}
         </div>

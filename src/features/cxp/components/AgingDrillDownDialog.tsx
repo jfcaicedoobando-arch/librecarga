@@ -155,7 +155,7 @@ function AgingDrillDownBody({ proveedor, open, onOpenChange, cubetaInicial = "to
   return (
     <TooltipProvider delayDuration={150}>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className={`${dialogSize["3xl"]} max-h-[90vh] flex flex-col gap-0 p-0`}>
+        <DialogContent className={`${dialogSize["3xl"]} max-h-[90dvh] flex flex-col gap-0 p-0`}>
           <AgingHeader proveedor={proveedor} detalleDisponible={detalleDisponible} count={filtradas.length} fechaReferencia={fechaReferencia} />
           {proveedor && (
             <AgingActionBar options={opciones} cubeta={cubeta} onChange={setCubeta}

@@ -8,7 +8,6 @@ import NuevoClienteDialog from "@/features/cliente/components/NuevoClienteDialog
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
-import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { UnifiedFiltersBar } from "@/components/shared/filters/UnifiedFiltersBar";
 import { useTableFilters } from "@/hooks/shared/useTableFilters";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
@@ -99,46 +98,40 @@ export default function Clientes() {
       >
       <Card>
         <CardContent className="p-0">
-          {isLoading && !clientes.length ? (
-            <div className="p-4">
-              <ListSkeleton rows={8} />
-            </div>
-          ) : (
-            <ResponsiveDataTable
-              columns={columns}
-              data={clientes}
-              isLoading={isLoading}
-              emptyMessage={search ? `Sin resultados para «${search}»` : "No hay clientes registrados"}
-              emptyState={
-                <EmptyState
-                  icon={Building2}
-                  title={search ? `Sin resultados para «${search}»` : "Aún no hay clientes"}
-                  description={search ? "Ajusta la búsqueda o límpiala para ver todos los clientes." : "Crea tu primer cliente para empezar a cotizar y facturar."}
-                  primaryAction={
-                    search
-                      ? { label: "Limpiar búsqueda", onClick: () => setSearch("") }
-                      : canAltaCliente
-                        ? { label: "Crear cliente", onClick: () => setDialogOpen(true) }
-                        : undefined
-                  }
-                />
-              }
-              getRowHref={(c) => `/clientes/${c.id}`}
-              rowKey={(c) => c.id}
-              density={TABLE_DENSITY.listado}
-              mobileCard={(c) => <ClienteMobileCard c={c} />}
-              pagination={{
-                page,
-                totalPages,
-                onPageChange: setPage,
-                pageSize,
-                onPageSizeChange: (s: number) => { setPageSize(s); setPage(0); },
-                pageSizeOptions: [50, 100, 200, 500],
-                pageSizeLabels: { 500: "500" },
-                total: totalCount,
-              }}
-            />
-          )}
+          <ResponsiveDataTable
+            columns={columns}
+            data={clientes}
+            isLoading={isLoading}
+            emptyMessage={search ? `Sin resultados para «${search}»` : "No hay clientes registrados"}
+            emptyState={
+              <EmptyState
+                icon={Building2}
+                title={search ? `Sin resultados para «${search}»` : "Aún no hay clientes"}
+                description={search ? "Ajusta la búsqueda o límpiala para ver todos los clientes." : "Crea tu primer cliente para empezar a cotizar y facturar."}
+                primaryAction={
+                  search
+                    ? { label: "Limpiar búsqueda", onClick: () => setSearch("") }
+                    : canAltaCliente
+                      ? { label: "Crear cliente", onClick: () => setDialogOpen(true) }
+                      : undefined
+                }
+              />
+            }
+            getRowHref={(c) => `/clientes/${c.id}`}
+            rowKey={(c) => c.id}
+            density={TABLE_DENSITY.listado}
+            mobileCard={(c) => <ClienteMobileCard c={c} />}
+            pagination={{
+              page,
+              totalPages,
+              onPageChange: setPage,
+              pageSize,
+              onPageSizeChange: (s: number) => { setPageSize(s); setPage(0); },
+              pageSizeOptions: [50, 100, 200, 500],
+              pageSizeLabels: { 500: "500" },
+              total: totalCount,
+            }}
+          />
         </CardContent>
       </Card>
       </CargaGuard>

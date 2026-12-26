@@ -108,10 +108,14 @@ function EtaLabelAdornment({
 // ── StepDatosRutaFechas ────────────────────────────────────────────────────────
 
 export function StepDatosRutaFechas({ errors, diasTransitoSugerencia }: Props) {
-  const { control, watch } = useFormContext<EmbarqueFormValues>();
+  const { control, watch, setError, clearErrors } = useFormContext<EmbarqueFormValues>();
   const etd = watch("etd");
   const eta = watch("eta");
   const { hasSugerencia, sugerencia, autoApplied, recalcular } = useEtaSugerencia(etd, eta, diasTransitoSugerencia);
+  const marcarInvalida = useCallback((campo: "etd" | "eta", invalid: boolean) => {
+    if (invalid) setError(campo, { type: "manual", message: "Fecha inválida. Usa DD/MM/AAAA." });
+    else clearErrors(campo);
+  }, [setError, clearErrors]);
 
   return (
     <>
@@ -127,6 +131,7 @@ export function StepDatosRutaFechas({ errors, diasTransitoSugerencia }: Props) {
               value={field.value ?? ""}
               calendarMax={eta || undefined}
               onChange={field.onChange}
+              onInvalidChange={(invalid) => marcarInvalida("etd", invalid)}
               errorText={errors.etd ?? null}
               className="w-full"
             />
@@ -157,6 +162,7 @@ export function StepDatosRutaFechas({ errors, diasTransitoSugerencia }: Props) {
               value={field.value ?? ""}
               calendarMin={etd || undefined}
               onChange={field.onChange}
+              onInvalidChange={(invalid) => marcarInvalida("eta", invalid)}
               errorText={errors.eta ?? null}
               className="w-full"
             />
