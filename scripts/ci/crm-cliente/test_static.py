@@ -40,6 +40,14 @@ class Contracts(unittest.TestCase):
                          'h.wait_blocked(kam,conv)',"ok(call(b,'create'",'before[\'companies\']'):
             self.assertIn(fragment,sql)
         self.assertIn('original_verify()', (HERE/'run-actions.py').read_text(encoding='utf-8'))
+    def test_current_company_lock_and_accounting_are_distinct(self):
+        sql = (HERE/'cases.py').read_text(encoding='utf-8')
+        self.assertIn('company_owner_dml=True', (HERE/'run-final-actions.py').read_text())
+        self.assertNotIn('company_owner_dml=True', (HERE/'run-actions.py').read_text())
+        self.assertIn("holder.actor == f['actor'] and a.actor == b.actor == f['writer']", sql)
+        self.assertIn("holder.execute(\"SELECT id FROM public.crm_empresas", sql)
+        self.assertIn('AND NOT FOUND THEN RAISE EXCEPTION \'CRM_FIXTURE_DML_FILTERED', sql)
+        self.assertLess(sql.index("cb=ok(call(b,'create'"), sql.index('holder.commit()'))
     def test_full_identity_equality_and_claim_serialization(self):
         sql=(ROOT/'supabase/schema/crm/convertir_prospecto_a_cliente_rpc.sql').read_text(encoding='utf-8')
         self.assertEqual(sql.count('v_empresa_ids IS DISTINCT FROM v_empresa_esperada'),2)

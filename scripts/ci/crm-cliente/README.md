@@ -101,3 +101,11 @@ unexpected definitions and each existing security/ACL drift. The earlier local
 0034 runtime evidence above is historical, not validation of this correction.
 The updated runtime stage is `final-0041-verify-only`; its fresh Actions run
 is required before claiming current runtime success. No migration is changed.
+
+### CRM permissions after 0206
+
+The final stage uses the owning KAM for direct company and link changes.
+An independent session holds the old company lock through both accounting
+commits. Accounting still creates and converts clients with the contador role.
+Direct changes must affect a row or return the expected domain error. The
+historical stage keeps its original actors and both stages retain all 19 cases.
