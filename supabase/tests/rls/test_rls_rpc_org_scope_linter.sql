@@ -9,6 +9,8 @@
 --   client_users · agente_users · llamada a org_scope()
 -- (mismo criterio de anclas que test_rls_policy_linter.sql, más los helpers
 -- de identidad por org/agente que envuelven esas tablas).
+-- La delegación de 0222 se prueba por firma, definición completa y permisos
+-- de ambas funciones, y con dos organizaciones en test_rls_invoice_documentar.
 --
 -- Motivo: la clase de bugs cross-tenant de la Ola 1 (RPC que chequea rol
 -- global en user_roles y opera sobre IDs de otra org). Las RPCs nuevas deben
@@ -52,6 +54,7 @@ DECLARE
   flagged text[];
   fuera text[];
   muertas text[];
+  delegada oid;
   anclas text := '(organization_id|organization_members|current_user_org_id|default_user_org_id|has_role_in_org|has_any_role_in_org|current_agente_org|current_agente_id|current_user_client_ids|client_users|agente_users|\morg_scope[[:space:]]*\()';
   whitelist text[] := ARRAY[
     -- ── A. Helpers de rol/plataforma: el rol de plataforma vive en
@@ -121,6 +124,28 @@ BEGIN
     RAISE EXCEPTION 'RPC ORG-SCOPE LINTER FAIL: regresión en la detección de anclas';
   END IF;
 
+  -- 0222 valida la factura antes de leer o escribir mediante el cuerpo privado
+  -- de 0217. Este exige org_scope(), membresía y proveedor y factura de esa org.
+  -- Se revisaron ambas definiciones en PG 17. Si cambia cualquiera, revisar la
+  -- delegación de nuevo. Nunca eximir el nombre ni otras sobrecargas.
+  SELECT rpc.oid INTO delegada
+    FROM pg_proc rpc JOIN pg_proc interno ON interno.proowner = rpc.proowner
+   WHERE rpc.oid = 'public.invoice_documentar(uuid,jsonb)'::regprocedure
+     AND interno.oid = 'public.invoice_documentar_previo(uuid,jsonb)'::regprocedure
+     AND interno.prosrc ~* anclas
+     AND has_function_privilege('authenticated', rpc.oid, 'EXECUTE')
+     AND NOT has_function_privilege('anon', rpc.oid, 'EXECUTE')
+     AND NOT has_function_privilege('authenticated', interno.oid, 'EXECUTE')
+     AND NOT has_function_privilege('anon', interno.oid, 'EXECUTE')
+     AND NOT has_function_privilege('service_role', interno.oid, 'EXECUTE')
+     AND encode(sha256(convert_to(replace(pg_get_functiondef(rpc.oid), chr(13), ''), 'UTF8')), 'hex')
+         = '1e1ff84a6e52da220742ab6ee89bbcae6db924eb2da35c0f604f98665be99339'
+     AND encode(sha256(convert_to(replace(pg_get_functiondef(interno.oid), chr(13), ''), 'UTF8')), 'hex')
+         = '0b584b342cdf1a0c3e8206954420c9192e008b43f71f7102ba1b7ab0744b4a22';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'RPC ORG-SCOPE LINTER FAIL: revisar definición, permisos y delegación de invoice_documentar a invoice_documentar_previo';
+  END IF;
+
   -- Funciones SECURITY DEFINER ejecutables por authenticated SIN ancla tenant.
   SELECT array_agg(p.proname ORDER BY p.proname)
     INTO flagged
@@ -131,6 +156,7 @@ BEGIN
      AND p.prokind = 'f'
      AND p.prorettype <> 'pg_catalog.trigger'::regtype
      AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+     AND p.oid IS DISTINCT FROM delegada
      AND p.prosrc !~* anclas;
 
   -- 1) Nuevas sin ancla y fuera de la whitelist → FAIL.

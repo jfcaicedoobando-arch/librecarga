@@ -10,8 +10,7 @@
 --     observable: tras gastar el saldo con un primer traspaso, un segundo
 --     traspaso que reutilizaría el mismo saldo se rechaza y el saldo de la
 --     cuenta nunca queda negativo. Además se verifica que el cuerpo de la
---     función contiene el `FOR UPDATE` (evita que alguien quite el candado
---     sin que ningún test lo note).
+--     función llama al auxiliar que ejecuta el FOR UPDATE en ambas cuentas.
 --   · Defecto 3 (fecha de corte): p_fecha anterior a
 --     GREATEST(origen.fecha_saldo_inicial, destino.fecha_saldo_inicial) se
 --     rechaza con LC_TRASPASO_FECHA_ANTERIOR_CORTE.
@@ -24,17 +23,22 @@
 
 BEGIN;
 
--- CASO 1 · el cuerpo vigente sigue teniendo el candado FOR UPDATE sobre
--- cuentas_bancarias (regresión: si alguien reescribe la función sin el
--- candado, este caso truena aunque el resto de la lógica siga "pasando").
+-- CASO 1 · comprobar tanto el recorrido como el bloqueo delegado.
 DO $caso1$
 DECLARE
   v_def text := pg_get_functiondef(
     'public.registrar_traspaso_bancario(uuid,uuid,date,numeric,numeric,numeric,text,text,uuid)'::regprocedure
   );
+  v_lock text := pg_get_functiondef('public._lock_cuenta_bancaria(uuid)'::regprocedure);
+  v_paso text := 'FOR v_cta_lock IN\s+SELECT id FROM public\.cuentas_bancarias\s+'
+    || 'WHERE id IN \(p_cuenta_origen_id, p_cuenta_destino_id\)\s+AND deleted_at IS NULL\s+'
+    || 'ORDER BY id\s+LOOP\s+PERFORM public\._lock_cuenta_bancaria\(v_cta_lock\);\s+END LOOP;';
 BEGIN
-  IF v_def !~* 'FOR UPDATE' THEN
-    RAISE EXCEPTION 'CASO 1 FALLÓ: registrar_traspaso_bancario ya no bloquea las cuentas con FOR UPDATE';
+  IF v_def !~* v_paso
+     OR position('public.saldo_cuenta_bancaria(p_cuenta_origen_id)' IN v_def)
+        <= position('public._lock_cuenta_bancaria(v_cta_lock)' IN v_def)
+     OR v_lock !~* 'FROM public\.cuentas_bancarias cb\s+WHERE cb\.id = p_cuenta_id[^;]+FOR UPDATE;' THEN
+    RAISE EXCEPTION 'CASO 1 FALLÓ: faltó bloquear ambas cuentas en orden antes de consultar el saldo';
   END IF;
   IF v_def !~* 'FECHA_ANTERIOR_CORTE' THEN
     RAISE EXCEPTION 'CASO 1 FALLÓ: registrar_traspaso_bancario ya no valida la fecha de corte';
@@ -116,7 +120,7 @@ BEGIN
   );
 
   v_saldo := public.saldo_cuenta_bancaria(v_c1);
-  IF v_saldo <> 300 THEN
+  IF v_saldo IS DISTINCT FROM 300 THEN
     RAISE EXCEPTION 'CASO 3 FALLÓ: saldo esperado 300 tras el primer traspaso, obtuvo %', v_saldo;
   END IF;
 
@@ -139,7 +143,7 @@ BEGIN
   IF v_saldo < 0 THEN
     RAISE EXCEPTION 'CASO 3 FALLÓ: el saldo de la cuenta origen quedó negativo (%)', v_saldo;
   END IF;
-  IF v_saldo <> 300 THEN
+  IF v_saldo IS DISTINCT FROM 300 THEN
     RAISE EXCEPTION 'CASO 3 FALLÓ: el saldo cambió tras el traspaso rechazado (esperado 300, obtuvo %)', v_saldo;
   END IF;
   RAISE NOTICE 'CASO 3 OK: el saldo de la cuenta origen nunca queda negativo (%)', v_saldo;
