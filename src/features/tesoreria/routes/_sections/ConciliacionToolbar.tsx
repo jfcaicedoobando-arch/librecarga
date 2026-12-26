@@ -1,10 +1,3 @@
-/**
- * Barra de acciones de Conciliación bancaria (cuenta, estado, importar,
- * conciliar exactos y movimiento manual).
- *
- * Extraída de `TesoreriaConciliacion.tsx` para respetar el límite de 200
- * líneas por archivo (baseline de arquitectura). Sólo presentación.
- */
 import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { conciliacion2027 } from "@/lib/conciliacion2027";
 import { useState, type ChangeEvent, type RefObject } from "react";
@@ -26,6 +19,12 @@ interface CuentaOpcion {
   moneda: string;
 }
 
+interface FiltroAuxiliar {
+  estado: EstadoFiltroAuxiliar;
+  onEstadoChange: (estado: EstadoFiltroAuxiliar) => void;
+  enAuxiliar?: boolean;
+}
+
 interface Props {
   cuentas: CuentaOpcion[];
   cuentaId: string;
@@ -34,9 +33,7 @@ interface Props {
   reintentandoCuentas?: boolean;
   onRetryCuentas?: () => void;
   onCuentaChange: (id: string) => void;
-  estado: EstadoFiltroAuxiliar;
-  onEstadoChange: (estado: EstadoFiltroAuxiliar) => void;
-  filtroEnAuxiliar?: boolean;
+  filtro: FiltroAuxiliar;
   pendientesCount: number;
   pendientesCuenta?: number;
   isAutoConciliando: boolean;
@@ -54,7 +51,7 @@ const permiteImportar = (piloto: boolean | null, revisar: boolean) =>
 
 export function ConciliacionToolbar({
   cuentas, cuentaId, cuentasLoading, cuentasError, reintentandoCuentas, onRetryCuentas,
-  onCuentaChange, estado, onEstadoChange, filtroEnAuxiliar,
+  onCuentaChange, filtro: { estado, onEstadoChange, enAuxiliar },
   pendientesCount, pendientesCuenta, isAutoConciliando, onConciliarExactos, onAbrirManual,
   fileRef, onFile, importando, permisos: { capturar: puedeCapturar, revisar: puedeRevisar, piloto = conciliacion2027, onRetryPiloto },
 }: Props) {
@@ -76,7 +73,7 @@ export function ConciliacionToolbar({
           </div>
         )}
 
-        <FiltroEstadoAuxiliar estado={estado} onEstadoChange={onEstadoChange} disabled={!cuentaId} visible={!filtroEnAuxiliar} />
+        <FiltroEstadoAuxiliar estado={estado} onEstadoChange={onEstadoChange} disabled={!cuentaId} visible={!enAuxiliar} />
 
         <div className="flex-1" />
 
@@ -128,7 +125,7 @@ export function ConciliacionToolbar({
   );
 }
 
-export function FiltroEstadoAuxiliar({ estado, onEstadoChange, disabled, visible = true }: Pick<Props, "estado" | "onEstadoChange">
+export function FiltroEstadoAuxiliar({ estado, onEstadoChange, disabled, visible = true }: Pick<FiltroAuxiliar, "estado" | "onEstadoChange">
   & { disabled?: boolean; visible?: boolean }) {
   if (!visible) return null;
   return (
@@ -142,8 +139,8 @@ export function FiltroEstadoAuxiliar({ estado, onEstadoChange, disabled, visible
   );
 }
 
-type ConciliarProps = Pick<Props, "cuentaId" | "estado" | "pendientesCount" | "pendientesCuenta"
-  | "isAutoConciliando" | "onConciliarExactos"> & { moneda?: string };
+type ConciliarProps = Pick<Props, "cuentaId" | "pendientesCount" | "pendientesCuenta"
+  | "isAutoConciliando" | "onConciliarExactos"> & { estado: EstadoFiltroAuxiliar; moneda?: string };
 
 function ConciliarCoincidencias({
   moneda, cuentaId, estado, pendientesCount, pendientesCuenta, isAutoConciliando, onConciliarExactos,

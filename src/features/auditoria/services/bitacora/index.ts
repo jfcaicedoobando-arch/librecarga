@@ -33,7 +33,8 @@ async function leerHistorialPagoProveedor(facturaId: string, organizationId: str
       .eq("modulo", "tesoreria").eq("detalles->>factura_id", facturaId)
       .eq("accion", "Ejecutó pago programado").range(inicio, fin), { lote: 50 }),
     leerTodasLasPaginas("bitacora.idsPagosProveedor", (inicio, fin) => supabase.from("pagos_proveedor")
-      .select("id").eq("organization_id", organizationId).eq("proveedor_factura_id", facturaId)
+      .select("id") // SOFT-DELETE-OK: La bitácora conserva correcciones de pagos dados de baja, sólo lee IDs de la factura.
+      .eq("organization_id", organizationId).eq("proveedor_factura_id", facturaId)
       .order("id").range(inicio, fin)),
   ]);
   // Las correcciones se registran contra el pago, incluso si luego se da de baja.

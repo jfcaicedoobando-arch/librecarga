@@ -9,8 +9,7 @@ import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Wallet } from "lucide-react";
 import { HeaderWithTooltip } from "./DialogDetallePagosProveedor.parts";
 import { PagoFila, PagoTarjeta, type PagoRow } from "./DialogDetallePagosProveedor.fila";
-import { useCuentasBancarias } from "@/features/tesoreria";
-import { useVinculosPdfPorMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
+import { useCuentasBancarias, useVinculosPdfPorMovimiento } from "@/features/tesoreria";
 import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { useIsMobile } from "@/hooks/shared/useIsMobile";
 

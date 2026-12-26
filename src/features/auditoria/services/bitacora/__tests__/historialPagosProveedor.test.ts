@@ -72,7 +72,7 @@ it("recupera correcciones por los IDs de pago de la factura y de la empresa acti
   expect(res.datos.map(e => e.id)).toEqual(["registro", "correccion"]);
   expect(res.datos.at(-1)?.detalles).toEqual(correccion.detalles);
   expect(mock.tableCalls.find(c => c.table === "pagos_proveedor")?.opArgs).toEqual(expect.arrayContaining([
-    ["organization_id", "org-a"], ["proveedor_factura_id", "factura-a"],
+    ["id"], ["organization_id", "org-a"], ["proveedor_factura_id", "factura-a"],
   ]));
   expect(mock.tableCalls.at(-1)?.opArgs).toEqual(expect.arrayContaining([
     ["organization_id", "org-a"], ["accion", "corregir_pago_proveedor"], ["entidad_id", ["pago-de-factura"]],

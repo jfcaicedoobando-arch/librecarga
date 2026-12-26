@@ -14,8 +14,7 @@ function renderToolbar(puedeCapturar: boolean, opciones?: Partial<ComponentProps
       cuentas={[{ id: "c1", banco: "BBVA", alias: "Principal", moneda: "MXN" }]}
       cuentaId="c1"
       onCuentaChange={vi.fn()}
-      estado="Pendiente"
-      onEstadoChange={vi.fn()}
+      filtro={{ estado: "Pendiente", onEstadoChange: vi.fn() }}
       pendientesCount={2}
       isAutoConciliando={false}
       onConciliarExactos={vi.fn()}

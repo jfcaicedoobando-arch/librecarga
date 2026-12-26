@@ -26,3 +26,4 @@ export { useFlujoProyectado } from "./useFlujoProyectado";
 ;
 export * from "./useMovimientosPendientes";
 export { usePagosProgramables } from "./usePagosProgramables";
+export { useVinculosPdfPorMovimiento, type VinculoPdfMovimiento } from "./useVinculosPdfPorMovimiento";

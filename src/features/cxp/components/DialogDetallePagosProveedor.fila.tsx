@@ -10,7 +10,7 @@ import { ConciliacionPagoCell } from "./ConciliacionPagoCell";
 import { Hint } from "@/components/shared/Hint";
 import { esPagoAnticipo, origenPagoAnticipo, type PagoConOrigenAnticipo } from "../domain/pagoAnticipoOrigen";
 import type { PagoProveedorConMov } from "../services/pagosProveedorTypes";
-import type { VinculoPdfMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
+import type { VinculoPdfMovimiento } from "@/features/tesoreria";
 
 import { TableCell, TableRow } from "@/components/ui/table";
 export interface PagoRow extends PagoConOrigenAnticipo {

@@ -1,8 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
-import type { VinculoPdfMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
+import type { VinculoPdfMovimiento } from "@/features/tesoreria";
 import { render, screen, within } from "@testing-library/react";
 import { PagoFila, PagoTarjeta, type PagoRow } from "../DialogDetallePagosProveedor.fila";
+import { PagosTable } from "../DialogDetallePagosProveedor.sections";
+
+const { leerVinculosPdf } = vi.hoisted(() => ({ leerVinculosPdf: vi.fn() }));
+vi.mock("@/features/tesoreria", () => ({
+  useCuentasBancarias: () => ({ data: [] }),
+  useVinculosPdfPorMovimiento: leerVinculosPdf,
+}));
+vi.mock("@/hooks/shared/useIsMobile", () => ({ useIsMobile: () => true }));
 
 vi.mock("@/features/cxp/hooks/useConciliacionPagoCellController", () => ({
   useConciliacionPagoCellController: () => ({
@@ -98,4 +106,15 @@ it("muestra ausencia de vínculo sólo cuando la lectura del PDF está disponibl
   expect(screen.getByText("Registrado")).toBeInTheDocument();
   rerender(vista(new Map<string, VinculoPdfMovimiento>()));
   expect(screen.getByText("Registrado · sin vínculo al PDF")).toBeInTheDocument();
+});
+
+it("consulta el estado por el apunte visible y lo presenta en la lista móvil", () => {
+  const p = pago("MXN", "MXN");
+  leerVinculosPdf.mockReturnValue({ data: new Map([["movimiento-fixture", { estado: "vinculado" }]]) });
+  render(<PagosTable pagos={[p]} pilotoBancario canEdit isLoading={false} isError={false}
+    retrying={false} onRetry={vi.fn()} onEliminarPago={vi.fn()} onEditarPago={vi.fn()} />);
+  expect(leerVinculosPdf).toHaveBeenCalledWith(["movimiento-fixture"]);
+  const lista = within(screen.getByRole("list", { name: "Pagos de la factura" }));
+  expect(lista.getByText("Vinculado al PDF")).toBeVisible();
+  expect(lista.getByRole("button", { name: "Corregir cuenta o fecha" })).toBeVisible();
 });

@@ -7,7 +7,7 @@ import { ToneBadge } from "@/components/shared/ToneBadge";
 import { Hint } from "@/components/shared/Hint";
 import { estadoAuxiliar } from "@/lib/domain/estadoAuxiliar";
 import { formatCurrency, formatFechaDia, formatNumber } from "@/lib/formatters";
-import type { VinculoPdfMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
+import type { VinculoPdfMovimiento } from "@/features/tesoreria";
 import type { useConciliacionPagoCellController } from "../hooks/useConciliacionPagoCellController";
 
 export interface MovimientoVinculado {

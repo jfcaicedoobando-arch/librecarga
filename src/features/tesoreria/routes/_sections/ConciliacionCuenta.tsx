@@ -103,9 +103,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
         reintentandoCuentas={consultaCuentas.isFetching}
         onRetryCuentas={() => void consultaCuentas.refetch()}
         onCuentaChange={cambiarCuenta}
-        estado={estado}
-        onEstadoChange={setEstado}
-        filtroEnAuxiliar={puedeRevisarPdf && !!cuentaId}
+        filtro={{ estado, onEstadoChange: setEstado, enAuxiliar: puedeRevisarPdf && !!cuentaId }}
         pendientesCount={pendientesCount}
         pendientesCuenta={resumen.isError ? undefined : resumen.data?.pendientes}
         isAutoConciliando={isAutoConciliando}

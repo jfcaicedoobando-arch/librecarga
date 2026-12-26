@@ -73,7 +73,7 @@ export function DistribuirEvidencia({
                 />
                 <Button type="button" size="sm" variant="outline"
                   disabled={!disponible || centavos(actual) === disponible}
-                  onClick={() => aplicar({ ...montos, [m.id]: (disponible / 100).toFixed(2) })}>
+                  onClick={() => aplicar({ ...montos, [m.id]: String(disponible / 100) })}>
                   Usar importe disponible
                 </Button>
               </div>

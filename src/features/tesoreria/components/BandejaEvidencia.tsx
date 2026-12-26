@@ -57,8 +57,7 @@ export function BandejaEvidencia({ cuenta, periodo, datosCuenta, cambiarPeriodo,
       <CardContent className="space-y-3 p-4">
         <SectionHeading>Estado bancario original</SectionHeading>
         <p className="text-body-sm text-muted-foreground">
-          Registrado indica que el movimiento existe en el auxiliar. Vinculado al banco requiere un cruce
-          confirmado. Consulta en LibrePaq si el despacho lo verificó en contabilidad.
+          Vincula las líneas del estado bancario con los movimientos del auxiliar. El despacho revisa las pólizas en LibrePaq.
         </p>
         <div className="max-w-xs space-y-1">
           <Label htmlFor={periodoId}>Periodo</Label>
