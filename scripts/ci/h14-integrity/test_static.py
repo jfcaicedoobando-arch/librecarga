@@ -179,6 +179,18 @@ class CiBoundaryTests(unittest.TestCase):
 class PostMigrateCompanionTests(unittest.TestCase):
     def test_pdf_review_keeps_both_tables_private_even_for_service_role(self):
         source = (ci.ROOT / 'supabase/tests/rls/_ci_check_librepaq_acl.sql').read_bytes()
+        # Las cuatro vistas privadas se validan aparte de las tablas con RLS.
+        start = source.index(b'  -- Las vistas no tienen')
+        end = source.index(b'  IF EXISTS (SELECT FROM pg_proc', start)
+        views = source[start:end]
+        for name in (b'lp_financial_sources_before_dates', b'lp_financial_sources',
+                     b'lp_paid_commissions', b'lp_commission_origins'):
+            self.assertEqual(views.count(b"'" + name + b"'"), 1)
+        self.assertIn(b"ARRAY['anon','authenticated','service_role']", views)
+        self.assertIn(b'has_any_column_privilege', views)
+        source = source[:start] + source[end:]
+        self.assertEqual(hashlib.sha256(source).hexdigest(),
+                         'a649886ee11e26a88c86ecfd9cae16d86eb13e246d38b680d2191a6ce79453de')
         oauth_table = b"'mcp_oauth_accesos',"
         mcp_helpers = (
             "  IF EXISTS (SELECT FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname ~ '^_mcp_'\n"
@@ -200,6 +212,18 @@ class PostMigrateCompanionTests(unittest.TestCase):
 
     def test_only_reviewed_acl_restorations_changed(self):
         source=(ci.ROOT/'supabase/tests/rls/_ci_post_migrate.sql').read_bytes()
+        views = (
+            b"REVOKE ALL ON public.lp_financial_sources_before_dates,public.lp_financial_sources,\n"
+            b"  public.lp_paid_commissions,public.lp_commission_origins FROM authenticated,service_role;\n"
+        )
+        self.assertEqual(source.count(views), 1)
+        self.assertLess(source.index(b'GRANT ALL ON ALL TABLES'), source.index(views))
+        source, pgcrypto = source.split(b'\n-- La imagen PostgreSQL de CI instala')
+        self.assertIn(b"AS 'SELECT public.gen_random_bytes($1)'", pgcrypto)
+        self.assertIn(b'REVOKE ALL ON FUNCTION extensions.gen_random_bytes(integer) FROM PUBLIC,anon,authenticated,service_role;', pgcrypto)
+        source = source.replace(views, b'', 1)
+        self.assertEqual(hashlib.sha256(source).hexdigest(),
+                         'a3cf8df150c834587c62f0a947db0ccb4fe907476ccc1f1df9189e8c6fbdf016')
         # 0240 conserva la revocación de service_role después del GRANT general.
         reader_delta = (
             b"  public.banco_operar(uuid,text,jsonb), public.banco_vinculos_pdf_movimiento(uuid[]),\n"
