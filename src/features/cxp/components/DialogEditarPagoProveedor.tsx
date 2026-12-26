@@ -6,6 +6,7 @@
  * emisión, TC válido, coherencia cuenta/moneda y monto que no exceda el saldo
  * disponible (devolviendo al saldo el importe del pago que se edita).
  */
+import { useState } from "react";
 import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
@@ -31,6 +32,7 @@ interface Props {
 export function DialogEditarPagoProveedor({ open, onOpenChange, factura, pago }: Props) {
   const actualizar = useActualizarPagoProveedor(factura?.id ?? "");
   const f = usePagoProveedorForm(factura, open, pago);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
 
   // YG-04: hay cambios sin guardar que se perderían al cerrar el modal.
   // SAFE-CAST: el helper puro sólo lee campos por nombre del form.
@@ -68,7 +70,7 @@ export function DialogEditarPagoProveedor({ open, onOpenChange, factura, pago }:
     }
   };
 
-  const submitDisabled = actualizar.isPending || f.validacion.error !== null;
+  const submitDisabled = actualizar.isPending || fechaInvalida || f.validacion.error !== null;
 
   const footer = (
     <>
@@ -98,7 +100,7 @@ export function DialogEditarPagoProveedor({ open, onOpenChange, factura, pago }:
       busy={actualizar.isPending}
     >
       {factura && <PagoFacturaHeaderInfo factura={factura} />}
-      <PagoProveedorFormBody factura={factura} {...f} />
+      <PagoProveedorFormBody factura={factura} {...f} onFechaInvalidChange={setFechaInvalida} />
     </FormDialogShell>
   );
 }

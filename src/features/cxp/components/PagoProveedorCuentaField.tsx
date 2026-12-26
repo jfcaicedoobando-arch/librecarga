@@ -55,7 +55,7 @@ export function PagoProveedorCuentaField(p: Props) {
   if (!p.requiereCuenta) {
     return (
       <div className="space-y-1">
-        <Label>Cuenta bancaria</Label>
+        <span className="text-body font-medium leading-none">Cuenta bancaria</span>
         <p className="text-body-sm text-muted-foreground">
           Pago en efectivo: no se registra salida de ninguna cuenta bancaria.
         </p>

@@ -22,6 +22,7 @@ import { ORDEN_TIPOS_IVA, TIPO_IVA_LABEL } from "./facturaTipoIva";
 import type { TipoIvaConcepto } from "@/features/facturacion/services/conceptosFacturaCrud";
 
 interface Props {
+  id?: string;
   value: TipoIvaConcepto | undefined;
   tipoOriginal?: TipoIvaConcepto | null;
   fronteraHabilitada: boolean;
@@ -30,7 +31,7 @@ interface Props {
 }
 
 export function FacturaTipoIvaSelect({
-  value, tipoOriginal, fronteraHabilitada, placeholder, onChange,
+  id, value, tipoOriginal, fronteraHabilitada, placeholder, onChange,
 }: Props) {
   const bloqueado = (tipo: TipoIvaConcepto) =>
     tipo === TIPO_IVA_FRONTERA && !puedeGuardarTipoIva(tipo, tipoOriginal, fronteraHabilitada);
@@ -43,7 +44,7 @@ export function FacturaTipoIvaSelect({
         onChange(tipo);
       }}
     >
-      <SelectTrigger className="h-9" aria-label="Tratamiento de IVA">
+      <SelectTrigger id={id} className="h-9" aria-label="Tratamiento de IVA">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

@@ -12,7 +12,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Hint } from "@/components/ui/hint";
 import { formatFechaHoraCorta } from "@/lib/formatters";
 import {
   useNotificacionesInternas,
@@ -43,32 +43,28 @@ export function NotificacionesPopover() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <Tooltip delayDuration={300}>
-        <TooltipTrigger asChild>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative min-h-11 min-w-11 md:h-8 md:w-8 md:min-h-0 md:min-w-0"
-              aria-label={noLeidas > 0 ? `Notificaciones, ${noLeidas} sin leer` : "Notificaciones"}
-            >
-              <Bell className="h-4 w-4" aria-hidden="true" />
-              {noLeidas > 0 && (
-                <Badge
-                  variant="destructive"
-                  aria-hidden="true"
-                  className="absolute top-1 right-1 md:-top-1 md:-right-1 h-4 min-w-4 px-1 text-2xs font-semibold leading-none flex items-center justify-center rounded-full tabular-nums"
-                >
-                  {noLeidas > 9 ? "9+" : noLeidas}
-                </Badge>
-              )}
-            </Button>
-          </PopoverTrigger>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" className="text-label">
-          Notificaciones
-        </TooltipContent>
-      </Tooltip>
+      <Hint label="Notificaciones" suppressed={open} side="bottom" delayDuration={300} className="text-label">
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="relative min-h-11 min-w-11 md:h-8 md:w-8 md:min-h-0 md:min-w-0"
+            aria-label={noLeidas > 0 ? `Notificaciones, ${noLeidas} sin leer` : "Notificaciones"}
+          >
+            <Bell className="size-4" aria-hidden="true" />
+            {noLeidas > 0 && (
+              <Badge
+                variant="destructive"
+                aria-hidden="true"
+                className="absolute top-1 right-1 md:-top-1 md:-right-1 h-4 min-w-4 px-1 text-2xs font-semibold leading-none flex items-center justify-center rounded-full tabular-nums"
+              >
+                {noLeidas > 9 ? "9+" : noLeidas}
+              </Badge>
+            )}
+          </Button>
+        </PopoverTrigger>
+      </Hint>
 
       <PopoverContent
         align="end"

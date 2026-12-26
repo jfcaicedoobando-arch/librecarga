@@ -8,6 +8,7 @@ import { FechaAplicacionAyuda } from "./FechaAplicacionAyuda";
 import { ArrowRightLeft, AlertTriangle } from "lucide-react";
 import { esMismoEmbarque } from "@/features/anticipos-proveedor/domain/ordenAnticiposPorEmbarque";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -149,10 +150,10 @@ export function AplicarAnticipoDesdeFacturaDialog({
           )}
         </div>
         {f.desajuste.hayDesajuste && (
-          <div className="md:col-span-2 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
-            <p className="text-label text-foreground">{f.desajuste.mensaje}</p>
-          </div>
+          <Alert variant="warning" className="md:col-span-2">
+            <AlertTriangle className="size-4" aria-hidden />
+            <AlertDescription className="text-label">{f.desajuste.mensaje}</AlertDescription>
+          </Alert>
         )}
       </FormDialogSection>
     </FormDialogShell>

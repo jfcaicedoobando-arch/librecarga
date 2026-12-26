@@ -34,19 +34,21 @@ interface Props {
   embarqueId?: string | null;
   embarqueExpediente?: string | null;
   onEmbarqueChange: (embarqueId: string | null, expediente: string | null) => void;
+  onFechaInvalidChange?: (invalid: boolean) => void;
 }
 
 export function RegistrarAnticipoFields({
   control, register, errors, moneda, requiereCuenta, cuentaBancariaId,
   cuentasDeMoneda, proveedorNombre, onProveedorNombre, bloquearProveedor,
   tcHint, equivalenteMxn, embarqueId, embarqueExpediente, onEmbarqueChange,
+  onFechaInvalidChange,
 }: Props) {
 
   return (
     <>
       <FormDialogSection title="Datos del anticipo">
         <div className="space-y-1.5">
-          <Label>Proveedor</Label>
+          <span className="text-body font-medium leading-none">Proveedor</span>
           {bloquearProveedor ? (
             <Input value={proveedorNombre} readOnly aria-label="Proveedor" />
           ) : (
@@ -75,6 +77,7 @@ export function RegistrarAnticipoFields({
                 name="fechaAnticipo"
                 value={field.value ?? ""}
                 onChange={field.onChange}
+                onInvalidChange={onFechaInvalidChange}
                 max={hoyMx()}
                 className="w-full"
               />
@@ -88,13 +91,13 @@ export function RegistrarAnticipoFields({
           {errors.monto && <p className="text-label text-destructive">{errors.monto.message}</p>}
         </div>
         <div className="space-y-1.5">
-          <Label>Moneda</Label>
+          <Label htmlFor="ant-moneda">Moneda</Label>
           <Controller
             control={control}
             name="moneda"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="ant-moneda"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="MXN">MXN</SelectItem>
                   <SelectItem value="USD">USD</SelectItem>

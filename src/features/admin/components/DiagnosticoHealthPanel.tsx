@@ -72,7 +72,7 @@ export function DiagnosticoHealthPanel() {
       <div className="flex items-center justify-between">
         <SectionHeading>Salud de la plataforma</SectionHeading>
         <Select value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
-          <SelectTrigger className="w-[200px]">
+          <SelectTrigger aria-label="Rango de tiempo" className="w-[200px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

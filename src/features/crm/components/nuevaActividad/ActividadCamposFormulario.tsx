@@ -32,9 +32,9 @@ export default function ActividadCamposFormulario({
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label>Tipo</Label>
+          <Label htmlFor="nueva-actividad-tipo">Tipo</Label>
           <Select value={tipo} onValueChange={(v) => onTipo(v as CrmActividadTipo)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger id="nueva-actividad-tipo"><SelectValue /></SelectTrigger>
             <SelectContent>
               {ACTIVIDAD_TIPOS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
             </SelectContent>

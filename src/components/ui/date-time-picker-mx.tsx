@@ -38,6 +38,7 @@ export interface DateTimePickerMxProps extends DateTimePickerMxAria {
   name?: string;
   autoFocus?: boolean;
   errorText?: string | null;
+  onInvalidChange?: (invalid: boolean) => void;
   id?: string;
   /** Aviso ámbar (no bloquea) si la fecha cae en fin de semana o festivo oficial. */
   avisarInhabil?: boolean;
@@ -49,7 +50,7 @@ export interface DateTimePickerMxProps extends DateTimePickerMxAria {
 export function DateTimePickerMx({
   value, onChange, placeholder = PLACEHOLDER_FECHA_HORA, className, title,
   disabled = false, readOnly = false, allowClear = true, min, max, name, autoFocus = false,
-  errorText, id, avisarInhabil = false,
+  errorText, onInvalidChange, id, avisarInhabil = false,
   "aria-label": ariaLabel, "aria-required": ariaRequired,
   "aria-invalid": ariaInvalid, "aria-describedby": ariaDescribedBy,
 }: DateTimePickerMxProps) {
@@ -58,9 +59,11 @@ export function DateTimePickerMx({
   const errorId = id ? `${id}-error` : autoErrorId;
   const avisoId = `${id ?? autoErrorId}-aviso`;
   const {
-    text, invalid, internalError, open, setOpen, inputRef, iso, hora, cambiarHora,
+    text, invalid, internalError, open, setOpen, inputRef, iso, fechaActiva, hora, cambiarHora,
     commit, handleChange, handlePaste, emitir, limpiar,
-  } = useDateTimePickerMxValor(value, onChange, { disabled, readOnly, allowClear, min, max });
+  } = useDateTimePickerMxValor(value, onChange, {
+    disabled, readOnly, allowClear, min, max, onInvalidChange,
+  });
 
   const bloqueado = disabled || readOnly;
   const showError = invalid || !!errorText;
@@ -165,7 +168,7 @@ export function DateTimePickerMx({
 
         <DateTimePickerMxPopoverContent
           horaId={horaId}
-          iso={iso}
+          iso={fechaActiva}
           hora={hora}
           min={min}
           max={max}

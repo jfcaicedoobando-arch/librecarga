@@ -5,6 +5,7 @@
  * (`canReasignarVendedorCrm`). Un vendedor conserva su asignación actual, pero
  * no ve un selector que la RLS le rechazaría al guardar.
  */
+import { useId } from "react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export default function VendedorSelect({ value, onChange, label = "Vendedor asignado", disabled = false }: Props) {
+  const selectId = useId();
   const { canReasignarVendedorCrm } = usePermissions();
   const { data: users = [] } = useUsuarios({ enabled: canReasignarVendedorCrm });
 
@@ -34,7 +36,7 @@ export default function VendedorSelect({ value, onChange, label = "Vendedor asig
 
   return (
     <div className="space-y-1">
-      <Label>{label}</Label>
+      <Label htmlFor={selectId}>{label}</Label>
       <Select
         value={value ?? "ninguno"}
         onValueChange={(v) => {
@@ -44,7 +46,7 @@ export default function VendedorSelect({ value, onChange, label = "Vendedor asig
         }}
         disabled={disabled}
       >
-        <SelectTrigger aria-label={label}><SelectValue placeholder="Sin asignar…" /></SelectTrigger>
+        <SelectTrigger id={selectId}><SelectValue placeholder="Sin asignar…" /></SelectTrigger>
         <SelectContent>
           <SelectItem value="ninguno">Sin asignar</SelectItem>
           {candidatos.map((u) => (

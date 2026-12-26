@@ -92,7 +92,7 @@ export default function PresupuestoCrmEditor() {
         />
       ) : (
       <div className="overflow-x-auto">
-      <Table>
+      <Table className="min-w-[540px]">
         <TableHeader>
           <TableRow>
             <TableHead>Mes</TableHead>

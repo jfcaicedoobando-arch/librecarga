@@ -37,7 +37,7 @@ function Miniatura({ a }: { a: AdjuntoPricing }) {
       {preparando ? <p role="status">Preparando enlace…</p> : (
         <>
           <p>No se pudo preparar el enlace.</p>
-          <Button variant="outline" size="sm" onClick={() => void refetch()} aria-label={`Reintentar enlace de ${a.nombre}`}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void refetch()} aria-label={`Reintentar enlace de ${a.nombre}`}>
             Reintentar enlace
           </Button>
         </>

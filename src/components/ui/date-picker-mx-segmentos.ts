@@ -89,11 +89,12 @@ function armar(anio: number, mes: number, dia: number): string {
  */
 export function ajustarFechaIso(iso: string, tipo: SegmentoTipo, delta: number): string {
   const head = iso.slice(0, 10);
+  const sufijo = iso.slice(10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(head)) return iso;
   const [anio, mes, dia] = head.split("-").map(Number);
 
   if (tipo === "hora" || tipo === "minuto") {
-    const reloj = iso.slice(10).match(/^T(\d{2}):(\d{2})$/);
+    const reloj = sufijo.match(/^T(\d{2}):(\d{2})$/);
     if (!reloj) return head;
     // La captura es una fecha y hora local. UTC permite sumar sin aplicar la zona del navegador.
     const minutos = Number(reloj[2]) + delta * (tipo === "hora" ? 60 : 1);
@@ -103,13 +104,13 @@ export function ajustarFechaIso(iso: string, tipo: SegmentoTipo, delta: number):
   }
   if (tipo === "dia") {
     const d = new Date(Date.UTC(anio, mes - 1, dia + delta, 12));
-    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}${sufijo}`;
   }
   if (tipo === "mes") {
     const total = (anio * 12 + (mes - 1)) + delta;
-    return armar(Math.floor(total / 12), (total % 12) + 1, dia);
+    return `${armar(Math.floor(total / 12), (total % 12) + 1, dia)}${sufijo}`;
   }
-  if (tipo === "anio") return armar(anio + delta, mes, dia);
+  if (tipo === "anio") return `${armar(anio + delta, mes, dia)}${sufijo}`;
   return head;
 }
 
@@ -122,9 +123,18 @@ export function ajustarPeriodo(ym: string, tipo: SegmentoTipo, delta: number): s
   return `${String(Math.floor(total / 12)).padStart(4, "0")}-${String((total % 12) + 1).padStart(2, "0")}`;
 }
 
-/** Recorta un ISO al rango permitido (comparación lexicográfica, válida en ISO). */
+/** Recorta un ISO al rango permitido (normalizando hora cuando aplica). */
 export function limitarIso(iso: string, min?: string, max?: string): string {
-  if (min && iso < min) return min;
-  if (max && iso > max) return max;
+  if (/T\d{2}:\d{2}/.test(iso)) {
+    const cmpMin = min ? (min.length === 10 ? `${min}T00:00` : min.slice(0, 16)) : undefined;
+    const cmpMax = max ? (max.length === 10 ? `${max}T23:59` : max.slice(0, 16)) : undefined;
+    if (cmpMin && iso < cmpMin) return cmpMin;
+    if (cmpMax && iso > cmpMax) return cmpMax;
+    return iso;
+  }
+  const cmpMin = min?.slice(0, 10);
+  const cmpMax = max?.slice(0, 10);
+  if (cmpMin && iso < cmpMin) return cmpMin;
+  if (cmpMax && iso > cmpMax) return cmpMax;
   return iso;
 }

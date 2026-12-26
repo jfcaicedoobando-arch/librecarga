@@ -69,7 +69,7 @@ export function OrgDatosGeneralesCard({
             <p className="text-muted-foreground mb-1">Plan</p>
             {editing ? (
               <Select value={editPlan} onValueChange={setEditPlan}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Plan de la organización"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {planes.filter(p => p.activo).map((p) => (
                     <SelectItem key={p.id} value={p.nombre}>{p.nombre}</SelectItem>

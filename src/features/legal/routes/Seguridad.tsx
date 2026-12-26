@@ -120,7 +120,7 @@ function Card({ icon, title, children }: { icon: React.ReactNode; title: string;
       <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
         {icon}
       </div>
-      <h3 className="mb-1.5 text-base font-semibold tracking-tight text-foreground">{title}</h3>
+      <h2 className="mb-1.5 text-base font-semibold tracking-tight text-foreground">{title}</h2>
       <p className="text-body leading-relaxed text-muted-foreground">{children}</p>
     </div>
   );

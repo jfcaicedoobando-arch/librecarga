@@ -1,5 +1,6 @@
 /** Lista de tarifas con conflicto; el usuario marca cuáles conservar. */
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { formatUSD } from "@/lib/formatters";
 import type { TarifaImport } from "./importarTarifas";
 import type { Conflicto } from "./duplicadosTarifas";
@@ -28,14 +29,14 @@ export function ConflictosTarifasLista({ tarifas, conflictos, seleccion, onToggl
                 checked={seleccion.has(c.indice)}
                 onCheckedChange={(v) => onToggle(c.indice, v === true)}
               />
-              <label htmlFor={`conf-${c.indice}`} className="text-body-sm">
+              <Label htmlFor={`conf-${c.indice}`} className="text-body-sm font-normal">
                 Fila {t.fila}: {formatUSD(t.input.flete_base)} ({t.input.vigente_desde} → {t.input.vigente_hasta})
                 <span className="block text-muted-foreground">
                   {c.tipo === "existente"
                     ? `Ya existe una tarifa en ${c.estadoOtro} de ${formatUSD(c.fleteOtro)} (${c.vigenciaOtro}).`
                     : `Repetida en este lote con la ${c.estadoOtro} de ${formatUSD(c.fleteOtro)}.`}
                 </span>
-              </label>
+              </Label>
             </li>
           );
         })}

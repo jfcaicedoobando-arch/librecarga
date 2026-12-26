@@ -2,6 +2,7 @@
  * Pago en lote a proveedor: una transferencia bancaria contra varias facturas
  * del mismo proveedor y misma moneda (reparto FIFO editable renglón a renglón).
  */
+import { useState } from "react";
 import { Layers, Loader2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -47,15 +48,16 @@ export function DialogPagoLoteProveedor(p: Props) {
 
   const verificando = preflight.pendiente && !preflight.fallo;
   const mostrarAlertaPreflight = Boolean(preflight.error) && !verificando;
+  const [fechaInvalida, setFechaInvalida] = useState(false);
 
   const footer = (
     <>
       <Button variant="outline" onClick={() => p.onOpenChange(false)} disabled={s.guardando}>
         Cancelar
       </Button>
-      <Hint label={s.error ?? undefined}>
-        <span>
-          <Button onClick={s.submit} disabled={!!s.error} loading={s.guardando}>
+      <Hint label={s.error ?? (fechaInvalida ? "Corrige la fecha del pago." : undefined)}>
+        <span className="inline-flex">
+          <Button onClick={() => { if (!fechaInvalida) s.submit(); }} disabled={!!s.error || fechaInvalida} loading={s.guardando}>
             {s.guardando ? "Guardando…" : "Registrar pago en lote"}
           </Button>
         </span>
@@ -129,12 +131,12 @@ export function DialogPagoLoteProveedor(p: Props) {
         proveedorOrigen={p.proveedorOrigen}
         fecha={s.fecha}
         onFecha={s.setFecha}
+        fechaControl={{ disabled: s.guardando, onInvalidChange: setFechaInvalida }}
         total={s.total}
         onTotal={s.recalcular}
         saldoTotal={s.saldoTotal}
         tcDof={s.tcDof}
-        tcAplicable={s.tcAplicable}
-        tcBloqueado={s.tcBloqueado}
+        tcEstado={{ aplicable: s.tcAplicable, bloqueado: s.tcBloqueado }}
         metodo={s.metodo}
         onMetodo={s.setMetodo}
         cuentaId={s.cuentaId}

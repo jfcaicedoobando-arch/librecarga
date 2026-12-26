@@ -22,9 +22,9 @@ export default function SelectorEntidadActividad({ entidadTipo, entidadId, error
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div className="space-y-1">
-        <Label>Tipo de entidad</Label>
+        <Label htmlFor="nueva-actividad-entidad-tipo">Tipo de entidad</Label>
         <Select value={entidadTipo} onValueChange={(v) => onTipo(v as CrmEntidadTipo)}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectTrigger id="nueva-actividad-entidad-tipo"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="lead">Lead</SelectItem>
             <SelectItem value="oportunidad">Oportunidad</SelectItem>
@@ -32,10 +32,10 @@ export default function SelectorEntidadActividad({ entidadTipo, entidadId, error
         </Select>
       </div>
       <div className="space-y-1">
-        <Label className="flex items-center">
+        <span className="flex items-center text-body-sm font-medium leading-none">
           {esLead ? "Lead" : "Oportunidad"}
           <span className="text-destructive ml-0.5">*</span>
-        </Label>
+        </span>
         <div aria-describedby={error ? "nueva-actividad-entidad-error" : undefined}>
           {esLead ? (
             <LeadComboboxCrm value={entidadId} onChange={onId} />

@@ -112,9 +112,10 @@ export function DialogCategoria({ open, onOpenChange, categoria }: Props) {
           <Label htmlFor="categoria-orden">Orden</Label>
           <Input id="categoria-orden" type="number" inputMode="numeric" value={orden} onChange={(e) => setOrden(Number(e.target.value))} />
         </div>
-        <label className="flex items-center gap-2 text-body-sm">
-          <Checkbox checked={activa} onCheckedChange={(v) => setActiva(!!v)} /> Activa
-        </label>
+        <div className="flex items-center gap-2">
+          <Checkbox id="categoria-activa" checked={activa} onCheckedChange={(v) => setActiva(!!v)} />
+          <Label htmlFor="categoria-activa" size="sm">Activa</Label>
+        </div>
       </div>
     </FormDialogShell>
   );

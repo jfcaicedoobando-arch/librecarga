@@ -42,4 +42,15 @@ describe("AUD54 P2: selección real de tabla", () => {
     expect(screen.getByTestId("selection")).toHaveTextContent(/^PPD$/);
     expect(a8).toHaveAttribute("aria-checked", "false");
   });
+
+  it("permite seleccionar fila PPD individualmente y evita propagación al pulsar el folio", () => {
+    render(<Harness />);
+    const ppd = screen.getByRole("checkbox", { name: "Seleccionar factura PPD" });
+    fireEvent.click(ppd);
+    expect(screen.getByTestId("selection")).toHaveTextContent(/^PPD$/);
+    const link = screen.getByRole("link", { name: "PPD" });
+    expect(link).toHaveAttribute("target", "_blank");
+    fireEvent.click(link);
+    expect(screen.getByTestId("selection")).toHaveTextContent(/^PPD$/);
+  });
 });

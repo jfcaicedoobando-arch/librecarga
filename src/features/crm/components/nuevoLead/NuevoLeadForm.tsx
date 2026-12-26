@@ -102,18 +102,18 @@ export function NuevoLeadForm({ form, setForm, autoActividad, setAutoActividad, 
         />
       </div>
       <div className="space-y-1">
-        <Label>Origen</Label>
+        <Label htmlFor="nuevo-lead-origen">Origen</Label>
         <Select value={form.fuente} onValueChange={(v) => set("fuente", v as CrmLeadFuente)}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectTrigger id="nuevo-lead-origen"><SelectValue /></SelectTrigger>
           <SelectContent>
             {LEAD_FUENTES.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
       <div className="space-y-1">
-        <Label>Estado</Label>
+        <Label htmlFor="nuevo-lead-estado">Estado</Label>
         <Select value={form.estado} onValueChange={(v) => set("estado", v as CrmLeadEstado)}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectTrigger id="nuevo-lead-estado"><SelectValue /></SelectTrigger>
           <SelectContent>
             {/* v13.823.62: sólo estados manuales; los derivados los pone el ERP. */}
             {LEAD_ESTADOS_MANUALES.map((s) => (

@@ -39,6 +39,7 @@ interface Props {
   onChange: <K extends keyof PagoFormValues>(k: K, v: PagoFormValues[K]) => void;
   consultaCuentas: ConsultaCuentas;
   tc?: Omit<CampoTcProps, "values" | "onChange">;
+  onInvalidChange?: (invalid: boolean) => void;
 }
 
 const SIN_CUENTA = "sin-cuenta";
@@ -72,7 +73,7 @@ function EstadoCuentas({ consulta, sinCuentas, moneda }: { consulta: ConsultaCue
   );
 }
 
-export function PagoFormFields({ values, onChange, consultaCuentas, tc }: Props) {
+export function PagoFormFields({ values, onChange, consultaCuentas, tc, onInvalidChange }: Props) {
   // C4: sólo cuentas en la MISMA moneda del cobro. Antes se listaban todas y un
   // cobro en USD podía abonarse a una cuenta MXN con la cifra en dólares.
   const cuentasCompatibles = (consultaCuentas.data ?? []).filter((c) => c.moneda === values.moneda && c.activa !== false);
@@ -88,6 +89,7 @@ export function PagoFormFields({ values, onChange, consultaCuentas, tc }: Props)
           title="Fecha de pago"
           value={values.fecha}
           onChange={(v) => onChange("fecha", v)}
+          onInvalidChange={onInvalidChange}
           className="w-full"
         />
       </div>

@@ -111,8 +111,8 @@ export default function ComprasPagos() {
             </Select>
           </div>
           <div className="space-y-1 sm:col-span-2 lg:col-span-1">
-            <Label>Buscar</Label>
-            <SearchInput value={search} onChange={setSearch} placeholder="Folio o proveedor…" />
+            <Label htmlFor="p-buscar">Buscar</Label>
+            <SearchInput id="p-buscar" value={search} onChange={setSearch} placeholder="Folio o proveedor…" />
           </div>
         </CardContent>
       </Card>

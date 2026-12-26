@@ -65,7 +65,7 @@ export default function ActividadTimeline({ entidadTipo, entidadId }: Props) {
         {canCrearActividad && (
         <div className="grid grid-cols-1 md:grid-cols-[140px_1fr_auto] gap-2">
           <Select value={tipo} onValueChange={(v) => setTipo(v as CrmActividadTipo)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Tipo de actividad"><SelectValue /></SelectTrigger>
             <SelectContent>
               {ACTIVIDAD_TIPOS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
             </SelectContent>
@@ -109,7 +109,7 @@ export default function ActividadTimeline({ entidadTipo, entidadId }: Props) {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 px-2 text-label"
+                      className="min-h-11 md:min-h-0 md:h-6 px-2 text-label"
                       // UX-13: sin disabled, doble clic disparaba la mutación dos veces.
                       disabled={completar.isPending}
                       // El feedback lo emite `useCompletarActividad`.

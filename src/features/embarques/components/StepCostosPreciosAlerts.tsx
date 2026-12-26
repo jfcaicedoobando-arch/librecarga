@@ -30,7 +30,7 @@ export function StepCostosPreciosAlerts({
     <>
       {hasErrors && <ValidationAlert severity="error" errors={errors} />}
       {cargandoCostosVinculados && (
-        <Alert>
+        <Alert variant="info">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           <AlertTitle>Importando costos de la cotización</AlertTitle>
           <AlertDescription>Espera a que termine antes de crear el embarque.</AlertDescription>
@@ -50,7 +50,7 @@ export function StepCostosPreciosAlerts({
         </Alert>
       )}
       {conceptosSinProveedor.length > 0 && (
-        <Alert>
+        <Alert variant="warning">
           <AlertCircle className="h-4 w-4" aria-hidden />
           <AlertTitle>
             {conceptosSinProveedor.length === 1

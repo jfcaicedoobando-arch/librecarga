@@ -51,12 +51,14 @@ function PagoRepReintentoBadge({
       </CfdiEstadoBadge>
       {puedeMutar && (
         <Hint label={label}>
-          <Button
-            variant="outline" size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0"
-            aria-label={label} disabled={isPending} onClick={onSolicitar}
-          >
-            <RotateCw className={`h-3 w-3 ${isPending ? "animate-spin" : ""}`} />
-          </Button>
+          <span className="inline-flex">
+            <Button
+              variant="outline" size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0"
+              aria-label={label} disabled={isPending} onClick={onSolicitar}
+            >
+              <RotateCw className={`h-3 w-3 ${isPending ? "animate-spin" : ""}`} />
+            </Button>
+          </span>
         </Hint>
       )}
       {confirmDialog}
@@ -75,14 +77,16 @@ function PagoRepEnTramite({
     <div className="flex items-center gap-1.5">
       <CfdiEstadoBadge tono="borrador">Cancelación en trámite</CfdiEstadoBadge>
       {puedeMutar && <Hint label="Actualizar estado ante el SAT">
-        <Button
-          variant="outline" size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0"
-          aria-label="Actualizar estado ante el SAT"
-          disabled={isPending}
-          onClick={(e) => { e.stopPropagation(); if (puedeMutar && !isPending) onConsultar(); }}
-        >
-          <RefreshCw className={`h-3 w-3 ${isPending ? "animate-spin" : ""}`} />
-        </Button>
+        <span className="inline-flex">
+          <Button
+            variant="outline" size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0"
+            aria-label="Actualizar estado ante el SAT"
+            disabled={isPending}
+            onClick={(e) => { e.stopPropagation(); if (puedeMutar && !isPending) onConsultar(); }}
+          >
+            <RefreshCw className={`h-3 w-3 ${isPending ? "animate-spin" : ""}`} />
+          </Button>
+        </span>
       </Hint>}
     </div>
   );

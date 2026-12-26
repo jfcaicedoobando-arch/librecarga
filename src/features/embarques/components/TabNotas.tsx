@@ -32,9 +32,11 @@ export function TabNotas({ embarqueId, texto, setTexto, enviarNota, enviando }: 
         <div className="flex items-center gap-2">
           {isFetching && !isLoading && <span role="status" className="text-body-sm text-muted-foreground">Actualizando actividad…</span>}
           <Hint label="Actualizar actividad">
-            <Button variant="ghost" size="sm" onClick={refetch} aria-label="Actualizar actividad" disabled={isFetching}>
-              <RefreshCw className="h-4 w-4" />
-            </Button>
+            <span className="inline-flex">
+              <Button variant="ghost" size="sm" onClick={refetch} aria-label="Actualizar actividad" disabled={isFetching}>
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+            </span>
           </Hint>
         </div>
       </CardHeader>
@@ -49,16 +51,17 @@ export function TabNotas({ embarqueId, texto, setTexto, enviarNota, enviando }: 
               className="min-h-16"
             />
             <Hint label="Enviar nota">
-              <Button
-                size="icon"
-                className="shrink-0 self-end"
-                onClick={() => void enviarNota()}
-                aria-label="Enviar nota"
-                disabled={!texto.trim() || enviando}
-                loading={enviando}
-              >
-                {!enviando && <Send className="h-4 w-4" />}
-              </Button>
+              <span className="inline-flex shrink-0 self-end">
+                <Button
+                  size="icon"
+                  onClick={() => void enviarNota()}
+                  aria-label="Enviar nota"
+                  disabled={!texto.trim() || enviando}
+                  loading={enviando}
+                >
+                  {!enviando && <Send className="h-4 w-4" />}
+                </Button>
+              </span>
             </Hint>
           </div>
         )}

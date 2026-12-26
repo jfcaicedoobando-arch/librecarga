@@ -14,6 +14,7 @@ export interface PagoProveedorFormBodyProps {
   factura: FacturaCxP | null;
   fecha: string;
   setFecha: (v: string) => void;
+  onFechaInvalidChange?: (invalid: boolean) => void;
   metodo: string;
   setMetodo: (v: string) => void;
   metodosDisponibles: readonly string[];

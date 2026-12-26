@@ -30,10 +30,10 @@ interface Props {
   onTotal: (v: number) => void;
   saldoTotal: number;
   tcDof: { usdMxn: number; eurMxn?: number | null; fecha: string } | null;
-  /** T/C DOF de la moneda del lote (null si no hay publicación). */
-  tcAplicable?: number | null;
-  /** Lote extranjero sin T/C: el envío queda bloqueado. */
-  tcBloqueado?: boolean;
+  /** T/C DOF de la moneda del lote (null si no hay publicación) y bloqueo. */
+  tcEstado?: { aplicable?: number | null; bloqueado?: boolean };
+  /** Control de deshabilitado e invalidez de la fecha de pago. */
+  fechaControl?: { disabled?: boolean; onInvalidChange?: (invalid: boolean) => void };
   metodo: string;
   onMetodo: (v: string) => void;
   cuentaId: string;
@@ -46,12 +46,19 @@ interface Props {
 
 
 export function DialogPagoLoteDatos(p: Props) {
-  const tcValor = p.tcAplicable ?? null;
+  const tcValor = p.tcEstado?.aplicable ?? null;
+  const tcBloqueado = p.tcEstado?.bloqueado ?? false;
   return (
     <FormDialogSection flat title="Datos de la transferencia">
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 md:grid-cols-3">
         <FormField label="Fecha del pago" htmlFor="lote-fecha">
-          <DatePickerMx value={p.fecha} onChange={(v) => p.onFecha(v ?? "")} className="w-full" />
+          <DatePickerMx
+            value={p.fecha}
+            onChange={(v) => p.onFecha(v ?? "")}
+            disabled={p.fechaControl?.disabled}
+            onInvalidChange={p.fechaControl?.onInvalidChange}
+            className="w-full"
+          />
         </FormField>
         <div className="space-y-1.5">
           <Label htmlFor="lote-total">Importe total</Label>
@@ -65,7 +72,7 @@ export function DialogPagoLoteDatos(p: Props) {
             Saldo {formatCurrency(p.saldoTotal, p.moneda)}
             {p.tcDof && tcValor ? ` · TC DOF ${p.moneda} ${tcValor} (${formatDate(p.tcDof.fecha)})` : ""}
           </p>
-          {p.tcBloqueado && (
+          {tcBloqueado && (
             <p className="text-body-sm font-medium text-warning">
               Sin tipo de cambio DOF {p.moneda}/MXN para esta fecha: el pago en lote queda bloqueado
               hasta que el T/C esté disponible.
@@ -98,7 +105,7 @@ export function DialogPagoLoteDatos(p: Props) {
         ) : (
           // MNY P1.2: en Efectivo no hay cuenta ni salida bancaria.
           <div className="space-y-1.5">
-            <Label>Cuenta bancaria</Label>
+            <span className="text-body font-medium leading-none">Cuenta bancaria</span>
             <p className="text-body-sm text-muted-foreground">
               En efectivo no se usa cuenta bancaria: no se registra ninguna salida de dinero
               en tesorería.

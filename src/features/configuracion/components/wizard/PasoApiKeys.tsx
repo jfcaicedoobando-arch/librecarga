@@ -4,7 +4,6 @@
  */
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -65,7 +64,7 @@ function KeyRow({ orgId, ambiente, last4, label, prefijo, activo }: KeyRowProps)
   return (
     <div className={`rounded border p-3 space-y-2 ${activo ? "border-primary/50 bg-primary/5" : ""}`}>
       <div className="flex items-center justify-between gap-2">
-        <Label className="flex items-center gap-2 flex-wrap">
+        <div className="text-body-sm font-medium leading-none flex items-center gap-2 flex-wrap">
           {label}
           {activo && <Badge variant="default" className="text-2xs">ambiente activo</Badge>}
           {cargada ? (
@@ -77,7 +76,7 @@ function KeyRow({ orgId, ambiente, last4, label, prefijo, activo }: KeyRowProps)
               <AlertTriangle className="h-3 w-3" /> Vacía
             </Badge>
           )}
-        </Label>
+        </div>
         {cargada && (
           <Button
             type="button"

@@ -113,7 +113,7 @@ function SubTablaPartidas({ fila }: { fila: FilaReconciliacion }) {
     <TableRow className="bg-muted/20">
       <TableCell colSpan={8}>
         <div className="overflow-x-auto">
-        <Table className="w-full text-label">
+        <Table className="w-full min-w-[540px] text-label">
           <TableHeader className="text-muted-foreground">
             <TableRow>
               <DetailTableHead className="font-normal">Folio</DetailTableHead>

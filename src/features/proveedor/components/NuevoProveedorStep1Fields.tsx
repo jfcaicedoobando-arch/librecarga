@@ -46,16 +46,16 @@ export function CsfUploader({ c }: { c: Controller }) {
   };
   return (
     <div className="space-y-2 rounded-md border border-dashed border-border bg-muted/40 p-3">
-      <Label className="text-body">Cargar Constancia de Situación Fiscal (PDF)</Label>
+      <Label htmlFor="nuevo-proveedor-csf" className="text-body">Cargar Constancia de Situación Fiscal (PDF)</Label>
       <p className="text-body-sm text-muted-foreground">
         Opcional. Extraemos automáticamente nombre y RFC desde la CSF del SAT. El PDF se usa para prellenar; adjúntalo desde la ficha si lo necesitas en el expediente.
       </p>
-      <input ref={csfInputRef} type="file" accept="application/pdf" className="hidden" onChange={onChange} />
+      <input id="nuevo-proveedor-csf" ref={csfInputRef} type="file" accept="application/pdf" className="hidden" onChange={onChange} />
       {c.csfNombre && !c.csfLoading && (
         <p role="status" className="text-body-sm text-muted-foreground break-words">Datos extraídos de {c.csfNombre}. Revisa nombre y RFC.</p>
       )}
       <Button type="button" variant="outline" size="sm" disabled={c.csfLoading} loading={c.csfLoading} onClick={() => csfInputRef.current?.click()}>
-        {c.csfLoading ? "Procesando…" : (<><Upload className="h-4 w-4 mr-2" /> {c.csfNombre ? "Cambiar PDF" : "Subir CSF"}</>)}
+        {c.csfLoading ? "Procesando…" : (<><Upload className="size-4 mr-2" /> {c.csfNombre ? "Cambiar PDF" : "Subir CSF"}</>)}
       </Button>
     </div>
   );

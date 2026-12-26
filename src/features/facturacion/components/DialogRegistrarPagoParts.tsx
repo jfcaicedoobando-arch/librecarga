@@ -74,7 +74,7 @@ export function NotasPago({
   return (
     <>
       {esPpdTimbrada && (
-        <Alert>
+        <Alert variant="info">
           <AlertDescription className="text-body-sm">
             Esta factura es <strong>PPD</strong>. Al guardar, se intentará timbrar
             automáticamente el <strong>REP (Complemento de Pagos)</strong> ante el SAT.

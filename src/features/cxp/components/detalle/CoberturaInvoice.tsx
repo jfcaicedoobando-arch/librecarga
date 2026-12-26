@@ -1,3 +1,6 @@
+import { AlertCircle, AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { useCoberturaInvoice } from "../../hooks/useExpedienteInvoice";
 import type { FacturaCxP } from "../../types/proveedorFacturas";
 
@@ -14,16 +17,29 @@ export function CoberturaInvoice({ factura, org }: { factura: FacturaCxP; org: s
       <p>Comprueba la referencia del pago. Registra por separado las comisiones bancarias y diferencias de cambio.</p>
       <h4 className="font-medium">Costo estimado del embarque</h4>
       {q.isPending && <p role="status">Comparando conceptos…</p>}
-      {q.isError && <p role="alert">No se pudo comprobar la cobertura.{" "}
-        <button className="underline" type="button" onClick={() => void q.refetch()}>Reintentar</button>
-      </p>}
+      {q.isError && (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden />
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            <span>No se pudo comprobar la cobertura.</span>
+            <Button variant="link" size="sm" className="h-auto p-0 underline" type="button" onClick={() => void q.refetch()}>
+              Reintentar
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
       {q.data?.length === 0 && <p>Sin concepto vinculado. Si hubo una provisión, revisa su asignación en CxP.
         Para gastos anteriores a LibreCarga, coteja la póliza previa en LibrePaq.</p>}
       {q.data?.map((x, i) => (
         <div key={x.source} className="border-t pt-2">
           Concepto {i + 1} · {x.currency}
           {x.review || x.original == null || x.covered == null || x.remaining == null
-            ? <p role="alert">Verifica proveedor, importes y paridad antes de aprobar.</p>
+            ? (
+              <Alert variant="warning" className="mt-1">
+                <AlertTriangle className="size-4" aria-hidden />
+                <AlertDescription>Verifica proveedor, importes y paridad antes de aprobar.</AlertDescription>
+              </Alert>
+            )
             : <p>Estimado {x.original.toFixed(2)} · Cubierto por facturas aprobadas {x.covered.toFixed(2)}
               {" · "}Saldo estimado {x.remaining.toFixed(2)}</p>}
         </div>

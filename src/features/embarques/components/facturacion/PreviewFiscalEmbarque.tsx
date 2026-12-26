@@ -8,7 +8,7 @@ import type { SnapshotFiscalCotizacion } from "@/features/cotizacion/domain/snap
 function ResultadoPreview({ vigente, query }: { vigente: boolean; query: UseQueryResult<SnapshotFiscalCotizacion | null> }) {
   if (!vigente) return <p role="status">Actualiza el desglose fiscal con los datos actuales.</p>;
   if (query.isFetching) return <p role="status">Calculando desglose fiscal…</p>;
-  if (query.isError) return <p role="alert">No se pudo calcular el desglose fiscal. Intenta nuevamente.</p>;
+  if (query.isError) return <p role="alert" className="text-body-sm text-destructive">No se pudo calcular el desglose fiscal. Intenta nuevamente.</p>;
   if (!query.isSuccess) return null;
   return query.data ? <DesgloseFiscalEmbarque fiscal={query.data} preview />
     : <p role="status">Este embarque conserva el flujo fiscal anterior.</p>;

@@ -86,7 +86,7 @@ function ComparisonPanel({ org, period, data, metric, setMetric }: {
         <Alert variant="warning">
           <AlertTriangle className="size-4" aria-hidden />
           <AlertTitle>Envíos sin acuse en LibreCarga ({data.originPending})</AlertTitle>
-          <AlertDescription role="status" className="space-y-2">
+          <AlertDescription className="space-y-2">
             <p>Revisa la cola antes del cierre, incluso si los saldos coinciden. Un envío en tránsito puede estar en revisión en LibrePaq.</p>
             <Button variant="outline" size="sm" onClick={() => setMetric("origin")}>Ver envíos sin acuse</Button>
           </AlertDescription>

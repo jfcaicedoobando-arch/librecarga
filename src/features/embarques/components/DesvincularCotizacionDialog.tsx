@@ -43,29 +43,29 @@ export function DesvincularCotizacionDialog({
         onValueChange={(v) => setOpcion(v as DesvincularOpcion)}
         className="space-y-3"
       >
-        <label htmlFor="op-conservar" className="flex items-start gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/40">
+        <div className="flex items-start gap-3 rounded-md border p-3 hover:bg-muted/40">
           <RadioGroupItem value="conservar" id="op-conservar" className="mt-1" />
           <div className="space-y-1">
             <Label htmlFor="op-conservar" className="font-medium cursor-pointer">Conservar datos</Label>
             <p className="text-body text-muted-foreground">Mantiene cliente, ruta, mercancía y conceptos. Sólo se rompe el vínculo con la cotización.</p>
           </div>
-        </label>
+        </div>
 
-        <label htmlFor="op-solo-conceptos" className="flex items-start gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/40">
+        <div className="flex items-start gap-3 rounded-md border p-3 hover:bg-muted/40">
           <RadioGroupItem value="solo-conceptos" id="op-solo-conceptos" className="mt-1" />
           <div className="space-y-1">
             <Label htmlFor="op-solo-conceptos" className="font-medium cursor-pointer">Limpiar sólo conceptos</Label>
             <p className="text-body text-muted-foreground">Conserva datos generales y ruta, pero quita los conceptos de venta y costo heredados.</p>
           </div>
-        </label>
+        </div>
 
-        <label htmlFor="op-limpiar" className="flex items-start gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/40">
+        <div className="flex items-start gap-3 rounded-md border p-3 hover:bg-muted/40">
           <RadioGroupItem value="limpiar" id="op-limpiar" className="mt-1" />
           <div className="space-y-1">
             <Label htmlFor="op-limpiar" className="font-medium cursor-pointer">Limpiar todo lo heredado</Label>
             <p className="text-body text-muted-foreground">Borra cliente, ruta, mercancía y conceptos pre-llenados. El embarque queda en blanco.</p>
           </div>
-        </label>
+        </div>
       </RadioGroup>
     </ConfirmActionDialog>
   );

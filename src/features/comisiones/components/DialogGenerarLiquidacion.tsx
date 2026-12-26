@@ -23,16 +23,18 @@ export function DialogGenerarLiquidacion({
   const { organizationId } = useOrganization();
   const [vendedoraId, setVendedoraId] = useState("");
   const [periodo, setPeriodo] = useState(ymMx());
+  const [periodoInvalido, setPeriodoInvalido] = useState(false);
   const gen = useGenerarLiquidacion();
   const inFlightRef = useRef(false);
   useEffect(() => {
     if (!open) {
       setVendedoraId("");
       setPeriodo(ymMx());
+      setPeriodoInvalido(false);
     }
   }, [open]);
   const seleccionada = vendedoras.find((v) => v.id === vendedoraId);
-  const puedeGenerar = Boolean(seleccionada?.identidadResuelta && periodo && organizationId);
+  const puedeGenerar = Boolean(seleccionada?.identidadResuelta && periodo && !periodoInvalido && organizationId);
 
   // 13.85.10 — Toasts viven en `useGenerarLiquidacion`. Aquí sólo cerramos el dialog.
   const submit = () => {
@@ -52,13 +54,14 @@ export function DialogGenerarLiquidacion({
       open={open}
       onOpenChange={onOpenChange}
       isDirty={Boolean(vendedoraId)}
+      busy={gen.isPending}
       icon={Banknote}
       title="Generar liquidación de comisiones"
       description="Genera la liquidación de comisiones para los agentes en el período indicado."
       size="md"
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={gen.isPending}>Cancelar</Button>
           <Button onClick={submit} disabled={!puedeGenerar} loading={gen.isPending}>
             Generar
           </Button>
@@ -81,7 +84,7 @@ export function DialogGenerarLiquidacion({
           </AlertDescription></Alert>
         )}
         <FormField label="Periodo" htmlFor="liquidacion-periodo" className="space-y-1">
-          <MonthPickerMx id="liquidacion-periodo" value={periodo} onChange={setPeriodo} />
+          <MonthPickerMx id="liquidacion-periodo" value={periodo} onChange={setPeriodo} onInvalidChange={setPeriodoInvalido} />
         </FormField>
       </div>
     </FormDialogShell>

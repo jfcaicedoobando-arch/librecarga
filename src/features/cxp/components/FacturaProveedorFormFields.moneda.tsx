@@ -44,9 +44,9 @@ export function MonedaImportesSection({
     <FormSection title="Moneda e importes" icon={<Coins className="h-3.5 w-3.5" />}>
       <div className={`grid grid-cols-1 gap-3 ${showTc ? "sm:grid-cols-2" : ""}`}>
         <div className="space-y-1">
-          <Label>Moneda</Label>
+          <Label htmlFor="fp-moneda">Moneda</Label>
           <Select value={values.moneda} onValueChange={(v) => onChange("moneda", v as Moneda)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger id="fp-moneda"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="MXN">MXN</SelectItem>
               <SelectItem value="USD">USD</SelectItem>
@@ -58,26 +58,29 @@ export function MonedaImportesSection({
         {showTc && (
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <Label>Tipo de cambio a MXN<RequiredMark /></Label>
+              <Label htmlFor="fp-tc">Tipo de cambio a MXN<RequiredMark /></Label>
               {onObtenerDof && (
                 <Hint label="Consulta la Publicación DOF Banxico vigente en la fecha de emisión.">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 px-2 text-label"
-                    onClick={onObtenerDof}
-                    disabled={dofLoading}
-                  >
-                    {dofLoading
-                      ? <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                      : <RefreshCw className="h-3 w-3 mr-1" />}
-                    Obtener DOF
-                  </Button>
+                  <span className="inline-flex">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-label"
+                      onClick={onObtenerDof}
+                      disabled={dofLoading}
+                    >
+                      {dofLoading
+                        ? <Loader2 className="size-4 mr-1 animate-spin" />
+                        : <RefreshCw className="h-3 w-3 mr-1" />}
+                      Obtener DOF
+                    </Button>
+                  </span>
                 </Hint>
               )}
             </div>
             <NumericInput
+              id="fp-tc"
               value={toNum(values.tc)}
               onChange={(n) => onChange("tc", fromNum(n))}
               decimals
@@ -92,23 +95,23 @@ export function MonedaImportesSection({
 
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div className="space-y-1">
-          <Label>Subtotal<RequiredMark /></Label>
-          <NumericInput value={toNum(values.subtotal)} onChange={(n) => onChange("subtotal", fromNum(n))} decimals aria-label="Subtotal" aria-invalid={!!errors.subtotal} />
+          <Label htmlFor="fp-subtotal">Subtotal<RequiredMark /></Label>
+          <NumericInput id="fp-subtotal" value={toNum(values.subtotal)} onChange={(n) => onChange("subtotal", fromNum(n))} decimals aria-label="Subtotal" aria-invalid={!!errors.subtotal} />
           <FieldError msg={errors.subtotal} />
         </div>
         <div className="space-y-1">
-          <Label>IVA</Label>
-          <NumericInput value={toNum(values.iva)} onChange={(n) => onChange("iva", fromNum(n))} decimals aria-label="IVA" aria-invalid={!!errors.iva} />
+          <Label htmlFor="fp-iva">IVA</Label>
+          <NumericInput id="fp-iva" value={toNum(values.iva)} onChange={(n) => onChange("iva", fromNum(n))} decimals aria-label="IVA" aria-invalid={!!errors.iva} />
           <FieldError msg={errors.iva} />
         </div>
         <div className="space-y-1">
-          <Label>IEPS</Label>
-          <NumericInput value={toNum(values.ieps)} onChange={(n) => onChange("ieps", fromNum(n))} decimals aria-label="IEPS" aria-invalid={!!errors.ieps} />
+          <Label htmlFor="fp-ieps">IEPS</Label>
+          <NumericInput id="fp-ieps" value={toNum(values.ieps)} onChange={(n) => onChange("ieps", fromNum(n))} decimals aria-label="IEPS" aria-invalid={!!errors.ieps} />
           <FieldError msg={errors.ieps} />
         </div>
         <div className="space-y-1">
-          <Label>Retenciones</Label>
-          <NumericInput value={toNum(values.retenciones)} onChange={(n) => onChange("retenciones", fromNum(n))} decimals aria-label="Retenciones" aria-invalid={!!errors.retenciones} />
+          <Label htmlFor="fp-retenciones">Retenciones</Label>
+          <NumericInput id="fp-retenciones" value={toNum(values.retenciones)} onChange={(n) => onChange("retenciones", fromNum(n))} decimals aria-label="Retenciones" aria-invalid={!!errors.retenciones} />
           <FieldError msg={errors.retenciones} />
         </div>
       </div>

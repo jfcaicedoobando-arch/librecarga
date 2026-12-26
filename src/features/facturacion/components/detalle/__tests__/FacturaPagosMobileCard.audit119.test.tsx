@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { FacturaPagosMobileCard } from "../FacturaPagosMobileCard";
 import { formatCurrency } from "@/lib/formatters";
 vi.mock("../PagoRepCell", () => ({ PagoRepCell: () => null }));
@@ -18,5 +18,11 @@ describe("AUD119: aplicado en cada tarjeta responsive", () => {
     expect(screen.getByText("Anulado")).toBeInTheDocument();
     expect(screen.getByText(formatCurrency(20, "MXN"))).toBeInTheDocument();
     expect(screen.getByText(formatCurrency(0, "USD"))).toBeInTheDocument();
+  });
+  it("permite eliminar pago sin REP vivo y detiene propagación", () => {
+    const onEliminar = vi.fn();
+    render(<FacturaPagosMobileCard row={base} {...props} canEdit onEliminar={onEliminar} />);
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar pago" }));
+    expect(onEliminar).toHaveBeenCalledWith("p1");
   });
 });

@@ -62,15 +62,17 @@ export function ComprasPorAprobarBulkBar({
               : "Consulta el estatus del CFDI en el SAT para la selección"
           }
         >
-          <Button loading={satRunning}
-            size="sm"
-            variant="outline"
-            disabled={validablesCount === 0 || ocupado}
-            onClick={onValidarSat}
-          >
-            <ShieldCheck className="h-4 w-4 mr-1" />
-            Validar en SAT ({validablesCount})
-          </Button>
+          <span className="inline-flex">
+            <Button loading={satRunning}
+              size="sm"
+              variant="outline"
+              disabled={validablesCount === 0 || ocupado}
+              onClick={onValidarSat}
+            >
+              <ShieldCheck className="h-4 w-4 mr-1" />
+              Validar en SAT ({validablesCount})
+            </Button>
+          </span>
         </Hint>
         <Button loading={isRunning} size="sm" disabled={!hasSelection || ocupado} onClick={onOpenConfirm}>
           <CheckCircle2 className="h-4 w-4 mr-1" />

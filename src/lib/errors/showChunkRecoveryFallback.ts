@@ -20,12 +20,12 @@ export function showChunkRecoveryFallback(): void {
   const reload = document.createElement("button");
   reload.type = "button";
   reload.textContent = "Recargar";
-  reload.className = "mt-3 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground";
+  reload.className = "mt-3 rounded-md bg-primary px-3 py-2 text-body text-primary-foreground";
   reload.addEventListener("click", () => window.location.reload());
   const dismiss = document.createElement("button");
   dismiss.type = "button";
   dismiss.textContent = "Seguir trabajando";
-  dismiss.className = "ml-2 mt-3 rounded-md border border-border px-3 py-2 text-sm";
+  dismiss.className = "ml-2 mt-3 rounded-md border border-border px-3 py-2 text-body";
   dismiss.addEventListener("click", () => notice.remove());
   notice.append(message, reload, dismiss);
   document.body.append(notice);

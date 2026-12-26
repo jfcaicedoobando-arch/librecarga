@@ -49,9 +49,16 @@ describe("<ConciliacionToolbar /> permisos de captura", () => {
   });
 
   it("muestra movimiento manual e importar cuando el rol puede capturar", () => {
-    renderToolbar(true);
+    const fileRef = createRef<HTMLInputElement>();
+    const onConciliar = vi.fn();
+    renderToolbar(true, { fileRef, onConciliarExactos: onConciliar, permisos: { capturar: true, revisar: true, piloto: false } });
     expect(screen.getByRole("button", { name: /movimiento manual/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /importar/i })).toBeInTheDocument();
+    const input = fileRef.current!;
+    const clickSpy = vi.spyOn(input, "click");
+    fireEvent.click(screen.getByRole("button", { name: /importar/i }));
+    expect(clickSpy).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: /conciliar coincidencias únicas/i }));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 
   it("oculta las acciones de escritura y explica por qué cuando el rol es de lectura", () => {

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -47,6 +47,7 @@ export function ActualizarEtaForm({ etaActual, isPending, onSubmit, onCancel, on
     defaultValues: { fecha: etaActualIso, fuente: "" },
     mode: "onChange",
   });
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange]);
 
   return (
@@ -59,7 +60,7 @@ export function ActualizarEtaForm({ etaActual, isPending, onSubmit, onCancel, on
       <CardContent>
         <form
           noValidate
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={handleSubmit((v) => { if (!fechaInvalida) return onSubmit(v); })}
           className="grid grid-cols-1 md:grid-cols-2 gap-4"
         >
           <div className="space-y-2">
@@ -74,6 +75,7 @@ export function ActualizarEtaForm({ etaActual, isPending, onSubmit, onCancel, on
                   onChange={field.onChange}
                   className="w-full"
                   disabled={isPending}
+                  onInvalidChange={setFechaInvalida}
                   errorText={errors.fecha?.message ?? null}
                 />
               )}
@@ -107,7 +109,7 @@ export function ActualizarEtaForm({ etaActual, isPending, onSubmit, onCancel, on
             <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={isPending}>
               Volver
             </Button>
-            <Button type="submit" size="sm" disabled={!isValid || isPending}>
+            <Button type="submit" size="sm" disabled={!isValid || isPending || fechaInvalida}>
               {isPending ? "Guardando…" : "Actualizar ETA"}
             </Button>
           </div>

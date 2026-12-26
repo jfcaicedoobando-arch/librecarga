@@ -128,9 +128,9 @@ export default function CrearMiembroOrgDialog({ open, onOpenChange, organization
           )}
         </div>
         <div className="space-y-1.5">
-          <Label>Rol en la organización</Label>
+          <Label htmlFor="crear-miembro-rol">Rol en la organización</Label>
           <Select value={role} onValueChange={(v) => setRole(v as AppRole)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger id="crear-miembro-rol"><SelectValue /></SelectTrigger>
             <SelectContent>
               {ASSIGNABLE_ROLES_ADMIN_ORG.map((r) => (
                 <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>

@@ -31,18 +31,31 @@ describe("Round 3 · Calendar y DialogHeader", () => {
     }
   });
 
-  it("DialogHeader mantiene pr-12 después de px-6 o pr-0 personalizada", () => {
+  it("DialogHeader aplica pr-14 sm:pr-20 tras px-6 y preserva pr-20 explícito", () => {
     const { rerender } = render(
       <Dialog open>
         <DialogContent>
-          <DialogHeader data-testid="hdr" className="pr-0">
+          <DialogHeader data-testid="hdr" className="pr-20">
             <DialogTitle>Título</DialogTitle>
             <DialogDescription>Descripción</DialogDescription>
           </DialogHeader>
         </DialogContent>
       </Dialog>,
     );
-    expect(screen.getByTestId("hdr")).toHaveClass("pr-12");
+    expect(screen.getByTestId("hdr")).toHaveClass("pr-20");
+    expect(screen.getByTestId("hdr")).not.toHaveClass("pr-14");
+
+    rerender(
+      <Dialog open>
+        <DialogContent>
+          <DialogHeader data-testid="hdr" className="pr-14 sm:pr-20">
+            <DialogTitle>Título</DialogTitle>
+            <DialogDescription>Descripción</DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>,
+    );
+    expect(screen.getByTestId("hdr")).toHaveClass("pr-14", "sm:pr-20");
 
     rerender(
       <Dialog open>
@@ -55,8 +68,8 @@ describe("Round 3 · Calendar y DialogHeader", () => {
       </Dialog>,
     );
     const hdr = screen.getByTestId("hdr");
-    expect(hdr).toHaveClass("px-6", "pr-12");
-    expect(hdr.className.indexOf("pr-12")).toBeGreaterThan(hdr.className.indexOf("px-6"));
+    expect(hdr).toHaveClass("px-6", "pr-14", "sm:pr-20");
+    expect(hdr.className.indexOf("pr-14")).toBeGreaterThan(hdr.className.indexOf("px-6"));
   });
 });
 

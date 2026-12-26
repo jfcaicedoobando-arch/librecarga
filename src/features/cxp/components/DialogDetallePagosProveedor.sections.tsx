@@ -46,7 +46,7 @@ export function PagosTable({ pagos, isLoading, isError, retrying, onRetry, canEd
   }
   return (
     <div className="overflow-x-auto rounded-md border">
-      <Table className="w-full text-body">
+      <Table className="w-full min-w-[540px] text-body">
         <TableHeader className="bg-muted/40 text-label uppercase tracking-wider text-muted-foreground">
           <TableRow>
             <DetailTableHead>Fecha</DetailTableHead>

@@ -102,7 +102,7 @@ function showUpdatingOverlay(): void {
   card.className =
     "rounded-lg border border-border bg-card px-6 py-4 text-center shadow-xs";
   const msg = document.createElement("p");
-  msg.className = "text-sm font-medium";
+  msg.className = "text-body font-medium";
   msg.textContent = "Hay una versión nueva disponible. Actualizando…";
   card.append(msg);
   overlay.append(card);

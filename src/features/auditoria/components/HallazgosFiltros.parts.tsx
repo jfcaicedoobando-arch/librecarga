@@ -104,7 +104,7 @@ export function HallazgosFiltrosFechas({ etaDesde, etaHasta, setEtaDesde, setEta
         value={desdeIso}
         calendarMax={hastaIso || undefined}
         onChange={(iso) => setEtaDesde(iso ? parseDateOnlyLocal(iso) : undefined)}
-        className="w-[160px]"
+        className="w-full sm:w-48 md:w-44"
       />
       <DatePickerMx
         aria-label="ETA hasta"
@@ -112,7 +112,7 @@ export function HallazgosFiltrosFechas({ etaDesde, etaHasta, setEtaDesde, setEta
         value={hastaIso}
         calendarMin={desdeIso || undefined}
         onChange={(iso) => setEtaHasta(iso ? parseDateOnlyLocal(iso) : undefined)}
-        className="w-[160px]"
+        className="w-full sm:w-48 md:w-44"
       />
     </>
   );

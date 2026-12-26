@@ -35,9 +35,9 @@ export default function OportunidadMontosFields({ form, set, esGanada }: Props) 
         />
       </div>
       <div className="space-y-1">
-        <Label>Moneda</Label>
+        <Label htmlFor="op-moneda">Moneda</Label>
         <Select value={form.moneda} onValueChange={(v) => set("moneda", v as Moneda)}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectTrigger id="op-moneda"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="MXN">MXN</SelectItem>
             <SelectItem value="USD">USD</SelectItem>

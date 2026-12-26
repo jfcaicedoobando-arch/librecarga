@@ -46,6 +46,10 @@ describe("Superficies públicas — landmarks, h1 visible, SEO y copy legal", ()
     expect(cta.className).toContain("text-body");
     expect(cta.className).toContain("min-h-11 md:min-h-0");
     expect(container.querySelector(".prose-sm")).toBeNull();
+    expect(container.querySelectorAll("h3")).toHaveLength(0);
+    expect(screen.getByRole("heading", { level: 2, name: "Acceso y autenticación" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Saltar al contenido principal" })).toHaveAttribute("href", "#legal-main");
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
     expect(screen.getByText(/contenido editable mantenido por Libre Carga/i).className).toContain("text-label");
   });
 });

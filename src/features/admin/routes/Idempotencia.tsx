@@ -146,7 +146,7 @@ export default function Idempotencia() {
 
       <div className="flex items-center gap-3 flex-wrap">
         <Select value={filtroFn} onValueChange={(v) => setFiltroFn(v as FnFilter)}>
-          <SelectTrigger className="w-[260px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Filtrar por función" className="w-[260px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {FN_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
           </SelectContent>

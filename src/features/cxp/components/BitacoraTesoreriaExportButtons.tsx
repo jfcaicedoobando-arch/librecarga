@@ -81,29 +81,33 @@ export function BitacoraTesoreriaExportButtons({
   return (
     <div className="flex items-center gap-2">
       <Hint label={sinDatos ? "No hay movimientos para exportar" : "Descargar CSV"}>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={descargarCsv}
-          disabled={sinDatos}
-        >
-          <FileSpreadsheet className="h-4 w-4" aria-hidden />
-          CSV
-        </Button>
+        <span className="inline-flex">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={descargarCsv}
+            disabled={sinDatos}
+          >
+            <FileSpreadsheet className="size-4" aria-hidden />
+            CSV
+          </Button>
+        </span>
       </Hint>
       <Hint label={sinDatos ? "No hay movimientos para exportar" : "Exportar PDF"}>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={descargarPdfBitacora}
-          disabled={sinDatos}
-          loading={generandoPdf}
-        >
-          <FileText className="h-4 w-4" aria-hidden />
-          {generandoPdf ? "Generando…" : "Exportar PDF"}
-        </Button>
+        <span className="inline-flex">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={descargarPdfBitacora}
+            disabled={sinDatos}
+            loading={generandoPdf}
+          >
+            <FileText className="size-4" aria-hidden />
+            {generandoPdf ? "Generando…" : "Exportar PDF"}
+          </Button>
+        </span>
       </Hint>
     </div>
   );

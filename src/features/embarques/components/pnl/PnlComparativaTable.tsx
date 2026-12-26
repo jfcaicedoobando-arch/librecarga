@@ -27,7 +27,7 @@ export function PnlComparativaTable({ titulo, rows, invertirAlerta }: Props) {
         <CardTitle>{titulo}</CardTitle>
       </CardHeader>
       <CardContent>
-        <Table>
+        <Table className="min-w-[540px]">
           <TableHeader>
             <TableRow>
               <DetailTableHead>Concepto</DetailTableHead>

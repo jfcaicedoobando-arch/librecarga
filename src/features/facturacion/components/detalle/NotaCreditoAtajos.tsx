@@ -3,7 +3,7 @@
  * elegir conceptos de la factura original o aplicar un descuento en %.
  * Evita que el usuario calcule importes a mano (v13.823.297).
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Percent, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,7 @@ interface Props {
 
 export function NotaCreditoAtajos(props: Props) {
   const { saldoFactura, monedaFactura, conceptosSugeridos, onSaldoCompleto, onDescuento, onSeleccion } = props;
+  const baseId = useId();
   const [porcentaje, setPorcentaje] = useState("");
   const [marcados, setMarcados] = useState<number[]>(() => conceptosSugeridos.map((_, i) => i));
 
@@ -38,7 +39,7 @@ export function NotaCreditoAtajos(props: Props) {
 
   return (
     <div className="rounded-md border bg-muted/30 p-3 space-y-3">
-      <Label>¿Qué se acredita?</Label>
+      <p className="text-body font-medium leading-none">¿Qué se acredita?</p>
 
       <div className="flex flex-wrap items-end gap-2">
         <Button type="button" variant="secondary" size="sm" onClick={onSaldoCompleto}>
@@ -74,11 +75,12 @@ export function NotaCreditoAtajos(props: Props) {
       </p>
       {conceptosSugeridos.length > 0 && (
         <div className="space-y-1.5">
-          <Label size="sm">Conceptos de la factura</Label>
+          <p className="text-body-sm font-medium leading-none">Conceptos de la factura</p>
           <div className="space-y-1">
             {conceptosSugeridos.map((c, i) => (
-              <label key={i} className="flex items-center gap-2 text-body-sm">
+              <Label key={i} htmlFor={`${baseId}-concepto-${i}`} size="sm" className="flex items-center gap-2 font-normal cursor-pointer">
                 <Checkbox
+                  id={`${baseId}-concepto-${i}`}
                   checked={marcados.includes(i)}
                   onCheckedChange={() => toggle(i)}
                   aria-label={`Acreditar ${c.descripcion}`}
@@ -90,7 +92,7 @@ export function NotaCreditoAtajos(props: Props) {
                     monedaFactura,
                   )}
                 </span>
-              </label>
+              </Label>
             ))}
           </div>
           <p className="text-label text-muted-foreground">

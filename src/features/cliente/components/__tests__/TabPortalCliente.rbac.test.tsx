@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import TabPortalCliente from "../TabPortalCliente";
 import { ClientUserMobileCard } from "../ClientUserMobileCard";
 
-const mocks = vi.hoisted(() => ({ portal: vi.fn(), revoke: vi.fn() }));
+const mocks = vi.hoisted(() => ({ portal: vi.fn(), revoke: vi.fn(), resend: vi.fn() }));
 vi.mock("@/features/cliente/hooks", () => ({
   useClientUsers: mocks.portal,
   useRevokeClientUser: () => ({ mutate: mocks.revoke, isPending: false }),
-  useResendClientUserInvite: () => ({ mutate: vi.fn(), isPending: false }),
+  useResendClientUserInvite: () => ({ mutate: mocks.resend, isPending: false }),
 }));
 vi.mock("../PortalInviteDialog", () => ({
   default: ({ open }: { open: boolean }) => (open ? <div>Dialogo invitación</div> : null),
@@ -63,7 +63,14 @@ describe("RBAC-H3 TabPortalCliente independent gating", () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole("button", { name: /^Invitar$/i })).toBeVisible();
-    expect(screen.getAllByRole("button", { name: /Reenviar invitación/i }).length).toBeGreaterThan(0);
+    const resendBtns = screen.getAllByRole("button", { name: /Reenviar invitación/i });
+    expect(resendBtns.length).toBeGreaterThan(0);
+    fireEvent.click(resendBtns[0]);
+    expect(mocks.resend).toHaveBeenCalledWith({
+      email: "cliente@ejemplo.test",
+      cliente_id: "cli-1",
+      organization_id: "org-1",
+    });
     expect(screen.queryByRole("button", { name: /Revocar acceso/i })).not.toBeInTheDocument();
   });
 

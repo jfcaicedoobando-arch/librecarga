@@ -56,9 +56,9 @@ export function CxpFiltrosSheetFields(props: Props) {
       {props.includePrimary && (
         <>
           <div className="space-y-1">
-            <Label>Estatus</Label>
+            <Label htmlFor="cxp-sheet-estatus">Estatus</Label>
             <Select value={props.estatus} onValueChange={(v) => props.onEstatusChange(v as EstatusCxP | "todos")}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id="cxp-sheet-estatus"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {ESTATUS.map((e) => (
                   <SelectItem key={e} value={e}>
@@ -69,9 +69,9 @@ export function CxpFiltrosSheetFields(props: Props) {
             </Select>
           </div>
           <div className="space-y-1">
-            <Label>Moneda</Label>
+            <Label htmlFor="cxp-sheet-moneda">Moneda</Label>
             <Select value={props.moneda} onValueChange={(v) => props.onMonedaChange(v as Props["moneda"])}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id="cxp-sheet-moneda"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todas">Todas</SelectItem>
                 <SelectItem value="MXN">MXN</SelectItem>
@@ -85,9 +85,9 @@ export function CxpFiltrosSheetFields(props: Props) {
         </>
       )}
       <div className="space-y-1">
-        <Label>Proveedor</Label>
+        <Label htmlFor="cxp-sheet-proveedor">Proveedor</Label>
         <Select value={props.proveedorId || "todos"} onValueChange={props.onProveedorChange}>
-          <SelectTrigger><SelectValue placeholder="Todos los proveedores" /></SelectTrigger>
+          <SelectTrigger id="cxp-sheet-proveedor"><SelectValue placeholder="Todos los proveedores" /></SelectTrigger>
           <SelectContent className="max-h-72">
             <SelectItem value="todos">Todos los proveedores</SelectItem>
             {props.proveedoresOpts.map((p) => (
@@ -97,12 +97,12 @@ export function CxpFiltrosSheetFields(props: Props) {
         </Select>
       </div>
       <div className="space-y-1">
-        <Label>Categoría de presupuesto</Label>
+        <Label htmlFor="cxp-sheet-categoria">Categoría de presupuesto</Label>
         <Select
           value={props.categoriaPresupuestoId || "todas"}
           onValueChange={props.onCategoriaPresupuestoChange}
         >
-          <SelectTrigger><SelectValue placeholder="Todas las categorías" /></SelectTrigger>
+          <SelectTrigger id="cxp-sheet-categoria"><SelectValue placeholder="Todas las categorías" /></SelectTrigger>
           <SelectContent className="max-h-72">
             <SelectItem value="todas">Todas las categorías</SelectItem>
             {props.categoriasOpts.map((c) => (

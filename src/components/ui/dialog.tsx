@@ -71,13 +71,19 @@ const DialogContent = ({ ref, className, overlayClassName, children, onPointerDo
 );
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
-const DialogHeader = ({ ref, className, ...props }: React.HTMLAttributes<HTMLDivElement> & { ref?: React.Ref<HTMLDivElement> }) => (
+const DialogHeader = ({ ref, className, ...props }: React.HTMLAttributes<HTMLDivElement> & { ref?: React.Ref<HTMLDivElement> }) => {
+  const hasExplicitPr = typeof className === "string" && /\bpr-/.test(className);
+  return (
     <div
       ref={ref}
-      className={cn("flex flex-col space-y-1.5 text-center sm:text-left", className, "pr-12")}
+      className={cn(
+        "flex flex-col space-y-1.5 text-center sm:text-left",
+        hasExplicitPr ? ["pr-14 sm:pr-20", className] : [className, "pr-14 sm:pr-20"],
+      )}
       {...props}
     />
   );
+};
 DialogHeader.displayName = "DialogHeader";
 
 const DialogFooter = ({ ref, className, ...props }: React.HTMLAttributes<HTMLDivElement> & { ref?: React.Ref<HTMLDivElement> }) => (

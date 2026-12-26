@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useId } from "react";
 import { Link } from "react-router";
 import { defineColumns } from "@/components/shared/DataTable";
 import { Hint } from "@/components/shared/Hint";
@@ -9,6 +9,7 @@ import { COL_W } from "@/components/shared/dataTable/columnWidths";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { useIsMobile } from "@/hooks/shared";
 import { formatCurrency, formatDate, toTitleCase } from "@/lib/formatters";
 import type { NotaCreditoConFactura } from "@/features/facturacion/services/notasCredito";
@@ -38,11 +39,12 @@ interface SeleccionNotas {
 // Las columnas estáticas mantienen montada la casilla de escritorio al seleccionarla.
 const SeleccionNotasContext = createContext<SeleccionNotas | null>(null);
 
-function SeleccionNota({ nota }: { nota: NotaCreditoConFactura }) {
+function SeleccionNota({ nota, id }: { nota: NotaCreditoConFactura; id?: string }) {
   const controles = useContext(SeleccionNotasContext);
   if (!controles) return null;
   return (
     <Checkbox
+      id={id}
       aria-label={`Seleccionar ${nota.folio}`}
       checked={controles.seleccion.has(nota.id)}
       onCheckedChange={() => controles.onToggle(nota.id)}
@@ -51,6 +53,7 @@ function SeleccionNota({ nota }: { nota: NotaCreditoConFactura }) {
 }
 
 function NotaRecienteMobileCard({ nota }: { nota: NotaCreditoConFactura }) {
+  const selectId = useId();
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -65,10 +68,10 @@ function NotaRecienteMobileCard({ nota }: { nota: NotaCreditoConFactura }) {
           <Link to={facturaHref(nota)}><span className="min-w-0 break-words">{facturaLabel(nota)}</span></Link>
         </Button>
         {ESTADOS_NC_CON_CFDI.has(nota.estado) && (
-          <label className="inline-flex min-h-11 items-center gap-2 text-body-sm">
-            <SeleccionNota nota={nota} />
+          <Label htmlFor={selectId} size="sm" className="inline-flex min-h-11 items-center gap-2 font-normal cursor-pointer">
+            <SeleccionNota nota={nota} id={selectId} />
             Seleccionar
-          </label>
+          </Label>
         )}
       </div>
     </div>

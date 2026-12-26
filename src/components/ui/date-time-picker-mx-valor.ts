@@ -20,6 +20,7 @@ export interface DateTimePickerValorOptions {
   allowClear?: boolean;
   min?: string;
   max?: string;
+  onInvalidChange?: (invalid: boolean) => void;
 }
 
 export function useDateTimePickerMxValor(
@@ -27,7 +28,7 @@ export function useDateTimePickerMxValor(
   onChange: (v: string) => void,
   options: DateTimePickerValorOptions,
 ) {
-  const { disabled, readOnly = false, allowClear = true, min, max } = options;
+  const { disabled, readOnly = false, allowClear = true, min, max, onInvalidChange } = options;
   const bloqueado = disabled || readOnly;
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(() => valorADisplay(value));
@@ -37,6 +38,7 @@ export function useDateTimePickerMxValor(
   const [fechaDraft, setFechaDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const purgingRef = useRef(false);
+  const onInvalidChangeRef = useRef(onInvalidChange);
   const invalid = Boolean(internalError);
 
   if (bloqueado && (open || internalError || horaDraft !== null || fechaDraft || text !== valorADisplay(value))) {
@@ -46,6 +48,14 @@ export function useDateTimePickerMxValor(
     setHoraDraft(null);
     setFechaDraft("");
   }
+
+  useEffect(() => {
+    onInvalidChangeRef.current = onInvalidChange;
+  }, [onInvalidChange]);
+
+  useEffect(() => {
+    onInvalidChangeRef.current?.(invalid);
+  }, [invalid]);
 
   useEffect(() => {
     if (purgingRef.current) {
@@ -60,6 +70,20 @@ export function useDateTimePickerMxValor(
     }
   }, [value]);
 
+  useEffect(() => {
+    if (bloqueado || !value) return;
+    const rangoError = validarRangoFechaHora(value, min, max);
+    if (rangoError) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- mantiene el mensaje de rango al purgar un valor existente (B-038)
+      setInternalError(rangoError);
+      setFechaDraft(value.slice(0, 10));
+      setHoraPendiente(value.slice(11, 16) || HORA_DEFAULT);
+      if (allowClear) { purgingRef.current = true; onChange(""); }
+    } else {
+      setInternalError((prev) => (prev && prev !== MENSAJE_FECHA_HORA_INVALIDA ? null : prev));
+    }
+  }, [value, min, max, bloqueado, allowClear, onChange]);
+
   const purgarSiAplica = useCallback(() => {
     if (value && allowClear) { purgingRef.current = true; onChange(""); }
   }, [allowClear, onChange, value]);
@@ -70,6 +94,8 @@ export function useDateTimePickerMxValor(
       setText(valorADisplay(v));
       setInternalError(rangoError);
       setFechaDraft(v.slice(0, 10));
+      setHoraPendiente(v.slice(11, 16) || HORA_DEFAULT);
+      setHoraDraft(null);
       purgarSiAplica();
       return;
     }
@@ -99,13 +125,6 @@ export function useDateTimePickerMxValor(
     purgarSiAplica();
   }, [allowClear, bloqueado, emitir, onChange, purgarSiAplica, value]);
 
-  const colocarCaret = (pos: number) => {
-    requestAnimationFrame(() => {
-      const el = inputRef.current;
-      if (el && document.activeElement === el) el.setSelectionRange(pos, pos);
-    });
-  };
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (bloqueado) return;
     const raw = e.target.value;
@@ -113,17 +132,19 @@ export function useDateTimePickerMxValor(
     const alFinal = pos >= raw.length;
     const masked = aplicarMascaraFechaHora(raw);
     setText(masked);
-    colocarCaret(alFinal
-      ? masked.length
-      : caretTrasMascara(masked, raw.slice(0, pos).replace(/\D/g, "").length));
+    const caret = alFinal ? masked.length : caretTrasMascara(masked, raw.slice(0, pos).replace(/\D/g, "").length);
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (el && document.activeElement === el) el.setSelectionRange(caret, caret);
+    });
     purgingRef.current = false;
     if (internalError) setInternalError(null);
     if (masked.length === 16) {
       const v = parsearFechaHora(masked);
       if (v) emitir(v);
-    } else if (masked.length === 0 && value && allowClear) {
+    } else if (masked.length === 0) {
       setFechaDraft("");
-      onChange("");
+      if (value && allowClear) onChange("");
     }
   };
 
@@ -157,18 +178,18 @@ export function useDateTimePickerMxValor(
   };
 
   const iso = /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : "";
+  const fechaActiva = iso || fechaDraft;
   const hora = horaDraft ?? (value.slice(11, 16) || horaPendiente);
 
   const cambiarHora = (nuevaHora: string) => {
     if (bloqueado) return;
     setHoraPendiente(nuevaHora);
     setHoraDraft(nuevaHora === "" ? "" : null);
-    const baseFecha = iso || fechaDraft;
-    if (baseFecha && nuevaHora) emitir(`${baseFecha}T${nuevaHora}`);
+    if (fechaActiva && nuevaHora) emitir(`${fechaActiva}T${nuevaHora}`);
   };
 
   return {
-    text, invalid, internalError, open, setOpen, inputRef, iso, hora, cambiarHora,
+    text, invalid, internalError, open, setOpen, inputRef, iso, fechaActiva, hora, cambiarHora,
     commit, handleChange, handlePaste, emitir, limpiar,
   };
 }

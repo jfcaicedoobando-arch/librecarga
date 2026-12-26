@@ -4,6 +4,7 @@
  * misma moneda. El reparto por defecto es FIFO por vencimiento y es editable
  * renglón por renglón.
  */
+import { useState } from "react";
 import { Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
@@ -41,12 +42,19 @@ export function DialogCobroLoteCliente(p: Props) {
     onDone: p.onDone,
   });
 
+  const [fechaInvalida, setFechaInvalida] = useState(false);
+  const errorSubmit = fechaInvalida ? "Corrige la fecha del cobro antes de aplicar." : s.error;
+  const handleSubmit = () => {
+    if (fechaInvalida) return;
+    void s.submit();
+  };
+
   const footer = (
     <>
       <FormDialogCancelarBoton onCancelar={() => p.onOpenChange(false)} disabled={s.guardando} />
-      <Hint label={s.error ?? undefined}>
+      <Hint label={errorSubmit ?? undefined}>
         <span className="inline-flex">
-          <Button onClick={s.submit} disabled={!!s.error} loading={s.guardando}>
+          <Button onClick={handleSubmit} disabled={!!errorSubmit} loading={s.guardando}>
             {s.guardando ? "Guardando…" : "Aplicar cobro en lote"}
           </Button>
         </span>
@@ -95,6 +103,8 @@ export function DialogCobroLoteCliente(p: Props) {
           moneda={p.moneda}
           fecha={s.fecha}
           onFecha={s.setFecha}
+          disabled={s.guardando}
+          onInvalidChange={setFechaInvalida}
           total={s.total}
           onTotal={s.recalcular}
           saldoTotal={s.saldoTotal}

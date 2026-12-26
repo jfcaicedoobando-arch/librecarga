@@ -14,9 +14,11 @@ import type { NavieraCondicionInput } from "@/features/costeo/types/navieraCondi
 interface Props {
   form: NavieraCondicionInput;
   setForm: (form: NavieraCondicionInput) => void;
+  disabled?: boolean;
+  onInvalidChange?: (invalid: boolean) => void;
 }
 
-export function NavieraCartaGarantiaFields({ form, setForm }: Props) {
+export function NavieraCartaGarantiaFields({ form, setForm, disabled = false, onInvalidChange }: Props) {
   return (
   <fieldset className="rounded-md border p-3 space-y-3">
     <legend className="text-body font-medium px-1">Carta Garantía</legend>
@@ -24,6 +26,7 @@ export function NavieraCartaGarantiaFields({ form, setForm }: Props) {
       <Switch
         id="carta"
         checked={form.tiene_carta_garantia}
+        disabled={disabled}
         onCheckedChange={(v) => setForm({ ...form, tiene_carta_garantia: v })}
       />
       <Label htmlFor="carta">Carta Garantía vigente (sustituye depósito de contenedor)</Label>
@@ -35,6 +38,8 @@ export function NavieraCartaGarantiaFields({ form, setForm }: Props) {
           <DatePickerMx
             id="carta-vigente"
             value={form.carta_garantia_vigente_hasta ?? ""}
+            disabled={disabled}
+            onInvalidChange={onInvalidChange}
             onChange={(v) =>
               setForm({ ...form, carta_garantia_vigente_hasta: v || null })
             }

@@ -63,7 +63,7 @@ export default function SelectorOrigenOportunidad({
       <div className="sm:col-span-2 space-y-1">
         {/* MEJ-20260908-04: se llamaba "Origen" igual que el puerto/ciudad de
             salida de la ruta; aquí se refiere al prospecto o cliente de origen. */}
-        <Label>Origen comercial</Label>
+        <span className="text-body-sm font-medium leading-none">Origen comercial</span>
         <div className="flex items-center gap-2">
           <Badge variant="outline">{esProspecto ? "Prospecto" : "Cliente"}</Badge>
           <span className="text-body-sm">{etiqueta}</span>
@@ -88,6 +88,7 @@ export default function SelectorOrigenOportunidad({
       <Popover modal open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            type="button"
             id="op-origen-trigger"
             variant="outline"
             role="combobox"

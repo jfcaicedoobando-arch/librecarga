@@ -31,7 +31,7 @@ export default function ConfigOrganizacion() {
       </CardHeader>
       <CardContent className="space-y-4">
         <Select value={selectedOrgId} onValueChange={setSelectedOrgId}>
-          <SelectTrigger className="w-80">
+          <SelectTrigger aria-label="Seleccionar organización" className="w-full sm:w-80">
             <SelectValue placeholder="Seleccionar organización…" />
           </SelectTrigger>
           <SelectContent>

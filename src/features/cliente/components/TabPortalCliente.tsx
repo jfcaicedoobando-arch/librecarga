@@ -100,28 +100,32 @@ export default function TabPortalCliente({
           <div className="flex items-center gap-1">
             {mostrarReenviar && (
               <Hint label="Reenviar invitación">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Reenviar invitación"
-                  onClick={(e) => { e.stopPropagation(); handleResend(u); }}
-                  disabled={resendMutation.isPending}
-                >
-                  <Mail className="h-4 w-4" />
-                </Button>
+                <span className="inline-flex" tabIndex={0}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Reenviar invitación"
+                    onClick={(e) => { e.stopPropagation(); handleResend(u); }}
+                    disabled={resendMutation.isPending}
+                  >
+                    <Mail className="size-4" />
+                  </Button>
+                </span>
               </Hint>
             )}
             {puedeRevocar && (
               <Hint label="Revocar acceso">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Revocar acceso"
-                  onClick={(e) => { e.stopPropagation(); handleRevoke(u.id); }}
-                  disabled={revokeMutation.isPending}
-                >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
+                <span className="inline-flex" tabIndex={0}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Revocar acceso"
+                    onClick={(e) => { e.stopPropagation(); handleRevoke(u.id); }}
+                    disabled={revokeMutation.isPending}
+                  >
+                    <Trash2 className="size-4 text-destructive" />
+                  </Button>
+                </span>
               </Hint>
             )}
           </div>
@@ -135,13 +139,13 @@ export default function TabPortalCliente({
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="flex flex-wrap items-center gap-2">
-            <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Globe className="size-4 shrink-0" aria-hidden="true" />
             <span>Acceso al Portal de Cliente</span>
             {!isLoading && !isError && countBadge}
           </CardTitle>
           {puedeInvitar && (
             <Button size="sm" className="min-h-11 sm:min-h-9 self-start sm:self-auto" onClick={() => setInviteOpen(true)}>
-              <UserPlus className="h-4 w-4 mr-1" aria-hidden="true" /> Invitar
+              <UserPlus className="size-4 mr-1" aria-hidden="true" /> Invitar
             </Button>
           )}
         </CardHeader>

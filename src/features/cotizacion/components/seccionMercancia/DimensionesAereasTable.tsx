@@ -17,7 +17,7 @@ export function DimensionesAereasTable({ dimensiones, totalPiezas, pesoFisico }:
     <div>
       <span className="text-body text-muted-foreground font-semibold">Dimensiones</span>
       <div className="border rounded-md overflow-auto mt-1">
-        <Table>
+        <Table className="min-w-[540px]">
           <TableHeader>
             <TableRow>
               <DetailTableHead className="text-right">Piezas</DetailTableHead>

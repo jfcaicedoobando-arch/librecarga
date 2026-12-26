@@ -3,6 +3,7 @@
  * Extraído de FacturaConceptosEditor para respetar el límite de 200 líneas.
  * Ola 3 — incluye captura y despliegue de retenciones ISR/IVA por concepto.
  */
+import { useId } from "react";
 import { Trash2, Pencil, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,6 +86,7 @@ interface FormProps {
 }
 
 export function FormRow({ draft, setDraft, onCancel, onSave, busy, tipoOriginal }: FormProps) {
+  const baseId = useId();
   const fronteraHabilitada = useIvaFronteraHabilitada();
   const patch = (p: Partial<ConceptoFacturaInput>) => setDraft({ ...draft, ...p });
   // P1 · Auditoría IVA — sin tratamiento guardado el selector queda vacío
@@ -109,8 +111,9 @@ export function FormRow({ draft, setDraft, onCancel, onSave, busy, tipoOriginal 
         <Input id="concepto-clave-sat" value={draft.clave_sat ?? ""} onChange={(e) => patch({ clave_sat: e.target.value })} />
       </div>
       <div className="col-span-1">
-        <Label size="sm">Cant.</Label>
+        <Label size="sm" htmlFor={`${baseId}-cantidad`}>Cant.</Label>
         <NumericInput
+          id={`${baseId}-cantidad`}
           aria-label="Cantidad"
           decimals
           value={draft.cantidad}
@@ -122,12 +125,13 @@ export function FormRow({ draft, setDraft, onCancel, onSave, busy, tipoOriginal 
         )}
       </div>
       <div className="col-span-3">
-        <Label size="sm">P. unitario</Label>
-        <NumericInput aria-label="Precio unitario" decimals value={draft.precio_unitario || 0} onChange={(n) => patch({ precio_unitario: n })} className="h-10" />
+        <Label size="sm" htmlFor={`${baseId}-precio`}>P. unitario</Label>
+        <NumericInput id={`${baseId}-precio`} aria-label="Precio unitario" decimals value={draft.precio_unitario || 0} onChange={(n) => patch({ precio_unitario: n })} className="h-10" />
       </div>
       <div className="col-span-2">
-        <Label size="sm">IVA</Label>
+        <Label size="sm" htmlFor={`${baseId}-iva`}>IVA</Label>
         <FacturaTipoIvaSelect
+          id={`${baseId}-iva`}
           value={tipoIva}
           tipoOriginal={tipoOriginal}
           fronteraHabilitada={fronteraHabilitada}

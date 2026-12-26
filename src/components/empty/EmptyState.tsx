@@ -51,12 +51,12 @@ export default function EmptyState({
       {(primaryAction || secondaryAction) && (
         <div className="flex flex-col sm:flex-row gap-3">
           {primaryAction && (
-            <Button variant={primaryAction.variant ?? "default"} onClick={primaryAction.onClick}>
+            <Button type="button" variant={primaryAction.variant ?? "default"} onClick={primaryAction.onClick}>
               {primaryAction.label}
             </Button>
           )}
           {secondaryAction && (
-            <Button variant={secondaryAction.variant ?? "outline"} onClick={secondaryAction.onClick}>
+            <Button type="button" variant={secondaryAction.variant ?? "outline"} onClick={secondaryAction.onClick}>
               {secondaryAction.label}
             </Button>
           )}

@@ -27,13 +27,10 @@ export function RegistrarAnticipoDialog({
   open, onOpenChange, proveedorIdInicial, proveedorNombreInicial,
 }: Props) {
   const registrar = useRegistrarAnticipo();
-  // Ola 2 · O2.5 — misma llave mientras se reintenta el MISMO payload: el
-  // servidor deduplica el anticipo y su cargo bancario en vez de crearlos dos
-  // veces. MNY: si el usuario cambia proveedor, monto, moneda, fecha, cuenta,
-  // método, referencia o notas, la llave se rota para que el backend no
-  // reproduzca el anticipo anterior como éxito falso.
+  // MNY: la llave de idempotencia rota al cambiar cualquier campo del payload.
   const requestId = usePayloadRequestId();
   const [proveedorNombre, setProveedorNombre] = useState(proveedorNombreInicial ?? "");
+  const [fechaInvalida, setFechaInvalida] = useState(false);
 
   const { control, register, handleSubmit, reset, watch, setValue, formState: { errors, isDirty } } =
     useForm<RegistrarAnticipoFormInput, unknown, RegistrarAnticipoFormValues>({
@@ -150,7 +147,8 @@ export function RegistrarAnticipoDialog({
   const footer = (
     <FormDialogFooter
       onCancel={() => handleOpenChange(false)}
-      onConfirm={onSubmit}
+      onConfirm={() => { if (!fechaInvalida) void onSubmit(); }}
+      disabled={fechaInvalida}
       loading={registrar.isPending}
       confirmLabel={registrar.isPending ? "Guardando…" : "Registrar anticipo"}
     />
@@ -190,6 +188,7 @@ export function RegistrarAnticipoDialog({
         embarqueId={embarqueId ?? null}
         embarqueExpediente={embarqueExpediente ?? null}
         onEmbarqueChange={handleEmbarqueChange}
+        onFechaInvalidChange={setFechaInvalida}
       />
     </FormDialogShell>
     </>

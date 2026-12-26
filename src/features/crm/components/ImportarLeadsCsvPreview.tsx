@@ -62,7 +62,7 @@ export function ImportarLeadsCsvPreview({
         Los duplicados exactos se omiten. Las filas válidas marcadas como posibles duplicados sí se importarán: revisa las coincidencias antes de continuar. Para quitar una fila, corrige el CSV y vuelve a cargarlo.
       </p>
       <div className="border rounded max-h-64 overflow-auto text-body-sm">
-        <Table className="w-full">
+        <Table className="w-full min-w-[540px]">
           <TableHeader className="bg-muted sticky top-0">
             <TableRow>
               <DetailTableHead>Empresa</DetailTableHead>

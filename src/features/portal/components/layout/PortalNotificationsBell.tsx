@@ -76,7 +76,7 @@ export function PortalNotificationsBell() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 gap-1 text-body-sm shrink-0"
+              className="min-h-11 md:min-h-0 md:h-8 gap-1 text-body-sm shrink-0"
               onClick={() => marcarTodas.mutate()}
               loading={marcarTodas.isPending}
             >

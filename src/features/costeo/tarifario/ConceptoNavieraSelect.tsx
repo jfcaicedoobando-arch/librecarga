@@ -1,5 +1,5 @@
 /** Lista de conceptos de cargo local de naviera, con opción para agregar uno nuevo. */
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ function opcionesConcepto(extra: string[], actual: string): string[] {
 interface Props { value: string; onChange: (v: string) => void }
 
 export function ConceptoNavieraSelect({ value, onChange }: Props) {
+  const selectId = useId();
   const [extra, setExtra] = useState<string[]>([]);
   const [nuevo, setNuevo] = useState("");
   const agregar = () => {
@@ -27,9 +28,9 @@ export function ConceptoNavieraSelect({ value, onChange }: Props) {
   };
   return (
     <div className="space-y-2">
-      <Label>Concepto</Label>
+      <Label htmlFor={selectId}>Concepto</Label>
       <Select value={value || undefined} onValueChange={onChange}>
-        <SelectTrigger aria-label="Concepto"><SelectValue placeholder="Selecciona" /></SelectTrigger>
+        <SelectTrigger id={selectId} aria-label="Concepto"><SelectValue placeholder="Selecciona" /></SelectTrigger>
         <SelectContent>{opcionesConcepto(extra, value).map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
       </Select>
       <div className="flex gap-2">

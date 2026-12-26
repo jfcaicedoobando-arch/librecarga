@@ -3,7 +3,7 @@
  * Pura presentación: la lógica vive en `useAsignarResponsableController`.
  */
 import { Hand, UserPlus } from "lucide-react";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -45,23 +45,8 @@ function computeAsignarIsDirty(
   );
 }
 
-export function AsignarResponsableDialog({
-  hallazgo,
-  revisionExistente,
-  open,
-  onOpenChange,
-}: Props) {
-  const responsableId = useId();
-  const ctrl = useAsignarResponsableController({
-    hallazgo,
-    revisionExistente,
-    open,
-    onClose: () => onOpenChange(false),
-  });
-
-  if (!hallazgo) return null;
-
-  const description = (
+function HallazgoDescripcion({ hallazgo }: { hallazgo: HallazgoAuditoria }) {
+  return (
     <span className="block space-y-1">
       <span className="block">
         <span className="font-medium text-foreground">Expediente:</span>{" "}
@@ -74,6 +59,36 @@ export function AsignarResponsableDialog({
       <span className="block text-foreground/80 pt-1">{hallazgo.detalle}</span>
     </span>
   );
+}
+
+function submitLabel(cargando: boolean, yaAsignado: boolean): string {
+  if (cargando) return "Guardando…";
+  return yaAsignado ? "Actualizar" : "Asignar";
+}
+
+export function AsignarResponsableDialog({
+  hallazgo,
+  revisionExistente,
+  open,
+  onOpenChange,
+}: Props) {
+  const responsableId = useId();
+  const [fechaInvalida, setFechaInvalida] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (!open) setFechaInvalida(false);
+  }
+  const ctrl = useAsignarResponsableController({
+    hallazgo,
+    revisionExistente,
+    open,
+    onClose: () => onOpenChange(false),
+  });
+
+  if (!hallazgo) return null;
+
+  const guardarBloqueado = ctrl.cargando || ctrl.loadingUsers || ctrl.errorUsers || fechaInvalida;
 
   return (
     <FormDialogShell
@@ -83,7 +98,7 @@ export function AsignarResponsableDialog({
       busy={ctrl.cargando}
       icon={UserPlus}
       title={ctrl.yaAsignado ? "Reasignar responsable" : "Asignar responsable"}
-      description={description}
+      description={<HallazgoDescripcion hallazgo={hallazgo} />}
       size="lg"
       footer={
         <>
@@ -92,7 +107,7 @@ export function AsignarResponsableDialog({
               variant="outline"
               size="sm"
               onClick={() => ctrl.submit(true)}
-              disabled={ctrl.cargando}
+              disabled={ctrl.cargando || fechaInvalida}
               className="mr-auto gap-1.5"
             >
               <Hand className="h-3.5 w-3.5" />
@@ -103,14 +118,8 @@ export function AsignarResponsableDialog({
             onCancelar={() => onOpenChange(false)}
             disabled={ctrl.cargando}
           />
-          <Button size="sm" onClick={() => ctrl.submit(false)} disabled={ctrl.cargando || ctrl.loadingUsers || ctrl.errorUsers} loading={ctrl.cargando}>
-            {ctrl.cargando ? (
-              "Guardando…"
-            ) : ctrl.yaAsignado ? (
-              "Actualizar"
-            ) : (
-              "Asignar"
-            )}
+          <Button size="sm" onClick={() => ctrl.submit(false)} disabled={guardarBloqueado} loading={ctrl.cargando}>
+            {submitLabel(ctrl.cargando, ctrl.yaAsignado)}
           </Button>
         </>
       }
@@ -145,6 +154,8 @@ export function AsignarResponsableDialog({
         <FechaLimitePicker
           fechaLimite={ctrl.fechaLimite}
           onChange={ctrl.setFechaLimite}
+          disabled={ctrl.cargando}
+          onInvalidChange={setFechaInvalida}
         />
 
         {ctrl.yaAsignado && revisionExistente && (

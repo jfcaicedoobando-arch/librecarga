@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { AlertTriangle } from "lucide-react";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 interface Props {
   open: boolean;
@@ -46,9 +47,9 @@ export function ConfirmSinDesgloseDialog({ open, onOpenChange, onConfirm, isPend
         </div>
       }
     >
-      <label
+      <Label
         htmlFor="cotizar-sin-desglose-acepta"
-        className="flex items-start gap-2 p-3 rounded-md border border-destructive/30 bg-destructive/5 cursor-pointer"
+        className="flex items-start gap-2 p-3 rounded-md border border-destructive/30 bg-destructive/5 cursor-pointer font-normal"
       >
         <Checkbox
           id="cotizar-sin-desglose-acepta"
@@ -60,7 +61,7 @@ export function ConfirmSinDesgloseDialog({ open, onOpenChange, onConfirm, isPend
           Entiendo que esta cotización no tiene costos cargados y el embarque
           no podrá iniciarse hasta completarlos.
         </span>
-      </label>
+      </Label>
     </ConfirmActionDialog>
   );
 }

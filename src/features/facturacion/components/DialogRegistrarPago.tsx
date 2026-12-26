@@ -77,9 +77,9 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
   );
 
   const [values, setValues] = useState<PagoFormValues>({
-    fecha: today(), monto: "", moneda: "MXN",
-    formaPago: "03", referencia: "", notas: "", cuentaBancariaId: "",
+    fecha: today(), monto: "", moneda: "MXN", formaPago: "03", referencia: "", notas: "", cuentaBancariaId: "",
   });
+  const [fechaInvalida, setFechaInvalida] = useState(false);
 
   // B-03: el pago puede tener fecha PASADA (`fecha` es editable); valuarlo con el
   // TC de hoy distorsiona el importe aplicado. Se pide el DOF de esa fecha.
@@ -120,9 +120,10 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
   const cuentaInvalida = Boolean(values.cuentaBancariaId) && !(cuentas.data ?? []).some(
     (c) => c.id === values.cuentaBancariaId && c.moneda === values.moneda && c.activa !== false,
   );
+  const bloqueado = invalido || cuentaInvalida || fechaInvalida;
   const handleGuardar = (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (invalido || cuentaInvalida || isPending || timbrandoRep) return; // FE-03: defensa en el handler, no sólo botón deshabilitado
+    if (bloqueado || isPending || timbrandoRep) return; // FE-03: defensa en el handler, no sólo botón deshabilitado
     submit({
       facturaId: factura.id,
       facturaNumero: factura.numero,
@@ -153,7 +154,7 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
       intentaTimbrarRep={esPpdTimbrada}
       ocupado={ocupado}
       timbrandoRep={timbrandoRep}
-      invalido={invalido || cuentaInvalida}
+      invalido={bloqueado}
       onCancel={() => onOpenChange(false)}
       formId={FORM_ID}
     />
@@ -172,10 +173,9 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
       isDirty={isDirty}
       busy={ocupado}
     >
-      {/* v13.550.0 — `<form>` real: Enter en cualquier campo guarda el pago
-          (el botón del footer envía este formulario vía `form={FORM_ID}`). */}
+      {/* `<form>` real: Enter en cualquier campo guarda el pago vía `form={FORM_ID}`. */}
       <form id={FORM_ID} noValidate onSubmit={handleGuardar} className="space-y-5">
-        <PagoFormFields values={values} onChange={handleChange} consultaCuentas={cuentas} tc={{ monedaFactura: factura.moneda, saldo, rates }} />
+        <PagoFormFields values={values} onChange={handleChange} consultaCuentas={cuentas} tc={{ monedaFactura: factura.moneda, saldo, rates }} onInvalidChange={setFechaInvalida} />
         {formaPagoInvalida && <p role="alert" className="text-label text-destructive">{ERROR_FORMA_COBRO}</p>}
         <NotasPago
           esPpdTimbrada={esPpdTimbrada}

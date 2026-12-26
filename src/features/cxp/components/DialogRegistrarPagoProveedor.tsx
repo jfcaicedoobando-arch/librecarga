@@ -5,7 +5,7 @@
  * y se re-lee vía `useFacturaProveedor` para evitar mostrar saldo/estado stale
  * cuando el usuario acaba de aprobar/pagar en otra pestaña.
  */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
@@ -51,6 +51,7 @@ export function DialogRegistrarPagoProveedor({ open, onOpenChange, factura: fact
 
   const { intento, confirmar, disponible, guardando } = useIntentoPagoProveedor(facturaId);
   const f = usePagoProveedorForm(factura, open);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const noAprobada = !!factura && factura.estado_aprobacion !== "aprobada";
 
   const submit = async () => {
@@ -121,7 +122,7 @@ export function DialogRegistrarPagoProveedor({ open, onOpenChange, factura: fact
       <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={guardando} />
       <Hint label={boton.title}>
         <span className="inline-flex">
-          <Button onClick={submit} disabled={boton.disabled || !disponible} loading={guardando}>
+          <Button onClick={submit} disabled={boton.disabled || (!intento && fechaInvalida) || !disponible} loading={guardando}>
             {boton.label}
           </Button>
         </span>
@@ -154,7 +155,7 @@ export function DialogRegistrarPagoProveedor({ open, onOpenChange, factura: fact
           Intento de {intento.input.monto} {intento.input.moneda} del {intento.input.fecha_pago}.
           Puedes confirmar este intento con los mismos datos.
         </p>
-      ) : <PagoProveedorFormBody factura={factura} {...f} />}
+      ) : <PagoProveedorFormBody factura={factura} {...f} onFechaInvalidChange={setFechaInvalida} />}
     </FormDialogShell>
   );
 }

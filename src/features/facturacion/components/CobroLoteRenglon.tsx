@@ -79,16 +79,18 @@ export function CobroLoteRenglon(p: Props) {
             onChange={(n: number) => p.onMontoChange(n)}
           />
           <Hint label="Asignar el saldo de esta factura">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-9 px-2 text-body-sm"
-              disabled={!!bloqueoPue}
-              onClick={p.onAsignarSaldo}
-            >
-              Saldo
-            </Button>
+            <span className="inline-flex">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-9 px-2 text-body-sm"
+                disabled={!!bloqueoPue}
+                onClick={p.onAsignarSaldo}
+              >
+                Saldo
+              </Button>
+            </span>
           </Hint>
         </div>
         {bloqueoPue && <p className="mt-1 text-right text-label text-destructive">{bloqueoPue}</p>}

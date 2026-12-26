@@ -100,7 +100,7 @@ export function NotaCreditoConceptosEditor(props: Props) {
 
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <Label>Conceptos *</Label>
+        <p className="text-body font-medium leading-none">Conceptos *</p>
         <Button type="button" variant="ghost" size="sm" onClick={onAdd}>
           <Plus className="h-3.5 w-3.5 mr-1" /> Agregar
         </Button>
@@ -143,7 +143,7 @@ export function NotaCreditoConceptosEditor(props: Props) {
               />
             </div>
             <div className="col-span-3 sm:col-span-2 space-y-1">
-              <Label size="sm">Importe</Label>
+              <p className="text-body-sm font-medium leading-none">Importe</p>
               <p className="h-10 flex items-center justify-end tabular-nums text-body-sm">
                 {formatCurrency(
                   subtotalLinea(Number(c.cantidad), Number(c.precio_unitario)),

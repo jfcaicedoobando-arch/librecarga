@@ -87,7 +87,7 @@ export function CfdiConceptosPreview({
       )}
       <div className="rounded-md border overflow-hidden">
         <div className="max-h-80 overflow-y-auto">
-          <Table className="w-full text-body-sm tabular-nums">
+          <Table className="w-full min-w-[540px] text-body-sm tabular-nums">
             <TableHeader className="bg-muted/50 text-muted-foreground uppercase tracking-wide text-label sticky top-0">
               <TableRow>
                 <DetailTableHead>#</DetailTableHead>

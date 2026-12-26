@@ -14,7 +14,7 @@ interface Props {
 
 export function SustitutaCanceladaBanner({ sustitutaId, sustitutaNumero }: Props) {
   return (
-    <Alert>
+    <Alert variant="warning">
       <AlertTriangle className="h-4 w-4" />
       <AlertTitle>Sustituta cancelada</AlertTitle>
       <AlertDescription>
