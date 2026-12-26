@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { tesoreria } from "../../queryKeys";
-import { useVinculosPdfPorMovimiento } from "../useVinculosPdfPorMovimiento";
+import { useVinculosPdfPorMovimiento } from "@/features/tesoreria";
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),

@@ -2,6 +2,8 @@
  * Barrel puro del feature `tesoreria/hooks`.
  * No contiene implementación (Auditoría Paso 2).
  */
+import { useVinculosPdfPorMovimiento as consultarVinculosPdf } from "./useVinculosPdfPorMovimiento";
+
 export {
   useCuentasBancarias,
   useCrearCuenta,
@@ -26,4 +28,5 @@ export { useFlujoProyectado } from "./useFlujoProyectado";
 ;
 export * from "./useMovimientosPendientes";
 export { usePagosProgramables } from "./usePagosProgramables";
-export { useVinculosPdfPorMovimiento, type VinculoPdfMovimiento } from "./useVinculosPdfPorMovimiento";
+export type { VinculoPdfMovimiento } from "./useVinculosPdfPorMovimiento";
+export const useVinculosPdfPorMovimiento = consultarVinculosPdf;
