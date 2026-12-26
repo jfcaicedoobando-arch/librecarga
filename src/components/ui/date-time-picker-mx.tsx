@@ -1,21 +1,29 @@
 import { useId } from "react";
-import { Calendar as CalendarIcon, X } from "lucide-react";
-import { Popover, PopoverAnchor, PopoverTrigger } from "@/components/ui/popover";
+import { X } from "lucide-react";
+import { Popover, PopoverAnchor } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { motivoInhabilMx } from "@/lib/date/festivosMx";
 import {
-  PICKER_AYUDA_TECLADO, PLACEHOLDER_FECHA_HORA, pickerAvisoClass, pickerClearClass,
-  pickerClearIconClass, pickerErrorClass, pickerIconClass, pickerRootClass, pickerTriggerClass,
+  PLACEHOLDER_FECHA_HORA, pickerAvisoClass, pickerClearClass,
+  pickerClearIconClass, pickerErrorClass, pickerRootClass, pickerTriggerClass,
 } from "@/components/ui/picker-mx-shell";
-import { Hint } from "@/components/ui/hint";
 import { PATRON_FECHA_HORA } from "./date-picker-mx-segmentos";
 import { manejarAtajosSegmento } from "./date-picker-mx-teclado";
-import { DateTimePickerMxPopoverContent } from "./date-time-picker-mx-popover";
+import {
+  DateTimePickerMxPopoverContent, DateTimePickerMxTrigger,
+} from "./date-time-picker-mx-popover";
 import {
   HORA_DEFAULT, useDateTimePickerMxValor, valorADisplay,
 } from "./date-time-picker-mx-valor";
 
-interface DateTimePickerMxProps {
+interface DateTimePickerMxAria {
+  "aria-label"?: string;
+  "aria-required"?: boolean;
+  "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
+}
+
+export interface DateTimePickerMxProps extends DateTimePickerMxAria {
   /** Valor tipo `datetime-local`: `YYYY-MM-DDTHH:mm` (o vacío). */
   value: string;
   onChange: (v: string) => void;
@@ -23,6 +31,12 @@ interface DateTimePickerMxProps {
   className?: string;
   title?: string;
   disabled?: boolean;
+  readOnly?: boolean;
+  allowClear?: boolean;
+  min?: string;
+  max?: string;
+  name?: string;
+  autoFocus?: boolean;
   errorText?: string | null;
   id?: string;
   /** Aviso ámbar (no bloquea) si la fecha cae en fin de semana o festivo oficial. */
@@ -31,15 +45,13 @@ interface DateTimePickerMxProps {
 
 /**
  * DateTime picker localizado para México (`DD/MM/AAAA HH:MM`).
- *
- * v13.614.0 — se captura con teclado numérico (máscara dirigida por dígitos) y
- * comparte los aceleradores de `DatePickerMx`: `T` = hoy, `↑`/`↓` sobre el
- * segmento activo (día, mes, año, hora o minuto), `←`/`→` para cambiar de
- * segmento y `F4` para abrir el calendario.
  */
 export function DateTimePickerMx({
   value, onChange, placeholder = PLACEHOLDER_FECHA_HORA, className, title,
-  disabled = false, errorText, id, avisarInhabil = false,
+  disabled = false, readOnly = false, allowClear = true, min, max, name, autoFocus = false,
+  errorText, id, avisarInhabil = false,
+  "aria-label": ariaLabel, "aria-required": ariaRequired,
+  "aria-invalid": ariaInvalid, "aria-describedby": ariaDescribedBy,
 }: DateTimePickerMxProps) {
   const autoErrorId = useId();
   const horaId = `${autoErrorId}-hora`;
@@ -48,16 +60,17 @@ export function DateTimePickerMx({
   const {
     text, invalid, open, setOpen, inputRef, iso, hora, cambiarHora,
     commit, handleChange, handlePaste, emitir, limpiar,
-  } = useDateTimePickerMxValor(value, onChange, disabled);
+  } = useDateTimePickerMxValor(value, onChange, { disabled, readOnly, allowClear, min, max });
 
+  const bloqueado = disabled || readOnly;
   const showError = invalid || !!errorText;
   const aviso = !showError && avisarInhabil && iso ? motivoInhabilMx(iso) : null;
-  const describedBy = [showError ? errorId : null, aviso ? avisoId : null]
+  const describedBy = [showError ? errorId : null, aviso ? avisoId : null, ariaDescribedBy]
     .filter(Boolean).join(" ") || undefined;
-  const isOpen = open && !disabled;
+  const isOpen = open && !bloqueado;
 
   const emitirFecha = (nuevoIso: string, nuevaHora = hora) => {
-    if (!nuevoIso) { limpiar(); return; }
+    if (!nuevoIso) return;
     emitir(`${nuevoIso}T${nuevaHora || HORA_DEFAULT}`);
   };
 
@@ -66,106 +79,96 @@ export function DateTimePickerMx({
       <Popover
         open={isOpen}
         onOpenChange={(o) => {
-          if (disabled) return;
+          if (bloqueado) return;
           setOpen(o);
-          if (!o) inputRef.current?.focus();
         }}
       >
-        <Hint
-          label={title ?? PICKER_AYUDA_TECLADO}
-          suppressed={isOpen}
-          className="max-w-[min(24rem,calc(100vw-2rem))] whitespace-normal [overflow-wrap:anywhere]"
-        >
-          <PopoverAnchor asChild>
-            <div
-              role="group"
-              aria-label={title}
-              aria-disabled={disabled || undefined}
-              className={cn(pickerTriggerClass({ showError, disabled }))}
-            >
-              <input
-                ref={inputRef}
-                id={id}
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                value={text}
-                onChange={handleChange}
-                onFocus={(e) => e.currentTarget.select()}
-                onPaste={handlePaste}
-                onKeyDown={(e) => {
-                  if (disabled) return;
-                  if (e.key === "Escape" && isOpen) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setOpen(false);
-                    return;
-                  }
-                  if (e.key === "F4" || (e.altKey && e.key === "ArrowDown")) {
-                    e.preventDefault();
-                    setOpen(!isOpen);
-                    return;
-                  }
-                  if (e.key === "Enter") {
-                    commit(text);
-                    if (text !== valorADisplay(value)) e.preventDefault();
-                    return;
-                  }
-                  manejarAtajosSegmento(e, {
-                    patron: PATRON_FECHA_HORA,
-                    base: iso ? `${iso}T${hora}` : "",
-                    aplicar: (nuevoIso) => nuevoIso.includes("T") ? emitir(nuevoIso) : emitirFecha(nuevoIso),
-                    inputRef,
-                    disabled,
-                  });
+        <PopoverAnchor asChild>
+          <div
+            role="group"
+            aria-label={title}
+            aria-disabled={disabled || undefined}
+            className={cn(pickerTriggerClass({ showError, disabled }))}
+          >
+            <input
+              ref={inputRef}
+              id={id}
+              name={name}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              autoFocus={autoFocus}
+              value={text}
+              onChange={handleChange}
+              onFocus={(e) => e.currentTarget.select()}
+              onPaste={handlePaste}
+              onKeyDown={(e) => {
+                if (bloqueado) return;
+                if (e.key === "Escape" && isOpen) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setOpen(false);
+                  return;
+                }
+                if (e.key === "F4" || (e.altKey && e.key === "ArrowDown")) {
+                  e.preventDefault();
+                  setOpen(!isOpen);
+                  return;
+                }
+                if (e.key === "Enter") {
+                  commit(text);
+                  if (text !== valorADisplay(value)) e.preventDefault();
+                  return;
+                }
+                manejarAtajosSegmento(e, {
+                  patron: PATRON_FECHA_HORA,
+                  base: iso ? `${iso}T${hora}` : "",
+                  min,
+                  max,
+                  aplicar: (nuevoIso) => nuevoIso.includes("T") ? emitir(nuevoIso) : emitirFecha(nuevoIso),
+                  inputRef,
+                  disabled,
+                  readOnly,
+                });
+              }}
+              onBlur={() => commit(text)}
+              placeholder={placeholder}
+              disabled={disabled}
+              readOnly={readOnly}
+              aria-label={ariaLabel ?? (id ? undefined : (title ?? placeholder))}
+              aria-required={ariaRequired}
+              aria-invalid={ariaInvalid ?? (showError || undefined)}
+              aria-describedby={describedBy}
+              maxLength={16}
+              className="flex-1 min-w-0 bg-transparent text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
+            />
+
+            {text && allowClear && !bloqueado && (
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  limpiar();
                 }}
-                onBlur={() => commit(text)}
-                placeholder={placeholder}
-                disabled={disabled}
-                aria-label={id ? undefined : (title ?? placeholder)}
-                aria-invalid={showError || undefined}
-                aria-describedby={describedBy}
-                maxLength={16}
-                className="flex-1 min-w-0 bg-transparent text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
-              />
+                className={pickerClearClass}
+                aria-label="Limpiar fecha"
+              >
+                <X className={pickerClearIconClass} aria-hidden="true" />
+              </button>
+            )}
 
-              {text && !disabled && (
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    limpiar();
-                  }}
-                  className={pickerClearClass}
-                  aria-label="Limpiar fecha"
-                >
-                  <X className={pickerClearIconClass} aria-hidden="true" />
-                </button>
-              )}
-
-              <Hint label="Abrir calendario (Alt + Flecha abajo)">
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    disabled={disabled}
-                    aria-label="Abrir calendario"
-                    className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
-                  >
-                    <CalendarIcon className={pickerIconClass} aria-hidden="true" />
-                  </button>
-                </PopoverTrigger>
-              </Hint>
-            </div>
-          </PopoverAnchor>
-        </Hint>
+            <DateTimePickerMxTrigger disabled={bloqueado} />
+          </div>
+        </PopoverAnchor>
 
         <DateTimePickerMxPopoverContent
           horaId={horaId}
           iso={iso}
           hora={hora}
+          min={min}
+          max={max}
           avisarInhabil={avisarInhabil}
           onSelectDate={(nuevoIso) => emitirFecha(nuevoIso)}
           onChangeHora={cambiarHora}

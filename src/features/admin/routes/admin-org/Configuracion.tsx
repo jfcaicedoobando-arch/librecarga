@@ -95,12 +95,16 @@ export default function Configuracion() {
       <PageHeader
         title="Configuración"
         description="Parámetros generales del sistema"
-        actions={mostrarGuardar ? (
-          <ConfiguracionSaveAction isSaving={isSaving} isDirty={isDirty} onSave={handleSave} />
-        ) : null}
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            <AccesoIntegraciones role={role} />
+            {mostrarGuardar ? (
+              <ConfiguracionSaveAction isSaving={isSaving} isDirty={isDirty} onSave={handleSave} />
+            ) : null}
+          </div>
+        )}
       />
 
-      <AccesoIntegraciones role={role} />
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList variant="seccion" className="flex-wrap h-auto gap-1">
           {isAdmin && (

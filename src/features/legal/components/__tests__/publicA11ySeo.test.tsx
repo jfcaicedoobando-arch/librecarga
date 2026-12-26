@@ -6,6 +6,7 @@ import { AuthCard } from "@/features/auth/components/AuthCard";
 import NotFound from "@/features/auth/routes/NotFound";
 import { AyudaPublicShell } from "@/features/dashboard/components/AyudaPublicShell";
 import Terminos from "@/features/legal/routes/Terminos";
+import Seguridad from "@/features/legal/routes/Seguridad";
 
 vi.mock("@/features/dashboard/routes/Ayuda", () => ({
   default: () => <div>Contenido ayuda</div>,
@@ -37,5 +38,11 @@ describe("Superficies públicas — landmarks, h1 visible, SEO y copy legal", ()
     render(<MemoryRouter><Terminos /></MemoryRouter>);
     expect(screen.getByText(/términos y condiciones/i, { selector: "p" })).toBeInTheDocument();
     expect(screen.queryByText(/datos personales/i)).not.toBeInTheDocument();
+  });
+
+  it("Seguridad usa tipografía semántica en aviso, tarjeta y CTA", () => {
+    render(<MemoryRouter><Seguridad /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: /Contactar al equipo/i }).className).toContain("text-body");
+    expect(screen.getByText(/contenido editable mantenido por Libre Carga/i).className).toContain("text-label");
   });
 });

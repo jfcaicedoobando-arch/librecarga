@@ -1,9 +1,4 @@
 import { signOutWithFeedback } from "@/lib/auth/signOutWithFeedback";
-/**
- * Layout del Portal del Agente de Carga.
- * v13.226.0 (Lote 6 · D-02, D-12): paridad con `PortalLayout` — breadcrumbs bar,
- * dropdown de usuario con avatar, `FeedbackButton` y footer con org dinámico.
- */
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useEffect, useMemo } from "react";
 import { Ship, FileSpreadsheet, ShieldCheck, LayoutDashboard, User, Building2 } from "lucide-react";
@@ -17,6 +12,7 @@ import { PortalUserMenu } from "@/components/layout/portal/PortalUserMenu";
 import { PortalBreadcrumbsBar, type PortalCrumb } from "@/components/layout/portal/PortalBreadcrumbsBar";
 import { useBreadcrumbLabels } from "@/lib/contexts/BreadcrumbContext";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { Hint } from "@/components/shared/Hint";
 import { buildDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { ROUTES } from "@/constants/routes";
@@ -87,9 +83,9 @@ export default function AgenteLayout() {
     <div className="min-h-dvh bg-background flex flex-col">
       <a
         href="#agente-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-body focus:font-medium focus:shadow-lg focus:ring-2 focus:ring-ring"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-body-sm focus:font-medium focus:text-foreground focus:shadow-raised focus:ring-2 focus:ring-ring"
       >
-        Ir al contenido principal
+        Saltar al contenido principal
       </a>
       <header className="border-b bg-card sticky top-0 z-header shadow-card">
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 flex items-center justify-between h-14 sm:h-16 gap-2">
@@ -120,7 +116,7 @@ export default function AgenteLayout() {
                       : "text-muted-foreground hover:text-foreground hover:bg-muted"
                   }`}
                 >
-                  <item.icon className="h-4 w-4" />
+                  <item.icon className="size-4" />
                   {item.label}
                 </Link>
               );
@@ -183,7 +179,9 @@ export default function AgenteLayout() {
 
       <main id="agente-main" className="flex-1">
         <PageContainer noSpacing>
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </PageContainer>
       </main>
 

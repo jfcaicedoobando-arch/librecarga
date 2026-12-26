@@ -38,7 +38,7 @@ function OrgBadgeBase({ collapsed }: { collapsed?: boolean }) {
       className="px-1 select-none"
       aria-label={`Organización activa: ${organization.nombre}`}
     >
-      <div className="text-2xs font-medium uppercase tracking-wider text-sidebar-foreground/75">
+      <div className="text-overline text-sidebar-foreground/75">
         Organización
       </div>
       <div className="flex items-center gap-1.5 text-body font-semibold text-sidebar-foreground/95">

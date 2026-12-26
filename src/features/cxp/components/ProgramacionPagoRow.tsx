@@ -32,6 +32,7 @@ function formatoBonito(iso: string | null): string | null {
 
 export function ProgramacionPagoRow({ facturaId, fechaProgramada, yaSaldada, autoFocus = false }: Props) {
   const [valor, setValor] = useState<string>(formatoLocal(fechaProgramada));
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   useEffect(() => setValor(formatoLocal(fechaProgramada)), [fechaProgramada]);
 
   const prog = useProgramarPagoProveedor();
@@ -41,7 +42,7 @@ export function ProgramacionPagoRow({ facturaId, fechaProgramada, yaSaldada, aut
   return (
     <div id="programacion-pago" className="mt-3 pt-3 border-t scroll-mt-4">
       <div className="flex items-center gap-2 mb-2">
-        <CalendarClock className="h-4 w-4 text-muted-foreground" />
+        <CalendarClock className="size-4 text-muted-foreground" />
         <span className="text-overline font-medium">
           Programación de pago
         </span>
@@ -58,6 +59,7 @@ export function ProgramacionPagoRow({ facturaId, fechaProgramada, yaSaldada, aut
           autoFocus={autoFocus}
           value={valor}
           onChange={setValor}
+          onInvalidChange={setFechaInvalida}
           disabled={yaSaldada || prog.isPending}
           className="w-44 text-body-sm"
         />
@@ -65,7 +67,7 @@ export function ProgramacionPagoRow({ facturaId, fechaProgramada, yaSaldada, aut
           type="button"
           size="sm"
           className="h-8"
-          disabled={yaSaldada || prog.isPending || !dirty || !valor}
+          disabled={yaSaldada || prog.isPending || !dirty || !valor || fechaInvalida}
           loading={prog.isPending}
           onClick={() => prog.mutate({ facturaId, fecha: valor })}
         >

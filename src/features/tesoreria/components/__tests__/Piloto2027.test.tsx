@@ -135,8 +135,10 @@ it("prepara, filtra y confirma un lote sin escritura durante la selección", asy
 it("clasifica y guarda una aclaración sin confundir soporte con deducibilidad", async () => {
   mostrar();
   await detalle();
-  fireEvent.change(screen.getByLabelText("Naturaleza"), { target: { value: "Costo" } });
-  fireEvent.change(screen.getByLabelText("Soporte"), { target: { value: "Invoice extranjera" } });
+  fireEvent.keyDown(screen.getByLabelText("Naturaleza"), { key: "ArrowDown" });
+  fireEvent.keyDown(await screen.findByRole("option", { name: "Costo" }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByLabelText("Soporte"), { key: "ArrowDown" });
+  fireEvent.keyDown(await screen.findByRole("option", { name: "Invoice extranjera" }), { key: "Enter" });
   fireEvent.click(screen.getByLabelText("En aclaración"));
   fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: "Orden" } });
   click(/Guardar clasificación/);

@@ -80,8 +80,8 @@ export function DialogGenerarLiquidacion({
             Hay vendedoras sin una identidad distinguible. Completa su nombre o consulta el directorio antes de generar una liquidación.
           </AlertDescription></Alert>
         )}
-        <FormField label="Periodo" className="space-y-1">
-          <MonthPickerMx value={periodo} onChange={setPeriodo} />
+        <FormField label="Periodo" htmlFor="liquidacion-periodo" className="space-y-1">
+          <MonthPickerMx id="liquidacion-periodo" value={periodo} onChange={setPeriodo} />
         </FormField>
       </div>
     </FormDialogShell>

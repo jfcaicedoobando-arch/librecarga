@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
@@ -34,18 +35,19 @@ function DemoraContenedorTitulo({ label, tipo }: { label: string; tipo: string }
 }
 
 function FechaDemoraField({
-  label, ariaLabel, calendarLabel, value, fallback, canEdit, calendarMin, calendarMax, onChange,
+  id, label, ariaLabel, calendarLabel, value, fallback, canEdit, calendarMin, calendarMax, onChange, onInvalidChange,
 }: {
-  label: string; ariaLabel: string; calendarLabel: string; value: string | null; fallback: string | null | undefined;
+  id: string; label: string; ariaLabel: string; calendarLabel: string; value: string | null; fallback: string | null | undefined;
   canEdit: boolean; calendarMin?: string; calendarMax?: string; onChange: (v: string) => void;
+  onInvalidChange: (invalid: boolean) => void;
 }) {
   return (
     <div className="space-y-1">
-      <Label className="text-label text-muted-foreground">{label}</Label>
+      <Label htmlFor={id} className="text-label text-muted-foreground">{label}</Label>
       {canEdit ? (
         <DatePickerMx
-          value={value ?? ""} calendarMin={calendarMin} calendarMax={calendarMax}
-          onChange={onChange} aria-label={ariaLabel} calendarLabel={calendarLabel} className="w-full"
+          id={id} value={value ?? ""} calendarMin={calendarMin} calendarMax={calendarMax}
+          onChange={onChange} onInvalidChange={onInvalidChange} aria-label={ariaLabel} calendarLabel={calendarLabel} className="w-full"
         />
       ) : (
         <p className="text-body">{formatDate(fallback ?? "")}</p>
@@ -57,6 +59,9 @@ function FechaDemoraField({
 export function DemoraMobileCard({
   row, canEdit, hasDraft, savingId, valorActual, setDraft, guardar, tiposContenedor,
 }: Props) {
+  const [descargaInvalida, setDescargaInvalida] = useState(false);
+  const [devolucionInvalida, setDevolucionInvalida] = useState(false);
+  const hayFechaInvalida = descargaInvalida || devolucionInvalida;
   const descarga = (valorActual(row, "fecha_descarga") as string | null) ?? null;
   const devolucion = (valorActual(row, "fecha_devolucion") as string | null) ?? null;
   const diasLibres = (valorActual(row, "dias_libres_override") as number | null) ?? null;
@@ -73,16 +78,20 @@ export function DemoraMobileCard({
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <FechaDemoraField
+          id={`demora-descarga-${row.id}`}
           label="Fecha de descarga" value={descarga} fallback={row.fecha_descarga} canEdit={canEdit}
           calendarMax={devolucion ?? undefined}
           onChange={(v) => setDraft(row.id, { fecha_descarga: v || null })}
+          onInvalidChange={setDescargaInvalida}
           ariaLabel={`Fecha de descarga, contenedor ${labelCont}`}
           calendarLabel={`Abrir calendario de descarga, contenedor ${labelCont}`}
         />
         <FechaDemoraField
+          id={`demora-devolucion-${row.id}`}
           label="Fecha de devolución" value={devolucion} fallback={row.fecha_devolucion} canEdit={canEdit}
           calendarMin={descarga ?? undefined}
           onChange={(v) => setDraft(row.id, { fecha_devolucion: v || null })}
+          onInvalidChange={setDevolucionInvalida}
           ariaLabel={`Fecha de devolución, contenedor ${labelCont}`}
           calendarLabel={`Abrir calendario de devolución, contenedor ${labelCont}`}
         />
@@ -110,7 +119,7 @@ export function DemoraMobileCard({
           <Button
             size="sm"
             variant={hasDraft ? "default" : "ghost"}
-            disabled={!hasDraft || Boolean(savingId)}
+            disabled={!hasDraft || hayFechaInvalida || Boolean(savingId)}
             loading={isSavingThis}
             onClick={() => guardar(row.id)}
             className="min-h-10"

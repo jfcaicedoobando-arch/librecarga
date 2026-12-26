@@ -17,7 +17,7 @@ export function EtiquetaHandoverPendiente({ oportunidadId }: { oportunidadId: st
         "inline-flex w-fit items-center rounded-md px-1.5 py-0.5 text-label font-medium",
         color === "verde"
           ? "border-2 border-success bg-success/15 text-success"
-          : "border border-warning bg-warning/10 text-warning-foreground",
+          : "border border-warning bg-warning/10 text-warning",
       )}
     >
       {color === "verde" ? "Listo para handover" : "Pendiente de handover"} · {formatFechaDia(p.fechaEstimada)}

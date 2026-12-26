@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,6 +50,7 @@ function Programacion({ cotizacion, puedeEditar }: Props) {
 
 function Editor({ datos }: { datos: NonNullable<ReturnType<typeof useHandoverProgramado>> }) {
   const { fecha, setFecha, inicioTarifa, puedePasar, guardar, pasar, conflicto, descartar } = datos;
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const ocupado = guardar.isPending || pasar.isPending || datos.estado.isFetching;
   return (
     <div className="flex flex-wrap items-end gap-2">
@@ -61,9 +63,9 @@ function Editor({ datos }: { datos: NonNullable<ReturnType<typeof useHandoverPro
       <div className="space-y-1">
         <Label htmlFor="fecha-estimada-operacion">Fecha estimada de operación</Label>
         <DatePickerMx id="fecha-estimada-operacion" value={fecha} min={inicioTarifa ?? undefined}
-          disabled={ocupado || conflicto} onChange={setFecha} className="w-48" />
+          disabled={ocupado || conflicto} onChange={setFecha} onInvalidChange={setFechaInvalida} className="w-48" />
       </div>
-      <Button variant="outline" disabled={ocupado || conflicto || !fechaEstimadaValida(fecha, inicioTarifa)}
+      <Button variant="outline" disabled={ocupado || conflicto || fechaInvalida || !fechaEstimadaValida(fecha, inicioTarifa)}
         onClick={() => guardar.mutate()}>Guardar fecha</Button>
       <Button disabled={ocupado || !puedePasar} onClick={() => pasar.mutate()}>
         {inicioTarifa && !tarifaYaInicia(inicioTarifa, hoyMx()) ? `Disponible a partir del ${formatFechaDia(inicioTarifa)}` : "Pasar a handover"}

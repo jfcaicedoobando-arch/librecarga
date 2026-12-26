@@ -41,7 +41,7 @@ export function MenuMasAccionesEmbarque(props: {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" aria-label="Más acciones" className="h-9 w-9 p-0">
-              <MoreHorizontal className="h-4 w-4" />
+              <MoreHorizontal className="size-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-[min(24rem,calc(100vw-2rem))]">
@@ -50,7 +50,7 @@ export function MenuMasAccionesEmbarque(props: {
               disabled={trackingPending}
               className="group items-start"
             >
-              <Share2 className="h-4 w-4 mr-2 mt-0.5 shrink-0" />
+              <Share2 className="size-4 mr-2 mt-0.5 shrink-0" />
               <span>
                 <span className="block">Copiar enlace público de seguimiento</span>
                 <span className="block text-body-sm text-muted-foreground group-focus:text-accent-foreground group-data-[highlighted]:text-accent-foreground">
@@ -68,7 +68,7 @@ export function MenuMasAccionesEmbarque(props: {
                 disabled={trackingPending}
                 className="group items-start"
               >
-                <Link2Off className="h-4 w-4 mr-2 mt-0.5 shrink-0" />
+                <Link2Off className="size-4 mr-2 mt-0.5 shrink-0" />
                 <span>
                   <span className="block">Revocar este enlace</span>
                   <span className="block text-body-sm text-muted-foreground group-focus:text-accent-foreground group-data-[highlighted]:text-accent-foreground">El enlace vigente dejará de abrir este seguimiento.</span>
@@ -81,7 +81,7 @@ export function MenuMasAccionesEmbarque(props: {
                 onAbrirDuplicar();
               }}
             >
-              <Copy className="h-4 w-4 mr-2" /> Duplicar embarque
+              <Copy className="size-4 mr-2" /> Duplicar embarque
             </DropdownMenuItem>
             {puedeCancelar && (
               <>
@@ -93,7 +93,7 @@ export function MenuMasAccionesEmbarque(props: {
                   }}
                   className="text-warning focus:text-warning focus:bg-warning/10"
                 >
-                  <Ban className="h-4 w-4 mr-2" /> Cancelar embarque
+                  <Ban className="size-4 mr-2" /> Cancelar embarque
                 </DropdownMenuItem>
               </>
             )}
@@ -107,7 +107,7 @@ export function MenuMasAccionesEmbarque(props: {
                   }}
                   className="text-destructive focus:text-destructive focus:bg-destructive/10"
                 >
-                  <Trash2 className="h-4 w-4 mr-2" /> Eliminar
+                  <Trash2 className="size-4 mr-2" /> Eliminar
                 </DropdownMenuItem>
               </>
             )}

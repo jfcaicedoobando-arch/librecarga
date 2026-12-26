@@ -31,7 +31,7 @@ export function ColumnVisibilityMenu({ options, visibility, onToggle, onReset, i
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" aria-label="Configurar columnas">
-          <Columns3 className="h-4 w-4 mr-2" aria-hidden="true" />
+          <Columns3 className="size-4 mr-2" aria-hidden="true" />
           Columnas
           <span className="ml-1.5 text-body-sm text-muted-foreground tabular-nums">
             {visibleCount}/{options.length}
@@ -40,7 +40,7 @@ export function ColumnVisibilityMenu({ options, visibility, onToggle, onReset, i
       </PopoverTrigger>
       <PopoverContent align="end" className="w-56 p-2">
         <div className="flex items-center justify-between mb-1 px-1">
-          <span className="text-body-sm font-medium text-muted-foreground uppercase tracking-wide">
+          <span className="text-overline text-muted-foreground">
             Columnas
           </span>
           {isCustom && (

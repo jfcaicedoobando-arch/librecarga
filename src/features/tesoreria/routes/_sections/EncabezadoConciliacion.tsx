@@ -12,7 +12,7 @@ export function EncabezadoConciliacion({ cuentaId }: { cuentaId?: string | null 
       actions={
         <Button asChild variant="outline" size="sm">
           <Link to={`${ROUTES.TESORERIA_ESTADO_CUENTA}${cuentaId ? `?cuenta=${cuentaId}` : ""}`}>
-            <Landmark className="h-4 w-4" aria-hidden /> Ver estado de cuenta
+            <Landmark className="size-4" aria-hidden /> Ver estado de cuenta
           </Link>
         </Button>
       }

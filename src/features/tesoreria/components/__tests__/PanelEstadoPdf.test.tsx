@@ -293,6 +293,11 @@ const cambiar = (etiqueta: string, value: string) =>
     },
   });
 
+const seleccionar = async (etiqueta: string, opcion: string) => {
+  fireEvent.keyDown(screen.getByLabelText(etiqueta), { key: "ArrowDown" });
+  fireEvent.keyDown(await screen.findByRole("option", { name: opcion }), { key: "Enter" });
+};
+
 it("restringe la lectura a los bancos disponibles antes de consultar o cargar documentos", () => {
   mostrar("Otro banco");
   expect(screen.getByText(/Admite BBVA y Banco BASE/)).toBeVisible();
@@ -320,16 +325,16 @@ it("coteja banco, cuenta, moneda, periodo y ubicación de una fila antes de acep
   estado = original;
   mostrar();
   fireEvent.click(await screen.findByRole("button", { name: "Capturar manualmente" }));
-  cambiar("Banco", "BASE");
-  cambiar("Moneda", "USD");
+  await seleccionar("Banco", "Banco BASE");
+  await seleccionar("Moneda", "USD");
   cambiar("Últimos 4 dígitos", "0000");
   cambiar("Inicio del estado", "2026-03-02");
   cambiar("Fin del estado", periodo.to);
   expect(screen.getByText(/Verifica el banco/)).toBeVisible();
   expect(screen.getByText(/La moneda debe coincidir/)).toBeVisible();
   expect(screen.getByText(/Comprueba que el periodo/)).toBeVisible();
-  cambiar("Banco", "BBVA");
-  cambiar("Moneda", "MXN");
+  await seleccionar("Banco", "BBVA");
+  await seleccionar("Moneda", "MXN");
   cambiar("Últimos 4 dígitos", "6543");
   cambiar("Inicio del estado", periodo.from);
   cambiar("Páginas del PDF", "2");

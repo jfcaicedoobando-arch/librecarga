@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { SectionHeading } from "@/components/shared/SectionHeading";
-import { Cable, RefreshCw } from "lucide-react";
+import { Cable, RefreshCw, Inbox } from "lucide-react";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
+import PaginationControls from "@/components/shared/PaginationControls";
 import SearchInput from "@/components/shared/SearchInput";
+import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import EmptyState from "@/components/empty/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDebounce, useDocumentTitle } from "@/hooks/shared";
@@ -30,7 +35,19 @@ export default function AdminIntegraciones() {
   const { loading } = useOrganization();
   // Al restaurar la sesión, org_scope puede cambiar el contexto y descartar
   // una respuesta válida. Esperar también antes de abrir un detalle por URL.
-  if (loading) return <PageContainer><p role="status">Consultando integraciones…</p></PageContainer>;
+  if (loading) {
+    return (
+      <PageContainer>
+        <div role="status" aria-live="polite" className="space-y-2">
+          <span className="sr-only">Consultando integraciones…</span>
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </div>
+      </PageContainer>
+    );
+  }
   return <IntegrationsPanel />;
 }
 
@@ -52,8 +69,8 @@ function IntegrationsPanel() {
         title="Integraciones"
         description="Estado de las conexiones con LibrePaq. La sincronización se comprueba cada cinco minutos."
         actions={
-          <Button variant="outline" disabled={q.isFetching} onClick={() => void q.refetch()}>
-            <RefreshCw aria-hidden className="mr-2 h-4 w-4" /> Actualizar
+          <Button variant="outline" loading={q.isFetching} onClick={() => void q.refetch()}>
+            {!q.isFetching && <RefreshCw aria-hidden className="mr-2 size-4" />} Actualizar
           </Button>
         }
       />
@@ -74,8 +91,15 @@ function IntegrationsPanel() {
           </SelectContent>
         </Select>
       </div>
-      {q.isPending && <p role="status">Consultando integraciones…</p>}
-      {q.error && <p role="alert">{q.error.message}</p>}
+      {q.isPending && <ListSkeleton rows={4} />}
+      {q.error && (
+        <ErrorStateInline
+          title="No se pudieron consultar las integraciones"
+          message={q.error.message}
+          onRetry={() => void q.refetch()}
+          retrying={q.isFetching}
+        />
+      )}
       {q.isSuccess && summary && (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
@@ -92,7 +116,13 @@ function IntegrationsPanel() {
               Última sincronización exitosa · {formatFechaHoraTexto(summary.lastSuccessAt)}
             </p>
           </div>
-          {!q.data.rows.length && <p role="status">Sin conexiones para esta búsqueda.</p>}
+          {!q.data.rows.length && (
+            <EmptyState
+              icon={Inbox}
+              title="Sin conexiones para esta búsqueda."
+              description="Ajusta el filtro o la búsqueda para ver otras organizaciones."
+            />
+          )}
           {!!q.data.rows.length && (
             <ul className="divide-y rounded-lg border bg-card">
               {q.data.rows.map(item => (
@@ -122,15 +152,14 @@ function IntegrationsPanel() {
               ))}
             </ul>
           )}
-          {(pages > 1 || page > 0) && (
-            <nav aria-label="Páginas de integraciones" className="flex flex-wrap items-center justify-end gap-2 text-body">
-              <Button variant="outline" disabled={!page} onClick={() => setPage(Math.max(0, Math.min(page - 1, pages - 1)))}>
-                Anterior
-              </Button>
-              Página {page + 1} de {pages}
-              <Button variant="outline" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Siguiente</Button>
-            </nav>
-          )}
+          <PaginationControls
+            page={page}
+            totalPages={pages}
+            onPageChange={(next) => setPage(Math.max(0, Math.min(next, pages - 1)))}
+            pageSize={25}
+            total={total}
+            hideWhenSinglePage
+          />
         </>
       )}
       {org && <IntegrationDetail key={org} org={org} close={() => setParams({}, { replace: true })} />}

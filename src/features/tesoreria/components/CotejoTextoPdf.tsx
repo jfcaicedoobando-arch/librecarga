@@ -1,8 +1,12 @@
+import { useId } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import type { useCotejoTextoPdf } from "../hooks/useCotejoTextoPdf";
 
 type Props = { resultado: ReturnType<typeof useCotejoTextoPdf>; alCambiar: () => void };
 
 export function CotejoTextoPdf({ resultado, alCambiar }: Props) {
+  const checkId = useId();
   const { evidencia, cotejo, revisado, revisar } = resultado;
   if (!evidencia) return <p role="status">Comparando la lectura con el texto del PDF original…</p>;
   if (evidencia === "no-verificado") return (
@@ -27,10 +31,12 @@ export function CotejoTextoPdf({ resultado, alCambiar }: Props) {
           <ul className="max-h-40 list-disc space-y-1 overflow-auto break-words pl-4" tabIndex={0} aria-label="Diferencias con el PDF">
             {diferencias.map((aviso, i) => <li key={i}>{aviso}</li>)}
           </ul>
-          <label className="flex items-start gap-2">
-            <input type="checkbox" checked={revisado} onChange={(e) => { revisar(e.target.checked); alCambiar(); }} />
-            Revisé cada diferencia en el PDF original y confirmo que la captura es correcta.
-          </label>
+          <div className="flex items-start gap-2">
+            <Checkbox id={checkId} checked={revisado} onCheckedChange={(v) => { revisar(v === true); alCambiar(); }} />
+            <Label htmlFor={checkId} className="font-normal leading-snug">
+              Revisé cada diferencia en el PDF original y confirmo que la captura es correcta.
+            </Label>
+          </div>
         </>
       )}
       <p>El cotejo compara los campos reconocidos y la página, fecha, referencia e importe con signo de cada movimiento.

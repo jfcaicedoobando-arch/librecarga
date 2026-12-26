@@ -112,8 +112,8 @@ export function MovimientoManualDialog({
           value={manualForm.fecha ?? ""}
           onChange={(v) => setManualField("fecha", v)}
           className="w-full"
-          min={fechaCorte ?? undefined}
-          max={hoyNegocio}
+          calendarMin={fechaCorte ?? undefined}
+          calendarMax={hoyNegocio}
           errorText={erroresManual.fecha}
         />
       </div>

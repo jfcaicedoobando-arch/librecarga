@@ -20,7 +20,7 @@ export function DocumentoStatusStepper({ resumen, className }: Props) {
         className={cn("flex items-center gap-2", className)}
         aria-label={`Estado: ${resumen.etiquetaTerminal}`}
       >
-        <span className="rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-body-sm font-semibold uppercase tracking-wide text-destructive">
+        <span className="rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-overline text-destructive">
           {resumen.etiquetaTerminal}
         </span>
       </div>

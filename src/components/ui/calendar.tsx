@@ -8,6 +8,8 @@ import { buttonVariants } from "@/components/ui/button";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
+const DAY_WIDTH = "w-[min(2.75rem,calc((100vw-2.5rem)/7))] md:w-9";
+
 /**
  * El locale oficial de DayPicker incluye fechas y labels ARIA en español.
  * El de date-fns sólo traduce fechas, dejando navegación y selección en inglés.
@@ -21,50 +23,46 @@ function Calendar({
       showOutsideDays={showOutsideDays}
       className={cn("p-3", className)}
       classNames={{
-        months: "relative flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
+        months: "relative flex flex-col gap-4 sm:flex-row",
         month: "space-y-4",
         // v13.389.2 — `captionLayout="dropdown"` renderizaba los <select>
-        // nativos sin estilo junto al texto del mes (se veía "agosto agosto ›").
-        // Los selects quedan como overlay invisible sobre una píldora estilizada.
-        month_caption: "flex h-11 md:h-9 items-center justify-center pt-1 relative",
-        caption_label: "inline-flex items-center gap-1 text-body font-medium",
-        dropdowns: "flex items-center gap-1.5",
+        // nativos sin estilo junto al texto del mes. Padding horizontal evita
+        // colisión en meses largos españoles (septiembre/noviembre/diciembre)
+        // conservando `<nav aria-label="Barra de navegación">` en el DOM.
+        month_caption: "flex h-11 md:h-9 items-center justify-center px-12 md:px-11 relative",
+        caption_label: "inline-flex items-center gap-1 text-body font-medium capitalize",
+        dropdowns: "flex items-center gap-1",
         dropdown_root:
-          "relative inline-flex items-center rounded-md border border-input bg-background px-2 py-1 text-body font-medium hover:bg-muted hover:text-foreground focus-within:ring-2 focus-within:ring-ring",
+          "relative inline-flex min-h-11 md:min-h-0 items-center rounded-md border border-input bg-background px-2 md:px-1.5 py-1 text-body font-medium hover:bg-muted hover:text-foreground focus-within:ring-2 focus-within:ring-ring",
         dropdown: "absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 bg-popover text-popover-foreground",
         months_dropdown: "capitalize",
-        nav: "z-10 pointer-events-none [&_button]:pointer-events-auto space-x-1 flex items-center absolute inset-x-1 top-1 justify-between",
-
+        nav: "z-10 pointer-events-none [&_button]:pointer-events-auto flex h-11 md:h-9 items-center absolute inset-x-0 top-0 justify-between",
         button_previous: cn(
           buttonVariants({ variant: "outline" }),
-          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100 hover:bg-muted hover:text-foreground hover:border-input",
+          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100",
         ),
         button_next: cn(
           buttonVariants({ variant: "outline" }),
-          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100 hover:bg-muted hover:text-foreground hover:border-input",
+          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100",
         ),
-        month_grid: "w-full border-collapse space-y-1",
+        month_grid: "w-full border-collapse",
         weekdays: "flex",
-        weekday: "text-muted-foreground rounded-md w-11 md:w-9 font-normal text-[0.8rem]",
+        weekday: cn("text-muted-foreground rounded-md font-normal text-label", DAY_WIDTH),
         week: "flex w-full mt-2",
-        day: "h-11 w-11 md:h-9 md:w-9 text-center text-body p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+        day: cn(
+          "h-11 md:h-9 text-center text-body p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+          DAY_WIDTH,
+        ),
         day_button: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-11 w-11 md:h-9 md:w-9 p-0 font-normal aria-selected:opacity-100",
+          "h-11 md:h-9 p-0 font-normal aria-selected:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+          DAY_WIDTH,
         ),
         range_end: "day-range-end",
         selected:
           "[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary [&>button]:hover:text-primary-foreground [&>button]:focus:bg-primary [&>button]:focus:text-primary-foreground",
-        // VIS-20260908-02: `bg-accent` es el mismo azul que `bg-primary` en el
-        // tema oscuro, así que "hoy" y el día seleccionado se veían idénticos
-        // (parecían dos selecciones). El relleno principal queda reservado a
-        // la selección; hoy se distingue con un aro y texto en énfasis, y sólo
-        // mientras NO esté seleccionado (si hoy = seleccionado, gana selección).
-        // REM-VIS-02: `aria-selected`/`data-selected` los pone react-day-picker en
-        // la CELDA (gridcell), no en el botón; el guard anterior consultaba el
-        // botón (siempre sin aria) y por eso "hoy seleccionado" recibía también
-        // `text-primary` sobre el relleno primary (texto casi invisible al
-        // perder foco). Ahora el guard se evalúa en la celda.
+        // VIS-20260908-02 + REM-VIS-02: el guard evalúa `aria-selected`/`data-selected`
+        // en la celda (gridcell), nunca en el botón.
         today: [
           "[&:not([aria-selected='true']):not([data-selected='true'])>button]:ring-1",
           "[&:not([aria-selected='true']):not([data-selected='true'])>button]:ring-inset",
@@ -73,17 +71,17 @@ function Calendar({
           "[&:not([aria-selected='true']):not([data-selected='true'])>button]:font-semibold",
         ].join(" "),
         outside:
-          "day-outside text-muted-foreground opacity-50 aria-selected:bg-accent/50 aria-selected:text-muted-foreground aria-selected:opacity-30",
-        disabled: "text-muted-foreground opacity-50",
+          "day-outside text-muted-foreground opacity-50 aria-selected:bg-accent/50 aria-selected:text-muted-foreground",
+        // `day_button` ya aplica `disabled:opacity-50`; no duplicar aquí para evitar 0.25.
+        disabled: "text-muted-foreground",
         range_middle: "aria-selected:bg-accent aria-selected:text-accent-foreground",
         hidden: "invisible",
         ...classNames,
       }}
       components={{
         Chevron: ({ orientation }) => {
-          if (orientation === "left") return <ChevronLeft className="h-4 w-4" aria-hidden="true" />;
-          if (orientation === "right") return <ChevronRight className="h-4 w-4" aria-hidden="true" />;
-          // Orientación "down"/"up": chevron de los dropdowns de mes/año.
+          if (orientation === "left") return <ChevronLeft className="size-4" aria-hidden="true" />;
+          if (orientation === "right") return <ChevronRight className="size-4" aria-hidden="true" />;
           return <ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />;
         },
       }}

@@ -13,10 +13,10 @@ export interface LegalEnRevisionProps {
 export function LegalEnRevision({ contacto = COPY_LEGAL.contacto }: LegalEnRevisionProps = {}) {
   return (
     <div className="mt-8 rounded-lg border border-border bg-muted/40 px-5 py-8 text-center">
-      <p className="text-sm text-foreground">
+      <p className="text-body text-foreground">
         {COPY_LEGAL.enRevision}
       </p>
-      <p className="mt-2 text-xs text-muted-foreground">
+      <p className="mt-2 text-label text-muted-foreground">
         {contacto}{" "}
         <a className="text-accent hover:underline" href={`mailto:${LEGAL_CONTACT_EMAIL}`}>
           {LEGAL_CONTACT_EMAIL}

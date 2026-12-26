@@ -32,30 +32,28 @@ interface Props {
 }
 
 // Ola 12 · R3FE-02: defaults en fecha LOCAL (America/Mexico_City), no UTC.
-function isoHoy(): string {
-  return todayLocalISO();
+function isoHoy(): string { return todayLocalISO(); }
+function isoHaceUnAnio(): string { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return todayLocalISO(d); }
+function alcanceExport(data: EstadoCuentaMovimientos | undefined) { return { hayMas: data?.hay_mas, totalMovimientos: data?.total_movimientos }; }
+
+function puedeExportarEstadoCuenta(consulta: ReturnType<typeof useProveedorMovimientos>, invalidas: boolean) {
+  return !invalidas && Boolean(consulta.data) && !consulta.isLoading && !consulta.isFetching && !consulta.isError;
 }
 
-function isoHaceUnAnio(): string {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() - 1);
-  return todayLocalISO(d);
-}
-
-function alcanceExport(data: EstadoCuentaMovimientos | undefined) {
-  return { hayMas: data?.hay_mas, totalMovimientos: data?.total_movimientos };
-}
-
-function puedeExportarEstadoCuenta(consulta: ReturnType<typeof useProveedorMovimientos>) {
-  return Boolean(consulta.data) && !consulta.isLoading && !consulta.isFetching && !consulta.isError;
+function renderEstadoConsulta(consulta: ReturnType<typeof useProveedorMovimientos>) {
+  if (consulta.isLoading) return <div role="status" aria-label="Cargando movimientos del periodo"><CardSkeleton /></div>;
+  if (!consulta.isError) return null;
+  return <ErrorStateInline title="No pudimos cargar el estado de cuenta" message={getErrorMessage(consulta.error)} onRetry={() => void consulta.refetch()} retrying={consulta.isFetching} />;
 }
 
 export function ProveedorEstadoCuentaTab({ proveedorId, proveedorNombre, rfc }: Props) {
   const [desde, setDesde] = useState(isoHaceUnAnio);
   const [hasta, setHasta] = useState(isoHoy);
+  const [desdeInvalida, setDesdeInvalida] = useState(false);
+  const [hastaInvalida, setHastaInvalida] = useState(false);
   const [descargando, setDescargando] = useState(false);
   const consulta = useProveedorMovimientos(proveedorId, desde, hasta);
-  const { data, isLoading, isError, error, refetch, isFetching } = consulta;
+  const { data, isFetching } = consulta;
 
   const movimientos = useMemo(
     () => conSaldoCorrido(
@@ -74,7 +72,7 @@ export function ProveedorEstadoCuentaTab({ proveedorId, proveedorNombre, rfc }: 
     .map((s) => ({ moneda: s.moneda, diff: roundMoney(s.saldo - roundMoney(aging.find((a) => a.moneda === s.moneda)?.total ?? 0)) }))
     .filter((d) => Math.abs(d.diff) >= 0.01), [saldos, aging]);
   const apertura = data?.saldo_apertura ?? [];
-  const puedeDescargar = puedeExportarEstadoCuenta(consulta);
+  const puedeDescargar = puedeExportarEstadoCuenta(consulta, desdeInvalida || hastaInvalida);
   const datosExport = {
     proveedorId, proveedorNombre, rfc, desde, hasta, movimientos, aging, saldos,
     saldoApertura: apertura, ...alcanceExport(data),
@@ -89,11 +87,7 @@ export function ProveedorEstadoCuentaTab({ proveedorId, proveedorNombre, rfc }: 
       setDescargando(false);
     }
   };
-  const estadoConsulta = isLoading ? (
-    <div role="status" aria-label="Cargando movimientos del periodo"><CardSkeleton /></div>
-  ) : isError ? (
-    <ErrorStateInline title="No pudimos cargar el estado de cuenta" message={getErrorMessage(error)} onRetry={() => void refetch()} retrying={isFetching} />
-  ) : null;
+  const estadoConsulta = renderEstadoConsulta(consulta);
 
   return (
     <div className="space-y-4">
@@ -101,11 +95,11 @@ export function ProveedorEstadoCuentaTab({ proveedorId, proveedorNombre, rfc }: 
         <CardContent density="compact" className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <Label htmlFor="prov-ec-desde" size="sm" className="text-muted-foreground">Desde</Label>
-            <DatePickerMx id="prov-ec-desde" value={desde} onChange={setDesde} max={hasta} allowClear={false} aria-label="Fecha inicial del estado de cuenta" />
+            <DatePickerMx id="prov-ec-desde" value={desde} onChange={setDesde} max={hasta} allowClear={false} onInvalidChange={setDesdeInvalida} aria-label="Fecha inicial del estado de cuenta" />
           </div>
           <div className="space-y-1">
             <Label htmlFor="prov-ec-hasta" size="sm" className="text-muted-foreground">Hasta</Label>
-            <DatePickerMx id="prov-ec-hasta" value={hasta} onChange={setHasta} min={desde} allowClear={false} aria-label="Fecha final del estado de cuenta" />
+            <DatePickerMx id="prov-ec-hasta" value={hasta} onChange={setHasta} min={desde} allowClear={false} onInvalidChange={setHastaInvalida} aria-label="Fecha final del estado de cuenta" />
           </div>
           <div className="ml-auto flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" disabled={!puedeDescargar} onClick={() => descargarEstadoCuentaCsv(datosExport)}>

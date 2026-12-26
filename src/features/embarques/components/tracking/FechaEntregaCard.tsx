@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { useDiaNegocio } from "@/hooks/shared/useDiaNegocio";
@@ -51,10 +52,14 @@ function EvidenciaEntrega({ fieldId, embarqueId, documentos, documento, setDocum
   const elegibles = documentosConArchivo(documentos);
   return <>
     <Label htmlFor={`${fieldId}-doc`}>Evidencia de entrega</Label>
-    <select id={`${fieldId}-doc`} className="block w-full rounded-md border bg-background p-2" disabled={!documentos.isSuccess || elegibles.length === 0} value={documento} onChange={(event) => setDocumento(event.target.value)} required>
-      <option value="">Selecciona un documento adjunto</option>
-      {elegibles.map((doc) => <option key={doc.id} value={doc.id}>{doc.nombre}</option>)}
-    </select>
+    <Select value={documento} onValueChange={setDocumento} disabled={!documentos.isSuccess || elegibles.length === 0} required>
+      <SelectTrigger id={`${fieldId}-doc`} className="w-full" aria-required="true">
+        <SelectValue placeholder="Selecciona un documento adjunto" />
+      </SelectTrigger>
+      <SelectContent>
+        {elegibles.map((doc) => <SelectItem key={doc.id} value={doc.id}>{doc.nombre}</SelectItem>)}
+      </SelectContent>
+    </Select>
     {documentos.isPending && <p role="status">Consultando documentos…</p>}
     {documentos.isSuccess && elegibles.length === 0 && <p className="text-body-sm">
       No hay documentos con archivo para usar como evidencia.{" "}
@@ -80,6 +85,7 @@ export function FechaEntregaCard({ embarqueId, llegada }: { embarqueId: string; 
   const [documento, setDocumento] = useState("");
   const [solicitando, setSolicitando] = useState(false);
   const [descartando, setDescartando] = useState(false);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const documentos = useEmbarqueDocumentosDetalle(embarqueId, solicitando);
   const filas = historial.data ?? [];
   const actual = filas.filter((fila) => fila.estado === "aprobada")
@@ -88,8 +94,8 @@ export function FechaEntregaCard({ embarqueId, llegada }: { embarqueId: string; 
   const puedePedir = role === "coordinador_logistico" && !pendiente && historial.isSuccess;
   const puedeResolver = role === "gerente_operaciones" && historial.isSuccess && pendiente;
   const motivoValido = motivo.trim().length >= 10;
-  const solicitudLista = solicitudCompleta(fecha, motivoValido, documento, documentos);
-  const limpiar = () => { setMotivo(""); setDocumento(""); setFecha(""); setSolicitando(false); setDescartando(false); };
+  const solicitudLista = !fechaInvalida && solicitudCompleta(fecha, motivoValido, documento, documentos);
+  const limpiar = () => { setMotivo(""); setDocumento(""); setFecha(""); setFechaInvalida(false); setSolicitando(false); setDescartando(false); };
 
   return (
     <Card>
@@ -106,7 +112,7 @@ export function FechaEntregaCard({ embarqueId, llegada }: { embarqueId: string; 
             mutation.mutate({ fecha, motivo: motivo.trim(), documento }, { onSuccess: limpiar });
           }}>
             <Label htmlFor={`${fieldId}-fecha`}>Fecha propuesta</Label>
-            <DatePickerMx id={`${fieldId}-fecha`} value={fecha} onChange={setFecha} min={llegada ?? undefined} max={hoy} />
+            <DatePickerMx id={`${fieldId}-fecha`} value={fecha} onChange={setFecha} onInvalidChange={setFechaInvalida} min={llegada ?? undefined} max={hoy} />
             <EvidenciaEntrega fieldId={fieldId} embarqueId={embarqueId} documentos={documentos} documento={documento} setDocumento={setDocumento} />
             <Label htmlFor={`${fieldId}-motivo`}>Motivo de la solicitud</Label>
             <Textarea id={`${fieldId}-motivo`} value={motivo} onChange={(event) => setMotivo(event.target.value)} aria-describedby={fieldId + "-ayuda"} minLength={10} maxLength={1000} required />

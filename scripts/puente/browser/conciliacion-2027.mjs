@@ -206,7 +206,7 @@ async function check(browser, repo) {
       assert.equal(writes[0].p_datos.partidas[0].movimiento, "11110000-1000-4000-8000-000000000004");
       for (const name of ["pais", "identificacion", "beneficiario", "transporte", "comprobante", "remesa"])
         await page.locator("[name=" + name + "]").fill(name === "pais" ? "CHN" : "Referencia");
-      await page.locator("[name=fin_servicio]").fill("2026-10-03");
+      await page.locator("[name=fin_servicio]").fill("03/10/2026");
       await page.getByText("Guardar versión").click();
       await page.getByText("Versión guardada.").waitFor();
       assert.equal(writes[1].p_datos.fin_servicio, "2026-10-03");

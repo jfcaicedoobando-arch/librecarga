@@ -84,7 +84,7 @@ describe("Conciliación y cierre mensual", () => {
     mount();
     await click("Revisar cobertura de origen");
     expect(await screen.findByRole("alert")).toHaveTextContent("Consulta interrumpida");
-    await click("Reintentar origen");
+    await click("Reintentar");
     expect(await screen.findByText("Falta preparar este origen")).toBeVisible();
     expect(screen.getByText("Falta equivalencia")).toBeVisible();
     expect(screen.queryByText("Compartir corte")).toBeNull();

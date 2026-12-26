@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function SnoozeTab({ ctrl }: Props) {
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   return (
     <TabsContent value="snooze" className="space-y-2 mt-2">
       <p className="text-body-sm text-muted-foreground">
@@ -26,6 +28,7 @@ export function SnoozeTab({ ctrl }: Props) {
             id="snooze-hasta"
             value={ctrl.snoozeHasta}
             onChange={ctrl.setSnoozeHasta}
+            onInvalidChange={setFechaInvalida}
             min={hoyMx()}
             className="w-full text-body"
           />
@@ -50,7 +53,7 @@ export function SnoozeTab({ ctrl }: Props) {
           size="sm"
           variant="secondary"
           onClick={ctrl.handleSnooze}
-          disabled={!ctrl.snoozeHasta || !ctrl.snoozeMotivo.trim() || ctrl.snoozeando}
+          disabled={!ctrl.snoozeHasta || fechaInvalida || !ctrl.snoozeMotivo.trim() || ctrl.snoozeando}
           loading={ctrl.snoozeando}
         >
           Posponer

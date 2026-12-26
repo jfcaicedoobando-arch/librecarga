@@ -12,8 +12,10 @@ import { FeedbackButton } from "@/components/feedback/FeedbackButton";
 import { PortalUserMenu } from "@/components/layout/portal/PortalUserMenu";
 import { PortalBreadcrumbsBar, type PortalCrumb } from "@/components/layout/portal/PortalBreadcrumbsBar";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { APP_VERSION } from "@/constants/appVersion";
 import { signOutWithFeedback } from "@/lib/auth/signOutWithFeedback";
+import { useBrokerOrganizaciones } from "../hooks/useBrokerPortal";
 
 const BROKER_NAV_ITEMS = [
   { to: "/broker", label: "Mis empresas", icon: Building2, end: true },
@@ -45,11 +47,13 @@ function computeInitials(source: string): string {
 
 export default function BrokerLayout() {
   const { signOut, user } = useAuth();
+  const { data: orgs } = useBrokerOrganizaciones();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const breadcrumbs = useBrokerBreadcrumbs(pathname);
   const salir = () => signOutWithFeedback(signOut, () => navigate("/login"));
   const initials = computeInitials(user?.user_metadata?.full_name ?? user?.email ?? "");
+  const orgName = orgs?.length === 1 ? orgs[0].organizacion : null;
 
   return (
     <div className="min-h-dvh bg-background flex flex-col">
@@ -74,14 +78,14 @@ export default function BrokerLayout() {
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `inline-flex items-center gap-2 rounded-lg px-3 py-2 text-body-sm whitespace-nowrap min-h-11 lg:min-h-9 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+                  `inline-flex items-center gap-2 rounded-lg px-3 py-2 text-body whitespace-nowrap min-h-11 lg:min-h-9 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                     isActive
-                      ? "bg-accent/15 text-accent font-semibold"
+                      ? "bg-accent/10 text-accent font-medium"
                       : "text-muted-foreground font-medium hover:text-foreground hover:bg-muted"
                   }`
                 }
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
                 {label}
               </NavLink>
             ))}
@@ -103,12 +107,14 @@ export default function BrokerLayout() {
       </div>
       <main id="broker-main" className="flex-1">
         <PageContainer noSpacing>
-          <Outlet />
+          <ErrorBoundary resetKey={pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </PageContainer>
       </main>
       <footer className="border-t bg-card/40 mt-auto">
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between text-label text-muted-foreground">
-          <span>© {new Date().getFullYear()} Libre Carga · Portal de Brokers</span>
+          <span>© {new Date().getFullYear()} {orgName ?? "Libre Carga"} · Portal de Brokers</span>
           <span className="tabular-nums">v{APP_VERSION}</span>
         </div>
       </footer>

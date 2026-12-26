@@ -51,7 +51,7 @@ const CommandDialog = ({ children, shouldFilter, loop, inputLabel, ...props }: C
 
 const CommandInput = ({ ref, className, ...props }: React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input> & { ref?: React.Ref<React.ElementRef<typeof CommandPrimitive.Input>> }) => (
   <div className="flex items-center border-b px-3 focus-within:ring-2 focus-within:ring-ring/40 focus-within:ring-inset" cmdk-input-wrapper="">
-    <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
+    <Search className="mr-2 size-4 shrink-0 opacity-50" aria-hidden="true" />
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
@@ -69,7 +69,7 @@ CommandInput.displayName = CommandPrimitive.Input.displayName;
 const CommandList = ({ ref, className, ...props }: React.ComponentPropsWithoutRef<typeof CommandPrimitive.List> & { ref?: React.Ref<React.ElementRef<typeof CommandPrimitive.List>> }) => (
   <CommandPrimitive.List
     ref={ref}
-    className={cn("max-h-[min(60vh,26rem)] overflow-y-auto overflow-x-hidden overscroll-contain scroll-py-2", className)}
+    className={cn("max-h-[min(60dvh,26rem)] overflow-y-auto overflow-x-hidden overscroll-contain scroll-py-2", className)}
     {...props}
   />
 );

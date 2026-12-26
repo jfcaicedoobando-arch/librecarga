@@ -43,6 +43,9 @@ it("con tarifa futura valida la fecha y refresca cotizaciones y pendientes al gu
   const campo = await screen.findByLabelText("Fecha estimada de operación");
   expect(qc.getQueryData(cotizaciones.estadoHandover("cot", "tar"))).toEqual({ inicio: "2026-12-12", pendiente: true });
   const guardar = screen.getByRole("button", { name: "Guardar fecha" });
+  fireEvent.change(campo, { target: { value: "99/99/9999" } });
+  fireEvent.blur(campo);
+  expect(guardar).toBeDisabled();
   fireEvent.change(campo, { target: { value: "11/12/2026" } });
   expect(guardar).toBeDisabled();
   fireEvent.change(campo, { target: { value: "12/12/2026" } });

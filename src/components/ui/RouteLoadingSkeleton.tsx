@@ -25,7 +25,7 @@ export function RouteLoadingSkeleton({ inline = false, className }: Props) {
       loadingLabel="Verificando permisos"
       className={cn(
         "flex w-full flex-col gap-4 p-6",
-        inline ? "min-h-[50vh]" : "h-dvh",
+        inline ? "min-h-[50dvh]" : "h-dvh",
         className,
       )}
     >

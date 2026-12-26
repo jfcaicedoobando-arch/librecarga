@@ -92,11 +92,11 @@ export function PeriodoFiscalSelector({ desdeIso, hastaIso, onChange }: Props) {
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-none">
       <label htmlFor={id} className="flex items-center gap-2 text-body-sm text-muted-foreground">
-        <Calendar className="h-4 w-4" aria-hidden />
+        <Calendar className="size-4" aria-hidden />
         Periodo de emisión
       </label>
       <Select value={preset} onValueChange={handleChange}>
-        <SelectTrigger id={id} className="h-9 w-full text-body sm:w-[220px]">
+        <SelectTrigger id={id} className="w-full text-body sm:w-[220px]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

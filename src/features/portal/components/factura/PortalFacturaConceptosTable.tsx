@@ -20,7 +20,7 @@ export default function PortalFacturaConceptosTable({ snapshot, moneda, pdfDispo
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Desglose</CardTitle>
+          <CardTitle>Desglose</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center justify-center py-8 text-center text-muted-foreground">
@@ -38,7 +38,7 @@ export default function PortalFacturaConceptosTable({ snapshot, moneda, pdfDispo
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Desglose</CardTitle>
+        <CardTitle>Desglose</CardTitle>
       </CardHeader>
       <CardContent>
         {/* Mobile: cards */}

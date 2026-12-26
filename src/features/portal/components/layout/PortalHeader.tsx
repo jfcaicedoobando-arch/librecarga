@@ -63,11 +63,11 @@ export function PortalHeader({
                 aria-current={isActive ? "page" : undefined}
                 className={`flex items-center gap-2 px-3 py-2 rounded-lg text-body font-medium whitespace-nowrap transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                   isActive
-                    ? "bg-accent/15 text-accent font-semibold"
+                    ? "bg-accent/10 text-accent font-medium"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
               >
-                <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <item.icon className="size-4 shrink-0" aria-hidden="true" />
                 {item.label}
               </Link>
             );

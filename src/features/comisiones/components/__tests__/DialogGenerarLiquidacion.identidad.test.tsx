@@ -25,6 +25,7 @@ describe("Generación de comisiones requiere identidad distinguible", () => {
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
     fireEvent.click(screen.getByRole("option", { name: "vendedora@example.test" }));
     const periodo = screen.getByRole("textbox", { name: "Periodo" });
+    expect(periodo).toHaveAttribute("id", "liquidacion-periodo");
     fireEvent.change(periodo, { target: { value: "01/2025" } });
     fireEvent.blur(periodo);
     expect(screen.getByRole("button", { name: "Generar" })).toBeEnabled();

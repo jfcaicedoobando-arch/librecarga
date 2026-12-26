@@ -4,6 +4,7 @@ import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useDiaNegocio } from "@/hooks/shared/useDiaNegocio";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
@@ -53,7 +54,8 @@ function Formulario({ documentos, registro, guardar }: {
   const [alcance, setAlcance] = useState(actual?.alcance ?? "");
   const [documento, setDocumento] = useState("");
   const [motivo, setMotivo] = useState("");
-  const listo = fecha && fecha <= hoy && alcance.trim() && motivo.trim() && documentos.some(d => d.id === documento);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
+  const listo = Boolean(fecha && !fechaInvalida && fecha <= hoy && alcance.trim() && motivo.trim() && documentos.some(d => d.id === documento));
   if (!documentos.length) return <p>Adjunta el soporte en la lista de documentos de este embarque para poder registrar la fecha.</p>;
   if (!abierto) return <Button type="button" variant="outline" onClick={() => setAbierto(true)}>
     {actual ? "Registrar corrección" : "Registrar término del servicio"}
@@ -66,15 +68,18 @@ function Formulario({ documentos, registro, guardar }: {
   }}>
     <fieldset disabled={guardar.isPending} className="grid gap-2">
       <Label htmlFor={fieldId + "-fecha"}>Fecha efectiva de terminación</Label>
-      <DatePickerMx id={fieldId + "-fecha"} value={fecha} onChange={setFecha} max={hoy} aria-required />
+      <DatePickerMx id={fieldId + "-fecha"} value={fecha} onChange={setFecha} onInvalidChange={setFechaInvalida} max={hoy} aria-required />
       <Label htmlFor={fieldId + "-alcance"}>Servicio contratado y último compromiso cumplido</Label>
       <Textarea id={fieldId + "-alcance"} value={alcance} onChange={e => setAlcance(e.target.value)} required maxLength={400} />
       <Label htmlFor={fieldId + "-doc"}>Documento que acredita el cumplimiento</Label>
-      <select id={fieldId + "-doc"} className="w-full rounded-md border bg-background p-2" required
-        value={documento} onChange={e => setDocumento(e.target.value)}>
-        <option value="">Selecciona un archivo adjunto</option>
-        {documentos.map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}
-      </select>
+      <Select value={documento} onValueChange={setDocumento} required>
+        <SelectTrigger id={fieldId + "-doc"} className="w-full" aria-required="true">
+          <SelectValue placeholder="Selecciona un archivo adjunto" />
+        </SelectTrigger>
+        <SelectContent>
+          {documentos.map(d => <SelectItem key={d.id} value={d.id}>{d.nombre}</SelectItem>)}
+        </SelectContent>
+      </Select>
       <Label htmlFor={fieldId + "-motivo"}>Justificación de la fecha o corrección</Label>
       <Textarea id={fieldId + "-motivo"} value={motivo} onChange={e => setMotivo(e.target.value)} required maxLength={400} />
       <div className="flex flex-wrap gap-2">

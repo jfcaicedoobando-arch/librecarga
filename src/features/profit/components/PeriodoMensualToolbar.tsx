@@ -28,16 +28,16 @@ export function PeriodoMensualToolbar({
 }: Props) {
   return (
     <div className="flex items-center gap-2">
-      <Calendar className="h-4 w-4 text-muted-foreground" />
+      <Calendar className="size-4 text-muted-foreground" />
       <Button
-        variant="outline" size="icon" className="h-9 w-9"
+        variant="outline" size="icon" className="h-11 w-11 md:h-9 md:w-9"
         onClick={onPrev} disabled={!puedeIrAtras}
         aria-label="Mes anterior"
       >
-        <ChevronLeft className="h-4 w-4" />
+        <ChevronLeft className="size-4" />
       </Button>
       <Select value={mesActual.key} onValueChange={onChange}>
-        <SelectTrigger className={triggerClassName}><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="Periodo mensual" className={triggerClassName}><SelectValue /></SelectTrigger>
         <SelectContent>
           {mesesDisponibles.slice().reverse().map((m) => (
             <SelectItem key={m.key} value={m.key}>{m.label}</SelectItem>
@@ -45,11 +45,11 @@ export function PeriodoMensualToolbar({
         </SelectContent>
       </Select>
       <Button
-        variant="outline" size="icon" className="h-9 w-9"
+        variant="outline" size="icon" className="h-11 w-11 md:h-9 md:w-9"
         onClick={onNext} disabled={!puedeIrAdelante}
         aria-label="Mes siguiente"
       >
-        <ChevronRight className="h-4 w-4" />
+        <ChevronRight className="size-4" />
       </Button>
     </div>
   );

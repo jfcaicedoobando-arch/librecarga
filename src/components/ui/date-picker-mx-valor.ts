@@ -60,6 +60,12 @@ export function useDatePickerMxValor({
   }, [value]);
 
   useEffect(() => {
+    if (purgingInvalidRef.current && value) {
+      purgingInvalidRef.current = false;
+    }
+  });
+
+  useEffect(() => {
     if (disabled || readOnly || !value) return;
     const rangoError = validarRangoIso(value, min, max);
     if (rangoError) {

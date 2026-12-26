@@ -74,16 +74,16 @@ export default function Reportes() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button loading={isExportingPdf} variant="outline" size="sm" disabled={!canExport}>
-                    <Download className="h-4 w-4 mr-1" /> Exportar
+                    <Download className="size-4 mr-1" /> Exportar
                     <ChevronDown className="h-3.5 w-3.5 ml-1 opacity-60" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
                   <DropdownMenuItem onClick={handleExportPdf} disabled={isExportingPdf}>
-                    <FileText className="h-4 w-4 mr-2" /> PDF
+                    <FileText className="size-4 mr-2" /> PDF
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleExport}>
-                    <Download className="h-4 w-4 mr-2" /> CSV
+                    <Download className="size-4 mr-2" /> CSV
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -91,11 +91,11 @@ export default function Reportes() {
             {/* Desktop */}
             <div className="hidden sm:flex gap-2">
               <Button variant="outline" size="sm" onClick={handleExportPdf} disabled={!canExport || isExportingPdf}>
-                <FileText className="h-4 w-4 mr-2" />
+                <FileText className="size-4 mr-2" />
                 {isExportingPdf ? "Generando…" : "PDF"}
               </Button>
               <Button variant="outline" size="sm" onClick={handleExport} disabled={!canExport}>
-                <Download className="h-4 w-4 mr-2" /> Exportar CSV
+                <Download className="size-4 mr-2" /> Exportar CSV
               </Button>
             </div>
             {hayEmbarquesSinTc && (

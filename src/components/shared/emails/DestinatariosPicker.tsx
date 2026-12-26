@@ -38,7 +38,7 @@ function ContactoRow({
           {c.tipo && (
             <Badge
               variant={esPrincipal ? "default" : "outline"}
-              className="text-2xs uppercase tracking-wide"
+              className="text-overline"
             >
               {c.tipo}
             </Badge>
@@ -61,7 +61,7 @@ export function DestinatariosPicker({
 
   return (
     <div className="space-y-1">
-      <Label size="sm" className="uppercase tracking-wide text-muted-foreground">
+      <Label className="text-overline">
         Contactos del cliente
       </Label>
       <div className="rounded-md border bg-muted/20 p-1 max-h-48 overflow-auto">

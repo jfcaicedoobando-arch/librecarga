@@ -4,9 +4,9 @@
  * de estado usa "Sin datos" en lugar de un guion cuando el estado es
  * desconocido.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { UsuarioCell, EstadoInvitacionCell } from "../usuariosCells";
+import { UsuarioCell, EstadoInvitacionCell, ChangeRoleCell } from "../usuariosCells";
 import { UNRESOLVED_EMAIL } from "@/features/admin/services/usuario/constants";
 import type { UserRow } from "@/features/admin/services/usuario";
 
@@ -50,5 +50,14 @@ describe("VB-15 · EstadoInvitacionCell", () => {
   it("estado desconocido muestra 'Sin datos'", () => {
     render(<EstadoInvitacionCell estado="desconocido" />);
     expect(screen.getByText("Sin datos")).toBeInTheDocument();
+  });
+});
+
+describe("R2 · usuariosCells contraste y Hint", () => {
+  it("usa text-warning en rol legado y expone el trigger de ChangeRoleCell", () => {
+    render(<UsuarioCell user={{ ...baseUser, email: "old@b.com", role: "operador" as UserRow["role"] }} isSelf={false} />);
+    expect(screen.getByText("Rol legado")).toHaveClass("text-warning");
+    render(<ChangeRoleCell user={{ ...baseUser, email: "old@b.com" }} isSelf={false} onPendingRole={vi.fn()} />);
+    expect(screen.getByRole("combobox", { name: "Rol de old@b.com" })).toBeInTheDocument();
   });
 });

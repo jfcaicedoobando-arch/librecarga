@@ -53,7 +53,7 @@ export function InvitarAgenteCredencialesView({ email, password, onClose }: Prop
       footer={
         <>
           <Button variant="outline" onClick={() => copiar(ambos, "ambos")}>
-            <Copy className="h-4 w-4 mr-1" />
+            <Copy className="size-4 mr-1" />
             {copiado === "ambos" ? "Copiado" : "Copiar ambos"}
           </Button>
           <Button onClick={onClose}>Cerrar</Button>
@@ -71,7 +71,7 @@ export function InvitarAgenteCredencialesView({ email, password, onClose }: Prop
               onClick={() => copiar(email, "email")}
               aria-label="Copiar email"
             >
-              {copiado === "email" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              {copiado === "email" ? <Check className="size-4" /> : <Copy className="size-4" />}
             </Button>
           </div>
         </div>
@@ -85,7 +85,7 @@ export function InvitarAgenteCredencialesView({ email, password, onClose }: Prop
               onClick={() => copiar(password, "password")}
               aria-label="Copiar contraseña"
             >
-              {copiado === "password" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              {copiado === "password" ? <Check className="size-4" /> : <Copy className="size-4" />}
             </Button>
           </div>
         </div>

@@ -58,13 +58,13 @@ export default function Tesoreria() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={handlePdf} disabled={!data || pdf.isExporting} loading={pdf.isExporting}>
-              <FileText className="mr-2 h-4 w-4" /> {pdf.isExporting ? "Generando…" : "Reporte PDF"}
+              <FileText className="mr-2 size-4" /> {pdf.isExporting ? "Generando…" : "Reporte PDF"}
             </Button>
             <Button variant="outline" asChild>
-              <Link to={ROUTES.TESORERIA_CUENTAS}><Wallet className="mr-2 h-4 w-4" /> Cuentas</Link>
+              <Link to={ROUTES.TESORERIA_CUENTAS}><Wallet className="mr-2 size-4" /> Cuentas</Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link to={ROUTES.TESORERIA_FLUJO}><TrendingUp className="mr-2 h-4 w-4" /> Flujo 90 días</Link>
+              <Link to={ROUTES.TESORERIA_FLUJO}><TrendingUp className="mr-2 size-4" /> Flujo 90 días</Link>
             </Button>
             <Button asChild>
               <Link to={ROUTES.TESORERIA_CONCILIACION}>
@@ -72,7 +72,7 @@ export default function Tesoreria() {
                 {pendientes > 0 ? (
                   <Badge variant="warning" className="ml-2">{pendientes}</Badge>
                 ) : null}
-                <ArrowRight className="ml-2 h-4 w-4" />
+                <ArrowRight className="ml-2 size-4" />
               </Link>
             </Button>
           </div>
@@ -104,7 +104,7 @@ export default function Tesoreria() {
 
             {pendientes > 0 && (
               <Alert>
-                <AlertTriangle className="h-4 w-4" />
+                <AlertTriangle className="size-4" />
                 <AlertDescription className="flex flex-wrap items-center gap-2">
                   <span>
                     Hay <strong>{pendientes}</strong> movimiento{pendientes === 1 ? "" : "s"} bancario

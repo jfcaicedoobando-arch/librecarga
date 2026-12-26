@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { usePresupuestoCrm, useGuardarPresupuestoMes } from "@/features/crm/hooks/useHigienePipeline";
@@ -24,7 +25,7 @@ export default function PresupuestoCrmEditor() {
   // podía saltar al año siguiente. Sólo es el valor inicial: si el usuario
   // cambia el selector, su elección se conserva.
   const [anio, setAnio] = useState(() => Number(ymMx().slice(0, 4)));
-  const { data = [], isLoading } = usePresupuestoCrm(anio);
+  const { data = [], isLoading, isError, refetch } = usePresupuestoCrm(anio);
   const guardar = useGuardarPresupuestoMes();
   // El borrador se indexa por "anio-mes" para que un valor capturado en un año
   // no se persista en otro si el usuario cambia el año antes de guardar.
@@ -79,10 +80,18 @@ export default function PresupuestoCrmEditor() {
           />
         </div>
         <p className="text-body text-muted-foreground pb-2">
-          Total anual capturado: <span className="font-medium">{totalAnualTexto}</span>
+          Total anual capturado: <span className="font-medium tabular-nums">{totalAnualTexto}</span>
         </p>
       </div>
 
+      {isError ? (
+        <ErrorStateInline
+          title="No se pudo cargar el presupuesto"
+          message="Revisa tu conexión e intenta de nuevo."
+          onRetry={() => void refetch()}
+        />
+      ) : (
+      <div className="overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
@@ -102,7 +111,7 @@ export default function PresupuestoCrmEditor() {
                     type="number"
                     min={0}
                     step="0.01"
-                    className="text-right"
+                    className="text-right tabular-nums"
                     aria-label={`Presupuesto de ${nombre}`}
                     disabled={isLoading}
                     value={montoDe(mes)}
@@ -113,6 +122,7 @@ export default function PresupuestoCrmEditor() {
                   <Button
                     size="sm"
                     variant="outline"
+                    loading={guardar.isPending && guardar.variables?.anio === anio && guardar.variables?.mes === mes}
                     disabled={borrador[claveBorrador(anio, mes)] === undefined}
                     onClick={() => handleGuardar(mes)}
                   >
@@ -124,6 +134,8 @@ export default function PresupuestoCrmEditor() {
           })}
         </TableBody>
       </Table>
+      </div>
+      )}
     </div>
   );
 }

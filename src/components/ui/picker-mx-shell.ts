@@ -10,6 +10,7 @@
  * v13.430.0 — el trigger consume `field.tokens.ts`, así que el alto, el hover y
  * el anillo de foco son idénticos a `Input`, `Textarea` y `SelectTrigger`.
  */
+import { cn } from "@/lib/utils";
 import { FIELD_ERROR_CLASS, FIELD_HEIGHT_CLASS, FIELD_STATE_WITHIN_CLASS } from "./field.tokens";
 
 /** Placeholder canónico de los pickers de sólo fecha. */
@@ -31,14 +32,14 @@ export interface PickerTriggerState {
 
 /** Clases del contenedor/trigger de un picker MX. */
 export function pickerTriggerClass({ showError, disabled, empty }: PickerTriggerState): string {
-  return [
+  return cn(
     "inline-flex w-full items-center gap-1 rounded-md border border-input bg-background px-3 text-body shadow-xs",
     FIELD_HEIGHT_CLASS,
     FIELD_STATE_WITHIN_CLASS,
-    showError ? "border-destructive focus-within:border-destructive focus-within:ring-destructive/40" : "",
-    disabled ? "cursor-not-allowed bg-muted opacity-50" : "",
-    empty ? "text-muted-foreground" : "",
-  ].filter(Boolean).join(" ");
+    showError && "border-destructive focus-within:border-destructive focus-within:ring-destructive/40",
+    disabled && "cursor-not-allowed bg-muted opacity-50",
+    empty && "text-muted-foreground",
+  );
 }
 
 /** Clases del texto de error debajo de un picker MX. */
@@ -53,7 +54,7 @@ export const pickerErrorClass = FIELD_ERROR_CLASS;
 export const pickerRootClass = "flex w-full min-w-0 flex-col gap-1";
 
 /** Clases del icono de calendario (idéntico en los tres pickers). */
-export const pickerIconClass = "h-4 w-4 shrink-0 opacity-70";
+export const pickerIconClass = "size-4 shrink-0 opacity-70";
 
 /** Clases del botón/afordancia para limpiar el valor. */
 export const pickerClearClass =

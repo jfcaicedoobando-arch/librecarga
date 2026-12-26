@@ -1,3 +1,6 @@
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { CardSkeleton } from "@/components/shared/skeletons";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useBridgeField, usePilotBankStart } from "./useBridgeView";
 import { Link } from "react-router";
@@ -44,7 +47,7 @@ function BankBalance({ line, period }: { line: Line; period: string }) {
   const account = line.source.startsWith("opening:") ? line.source.slice(8) : null;
   return (
     <>
-      <p>Saldo en la moneda de la cuenta {line.currency ? money(line.nominal ?? null, line.currency) : "N/D"}
+      <p className="tabular-nums">Saldo en la moneda de la cuenta {line.currency ? money(line.nominal ?? null, line.currency) : "N/D"}
         {line.currency !== "MXN" && <> · TC {line.rate ?? "N/D"}</>}
       </p>
       {esUuid(account) && (
@@ -61,7 +64,7 @@ function Amounts({ line, cross }: { line: Line; cross: boolean }) {
   const booked = line.ledger?.amount ?? null;
   const delta = difference(line.value, booked);
   return <>
-    <p>LibreCarga {money(line.value)}
+    <p className="tabular-nums">LibreCarga {money(line.value)}
       {cross && <> · LibrePaq {money(booked)} · Diferencia {money(delta)}</>}
     </p>
     {cross && booked === null && <p>Sin correspondencia contable comprobada.</p>}
@@ -77,8 +80,8 @@ export function ClosingSource({ org, period, metric }: { org: string; period: st
     queryFn: () => bridge<Sources>(org, "closing-detail", { period, metric, page }),
     retry: false,
   });
-  if (error) return <p role="alert">{error.message} <Button variant="outline" onClick={() => refetch()}>Reintentar origen</Button></p>;
-  if (!data) return <p role="status">Consultando orígenes…</p>;
+  if (error) return <ErrorStateInline message={error.message} onRetry={() => void refetch()} />;
+  if (!data) return <CardSkeleton lines={4} showHeader={false} />;
   const cross = metric === "revenue" || metric === "costs";
   const heading = metric === "missing" ? "Fuentes por verificar" : "Auxiliar de LibreCarga · " + metrics[metric];
   return (
@@ -89,7 +92,7 @@ export function ClosingSource({ org, period, metric }: { org: string; period: st
         Este saldo incluye los movimientos con baja posterior al {period}. El auxiliar vigente de Tesorería
         ya los excluye. Coteja las fechas de baja y el estado bancario antes de proponer un ajuste.
       </p>}
-      {!data.rows.length && <p>Sin fuentes en esta página.</p>}
+      {!data.rows.length && <EmptyStateInline message="Sin fuentes en esta página." />}
       {data.rows.map((line, i) => (
         <article key={line.source + "-" + i} className="space-y-1 border-b py-2">
           <strong>{line.date} · {bank ? "Saldo al cierre" : label(line.kind)} · {line.reference}</strong>

@@ -5,7 +5,6 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DialogDescargarZipMes } from "./DialogDescargarZipMes";
-import { Hint } from "@/components/shared/Hint";
 import type { FacturasEmitidasProps } from "./facturasEmitidasProps";
 
 export function FacturasExportMenu({ acciones, rangoInvertido }: {
@@ -20,9 +19,9 @@ export function FacturasExportMenu({ acciones, rangoInvertido }: {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button ref={exportarRef} variant="outline" className="shrink-0 gap-2">
-            <Download className="h-4 w-4" />
+            <Download className="size-4" />
             <span>{acciones.exportando ? "Exportando…" : "Exportar"}</span>
-            <ChevronDown className="h-4 w-4 opacity-60" />
+            <ChevronDown className="size-4 opacity-60" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
@@ -32,11 +31,12 @@ export function FacturasExportMenu({ acciones, rangoInvertido }: {
           <DropdownMenuItem disabled={filtradosDeshabilitados} onClick={acciones.exportarLayoutContable}>
             Layout de resultados filtrados
           </DropdownMenuItem>
-          <Hint label="Paquete PDF+XML de todos los CFDI del mes, generado por el PAC">
-            <DropdownMenuItem onClick={() => setZipMesOpen(true)}>
-              ZIP del mes (PAC)
-            </DropdownMenuItem>
-          </Hint>
+          <DropdownMenuItem aria-label="ZIP del mes (PAC)" onClick={() => setZipMesOpen(true)}>
+            <span>
+              <span className="block">ZIP del mes (PAC)</span>
+              <span className="block text-label text-muted-foreground">Paquete PDF+XML generado por el PAC</span>
+            </span>
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <DialogDescargarZipMes open={zipMesOpen} onOpenChange={setZipMesOpen}

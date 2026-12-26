@@ -87,20 +87,19 @@ export function SelectTratamientoIvaFila({ tipoIva, onTipoIvaChange }: Props) {
             {TIPO_IVA_OPCIONES.map((o) => {
               const habilitada = tipoIvaSeleccionable(o.value, fronteraHabilitada);
               return (
-                <Hint key={o.value} label={habilitada ? undefined : AVISO_IVA_FRONTERA_DESHABILITADO}>
-                  <SelectItem
-                    value={o.value}
-                    disabled={!habilitada}
-                    className="group data-[highlighted]:bg-selection data-[highlighted]:text-selection-foreground data-[state=checked]:bg-selection data-[state=checked]:text-selection-foreground data-[disabled]:opacity-100 data-[disabled]:text-muted-foreground"
-                  >
-                    <span className="flex flex-col">
-                      <span>{o.label}</span>
-                      <span className="text-label text-muted-foreground group-data-[highlighted]:text-selection-foreground group-data-[state=checked]:text-selection-foreground">
-                        {habilitada ? TIPO_IVA_AYUDA[o.value] : AVISO_IVA_FRONTERA_DESHABILITADO}
-                      </span>
+                <SelectItem
+                  key={o.value}
+                  value={o.value}
+                  disabled={!habilitada}
+                  className="group data-[highlighted]:bg-selection data-[highlighted]:text-selection-foreground data-[state=checked]:bg-selection data-[state=checked]:text-selection-foreground data-[disabled]:opacity-100 data-[disabled]:text-muted-foreground"
+                >
+                  <span className="flex flex-col">
+                    <span>{o.label}</span>
+                    <span className="text-label text-muted-foreground group-data-[highlighted]:text-selection-foreground group-data-[state=checked]:text-selection-foreground">
+                      {habilitada ? TIPO_IVA_AYUDA[o.value] : AVISO_IVA_FRONTERA_DESHABILITADO}
                     </span>
-                  </SelectItem>
-                </Hint>
+                  </span>
+                </SelectItem>
               );
             })}
           </SelectContent>

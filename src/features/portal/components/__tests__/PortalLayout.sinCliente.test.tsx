@@ -79,4 +79,23 @@ describe("PortalLayout — cuenta sin cliente vinculado", () => {
 
     expect(screen.queryByText(/no está vinculada a una empresa/i)).not.toBeInTheDocument();
   });
+
+  it("aísla errores de la ruta hija mediante ErrorBoundary", () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.clientUsers = [{ cliente_id: "cli-1" }];
+    const Crash = () => { throw new Error("boom-portal"); };
+    render(
+      <TooltipProvider>
+        <MemoryRouter initialEntries={["/portal"]}>
+          <Routes>
+            <Route path="/portal" element={<PortalLayout />}>
+              <Route index element={<Crash />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </TooltipProvider>,
+    );
+    expect(screen.getByText(/algo salió mal/i)).toBeInTheDocument();
+    errSpy.mockRestore();
+  });
 });

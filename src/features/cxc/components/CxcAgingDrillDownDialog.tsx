@@ -100,11 +100,11 @@ function CxcAgingDrillDownBody({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* v13.823.23 — Mismo patrón que el drill-down de CxP: encabezado y
           footer fijos, sólo la tabla hace scroll. */}
-      <DialogContent className={`${dialogSize["4xl"]} max-h-[90vh] flex flex-col gap-0 p-0`}>
+      <DialogContent className={`${dialogSize["4xl"]} max-h-[90dvh] flex flex-col gap-0 p-0`}>
         <TooltipProvider>
           <DialogHeader className="px-6 py-4 border-b bg-muted/30 space-y-1">
             <DialogTitle className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-accent" aria-hidden />
+              <FileText className="size-4 text-accent" aria-hidden />
               Facturas con saldo · {cliente?.cliente_nombre ?? ""}
             </DialogTitle>
             <DialogDescription>
@@ -158,7 +158,7 @@ function CxcAgingDrillDownBody({
 
           <div className="px-6 py-3 border-t flex justify-end bg-background">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              <X className="h-4 w-4 mr-1" /> Cerrar
+              <X className="size-4 mr-1" /> Cerrar
             </Button>
           </div>
         </TooltipProvider>

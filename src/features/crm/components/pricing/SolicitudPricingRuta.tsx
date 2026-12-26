@@ -21,27 +21,29 @@ export function SolicitudPricingRuta({ datos, set, disabled }: Props) {
     if (puerto !== datos[campoPuerto]) set(campoPuerto, puerto);
   };
   return (
-    <FormDialogSection title="Ruta">
-      {aereo ? <RutaAerea datos={datos} set={set} disabled={disabled} />
-        : terrestre ? <RutaTerrestre datos={datos} set={set} paises={paises} disabled={disabled} /> : <>
-          <fieldset className="col-span-full grid min-w-0 gap-3 rounded-md border p-3 sm:grid-cols-2">
-            <legend className="px-1 text-body-sm font-medium">Origen (país o puerto)</legend>
-            <CampoLista id="pr-origen" label="País de origen" required disabled={disabled} value={datos.origen}
-              opciones={paises} onChange={cambiarPais("origen", "pol")} />
-            <CampoPuerto id="pr-pol" label="Puerto de origen" required disabled={disabled} pais={datos.origen} value={datos.pol}
-              puertos={puertos} excluirEtiqueta={datos.pod} onChange={(v) => set("pol", v)} />
-          </fieldset>
-          <fieldset className="col-span-full grid min-w-0 gap-3 rounded-md border p-3 sm:grid-cols-2">
-            <legend className="px-1 text-body-sm font-medium">Destino (país o puerto)</legend>
-            <CampoLista id="pr-destino" label="País de destino" required disabled={disabled} value={datos.destino}
-              opciones={paises} onChange={cambiarPais("destino", "pod")} />
-            <CampoPuerto id="pr-pod" label="Puerto de destino" required disabled={disabled} pais={datos.destino} value={datos.pod}
-              puertos={puertos} excluirEtiqueta={datos.pol} onChange={(v) => set("pod", v)} />
-          </fieldset>
-        </>}
-      <CampoFecha id="pr-carga" label="Fecha tentativa de carga" disabled={disabled} value={datos.fecha_tentativa_carga}
-        onChange={(v) => set("fecha_tentativa_carga", v || null)} />
-      <CampoTexto id="pr-delivery" label="Entrega" disabled={disabled} value={datos.delivery} onChange={(v) => set("delivery", v || null)} />
+    <FormDialogSection flat title="Ruta">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {aereo ? <RutaAerea datos={datos} set={set} disabled={disabled} />
+          : terrestre ? <RutaTerrestre datos={datos} set={set} paises={paises} disabled={disabled} /> : <>
+            <fieldset className="col-span-full grid min-w-0 gap-3 border-b pb-3 sm:grid-cols-2">
+              <legend className="mb-1 text-body-sm font-medium text-muted-foreground">Origen (país o puerto)</legend>
+              <CampoLista id="pr-origen" label="País de origen" required disabled={disabled} value={datos.origen}
+                opciones={paises} onChange={cambiarPais("origen", "pol")} />
+              <CampoPuerto id="pr-pol" label="Puerto de origen" required disabled={disabled} pais={datos.origen} value={datos.pol}
+                puertos={puertos} excluirEtiqueta={datos.pod} onChange={(v) => set("pol", v)} />
+            </fieldset>
+            <fieldset className="col-span-full grid min-w-0 gap-3 border-b pb-3 sm:grid-cols-2">
+              <legend className="mb-1 text-body-sm font-medium text-muted-foreground">Destino (país o puerto)</legend>
+              <CampoLista id="pr-destino" label="País de destino" required disabled={disabled} value={datos.destino}
+                opciones={paises} onChange={cambiarPais("destino", "pod")} />
+              <CampoPuerto id="pr-pod" label="Puerto de destino" required disabled={disabled} pais={datos.destino} value={datos.pod}
+                puertos={puertos} excluirEtiqueta={datos.pol} onChange={(v) => set("pod", v)} />
+            </fieldset>
+          </>}
+        <CampoFecha id="pr-carga" label="Fecha tentativa de carga" disabled={disabled} value={datos.fecha_tentativa_carga}
+          onChange={(v) => set("fecha_tentativa_carga", v || null)} />
+        <CampoTexto id="pr-delivery" label="Entrega" disabled={disabled} value={datos.delivery} onChange={(v) => set("delivery", v || null)} />
+      </div>
     </FormDialogSection>
   );
 }

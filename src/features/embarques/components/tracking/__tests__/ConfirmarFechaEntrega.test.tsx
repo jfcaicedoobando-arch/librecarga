@@ -24,4 +24,16 @@ describe("ConfirmarFechaEntrega", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(cerrar).toHaveBeenCalledTimes(1);
   });
+
+  it("bloquea el envío cuando la fecha capturada tiene formato inválido", () => {
+    const confirmar = vi.fn();
+    render(<ConfirmarFechaEntrega fechaLlegada="2026-10-10" confirmar={confirmar} cerrar={vi.fn()} />);
+
+    const campo = screen.getByLabelText("Fecha efectiva de entrega");
+    fireEvent.change(campo, { target: { value: "99/99/9999" } });
+    fireEvent.blur(campo);
+    expect(screen.getByRole("button", { name: "Marcar Entregado" })).toBeDisabled();
+    fireEvent.submit(campo.closest("form")!);
+    expect(confirmar).not.toHaveBeenCalled();
+  });
 });

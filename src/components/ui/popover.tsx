@@ -3,7 +3,14 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 
 import { cn } from "@/lib/utils";
 
-const Popover = PopoverPrimitive.Root;
+function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+  // Radix Portal 1.3 monta de inmediato. Si ambos empiezan abiertos, Dialog
+  // oculta el popover con aria-hidden y captura Escape. La ref difiere sólo
+  // ese montaje hasta que el diálogo se haya registrado, sin temporizadores.
+  const [pending, setPending] = React.useState(() => props.open ?? props.defaultOpen ?? false);
+  if (pending) return <template ref={(node) => { if (node) setPending(false); }} />;
+  return <PopoverPrimitive.Root {...props} />;
+}
 
 const PopoverTrigger = PopoverPrimitive.Trigger;
 

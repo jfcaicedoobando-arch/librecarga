@@ -1,12 +1,12 @@
 import { useId, useState } from "react";
 import { Calendar as CalendarIcon, X } from "lucide-react";
 import {
-  Popover, PopoverContent, PopoverTrigger,
+  Popover, PopoverAnchor, PopoverContent, PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import {
-  PICKER_AYUDA_TECLADO, pickerClearClass, pickerClearIconClass,
-  pickerErrorClass, pickerIconClass, pickerRootClass, pickerTriggerClass,
+  pickerClearClass, pickerClearIconClass, pickerErrorClass,
+  pickerIconClass, pickerRootClass, pickerTriggerClass,
 } from "@/components/ui/picker-mx-shell";
 import { PATRON_PERIODO } from "./date-picker-mx-segmentos";
 import { manejarAtajosSegmento } from "./date-picker-mx-teclado";
@@ -14,7 +14,14 @@ import { MonthPickerMxPanel } from "./month-picker-mx-panel";
 import { Hint } from "@/components/ui/hint";
 import { useMonthPickerMxValor, ymADisplay } from "./month-picker-mx-valor";
 
-export interface MonthPickerMxProps {
+interface MonthPickerMxAria {
+  "aria-label"?: string;
+  "aria-required"?: boolean;
+  "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
+}
+
+export interface MonthPickerMxProps extends MonthPickerMxAria {
   /** Valor `YYYY-MM` (o vacío). */
   value: string;
   onChange: (v: string) => void;
@@ -25,144 +32,154 @@ export interface MonthPickerMxProps {
   disabled?: boolean;
   min?: string;
   max?: string;
+  /** Límites visuales del panel cuando el formulario valida el periodo aparte. */
+  calendarMin?: string;
+  calendarMax?: string;
   errorText?: string | null;
+  onInvalidChange?: (invalid: boolean) => void;
   id?: string;
 }
 
 /**
  * Selector de periodo localizado (captura `MM/AAAA` con teclado numérico).
- *
- * v13.614.0 — antes era sólo un botón con popover: ahora el periodo se puede
- * teclear y soporta los mismos aceleradores que `DatePickerMx`
- * (`T` = mes en curso, `+`/`-` sobre el segmento activo, `←`/`→` para cambiar
- * de segmento, `F4` para abrir la rejilla de meses).
  */
 export function MonthPickerMx({
   value, onChange, placeholder = "MM/AAAA", className, title,
-  clearable = true, disabled = false, min, max, errorText, id,
+  clearable = true, disabled = false, min, max, calendarMin, calendarMax,
+  errorText, onInvalidChange, id,
+  "aria-label": ariaLabel, "aria-required": ariaRequired,
+  "aria-invalid": ariaInvalid, "aria-describedby": ariaDescribedBy,
 }: MonthPickerMxProps) {
   const autoErrorId = useId();
   const errorId = id ? `${id}-error` : autoErrorId;
   const [open, setOpen] = useState(false);
+  if (disabled && open) setOpen(false);
   const {
     text, invalid, inputRef, commit, handleChange, handlePaste, emitir, limpiar,
-  } = useMonthPickerMxValor(value, onChange);
+  } = useMonthPickerMxValor(value, onChange, { min, max, clearable, disabled, onInvalidChange });
 
   const showError = invalid || !!errorText;
+  const isOpen = open && !disabled;
+  const describedBy = [showError ? errorId : null, ariaDescribedBy]
+    .filter(Boolean).join(" ") || undefined;
 
   return (
     <div className={cn(pickerRootClass, className)}>
-      <Hint
-        label={title ?? PICKER_AYUDA_TECLADO}
-        suppressed={open && !disabled}
-        className="max-w-[min(24rem,calc(100vw-2rem))] whitespace-normal [overflow-wrap:anywhere]"
+      <Popover
+        open={isOpen}
+        onOpenChange={(o) => {
+          if (disabled) return;
+          setOpen(o);
+        }}
       >
-      <div
-        role="group"
-        aria-label={title}
-        aria-disabled={disabled || undefined}
-        className={cn(pickerTriggerClass({ showError, disabled }))}
-      >
-        <input
-          ref={inputRef}
-          id={id}
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          value={text}
-          onChange={handleChange}
-          onFocus={(e) => e.currentTarget.select()}
-          onPaste={handlePaste}
-
-          onKeyDown={(e) => {
-            if (disabled) return;
-            if (e.key === "Escape" && open) {
-              e.preventDefault();
-              e.stopPropagation();
-              setOpen(false);
-              return;
-            }
-            if (e.key === "F4" || (e.altKey && e.key === "ArrowDown")) {
-              e.preventDefault();
-              setOpen(!open);
-              return;
-            }
-            if (e.key === "Enter") {
-              commit(text);
-              if (text !== ymADisplay(value)) e.preventDefault();
-              return;
-            }
-            manejarAtajosSegmento(e, {
-              patron: PATRON_PERIODO,
-              modo: "periodo",
-              base: value,
-              aplicar: emitir,
-              inputRef,
-              disabled,
-            });
-          }}
-          onBlur={() => commit(text)}
-          placeholder={placeholder}
-          disabled={disabled}
-          aria-label={id ? undefined : (title ?? placeholder)}
-          aria-invalid={showError || undefined}
-          aria-describedby={showError ? errorId : undefined}
-          maxLength={7}
-          className="flex-1 min-w-0 bg-transparent text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
-        />
-
-        {clearable && text && !disabled && (
-          <button
-            type="button"
-            tabIndex={-1}
-            onClick={(e) => {
-              e.stopPropagation();
-              e.preventDefault();
-              limpiar();
-            }}
-            className={pickerClearClass}
-            aria-label="Limpiar periodo"
+        <PopoverAnchor asChild>
+          <div
+            role="group"
+            aria-label={title}
+            aria-disabled={disabled || undefined}
+            className={cn(pickerTriggerClass({ showError, disabled }))}
           >
-            <X className={pickerClearIconClass} aria-hidden="true" />
-          </button>
-        )}
+            <input
+              ref={inputRef}
+              id={id}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={text}
+              onChange={handleChange}
+              onFocus={(e) => e.currentTarget.select()}
+              onPaste={handlePaste}
+              onKeyDown={(e) => {
+                if (disabled) return;
+                if (e.key === "Escape" && isOpen) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setOpen(false);
+                  return;
+                }
+                if (e.key === "F4" || (e.altKey && e.key === "ArrowDown")) {
+                  e.preventDefault();
+                  setOpen(!isOpen);
+                  return;
+                }
+                if (e.key === "Enter") {
+                  commit(text);
+                  if (text !== ymADisplay(value)) e.preventDefault();
+                  return;
+                }
+                manejarAtajosSegmento(e, {
+                  patron: PATRON_PERIODO,
+                  modo: "periodo",
+                  base: value,
+                  min,
+                  max,
+                  aplicar: emitir,
+                  inputRef,
+                  disabled,
+                });
+              }}
+              onBlur={() => commit(text)}
+              placeholder={placeholder}
+              disabled={disabled}
+              aria-label={ariaLabel ?? (id ? undefined : (title ?? placeholder))}
+              aria-required={ariaRequired}
+              aria-invalid={ariaInvalid ?? (showError || undefined)}
+              aria-describedby={describedBy}
+              maxLength={7}
+              className="flex-1 min-w-0 bg-transparent text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
+            />
 
-        <Popover
-          open={open && !disabled}
-          onOpenChange={(o) => {
-            if (disabled) return;
-            setOpen(o);
-            if (!o) inputRef.current?.focus();
-          }}
-        >
-          <Hint label="Abrir selector de mes (Alt + Flecha abajo)">
-            <PopoverTrigger asChild>
+            {clearable && text && !disabled && (
               <button
                 type="button"
                 tabIndex={-1}
-                disabled={disabled}
-                aria-label="Abrir selector de mes"
-                className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  limpiar();
+                }}
+                className={pickerClearClass}
+                aria-label="Limpiar periodo"
               >
-                <CalendarIcon className={pickerIconClass} aria-hidden="true" />
+                <X className={pickerClearIconClass} aria-hidden="true" />
               </button>
-            </PopoverTrigger>
-          </Hint>
-          <PopoverContent className="w-64 p-3 pointer-events-auto" align="start">
-            <MonthPickerMxPanel
-              value={value}
-              min={min}
-              max={max}
-              onSelect={(ym) => {
-                emitir(ym);
-                setOpen(false);
-                inputRef.current?.focus();
-              }}
-            />
-          </PopoverContent>
-        </Popover>
-      </div>
-      </Hint>
+            )}
+
+            <Hint
+              label="Abrir selector de mes (Alt + Flecha abajo)"
+              className="max-w-[min(24rem,calc(100vw-2rem))] whitespace-normal [overflow-wrap:anywhere]"
+            >
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  disabled={disabled}
+                  aria-label="Abrir selector de mes"
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
+                >
+                  <CalendarIcon className={pickerIconClass} aria-hidden="true" />
+                </button>
+              </PopoverTrigger>
+            </Hint>
+          </div>
+        </PopoverAnchor>
+        <PopoverContent
+          className="w-64 p-3 pointer-events-auto"
+          align="start"
+          onEscapeKeyDown={() => inputRef.current?.focus()}
+        >
+          <MonthPickerMxPanel
+            value={value}
+            min={calendarMin ?? min}
+            max={calendarMax ?? max}
+            onSelect={(ym) => {
+              emitir(ym);
+              setOpen(false);
+              inputRef.current?.focus();
+            }}
+          />
+        </PopoverContent>
+      </Popover>
       {showError && (
         <span id={errorId} role="alert" className={pickerErrorClass}>
           {errorText ?? "Periodo inválido. Usa MM/AAAA."}

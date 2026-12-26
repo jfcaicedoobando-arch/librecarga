@@ -1,17 +1,19 @@
-import { formatoImporteRevision } from "../domain/import/importesRevision";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
-  bajaVinculada,
-  fechaHistorica,
-  naturalezas,
-  soportes,
-  type AccionBanco,
-  type Bandeja,
-  type Linea,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  bajaVinculada, fechaHistorica, naturalezas, soportes,
+  type AccionBanco, type Bandeja, type Linea,
 } from "../domain/evidencia";
+import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { HistorialBancario, TraspasoBanco } from "./ControlBanco";
-
 import { DistribuirEvidencia } from "./DistribuirEvidencia";
 
 interface Props {
@@ -21,56 +23,46 @@ interface Props {
   ocupado: boolean;
   enviar: (tipo: AccionBanco, datos: object) => void;
 }
-function periodoCerrado(datos: Bandeja, linea: Linea) {
-  return !!datos.cierre && linea.fecha <= datos.cierre;
-}
-function opcionales(linea: Linea) {
-  return {
-    historica: !!linea.revision?.historica,
-    relacionada: !!linea.revision?.contraparte,
-    aclaracion: !!linea.revision?.aclaracion,
-  };
-}
+const periodoCerrado = (datos: Bandeja, linea: Linea) => !!datos.cierre && linea.fecha <= datos.cierre;
+const opcionales = (linea: Linea) => ({
+  historica: !!linea.revision?.historica,
+  relacionada: !!linea.revision?.contraparte,
+  aclaracion: !!linea.revision?.aclaracion,
+});
+
 function MarcaHistorica({ previa, manual, asignar, bloqueada }: {
-  previa: boolean;
-  manual: boolean;
-  asignar: (valor: boolean) => void;
-  bloqueada: boolean;
+  previa: boolean; manual: boolean; asignar: (valor: boolean) => void; bloqueada: boolean;
 }) {
+  const id = useId();
   return (
-    <>
-      <label className="block">
-        <input
-          type="checkbox"
-          checked={previa || manual}
-          disabled={previa || bloqueada}
-          onChange={(e) => asignar(e.target.checked)}
-        />{" "}
-        Operación histórica para cotejar en LibrePaq
-      </label>
+    <div className="space-y-1.5">
+      <div className="flex items-start gap-2">
+        <Checkbox id={id} checked={previa || manual} disabled={previa || bloqueada}
+          onCheckedChange={(v) => asignar(v === true)} />
+        <Label htmlFor={id} className="font-normal leading-snug">Operación histórica para cotejar en LibrePaq</Label>
+      </div>
       {previa && (
-        <p>
+        <p className="text-body-sm text-muted-foreground">
           El saldo de apertura ya incluye la actividad previa al inicio operativo. Si el cobro está sin cuenta o
           aparece en otra, pide al despacho cotejar el depósito, la factura, el REP y la póliza antes de corregir.
           Evita registrar otro abono. Puedes documentar un traspaso entre estados sin aplicar dinero al auxiliar.
         </p>
       )}
       {(previa || manual) && (
-        <p>
-          Conserva la evidencia aquí y coteja el registro previo con el despacho en LibrePaq sin duplicarlo en
-          LibreCarga.
+        <p className="text-body-sm text-muted-foreground">
+          Conserva la evidencia aquí y coteja el registro previo con el despacho en LibrePaq sin duplicarlo en LibreCarga.
         </p>
       )}
-    </>
+    </div>
   );
 }
+
 export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: Props) {
-  const anterior = l.revision ?? {
-    naturaleza: naturalezas[0],
-    soporte: soportes[0],
-    aclaracion: false,
-    detalle: "",
-  };
+  const natId = useId();
+  const sopId = useId();
+  const aclId = useId();
+  const detId = useId();
+  const anterior = l.revision ?? { naturaleza: naturalezas[0], soporte: soportes[0], aclaracion: false, detalle: "" };
   const [naturaleza, setNaturaleza] = useState(anterior.naturaleza);
   const [soporte, setSoporte] = useState(anterior.soporte);
   const [aclaracion, aclarar] = useState(anterior.aclaracion);
@@ -81,98 +73,67 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
   const relacionada = previas.relacionada;
   const traspaso = naturaleza === "Traspaso";
   const cerrado = periodoCerrado(datos, l);
-  const mostrarPar = traspaso && !historica && !cerrado;
   const baja = bajaVinculada(l);
   return (
     <fieldset disabled={ocupado || cerrado} className="space-y-3 rounded-md border p-3 text-body-sm">
-      <legend>
-        {l.fecha} · {l.referencia} · {formatoImporteRevision(l.importe, datos.moneda)} · {l.archivo} · ocurrencia{" "}
-        {l.ocurrencia}
+      <legend className="px-1 font-medium tabular-nums">
+        {l.fecha} · {l.referencia} · {formatoImporteRevision(l.importe, datos.moneda)} · {l.archivo} · ocurrencia {l.ocurrencia}
       </legend>
       {previas.aclaracion && <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
       {cerrado && <p>Periodo cerrado</p>}
-      {baja && <p role="alert">
-        Un apunte vinculado se dio de baja el {baja}. Revisa el historial y el comprobante con el despacho.
-        Si procede, revierte el vínculo con justificación antes de volver a distribuir el importe.
-      </p>}
+      {baja && (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden />
+          <AlertDescription>
+            Un apunte vinculado se dio de baja el {baja}. Revisa el historial y el comprobante con el despacho.
+            Si procede, revierte el vínculo con justificación antes de volver a distribuir el importe.
+          </AlertDescription>
+        </Alert>
+      )}
       <HistorialBancario linea={l} moneda={datos.moneda} />
-      <p>Identifica primero la operación y su soporte. El despacho evalúa el tratamiento fiscal en LibrePaq.</p>
-      <div className="flex flex-wrap gap-3">
-        <label>
-          Naturaleza{" "}
-          <select disabled={relacionada} value={naturaleza} onChange={(e) => setNaturaleza(e.target.value)}>
-            {naturalezas.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Soporte{" "}
-          <select disabled={relacionada} value={soporte} onChange={(e) => setSoporte(e.target.value)}>
-            {soportes.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            disabled={relacionada}
-            checked={aclaracion}
-            onChange={(e) => aclarar(e.target.checked)}
-          />{" "}
-          En aclaración
-        </label>
+      <p className="text-muted-foreground">Identifica primero la operación y su soporte. El despacho evalúa el tratamiento fiscal en LibrePaq.</p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="space-y-1">
+          <Label htmlFor={natId}>Naturaleza</Label>
+          <Select disabled={relacionada} value={naturaleza} onValueChange={setNaturaleza}>
+            <SelectTrigger id={natId}><SelectValue /></SelectTrigger>
+            <SelectContent>{naturalezas.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor={sopId}>Soporte</Label>
+          <Select disabled={relacionada} value={soporte} onValueChange={setSoporte}>
+            <SelectTrigger id={sopId}><SelectValue /></SelectTrigger>
+            <SelectContent>{soportes.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-end gap-2 pb-2">
+          <Checkbox id={aclId} disabled={relacionada} checked={aclaracion} onCheckedChange={(v) => aclarar(v === true)} />
+          <Label htmlFor={aclId} className="font-normal">En aclaración</Label>
+        </div>
       </div>
-      <MarcaHistorica
-        previa={previaAlInicio}
-        manual={historica}
-        asignar={asignarHistorica}
-        bloqueada={relacionada || !!l.vinculos.length}
-      />
-      <label className="block">
-        Justificación, orden o referencia del soporte
-        <input
-          className="block w-full rounded border p-2"
-          value={detalle}
-          onChange={(e) => anotar(e.target.value)}
-        />
-      </label>
-      {mostrarPar && (
+      <MarcaHistorica previa={previaAlInicio} manual={historica} asignar={asignarHistorica} bloqueada={relacionada || !!l.vinculos.length} />
+      <div className="space-y-1">
+        <Label htmlFor={detId}>Justificación, orden o referencia del soporte</Label>
+        <Input id={detId} value={detalle} onChange={(e) => anotar(e.target.value)} />
+      </div>
+      {traspaso && !historica && !cerrado && (
         <TraspasoBanco cuenta={cuenta} linea={l} moneda={datos.moneda} motivo={detalle} enviar={enviar} />
       )}
       {!relacionada && (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!detalle.trim() || (traspaso && !aclaracion)}
-          onClick={() =>
-            enviar("clasificar", {
-              linea: l.id,
-              versionLinea: l.versionLinea,
-              naturaleza,
-              soporte,
-              aclaracion,
-              detalle,
-              historica,
-            })
-          }
-        >
+        <Button variant="outline" size="sm" disabled={!detalle.trim() || (traspaso && !aclaracion)}
+          onClick={() => enviar("clasificar", { linea: l.id, versionLinea: l.versionLinea, naturaleza, soporte, aclaracion, detalle, historica })}>
           Guardar clasificación
         </Button>
       )}
       {l.vinculos.map((v) => (
-        <p key={v.id}>
-          {formatoImporteRevision(v.importe, datos.moneda)} · {v.motivo} · {v.movimiento}
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!detalle.trim() || detalle === v.motivo}
-            onClick={() => enviar("revertir", { partidas: [{ vinculo: v.id, motivo: detalle }] })}
-          >
+        <div key={v.id} className="flex flex-wrap items-center gap-2">
+          <span className="tabular-nums">{formatoImporteRevision(v.importe, datos.moneda)} · {v.motivo} · {v.movimiento}</span>
+          <Button size="sm" variant="outline" disabled={!detalle.trim() || detalle === v.motivo}
+            onClick={() => enviar("revertir", { partidas: [{ vinculo: v.id, motivo: detalle }] })}>
             Revertir con justificación
           </Button>
-        </p>
+        </div>
       ))}
       {!baja && !previaAlInicio && !historica && (
         <DistribuirEvidencia linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} />

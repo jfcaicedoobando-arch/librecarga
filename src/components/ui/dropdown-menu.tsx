@@ -33,14 +33,18 @@ const DropdownMenuSubTrigger = ({ ref, className, inset, children, ...props }: R
     {...props}
   >
     {children}
-    <ChevronRight className="ml-auto h-4 w-4" aria-hidden="true" />
+    <ChevronRight className="ml-auto size-4" aria-hidden="true" />
   </DropdownMenuPrimitive.SubTrigger>
 );
 DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayName;
 
-const DropdownMenuSubContent = ({ ref, className, ...props }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent> & { ref?: React.Ref<React.ElementRef<typeof DropdownMenuPrimitive.SubContent>> }) => (
+const DropdownMenuSubContent = ({ ref, className, onEscapeKeyDown, ...props }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent> & { ref?: React.Ref<React.ElementRef<typeof DropdownMenuPrimitive.SubContent>> }) => (
   <DropdownMenuPrimitive.SubContent
     ref={ref}
+    onEscapeKeyDown={(event) => {
+      event.stopPropagation();
+      onEscapeKeyDown?.(event);
+    }}
     className={cn(
       "z-50 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-overlay data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
       MENU_MOBILE_SCROLL,
@@ -56,11 +60,15 @@ const DropdownMenuSubContent = ({ ref, className, ...props }: React.ComponentPro
 );
 DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName;
 
-const DropdownMenuContent = ({ ref, className, sideOffset = 4, ...props }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content> & { ref?: React.Ref<React.ElementRef<typeof DropdownMenuPrimitive.Content>> }) => (
+const DropdownMenuContent = ({ ref, className, sideOffset = 4, onEscapeKeyDown, ...props }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content> & { ref?: React.Ref<React.ElementRef<typeof DropdownMenuPrimitive.Content>> }) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
+      onEscapeKeyDown={(event) => {
+        event.stopPropagation();
+        onEscapeKeyDown?.(event);
+      }}
       className={cn(
         "z-50 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-overlay data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
         MENU_MOBILE_SCROLL,
@@ -106,7 +114,7 @@ const DropdownMenuCheckboxItem = ({ ref, className, children, checked, ...props 
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
-        <Check className="h-4 w-4" aria-hidden="true" />
+        <Check className="size-4" aria-hidden="true" />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}

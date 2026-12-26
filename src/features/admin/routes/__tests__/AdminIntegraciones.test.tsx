@@ -140,4 +140,23 @@ describe("Integraciones del superadmin", () => {
     expect(await modal.findByText("Bitácora administrativa")).toBeInTheDocument();
     expect(invoke.mock.calls.filter(([, args]) => args.body.action === "adminDetail")).toHaveLength(2);
   });
+
+  it("muestra ErrorStateInline al fallar el directorio y PaginationControls con múltiples páginas", async () => {
+    invoke.mockResolvedValueOnce({ data: null, error: new Error("error directorio") });
+    const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    render(
+      <MemoryRouter initialEntries={["/admin/integraciones"]}>
+        <QueryClientProvider client={cache}><AdminIntegraciones /></QueryClientProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("No se pudieron consultar las integraciones")).toBeInTheDocument();
+    invoke.mockResolvedValueOnce({ data: {
+      rows: [{ org: "org-1", name: "Org 1", rfc: "AAA010101AAA", revision: 1, state: "active", suspended: false, remoteSuspended: false, queued: 0, failed: 0, retryable: 0, alerts: [] }],
+      total: 30,
+      summary: { linked: 30, active: 30, paused: 0, errors: 0, queued: 0, suspended: 0 },
+    } });
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText("Página 1 de 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Siguiente" })).toBeEnabled();
+  });
 });

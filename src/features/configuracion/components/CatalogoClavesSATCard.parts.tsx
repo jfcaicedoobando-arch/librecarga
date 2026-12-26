@@ -19,7 +19,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { DetailTableRow, DetailTableHead, DetailTableEmptyRow } from "@/components/shared/DetailTable";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Hint } from "@/components/shared/Hint";
 import { TIPO_IVA_AYUDA, TIPO_IVA_AYUDA_GENERAL } from "@/lib/financial/tipoIvaSat";
 import {
   AVISO_IVA_FRONTERA_DESHABILITADO,
@@ -74,16 +73,14 @@ export function EditRow({ draft, setDraft, onCancel, onSave, busy, valid, tipoIv
         {TIPO_IVA_OPCIONES_CATALOGO.map((o) => {
           const habilitada = permitido(o.value);
           return (
-            <Hint key={o.value} label={habilitada ? undefined : AVISO_IVA_FRONTERA_DESHABILITADO}>
-              <SelectItem value={o.value} disabled={!habilitada}>
-                <span className="flex flex-col">
-                  <span>{o.label}</span>
-                  <span className="text-label text-muted-foreground">
-                    {habilitada ? TIPO_IVA_AYUDA[o.value] : AVISO_IVA_FRONTERA_DESHABILITADO}
-                  </span>
+            <SelectItem key={o.value} value={o.value} disabled={!habilitada}>
+              <span className="flex flex-col">
+                <span>{o.label}</span>
+                <span className="text-label text-muted-foreground">
+                  {habilitada ? TIPO_IVA_AYUDA[o.value] : AVISO_IVA_FRONTERA_DESHABILITADO}
                 </span>
-              </SelectItem>
-            </Hint>
+              </span>
+            </SelectItem>
           );
         })}
       </SelectContent>
@@ -172,10 +169,10 @@ export function CatalogoClavesSATTabla({ estado, ocultar, children }: Props) {
       <Table>
         <TableHeader>
           <TableRow>
-            <DetailTableHead className="w-[28%]">Nombre</DetailTableHead>
+            <DetailTableHead className="w-[30%]">Nombre</DetailTableHead>
             <DetailTableHead className="w-[14%]">Clave SAT</DetailTableHead>
-            <DetailTableHead className="w-[14%]">Tipo IVA</DetailTableHead>
-            <DetailTableHead className="w-[14%]">Unidad SAT</DetailTableHead>
+            <DetailTableHead className="w-[18%]">Tipo IVA</DetailTableHead>
+            <DetailTableHead className="w-[16%]">Unidad SAT</DetailTableHead>
             <DetailTableHead className="w-[10%]">Activo</DetailTableHead>
             <DetailTableHead className="w-[12%] text-right">Acciones</DetailTableHead>
           </TableRow>

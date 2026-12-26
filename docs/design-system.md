@@ -322,8 +322,8 @@ Base común: `rounded-md`, `text-sm font-medium`, `transition-colors duration-15
 | `accent` | CTA destacado sobre superficies de marca |
 | `destructive` | Eliminar / cancelar documentos (siempre con confirmación) |
 
-Tamaños: `default` (h-11/h-10), `sm` (h-10/h-9, tablas y toolbars), `lg` (CTA),
-`icon` (cuadrado, requiere `aria-label`).
+Tamaños: `default` (h-11 md:h-10), `sm` (h-11 md:h-9, tablas y toolbars), `lg` (h-12 md:h-11, CTA),
+`icon` (h-11 w-11 md:h-10 md:w-10, cuadrado, requiere `aria-label`).
 
 Otras reglas:
 

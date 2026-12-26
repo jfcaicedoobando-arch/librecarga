@@ -1,7 +1,11 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { formatFechaHoraTexto } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import type { AccionBanco, Bandeja, Linea } from "../domain/evidencia";
 import { formatoImporteRevision as monto } from "../domain/import/importesRevision";
 import { useContrapartes } from "../hooks/useRevisionMes";
@@ -123,47 +127,39 @@ export function TraspasoBanco(props: TraspasoProps) {
 }
 
 function ElegirContraparte({ cuenta, linea, moneda, motivo, enviar }: TraspasoProps) {
+  const selectId = useId();
+  const tcId = useId();
   const opciones = useContrapartes(cuenta, linea.id);
   const [elegida, elegir] = useState("");
   const [tipo, indicar] = useState("");
   const candidata = opciones.data?.find((x) => x.id + x.versionLinea === elegida);
   const cambio = !!candidata && candidata.moneda !== moneda;
-  if (opciones.isError)
-    return (
-      <Button type="button" variant="outline" onClick={() => void opciones.refetch()}>
-        Volver a consultar contrapartes
-      </Button>
-    );
+  if (opciones.isError) return <Button type="button" variant="outline" onClick={() => void opciones.refetch()}>Volver a consultar contrapartes</Button>;
   if (!opciones.data) return <p role="status">Buscando el otro extremo del traspaso…</p>;
-  if (!opciones.data.length)
-    return <p>Sin contraparte disponible. Revisa el otro estado bancario o guarda una aclaración.</p>;
+  if (!opciones.data.length) return <p>Sin contraparte disponible. Revisa el otro estado bancario o guarda una aclaración.</p>;
+  const SIN_ELEGIR = "__none__";
   return (
     <div className="space-y-2">
-      <p>
-        Comprueba ambas cuentas contra la orden. Relacionarlas conserva los saldos y los vínculos con el auxiliar.
-      </p>
-      <label className="block">
-        Contraparte del traspaso
-        <select
-          className="block max-w-full rounded-md border bg-background p-2"
-          value={elegida}
-          onChange={(e) => {
-            elegir(e.target.value);
-            indicar("");
-          }}
-        >
-          <option value="">Selecciona el otro movimiento</option>
-          {opciones.data.map((x) => (
-            <option key={x.id} value={x.id + x.versionLinea}>
-              {x.cuenta} · {x.fecha} · {monto(x.importe, x.moneda)} · {x.referencia} {x.concepto}
-            </option>
-          ))}
-        </select>
-      </label>
+      <p>Comprueba ambas cuentas contra la orden. Relacionarlas conserva los saldos y los vínculos con el auxiliar.</p>
+      <div className="space-y-1">
+        <Label htmlFor={selectId}>Contraparte del traspaso</Label>
+        <Select value={elegida || SIN_ELEGIR} onValueChange={(v) => { elegir(v === SIN_ELEGIR ? "" : v); indicar(""); }}>
+          <SelectTrigger id={selectId}><SelectValue placeholder="Selecciona el otro movimiento" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={SIN_ELEGIR}>Selecciona el otro movimiento</SelectItem>
+            {opciones.data.map((x) => (
+              <SelectItem key={x.id} value={x.id + x.versionLinea}>
+                {x.cuenta} · {x.fecha} · {monto(x.importe, x.moneda)} · {x.referencia} {x.concepto}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       {cambio && (
-        <label>
-          Tipo de cambio documentado (MXN por USD)
+        <div className="space-y-1">
+          <Label htmlFor={tcId}>Tipo de cambio documentado (MXN por USD)</Label>
           <Input
+            id={tcId}
             type="number"
             aria-label="Tipo de cambio documentado (MXN por USD)"
             min={0}
@@ -171,7 +167,7 @@ function ElegirContraparte({ cuenta, linea, moneda, motivo, enviar }: TraspasoPr
             value={tipo}
             onChange={(e) => indicar(e.target.value)}
           />
-        </label>
+        </div>
       )}
       <Button
         type="button"

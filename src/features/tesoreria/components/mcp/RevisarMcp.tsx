@@ -2,8 +2,10 @@ import { label, polizaDelAcuse } from "@/features/contabilidad";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatFechaHora } from "@/lib/formatters";
 import { formatoImporteRevision } from "../../domain/import/importesRevision";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useDetalleMcp } from "../../hooks/useSolicitudesMcp";
 import type { DetalleMcp, SesionMcp } from "../../services/mcp";
@@ -77,6 +79,8 @@ function Acuse({ propuesta }: { propuesta: DetalleMcp }) {
 }
 
 export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
+  const motivoId = useId();
+  const checkId = useId();
   const { consulta, decidir } = useDetalleMcp(sesion, id);
   const [motivo, escribir] = useState("");
   const [revisada, revisar] = useState(false);
@@ -90,14 +94,14 @@ export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
       {propuesta.acuse ? <Acuse propuesta={propuesta} /> : (
         <div className="space-y-3">
           <p>Vence {formatFechaHora(propuesta.vence)}. Esta acción sólo registra una operación ya realizada. No ordena transferencias.</p>
-          <label className="block">
-            Motivo de tu decisión
-            <Textarea value={motivo} maxLength={400} disabled={decidir.isPending} onChange={e => escribir(e.target.value)} />
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={revisada} disabled={decidir.isPending} onChange={e => revisar(e.target.checked)} />
-            Revisé la evidencia, la cuenta y el efecto en los saldos.
-          </label>
+          <div className="space-y-1">
+            <Label htmlFor={motivoId}>Motivo de tu decisión</Label>
+            <Textarea id={motivoId} value={motivo} maxLength={400} disabled={decidir.isPending} onChange={e => escribir(e.target.value)} />
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox id={checkId} checked={revisada} disabled={decidir.isPending} onCheckedChange={v => revisar(v === true)} />
+            <Label htmlFor={checkId} className="font-normal">Revisé la evidencia, la cuenta y el efecto en los saldos.</Label>
+          </div>
           <div className="flex flex-wrap gap-2">
             <Button type="button" disabled={bloqueada || !revisada} onClick={() =>
               decidir.mutate({ accion: "aprobar", id, version: propuesta.version, motivo })}>

@@ -1,9 +1,6 @@
 /**
  * Captura por teclado de `DateTimePickerMx`: texto `DD/MM/AAAA HH:MM`
  * ↔ valor `YYYY-MM-DDTHH:mm`.
- *
- * La máscara es dirigida por dígitos: el operador teclea `140820260930` y los
- * separadores se insertan solos (`14/08/2026 09:30`).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { caretTrasMascara, parseDisplay, parseFlexible } from "./date-picker-mx-helpers";
@@ -41,46 +38,92 @@ export function parsearFechaHora(texto: string): string | null {
   return `${iso}T${String(hh).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
 }
 
-export function useDateTimePickerMxValor(value: string, onChange: (v: string) => void, disabled: boolean) {
+export interface DateTimePickerValorOptions {
+  disabled: boolean;
+  readOnly?: boolean;
+  allowClear?: boolean;
+  min?: string;
+  max?: string;
+}
+
+function enRango(dt: string, min?: string, max?: string): boolean {
+  const cmpMin = min ? (min.length === 10 ? `${min}T00:00` : min.slice(0, 16)) : undefined;
+  const cmpMax = max ? (max.length === 10 ? `${max}T23:59` : max.slice(0, 16)) : undefined;
+  if (cmpMin && dt < cmpMin) return false;
+  if (cmpMax && dt > cmpMax) return false;
+  return true;
+}
+
+export function useDateTimePickerMxValor(
+  value: string,
+  onChange: (v: string) => void,
+  options: DateTimePickerValorOptions,
+) {
+  const { disabled, readOnly = false, allowClear = true, min, max } = options;
+  const bloqueado = disabled || readOnly;
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(() => valorADisplay(value));
   const [invalid, setInvalid] = useState(false);
   const [horaPendiente, setHoraPendiente] = useState(HORA_DEFAULT);
+  const [horaDraft, setHoraDraft] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const purgingRef = useRef(false);
 
-  // Si se pierde el permiso se descarta el borrador antes de pintar el control bloqueado.
-  if (disabled && (open || invalid || text !== valorADisplay(value))) {
+  if (bloqueado && (open || invalid || horaDraft !== null || text !== valorADisplay(value))) {
     setOpen(false);
     setText(valorADisplay(value));
     setInvalid(false);
+    setHoraDraft(null);
   }
 
   useEffect(() => {
+    if (purgingRef.current) {
+      purgingRef.current = false;
+      if (!value) return;
+    }
     if (document.activeElement !== inputRef.current) {
       setText(valorADisplay(value));
       setInvalid(false);
+      setHoraDraft(null);
     }
   }, [value]);
 
+  const purgarSiAplica = useCallback(() => {
+    if (value && allowClear) {
+      purgingRef.current = true;
+      onChange("");
+    }
+  }, [allowClear, onChange, value]);
+
   const emitir = useCallback((v: string) => {
+    if (!enRango(v, min, max)) {
+      setText(valorADisplay(v));
+      setInvalid(true);
+      purgarSiAplica();
+      return;
+    }
+    purgingRef.current = false;
     setText(valorADisplay(v));
     setInvalid(false);
+    setHoraDraft(null);
     if (v !== value) onChange(v);
-  }, [onChange, value]);
+  }, [max, min, onChange, purgarSiAplica, value]);
 
   const commit = useCallback((raw: string) => {
-    if (disabled) return;
+    if (bloqueado) return;
     const trimmed = raw.trim();
     if (!trimmed) {
+      purgingRef.current = false;
       setInvalid(false);
-      if (value) onChange("");
+      if (!allowClear) setText(valorADisplay(value));
+      else if (value) onChange("");
       return;
     }
     const v = parsearFechaHora(trimmed);
     if (v) { emitir(v); return; }
     setInvalid(true);
-    if (value) onChange("");
-  }, [disabled, emitir, onChange, value]);
+    purgarSiAplica();
+  }, [allowClear, bloqueado, emitir, onChange, purgarSiAplica, value]);
 
   const colocarCaret = (pos: number) => {
     requestAnimationFrame(() => {
@@ -90,7 +133,7 @@ export function useDateTimePickerMxValor(value: string, onChange: (v: string) =>
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (disabled) return;
+    if (bloqueado) return;
     const raw = e.target.value;
     const pos = e.target.selectionStart ?? raw.length;
     const alFinal = pos >= raw.length;
@@ -99,53 +142,51 @@ export function useDateTimePickerMxValor(value: string, onChange: (v: string) =>
     colocarCaret(alFinal
       ? masked.length
       : caretTrasMascara(masked, raw.slice(0, pos).replace(/\D/g, "").length));
+    purgingRef.current = false;
     if (invalid) setInvalid(false);
     if (masked.length === 16) {
       const v = parsearFechaHora(masked);
-      if (v && v !== value) onChange(v);
-    } else if (masked.length === 0 && value) {
+      if (v) emitir(v);
+    } else if (masked.length === 0 && value && allowClear) {
       onChange("");
     }
   };
 
-  /**
-   * Pegado tolerante (v13.823.290): el picker siempre toma el control para
-   * aceptar fecha con o sin hora, ISO, texto con ruido o sólo dígitos.
-   */
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    if (disabled) return;
+    if (bloqueado) return;
     e.preventDefault();
     const pegado = e.clipboardData.getData("text");
     if (!pegado.trim()) return;
     const isoFecha = parseFlexible(pegado);
-    if (!isoFecha) { setInvalid(true); if (value) onChange(""); return; }
+    if (!isoFecha) { setInvalid(true); purgarSiAplica(); return; }
     const h = pegado.match(/(\d{1,2}):(\d{2})/);
     const hh = h ? Math.min(Number(h[1]), 23) : Number(HORA_DEFAULT.slice(0, 2));
     const mi = h ? Math.min(Number(h[2]), 59) : 0;
     emitir(`${isoFecha}T${String(hh).padStart(2, "0")}:${String(mi).padStart(2, "0")}`);
   };
 
-
   const limpiar = () => {
+    if (!allowClear || bloqueado) return;
+    purgingRef.current = false;
     setText("");
     setInvalid(false);
     setHoraPendiente(HORA_DEFAULT);
+    setHoraDraft(null);
     onChange("");
   };
 
-  /** Fecha ISO (`YYYY-MM-DD`) y hora actuales del valor confirmado o borrador. */
   const iso = /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : "";
-  const hora = value.slice(11, 16) || horaPendiente;
+  const hora = horaDraft ?? (value.slice(11, 16) || horaPendiente);
 
   const cambiarHora = (nuevaHora: string) => {
-    const h = nuevaHora || HORA_DEFAULT;
-    setHoraPendiente(h);
-    if (iso) emitir(`${iso}T${h}`);
+    if (bloqueado) return;
+    setHoraPendiente(nuevaHora);
+    setHoraDraft(nuevaHora === "" ? "" : null);
+    if (iso && nuevaHora) emitir(`${iso}T${nuevaHora}`);
   };
 
   return {
     text, invalid, open, setOpen, inputRef, iso, hora, cambiarHora,
     commit, handleChange, handlePaste, emitir, limpiar,
   };
-
 }

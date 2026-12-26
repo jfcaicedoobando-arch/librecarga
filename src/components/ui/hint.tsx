@@ -26,12 +26,6 @@ interface HintProps {
  * ignoran. `Hint` usa el Tooltip de Radix (visible con foco de teclado y
  * hover) y mantiene el nombre accesible en el propio elemento vía
  * `aria-label` cuando es un control sin texto visible.
- *
- * ```tsx
- * <Hint label="Descargar PDF">
- *   <Button size="icon" aria-label="Descargar PDF"><Download /></Button>
- * </Hint>
- * ```
  */
 export function Hint({
   label,
@@ -42,14 +36,14 @@ export function Hint({
   suppressed = false,
 }: HintProps) {
   const [open, setOpen] = useState(false);
-  if (suppressed && open) setOpen(false);
   if (label === undefined || label === null || label === "") return children;
+  const visible = open && !suppressed;
   return (
     <Tooltip
       delayDuration={delayDuration}
-      open={suppressed ? false : open}
+      open={visible}
       onOpenChange={(next) => {
-        if (!suppressed) setOpen(next);
+        setOpen(suppressed ? false : next);
       }}
     >
       <TooltipTrigger asChild>{children}</TooltipTrigger>

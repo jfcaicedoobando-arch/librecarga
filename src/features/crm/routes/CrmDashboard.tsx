@@ -85,26 +85,28 @@ function ForecastMesCard() {
         ) : porMes.length === 0 ? (
           <EmptyStateInline icon={TrendingUp} message="Sin datos para los próximos meses." />
         ) : (
-          <Table className="w-full text-body">
-            <TableHeader>
-              <TableRow className="text-body-sm text-muted-foreground border-b">
-                <DetailTableHead>Mes</DetailTableHead>
-                <DetailTableHead className="text-right">Ponderado</DetailTableHead>
-                <DetailTableHead className="text-right">Ganado</DetailTableHead>
-                <DetailTableHead className="text-right">#</DetailTableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {porMes.map((b) => (
-                <TableRow key={b.key} className="border-b last:border-0">
-                  <TableCell>{`${b.label} (${b.moneda})`}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatCurrencyCompact(b.ponderado, b.moneda)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatCurrencyCompact(b.ganado, b.moneda)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{b.count}</TableCell>
+          <div className="overflow-x-auto">
+            <Table className="w-full text-body">
+              <TableHeader>
+                <TableRow className="text-body-sm text-muted-foreground border-b">
+                  <DetailTableHead>Mes</DetailTableHead>
+                  <DetailTableHead className="text-right">Ponderado</DetailTableHead>
+                  <DetailTableHead className="text-right">Ganado</DetailTableHead>
+                  <DetailTableHead className="text-right">#</DetailTableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {porMes.map((b) => (
+                  <TableRow key={b.key} className="border-b last:border-0">
+                    <TableCell>{`${b.label} (${b.moneda})`}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatCurrencyCompact(b.ponderado, b.moneda)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatCurrencyCompact(b.ganado, b.moneda)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{b.count}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </CardContent>
     </Card>

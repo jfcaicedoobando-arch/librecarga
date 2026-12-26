@@ -6,6 +6,7 @@
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
@@ -131,7 +132,10 @@ export default function Comisiones() {
                     ))}
                   </SelectContent>
                 </Select>
-                <MonthPickerMx value={server.m} onChange={setPeriodo} className="w-52 max-w-full md:w-[180px]" />
+                <div className="w-52 max-w-full md:w-45">
+                  <Label htmlFor="comisiones-periodo" className="sr-only">Periodo</Label>
+                  <MonthPickerMx id="comisiones-periodo" value={server.m} onChange={setPeriodo} title="Periodo (MM/AAAA)" className="w-full" />
+                </div>
               </>
             }
             chips={[...paged.activeChips, ...serverChips]}

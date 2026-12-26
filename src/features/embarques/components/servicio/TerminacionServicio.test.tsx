@@ -17,8 +17,14 @@ vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => ({ organizat
 vi.mock("@/hooks/shared/usePilotoBancario", () => ({ usePilotoBancario: () => mock.piloto }));
 vi.mock("@/hooks/shared/useDiaNegocio", () => ({ useDiaNegocio: () => "2026-12-31" }));
 vi.mock("@/components/ui/date-picker-mx", () => ({
-  DatePickerMx: ({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) =>
-    <input id={id} value={value} onChange={e => onChange(e.target.value)} />,
+  DatePickerMx: ({ id, value, onChange, onInvalidChange }: {
+    id: string; value: string; onChange: (v: string) => void; onInvalidChange?: (inv: boolean) => void;
+  }) =>
+    <input id={id} value={value} onChange={e => {
+      const v = e.target.value;
+      onInvalidChange?.(v === "invalida");
+      onChange(v === "invalida" ? "" : v);
+    }} />,
 }));
 
 const id = "33333333-3333-4333-8333-333333333333";
@@ -58,8 +64,11 @@ it("usa el servicio documentado y el motivo para asignar octubre, conserva versi
   expect(guardar).toBeDisabled();
   fireEvent.change(screen.getByLabelText(/Fecha efectiva/), { target: { value: "2027-01-01" } });
   fireEvent.change(screen.getByLabelText(/Servicio contratado/), { target: { value: " Descarga " } });
-  fireEvent.change(screen.getByLabelText(/Documento que/), { target: { value: doc } });
+  fireEvent.keyDown(screen.getByRole("combobox", { name: /Documento que/ }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: "Acuse" }));
   fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: version.motivo } });
+  expect(guardar).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(/Fecha efectiva/), { target: { value: "invalida" } });
   expect(guardar).toBeDisabled();
   fireEvent.change(screen.getByLabelText(/Fecha efectiva/), { target: { value: version.fecha } });
   fireEvent.click(guardar);
@@ -79,7 +88,8 @@ it("exige soporte vigente y actualiza el historial tras una revisión concurrent
   inicio("captura");
   expect(await screen.findByRole("alert")).toHaveTextContent("El soporte cambió");
   fireEvent.click(screen.getByText("Registrar corrección"));
-  fireEvent.change(screen.getByLabelText(/Documento que/), { target: { value: doc } });
+  fireEvent.keyDown(screen.getByRole("combobox", { name: /Documento que/ }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: "Acuse" }));
   fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: "Sustitución" } });
   fireEvent.click(screen.getByText("Guardar fecha de servicio"));
   await screen.findByText(/Otra persona actualizó/);
@@ -100,6 +110,7 @@ it("separa fecha de factura de cobro, abono y REP, y no infiere fecha contable",
   mock.rpc.mockResolvedValueOnce({ data: { ...reporte, filas: [], utilidad: null, margen: null } }).mockResolvedValue({ data: reporte });
   const renderizar = inicio("margen");
   await screen.findByText(/Utilidad N\/D/);
+  expect(screen.getByText("Sin servicios registrados en este mes.")).toBeVisible();
   fireEvent.change(screen.getByLabelText(/Mes de terminación/), { target: { value: "10/2026" } });
   await screen.findByText(/Margen 60%/);
   expect(mock.rpc).toHaveBeenLastCalledWith("embarque_margen_servicio", { p_org: mock.org, p_mes: "2026-10-01", p_pagina: 0 });
