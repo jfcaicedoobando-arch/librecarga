@@ -37,7 +37,9 @@ function estadoRevision(datos: Bandeja, linea: Linea, ocupado: boolean) {
   const baja = bajaVinculada(linea);
   const cerrado = periodoCerrado(datos, linea);
   const completa = linea.vinculos.length > 0 && !resto(linea) && !baja;
-  return { baja, cerrado, completa, bloqueado: ocupado || cerrado };
+  const previaAlInicio = fechaHistorica(datos, linea.fecha);
+  const distribuible = !baja && !previaAlInicio && !completa;
+  return { baja, cerrado, completa, previaAlInicio, distribuible, bloqueado: ocupado || cerrado };
 }
 
 function MarcaHistorica({ previa, manual, asignar, bloqueada }: {
@@ -77,12 +79,11 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
   const [soporte, setSoporte] = useState(anterior.soporte);
   const [aclaracion, aclarar] = useState(anterior.aclaracion);
   const previas = opcionales(l);
-  const previaAlInicio = fechaHistorica(datos, l.fecha);
   const [historica, asignarHistorica] = useState(previas.historica);
   const [detalle, anotar] = useState(anterior.detalle);
   const relacionada = previas.relacionada;
   const traspaso = naturaleza === "Traspaso";
-  const { baja, cerrado, completa, bloqueado } = estadoRevision(datos, l, ocupado);
+  const { baja, cerrado, completa, previaAlInicio, distribuible, bloqueado } = estadoRevision(datos, l, ocupado);
   const formulario = (
     <div className="space-y-3">
       <p className="font-medium">Clasificación y soporte</p>
@@ -162,7 +163,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
           </div>
         );
       })}
-      {!baja && !previaAlInicio && !historica && (
+      {distribuible && !historica && (
         <DistribuirEvidencia linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} />
       )}
     </fieldset>
