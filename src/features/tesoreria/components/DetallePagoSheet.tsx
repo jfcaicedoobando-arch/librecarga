@@ -22,15 +22,16 @@ import { DetalleTraspasoSheet } from "./DetalleTraspasoSheet";
 interface Props {
   /** Pago a mostrar; `null` cierra el panel. */
   ref_pago: RefPago | null;
+  desdeAuxiliar?: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function DetallePagoSheet({ ref_pago, onOpenChange }: Props) {
+export function DetallePagoSheet({ ref_pago, onOpenChange, desdeAuxiliar }: Props) {
   if (ref_pago?.tipo === "traspaso") return <DetalleTraspasoSheet referencia={ref_pago} onOpenChange={onOpenChange} />;
-  return <DetallePagoConvencional ref_pago={ref_pago} onOpenChange={onOpenChange} />;
+  return <DetallePagoConvencional desdeAuxiliar={desdeAuxiliar} ref_pago={ref_pago} onOpenChange={onOpenChange} />;
 }
 
-function DetallePagoConvencional({ ref_pago, onOpenChange }: Props) {
+function DetallePagoConvencional({ ref_pago, onOpenChange, desdeAuxiliar }: Props) {
   const { data, isLoading, isError, error, refetch } = usePagoDetalle(ref_pago);
 
   return (
@@ -61,6 +62,8 @@ function DetallePagoConvencional({ ref_pago, onOpenChange }: Props) {
             <>
               <BloquePago pago={data.pago} />
               <BloqueMovimiento
+                cerrar={() => onOpenChange(false)}
+                volverAlAuxiliar={desdeAuxiliar ? () => onOpenChange(false) : undefined}
                 movimiento={data.movimiento}
                 cuentaId={data.movimiento?.cuenta_bancaria_id ?? data.pago.cuenta_bancaria_id}
                 monedaCuentaPago={data.pago.moneda}

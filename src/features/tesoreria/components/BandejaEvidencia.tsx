@@ -102,7 +102,10 @@ function puedeConfirmarSeleccion(elegidas: number, marcados: number, cargando: b
 function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: string; lineaInicial?: string }) {
   const filtroId = useId();
   const detalleId = useId();
-  const enfocarDetalle = useCallback((nodo: HTMLElement | null) => nodo?.focus(), []);
+  const enfocarDetalle = useCallback((nodo: HTMLElement | null) => {
+    nodo?.focus({ preventScroll: true });
+    nodo?.scrollIntoView?.({ block: "start" });
+  }, []);
   const focoAlCerrar = useRef<string>(null);
   const { q, error, errorConsulta, seleccion, setSeleccion, filtro, setFiltro, marcados, marcar, descargar, accion } =
     useRevisionMes(cuenta, mes, lineaInicial);
@@ -152,7 +155,7 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
           </Select>
         </div>
         <span className="pb-2 text-body-sm tabular-nums">{visible.length} {visible.length === 1 ? "línea" : "líneas"} · {q.data.moneda}</span>
-        <Button variant="outline" size="sm" disabled={accion.isPending}
+        <Button variant="outline" size="sm" disabled={accion.isPending || !visible.some(x => x.exacto)}
           onClick={() => marcar(visible.flatMap((x) => (x.exacto ? [clavePropuesta(x.linea, x.exacto)] : [])).slice(0, 500))}>
           Seleccionar exactas
         </Button>
@@ -173,22 +176,20 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
         marcar={marcar} setSeleccion={setSeleccion} seleccion={activa?.linea.id} detalleId={detalleId} />
       {activa && (
         <section key={activa.linea.id} id={detalleId} ref={enfocarDetalle} tabIndex={-1}
-          aria-label="Detalle de la línea bancaria" className="min-w-0 space-y-2 scroll-mt-4">
+          aria-label="Detalle de la línea bancaria" className="min-w-0 space-y-2 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button variant="outline" size="sm" className="h-auto max-w-full whitespace-normal py-2"
+            <Button variant="outline" size="sm" title={activa.linea.archivo} className="h-auto min-h-11 max-w-full whitespace-normal py-2"
               loading={descargar.isPending} disabled={descargar.isPending} onClick={() => descargar.mutate(activa.linea)}>
               Descargar original
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => {
+            <Button variant="ghost" size="sm" className="min-h-11" onClick={() => {
               focoAlCerrar.current = `${detalleId}-${activa.linea.id}`;
               setSeleccion("");
             }}>Cerrar detalle</Button>
           </div>
           <RevisarEvidencia
             key={activa.linea.id + activa.linea.versionLinea}
-            cuenta={cuenta}
-            linea={activa.linea}
-            datos={q.data}
+            cuenta={cuenta} linea={activa.linea} datos={q.data}
             ocupado={accion.isPending || q.isFetching}
             enviar={(tipo, datos) => accion.mutate({ tipo, datos })}
           />

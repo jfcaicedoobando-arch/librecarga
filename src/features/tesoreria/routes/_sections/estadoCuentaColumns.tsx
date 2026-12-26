@@ -10,7 +10,7 @@ import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import type { MovimientoEstadoCuenta } from "@/features/tesoreria/domain/estadoCuenta";
 import { Hint } from "@/components/shared/Hint";
 import type { VinculoPdfMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
-import { EstadoVinculoMovimiento } from "./EstadoVinculoMovimiento";
+import { EstadoVinculoMovimiento } from "../../components/EstadoVinculoMovimiento";
 
 export function estadoCuentaColumns(
   moneda: string,

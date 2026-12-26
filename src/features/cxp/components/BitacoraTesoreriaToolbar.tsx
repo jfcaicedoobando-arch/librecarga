@@ -30,7 +30,7 @@ export function BitacoraTesoreriaToolbar({ filtros, onChange, usuarios }: Props)
   ) => onChange({ ...filtros, [key]: valor });
 
   return (
-    <div className="grid gap-3 rounded-md border bg-muted/30 p-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] items-end gap-3 rounded-md border bg-muted/30 p-3">
       <div className="space-y-1">
         <Label htmlFor="bitacora-tes-desde">Fecha del evento desde</Label>
         <DatePickerMx

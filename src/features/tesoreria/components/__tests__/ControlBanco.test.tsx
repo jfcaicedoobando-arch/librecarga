@@ -148,9 +148,9 @@ it.each([40, 100])("advierte la baja de un vínculo por %s y reserva el importe 
   await detalle();
   expect(screen.getByText(/Un apunte vinculado se dio de baja el 2026-11-06/)).toBeVisible();
   expect(screen.queryByText(/Confirmar distribución/)).toBeNull();
-  expect(boton(/Revertir con justificación/)).toBeDisabled();
-  motivo();
-  expect(boton(/Revertir con justificación/)).toBeEnabled();
+  expect(boton(/Seleccionar exactas/)).toBeDisabled();
+  fireEvent.click(boton(/Revertir vínculo/));
+  expect(boton(/Confirmar reversión/)).toBeDisabled();
   expect(rpc).toHaveBeenCalledTimes(1);
 });
 
@@ -279,10 +279,14 @@ it("precarga sin escribir y conserva el detalle del vínculo confirmado", async 
     p_accion: "confirmar",
     p_datos: { modo: "remesa", partidas: [{ linea: cargo.id, movimiento: pago.id, importe: 100 }] },
   });
-  expect(consultarAuxiliar).not.toHaveBeenCalled();
+  expect(screen.getByText("Conciliación bancaria confirmada")).toBeVisible();
+  expect(screen.getByLabelText(/Justificación/)).not.toBeVisible();
+  fireEvent.click(screen.getByText("Revisar clasificación y soporte"));
+  expect(screen.getByLabelText(/Justificación/)).toBeVisible();
   fireEvent.click(screen.getByText("Historial del vínculo"));
   expect(await screen.findByText(/Pago prov. QA-01/)).toBeVisible();
   expect(consultarAuxiliar).toHaveBeenCalledWith("c", fecha, fecha);
+  expect(consultarAuxiliar).toHaveBeenCalledTimes(1);
   fireEvent.click(boton(/Cerrar detalle/));
   expect(boton(/^Detalle$/)).toHaveFocus();
 });

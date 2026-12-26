@@ -1,3 +1,8 @@
+import { CircleCheck, CircleDashed } from "lucide-react";
+import { useAutorEvento } from "@/hooks/shared/useAutorEvento";
+import { refPagoDeMovimiento, type RefPago } from "../domain/pagoDetalle";
+import { BotonVerPago } from "./BotonVerPago";
+import { DetallePagoSheet } from "./DetallePagoSheet";
 import { useState } from "react";
 import { formatFechaHoraTexto } from "@/lib/formatters";
 import { limpiarConceptoBancario } from "../domain/conceptoBancario";
@@ -8,65 +13,97 @@ import { useApuntesHistorialBancario } from "../hooks/useRevisionMes";
 export function ResumenVinculoBancario({ linea, moneda }: { linea: Linea; moneda: string }) {
   if (!linea.vinculos.length || bajaVinculada(linea)) return null;
   const pendiente = resto(linea);
+  const Icono = pendiente ? CircleDashed : CircleCheck;
   return (
-    <div className="space-y-1 rounded-md border bg-muted/30 p-3">
-      <p className="font-medium">{pendiente ? "Cruce parcial" : "Vinculado al banco"}</p>
+    <div className="space-y-2 rounded-md border bg-muted/30 p-3 [overflow-wrap:anywhere]">
+      <p className="flex items-center gap-2 font-semibold">
+        <Icono aria-hidden className={pendiente ? "size-5" : "size-5 text-success"} />
+        {pendiente ? "Cruce parcial" : "Conciliación bancaria confirmada"}
+      </p>
+      <p>{linea.concepto}</p>
       <p className="tabular-nums">
         Aplicado {monto((centavos(linea.importe) - pendiente) / 100, moneda)}
         {" · "}Pendiente {monto(pendiente / 100, moneda)}
       </p>
+      {linea.revision && (
+        <div className="space-y-1 border-t pt-2">
+          <p className="font-medium">{linea.revision.naturaleza} · {linea.revision.soporte}</p>
+          <p className="whitespace-pre-wrap">{linea.revision.detalle}</p>
+        </div>
+      )}
     </div>
   );
+}
+
+function AutorBancario({ id }: { id: string }) {
+  const nombre = useAutorEvento(id);
+  return nombre ?? `usuario ${id.slice(0, 8)}`;
 }
 
 export function HistorialBancario({ linea, moneda, cuenta, movimientos }: {
   linea: Linea; moneda: string; cuenta: string; movimientos: Bandeja["movimientos"];
 }) {
   const [abierto, abrir] = useState(false);
+  const [pago, verPago] = useState<RefPago | null>(null);
   const historial = linea.historial;
-  const fechas = abierto ? historial?.flatMap((registro) =>
-    registro.fecha && !movimientos.some((mov) => mov.id === registro.movimiento && mov.concepto)
-      ? [registro.fecha] : []).sort() : undefined;
+  const activos = new Set(linea.vinculos.map(v => v.id));
+  const fechas = historial?.flatMap((registro) => {
+    const activo = activos.has(registro.id) && !registro.baja;
+    const sinConcepto = !movimientos.some(mov => mov.id === registro.movimiento && mov.concepto);
+    return registro.fecha && (activo || (abierto && sinConcepto)) ? [registro.fecha] : [];
+  }).sort();
   const { data: apuntes } = useApuntesHistorialBancario(cuenta, fechas?.[0], fechas?.at(-1));
   if (!historial?.length) return null;
+  const vinculados = apuntes?.filter(m => refPagoDeMovimiento(m) && historial.some(
+    r => activos.has(r.id) && !r.baja && r.movimiento === m.id,
+  ));
   return (
-    <details className="rounded-md border p-3" onToggle={(event) => abrir(event.currentTarget.open)}>
-      <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">
-        Historial del vínculo
-      </summary>
-      <div className="mt-2">
-        {historial.map((registro) => {
-          const concepto = limpiarConceptoBancario(movimientos.find((mov) => mov.id === registro.movimiento)?.concepto
-            || apuntes?.find((mov) => mov.id === registro.movimiento)?.concepto);
-          return (
-            <div key={registro.id} className="space-y-1 border-t py-2 [overflow-wrap:anywhere]">
-              <p className="font-medium">
-                {registro.reverso ? `Reversión de ${registro.reverso.slice(0, 8)}` : `Vínculo ${registro.id.slice(0, 8)}`}
-                {" · "}{monto(registro.importe, moneda)}
-              </p>
-              <p className="text-muted-foreground">
-                {formatFechaHoraTexto(registro.creado)} · usuario {registro.autor.slice(0, 8)}
-              </p>
-              <p>
-                {concepto || "Apunte del auxiliar"}
-                {registro.fecha && ` · ${registro.fecha}`}
-                {registro.referencia && ` · Ref. ${registro.referencia}`}
-              </p>
-              <p>{registro.motivo}</p>
-              {registro.baja && <p>Apunte dado de baja el {registro.baja}.</p>}
-              {registro.cobros.map((p, i) => (
-                <p key={i}>
-                  Pago {p.fechaPago} · REP {p.estadoRep} ·{" "}
-                  {p.timbrado ? "timbrado " + formatFechaHoraTexto(p.timbrado) : "sin fecha de timbrado"}
+    <>
+      {vinculados?.map(m => (
+        <div key={m.id} className="flex flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0 [overflow-wrap:anywhere]">{limpiarConceptoBancario(m.concepto)}</span>
+          <BotonVerPago movimiento={m} onVerPago={verPago} />
+        </div>
+      ))}
+      {pago && <DetallePagoSheet ref_pago={pago} onOpenChange={abierto => { if (!abierto) verPago(null); }} />}
+      <details className="rounded-md border p-3" onToggle={(event) => abrir(event.currentTarget.open)}>
+        <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">
+          Historial del vínculo
+        </summary>
+        <div className="mt-2">
+          {historial.map((registro) => {
+            const concepto = limpiarConceptoBancario(movimientos.find((mov) => mov.id === registro.movimiento)?.concepto
+              || apuntes?.find((mov) => mov.id === registro.movimiento)?.concepto);
+            return (
+              <div key={registro.id} className="space-y-1 border-t py-2 [overflow-wrap:anywhere]">
+                <p className="font-medium">
+                  {registro.reverso ? `Reversión de ${registro.reverso.slice(0, 8)}` : `Vínculo ${registro.id.slice(0, 8)}`}
+                  {" · "}{monto(registro.importe, moneda)}
                 </p>
-              ))}
-            </div>
-          );
-        })}
-        {historial.some((registro) => registro.cobros.length > 0) && (
-          <p className="text-muted-foreground">La emisión del REP se revisa en Cobranza.</p>
-        )}
-      </div>
-    </details>
+                <p className="text-muted-foreground">
+                  {formatFechaHoraTexto(registro.creado)} · <AutorBancario id={registro.autor} />
+                </p>
+                <p>
+                  {concepto || "Apunte del auxiliar"}
+                  {registro.fecha && ` · ${registro.fecha}`}
+                  {registro.referencia && ` · Ref. ${registro.referencia}`}
+                </p>
+                <p>{registro.motivo}</p>
+                {registro.baja && <p>Apunte dado de baja el {registro.baja}.</p>}
+                {registro.cobros.map((p, i) => (
+                  <p key={i}>
+                    Pago {p.fechaPago} · REP {p.estadoRep} ·{" "}
+                    {p.timbrado ? "timbrado " + formatFechaHoraTexto(p.timbrado) : "sin fecha de timbrado"}
+                  </p>
+                ))}
+              </div>
+            );
+          })}
+          {historial.some((registro) => registro.cobros.length > 0) && (
+            <p className="text-muted-foreground">La emisión del REP se revisa en Cobranza.</p>
+          )}
+        </div>
+      </details>
+    </>
   );
 }

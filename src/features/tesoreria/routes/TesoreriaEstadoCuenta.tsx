@@ -143,7 +143,7 @@ export default function TesoreriaEstadoCuenta() {
 
       {refPago ? (
         <DetallePagoSheet
-          ref_pago={refPago}
+          ref_pago={refPago} desdeAuxiliar
           onOpenChange={(open) => { if (!open) setRefPago(null); }}
         />
       ) : null}

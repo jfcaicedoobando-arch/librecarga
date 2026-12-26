@@ -13,7 +13,7 @@ import type { useEstadoCuenta } from "@/features/tesoreria/hooks/useEstadoCuenta
 import { useVinculosPdfPorMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
 import { EstadoCuentaResumen } from "./EstadoCuentaResumen";
 import { EstadoCuentaMovimientosResumen } from "./EstadoCuentaMovimientosResumen";
-import { EstadoVinculoMovimiento } from "./EstadoVinculoMovimiento";
+import { EstadoVinculoMovimiento } from "../../components/EstadoVinculoMovimiento";
 import { estadoCuentaColumns } from "./estadoCuentaColumns";
 
 export function EstadoCuentaExtracto({ consulta, visibles, onAbrirPago, onLimpiarFiltros }: {

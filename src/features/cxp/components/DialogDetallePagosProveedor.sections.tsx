@@ -11,6 +11,7 @@ import { HeaderWithTooltip } from "./DialogDetallePagosProveedor.parts";
 import { PagoFila, PagoTarjeta, type PagoRow } from "./DialogDetallePagosProveedor.fila";
 import { useCuentasBancarias, useVinculosPdfPorMovimiento } from "@/features/tesoreria";
 import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
+import { useContenedorEstrecho } from "@/hooks/shared/useContenedorEstrecho";
 import { useIsMobile } from "@/hooks/shared/useIsMobile";
 
 import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table";
@@ -54,34 +55,39 @@ export function PagosTable({ pagos, isLoading, isError, retrying, onRetry, ...ac
 function PagosList({ pagos, canEdit, pilotoBancario, onEliminarPago, onEditarPago }: Omit<
   PagosTableProps, "isLoading" | "isError" | "retrying" | "onRetry"
 >) {
-  const mobile = useIsMobile();
+  const { medir, estrecho } = useContenedorEstrecho(940);
+  const mobile = useIsMobile() || estrecho;
+  const conCambio = pagos.some(p => p.tipo_cambio_usd != null || p.diferencia_cambiaria_mxn != null);
   const { data: cuentas = [] } = useCuentasBancarias(false);
   const ids = pilotoBancario ? pagos.flatMap(pago =>
     (pago.lote_id ? pago.pagos_proveedor_lote?.bbva_movimientos : pago.bbva_movimientos)
       ?.filter(m => !m.deleted_at).map(m => m.id) ?? []) : [];
-  const { data: vinculosPdf } = useVinculosPdfPorMovimiento(ids);
+  const { data: vinculosPdf, isFetching, isError } = useVinculosPdfPorMovimiento(ids);
   const PaginaPago = mobile ? PagoTarjeta : PagoFila;
   const filas = pagos.map(pago => {
     const cuenta = cuentas.find(c => c.id === pago.cuenta_bancaria_id);
     return <PaginaPago key={pago.id} pago={pago} canEdit={canEdit} pilotoBancario={pilotoBancario}
+      conCambio={conCambio} verificando={isFetching} falloPdf={isError}
       cuentaActual={cuenta ? etiquetaCuenta(cuenta) : undefined} vinculosPdf={vinculosPdf}
       onEliminar={onEliminarPago} onEditar={onEditarPago} />;
   });
-  if (mobile) return <ul aria-label="Pagos de la factura" className="space-y-2">{filas}</ul>;
+  if (mobile) return <div ref={medir}><ul aria-label="Pagos de la factura" className="space-y-2">{filas}</ul></div>;
   return (
-    <div className="overflow-x-auto rounded-md border">
+    <div ref={medir} className="overflow-x-auto rounded-md border">
       <Table className="w-full min-w-[540px] text-body">
         <TableHeader className="bg-muted/40 text-label uppercase tracking-wider text-muted-foreground">
           <TableRow>
             <DetailTableHead>Fecha</DetailTableHead>
             <DetailTableHead>Método</DetailTableHead>
-            <DetailTableHead className="text-right">Monto</DetailTableHead>
-            <DetailTableHead className="text-right">
-              <HeaderWithTooltip label="TC Pago" hint="Tipo de cambio USD→MXN registrado al momento de aplicar el pago." />
-            </DetailTableHead>
-            <DetailTableHead className="text-right">
-              <HeaderWithTooltip label="Dif. Cambio" hint="Diferencia cambiaria en MXN (ganancia o pérdida) entre la tasa de la factura y la tasa del pago." />
-            </DetailTableHead>
+              <DetailTableHead className="text-right">Monto</DetailTableHead>
+            {conCambio && <>
+              <DetailTableHead className="text-right">
+                <HeaderWithTooltip label="TC Pago" hint="Tipo de cambio USD→MXN registrado al momento de aplicar el pago." />
+              </DetailTableHead>
+              <DetailTableHead className="text-right">
+                <HeaderWithTooltip label="Dif. Cambio" hint="Diferencia cambiaria en MXN (ganancia o pérdida) entre la tasa de la factura y la tasa del pago." />
+              </DetailTableHead>
+            </>}
             <DetailTableHead>Banco</DetailTableHead>
             <DetailTableHead className="w-12" />
           </TableRow>

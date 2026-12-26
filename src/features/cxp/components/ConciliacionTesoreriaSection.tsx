@@ -92,7 +92,7 @@ export function ConciliacionTesoreriaSection({ facturaId, monedaFactura }: Props
             </span>
             <Badge variant="outline">{factura.estado}</Badge>
             <span className="text-body-sm text-muted-foreground">
-              {factura.pagos} pago(s) · {factura.movimientos} movimiento(s)
+              {factura.pagos} {factura.pagos === 1 ? "pago" : "pagos"} · {factura.movimientos} {factura.movimientos === 1 ? "movimiento" : "movimientos"}
             </span>
           </div>
         )}
