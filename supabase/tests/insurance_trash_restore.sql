@@ -165,9 +165,8 @@ BEGIN
  PERFORM pg_temp.reject(format('SELECT restore_record(''seguros_embarque'',%L)',independent),'P0001','LC_ORG_FUERA_DE_SCOPE','cross-tenant insurance restore denied');
  PERFORM pg_temp.as_user(operator_id);
  PERFORM pg_temp.reject('SELECT * FROM list_trash(''seguros_embarque'')','P0001','Sólo admin / super_admin','coordinador_logistico list remains denied');
- PERFORM restore_record('seguros_embarque',independent);
- PERFORM pg_temp.ok((SELECT deleted_at IS NULL FROM seguros_embarque WHERE id=independent),'coordinador_logistico restore remains allowed by original restore role gate');
- UPDATE seguros_embarque SET deleted_at=now() WHERE id=independent;
+ PERFORM pg_temp.reject(format('SELECT restore_record(''seguros_embarque'',%L)',independent),'P0001','Permisos insuficientes','coordinador_logistico cannot restore as legacy operador');
+ PERFORM pg_temp.ok((SELECT deleted_at IS NOT NULL FROM seguros_embarque WHERE id=independent),'denied restore keeps independent insurance in trash');
  PERFORM set_config('request.jwt.claims','{"role":"authenticated"}',true);
  PERFORM pg_temp.reject('SELECT * FROM list_trash(''seguros_embarque'')','P0001','No autenticado','missing UID list denied');
  PERFORM pg_temp.reject(format('SELECT restore_record(''seguros_embarque'',%L)',independent),'P0001','No autenticado','missing UID restore denied');

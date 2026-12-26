@@ -38,6 +38,8 @@ BEGIN
        VALUES(public.org_scope(),'Invalid synthetic company','Cliente',clock_timestamp());
    ELSE RAISE EXCEPTION 'UNKNOWN_TEST_CASE';
   END CASE;
+  IF kind IN ('delete','unlink','claim','combined','clear','clear_delete','demote','insert_deleted')
+     AND NOT FOUND THEN RAISE EXCEPTION 'CRM_FIXTURE_DML_FILTERED: %', kind; END IF;
   RETURN jsonb_build_object('value',result,'caller',current_user,'subject',auth.uid());
  EXCEPTION WHEN OTHERS THEN
   RETURN jsonb_build_object('error',SQLERRM,'state',SQLSTATE,'caller',current_user,'subject',auth.uid());
@@ -45,7 +47,7 @@ BEGIN
 END $helper$;
 """
 
-def run(context, m, *, quote_stage='Aceptada'):
+def run(context, m, *, quote_stage='Aceptada', company_owner_dml=False):
     m.require(quote_stage in ('Aceptada', 'Borrador'), 'Explicit historical/current quote stage required')
     m.require(context.database.startswith('crm_prospecto_kam_'), 'Owned adapter clone required')
     h = m.Harness(context)
@@ -58,6 +60,10 @@ def run(context, m, *, quote_stage='Aceptada'):
             actor['actor'] = f.get('writer',f['actor'])
         s.begin(actor)
         return s
+    def company_session(f, label):
+        # 0206 restricts direct company writes to the owner KAM or CRM admins.
+        # Keep conversions under contador and the original historical actor intact.
+        return case_session(f, label, kam=company_owner_dml)
     def call(s, kind, target=None, payload=None, wait=True):
         sql = 'SELECT pg_temp.client_case(' + m.literal(kind) + ',' + (
             m.literal(target) + '::uuid' if target else 'NULL') + ',' + m.literal(json.dumps(payload or PAYLOAD)) + '::jsonb);'
@@ -118,13 +124,20 @@ def run(context, m, *, quote_stage='Aceptada'):
                 q(f['org'])+",'KAM concurrency company',"+q(f['actor'])+"); SELECT jsonb_build_object('ok',true);",'homonym')
         before=snap(f,'independent-before')
         a,b=case_session(f,'independent-A'),case_session(f,'independent-B')
-        m.require(a.execute("SELECT id FROM public.crm_empresas WHERE id="+q(f['company'])+" FOR UPDATE;")==[f['company']],
+        holder = company_session(f, 'homonym-owner') if company_owner_dml else a
+        if company_owner_dml:
+            m.require(holder.actor == f['actor'] and a.actor == b.actor == f['writer']
+                      and holder.actor != a.actor, 'Expected owner lock and two accounting sessions')
+        m.require(holder.execute("SELECT id FROM public.crm_empresas WHERE id="+q(f['company'])+" FOR UPDATE;")==[f['company']],
                   'Old homonym must actually be locked')
         p=dict(PAYLOAD,nombre='  KAM concurrency company  ')
         ca=ok(call(a,'create',payload=dict(p,email='first@test.invalid')))['id']
-        cb=ok(call(b,'create',payload=dict(p,email='second@test.invalid')))['id'] # Must finish before A releases the old company.
+        cb=ok(call(b,'create',payload=dict(p,email='second@test.invalid')))['id']
         m.require(ca!=cb,'Independent clients collapsed')
         a.commit(); b.commit()
+        if holder is not a:
+            holder.commit()
+            holder.close()
         after=snap(f,'independent-after')
         m.require(len(after['clients'])==2 and len(after['companies'])==len(before['companies'])+2,'Independent counts')
         for old in before['companies']:
@@ -149,7 +162,7 @@ def run(context, m, *, quote_stage='Aceptada'):
         s.commit()
         m.require(snap(f,'explicit-retry-after')==after,'Retry physically rewrote rows')
         for kind in ('clear','clear_delete','demote','delete'):
-            s=case_session(f,'guard-'+kind)
+            s=company_session(f,'guard-'+kind)
             denied(call(s,kind,f['company']),'LC_CRM_EMPRESA_ES_CLIENTE'); s.commit()
         done('explicit_new_identity_retry_and_clear_then_delete')
 
@@ -187,7 +200,9 @@ def run(context, m, *, quote_stage='Aceptada'):
         for delete_first in (True,False):
             f=seed(True)
             before=snap(f,'delete-order-before-'+str(delete_first))
-            a,b=case_session(f,'delete-A-'+str(delete_first)),case_session(f,'delete-B-'+str(delete_first))
+            delete = company_session(f,'delete-'+str(delete_first))
+            convert = case_session(f,'convert-'+str(delete_first))
+            a,b = (delete, convert) if delete_first else (convert, delete)
             if delete_first:
                 ok(call(a,'delete',f['company']))
                 call(b,'convert',f['quote'],wait=False)
@@ -232,7 +247,7 @@ def run(context, m, *, quote_stage='Aceptada'):
         f=seed(True); q=m.literal
         h.query("UPDATE public.crm_empresas SET lead_origen_id=NULL WHERE id="+q(f['company'])+"; SELECT jsonb_build_object('ok',true);",'sole-link')
         before=snap(f,'unlink-before')
-        a,b=case_session(f,'unlink-A'),case_session(f,'unlink-B')
+        a,b=company_session(f,'unlink-A'),case_session(f,'unlink-B')
         ok(call(a,'unlink',f['op']))
         call(b,'convert',f['quote'],wait=False)
         h.wait_blocked(b,a); a.commit()
@@ -249,7 +264,7 @@ def run(context, m, *, quote_stage='Aceptada'):
         h.query("UPDATE public.crm_empresas SET lead_origen_id=NULL WHERE id="+q(f['company'])+"; SELECT jsonb_build_object('ok',true);",'retain-link')
         holder=case_session(f,'lead-holder',kam=True)
         m.require(holder.execute("SELECT id FROM public.crm_leads WHERE id="+q(f['lead'])+" FOR UPDATE;")==[f['lead']],'Lead holder did not lock')
-        conv,unlink=case_session(f,'waiting-converter'),case_session(f,'waiting-unlink')
+        conv,unlink=case_session(f,'waiting-converter'),company_session(f,'waiting-unlink')
         call(conv,'convert',f['quote'],wait=False); h.wait_blocked(conv,holder)
         call(unlink,'unlink',f['op'],wait=False); h.wait_blocked(unlink,conv)
         holder.commit(); c=ok(result(conv)); conv.commit()
@@ -268,7 +283,7 @@ def run(context, m, *, quote_stage='Aceptada'):
             before=snap(f,'late-claim-before-'+str(has_target))
             holder=case_session(f,'quote-holder-'+str(has_target),kam=True)
             m.require(holder.execute("SELECT id FROM public.cotizaciones WHERE id="+q(f['quote'])+" FOR UPDATE;")==[f['quote']],'Quote holder did not lock')
-            conv,claim=case_session(f,'late-converter-'+str(has_target)),case_session(f,'late-claim-'+str(has_target))
+            conv,claim=case_session(f,'late-converter-'+str(has_target)),company_session(f,'late-claim-'+str(has_target))
             call(conv,'convert',f['quote'],wait=False); h.wait_blocked(conv,holder)
             call(claim,'claim',f['lead'],wait=False); h.wait_blocked(claim,conv)
             holder.commit(); c=ok(result(conv)); conv.commit()
@@ -286,7 +301,7 @@ def run(context, m, *, quote_stage='Aceptada'):
         # A claim that wins the lead lock invalidates the cached sole-link identity.
         f=seed(True); q=m.literal
         h.query("UPDATE public.crm_empresas SET lead_origen_id=NULL WHERE id="+q(f['company'])+"; SELECT jsonb_build_object('ok',true);",'claim-wins-fixture')
-        a,b=case_session(f,'claim-wins-A'),case_session(f,'claim-wins-B')
+        a,b=company_session(f,'claim-wins-A'),case_session(f,'claim-wins-B')
         ok(call(a,'claim',f['lead']))
         call(b,'convert',f['quote'],wait=False); h.wait_blocked(b,a)
         a.commit(); denied(result(b),'LC_CONVERSION_INCONSISTENTE'); b.commit()
@@ -325,7 +340,7 @@ def run(context, m, *, quote_stage='Aceptada'):
             done('reject_'+mutation)
         f=seed()
         for kind in ('combined','insert_deleted'):
-            s=case_session(f,'new-guard-'+kind)
+            s=company_session(f,'new-guard-'+kind)
             denied(call(s,kind,f['company']),'LC_CRM_EMPRESA_ES_CLIENTE');s.commit()
         done('guard_new_deleted_customer')
 

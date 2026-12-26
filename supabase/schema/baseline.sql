@@ -59812,8 +59812,6 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.liquidaciones_broker TO authen
 GRANT ALL ON TABLE public.liquidaciones_broker TO service_role;
 GRANT SELECT,USAGE ON SEQUENCE public.lp_admin_alerts_id_seq TO authenticated;
 GRANT SELECT,USAGE ON SEQUENCE public.lp_admin_alerts_id_seq TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.lp_commission_origins TO authenticated;
-GRANT ALL ON TABLE public.lp_commission_origins TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.pagos_factura_lote TO authenticated;
 GRANT ALL ON TABLE public.pagos_factura_lote TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.pagos_proveedor_lote TO authenticated;
@@ -59824,17 +59822,11 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.seguros_embarque TO authentica
 GRANT ALL ON TABLE public.seguros_embarque TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.traspasos_bancarios TO authenticated;
 GRANT ALL ON TABLE public.traspasos_bancarios TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.lp_financial_sources_before_dates TO authenticated;
-GRANT ALL ON TABLE public.lp_financial_sources_before_dates TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.lp_financial_sources TO authenticated;
-GRANT ALL ON TABLE public.lp_financial_sources TO service_role;
 GRANT ALL ON TABLE public.lp_history TO service_role;
 GRANT SELECT,USAGE ON SEQUENCE public.lp_history_id_seq TO authenticated;
 GRANT SELECT,USAGE ON SEQUENCE public.lp_history_id_seq TO service_role;
 GRANT SELECT,USAGE ON SEQUENCE public.lp_outbox_version_seq TO authenticated;
 GRANT SELECT,USAGE ON SEQUENCE public.lp_outbox_version_seq TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.lp_paid_commissions TO authenticated;
-GRANT ALL ON TABLE public.lp_paid_commissions TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.nav_events TO authenticated;
 GRANT ALL ON TABLE public.nav_events TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.notas_embarque TO anon;

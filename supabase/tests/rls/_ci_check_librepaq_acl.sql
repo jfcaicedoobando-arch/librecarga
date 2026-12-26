@@ -11,6 +11,18 @@ DECLARE
   principal text;
   permission text;
 BEGIN
+  -- Las vistas no tienen políticas propias y no forman parte de la lista
+  -- de tablas RLS. Comprobar sus permisos antes y después del GRANT general.
+  FOREACH item IN ARRAY ARRAY['lp_financial_sources_before_dates','lp_financial_sources',
+                               'lp_paid_commissions','lp_commission_origins'] LOOP
+    target := format('public.%I',item)::regclass;
+    FOREACH principal IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
+      IF has_table_privilege(principal,target,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
+        OR has_any_column_privilege(principal,target,'SELECT,INSERT,UPDATE,REFERENCES') THEN
+        RAISE EXCEPTION 'Acceso directo inesperado de % a la vista %',principal,target;
+      END IF;
+    END LOOP;
+  END LOOP;
   IF EXISTS (SELECT FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname ~ '^lp_'
     AND (has_function_privilege('anon',oid,'EXECUTE') OR has_function_privilege('authenticated',oid,'EXECUTE'))) THEN
     RAISE EXCEPTION 'Acceso directo inesperado de cliente a una función interna de LibrePaq';

@@ -129,25 +129,35 @@ BEGIN
 END;
 $$;
 
--- DML real de authenticated, no fixture owner. Una operacion que RLS reduzca
--- silenciosamente a cero filas tampoco satisface este rechazo del trigger.
+-- 0206 filtra UPDATE/DELETE antes del trigger. Cada caso exige una sola
+-- barrera: cero filas nunca sustituye al rechazo del trigger o de WITH CHECK.
 CREATE OR REPLACE FUNCTION pg_temp.prospecto_atribucion_denegada(
-  p_actor uuid, p_sql text, p_caso text
+  p_actor uuid, p_sql text, p_caso text, p_barrera text DEFAULT 'trigger'
 ) RETURNS void LANGUAGE plpgsql AS $$
-DECLARE v_antes jsonb; v_state text; v_error text;
+DECLARE v_antes jsonb; v_state text; v_error text; v_filas bigint; v_esperado text;
 BEGIN
   PERFORM pg_temp.as_postgres();
   v_antes := pg_temp.prospecto_snapshot();
   PERFORM pg_temp.as_user(p_actor);
   BEGIN
     EXECUTE p_sql;
-  EXCEPTION WHEN OTHERS THEN
+    GET DIAGNOSTICS v_filas = ROW_COUNT;
+  EXCEPTION WHEN insufficient_privilege THEN
     GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_error = MESSAGE_TEXT;
   END;
   PERFORM pg_temp.as_postgres();
-  PERFORM pg_temp.assert(v_state IS NOT DISTINCT FROM '42501'
-      AND v_error IS NOT DISTINCT FROM 'LC_CRM_EMPRESA_CREADOR_PROTEGIDO',
-    format('%s: esperado 42501/LC_CRM_EMPRESA_CREADOR_PROTEGIDO; recibido %s/%s', p_caso, v_state, v_error));
+  IF p_barrera = 'filtrada' THEN
+    PERFORM pg_temp.assert(v_state IS NULL AND v_filas IS NOT DISTINCT FROM 0,
+      format('%s: RLS debe filtrar la fila; afectadas %s, error %s', p_caso, v_filas, v_error));
+  ELSE
+    CASE p_barrera
+      WHEN 'trigger' THEN v_esperado := 'LC_CRM_EMPRESA_CREADOR_PROTEGIDO';
+      WHEN 'conflicto' THEN v_esperado := 'new row violates row-level security policy (USING expression) for table "crm_empresas"';
+      WHEN 'alta' THEN v_esperado := 'new row violates row-level security policy for table "crm_empresas"';
+    END CASE;
+    PERFORM pg_temp.assert(v_state IS NOT DISTINCT FROM '42501' AND v_error IS NOT DISTINCT FROM v_esperado,
+      format('%s: esperado 42501/%s; recibido %s/%s', p_caso, v_esperado, v_state, v_error));
+  END IF;
   PERFORM pg_temp.assert(pg_temp.prospecto_snapshot() IS NOT DISTINCT FROM v_antes,
     p_caso || ': intento de falsear atribucion no cambia filas, conteos ni linaje');
 END;
@@ -266,38 +276,38 @@ BEGIN
   v_empresa := pg_temp.prospecto_empresa(fx.org_a, v_otro);
   PERFORM pg_temp.prospecto_atribucion_denegada(v_kam,
     format('UPDATE public.crm_empresas SET created_by = %L::uuid WHERE id = %L::uuid', v_kam, v_empresa),
-    'KAM intenta autoadjudicarse empresa ajena sin lead');
+    'KAM intenta autoadjudicarse empresa ajena sin lead', 'filtrada');
   PERFORM pg_temp.prospecto_atribucion_denegada(v_kam,
     format('DELETE FROM public.crm_empresas WHERE id = %L::uuid', v_empresa),
-    'KAM no elimina empresa ajena para reinsertarla como propia');
+    'KAM no elimina empresa ajena para reinsertarla como propia', 'filtrada');
   PERFORM pg_temp.prospecto_atribucion_denegada(v_kam,
     format('WITH borrada AS (DELETE FROM public.crm_empresas WHERE id = %L::uuid RETURNING id,organization_id,nombre) '
       || 'INSERT INTO public.crm_empresas(id,organization_id,nombre,created_by) SELECT id,organization_id,nombre,%L::uuid FROM borrada',
-      v_empresa, v_kam), 'KAM no elude atribucion con DELETE y reinsert de empresa ajena');
+      v_empresa, v_kam), 'KAM no elude atribucion con DELETE y reinsert de empresa ajena', 'filtrada');
   PERFORM pg_temp.prospecto_atribucion_denegada(v_kam,
     format('UPDATE public.crm_empresas SET id = %L::uuid WHERE id = %L::uuid', gen_random_uuid(), v_empresa),
-    'KAM no cambia identidad de empresa ajena');
+    'KAM no cambia identidad de empresa ajena', 'filtrada');
   PERFORM pg_temp.prospecto_atribucion_denegada(v_kam,
     format('WITH movida AS (UPDATE public.crm_empresas SET id = %L::uuid WHERE id = %L::uuid RETURNING organization_id,nombre) '
       || 'INSERT INTO public.crm_empresas(id,organization_id,nombre,created_by) SELECT %L::uuid,organization_id,nombre,%L::uuid FROM movida',
-      gen_random_uuid(), v_empresa, v_empresa, v_kam), 'KAM no elude atribucion moviendo id y reinsertando empresa ajena');
+      gen_random_uuid(), v_empresa, v_empresa, v_kam), 'KAM no elude atribucion moviendo id y reinsertando empresa ajena', 'filtrada');
   PERFORM pg_temp.prospecto_atribucion_denegada(v_kam,
     format('INSERT INTO public.crm_empresas(id,organization_id,nombre,created_by) VALUES (%L::uuid,%L::uuid,%L,%L::uuid) '
       || 'ON CONFLICT (id) DO UPDATE SET created_by = EXCLUDED.created_by,nombre = EXCLUDED.nombre',
-      v_empresa, fx.org_a, 'KAM UPSERT creador falso', v_kam), 'KAM no autoadjudica empresa ajena con UPSERT');
+      v_empresa, fx.org_a, 'KAM UPSERT creador falso', v_kam), 'KAM no autoadjudica empresa ajena con UPSERT', 'conflicto');
   PERFORM pg_temp.prospecto_denegado(v_kam, v_empresa, '42501', 'LC_CRM_PROSPECTO_NO_AUTORIZADO',
     'RPC sigue negando empresa ajena despues de ataques de atribucion, identidad y borrado');
   v_empresa := pg_temp.prospecto_empresa(fx.org_a, NULL);
   PERFORM pg_temp.prospecto_atribucion_denegada(v_kam,
     format('UPDATE public.crm_empresas SET created_by = %L::uuid WHERE id = %L::uuid', v_kam, v_empresa),
-    'KAM intenta atribuirse empresa heredada sin creador');
+    'KAM intenta atribuirse empresa heredada sin creador', 'filtrada');
   PERFORM pg_temp.prospecto_atribucion_denegada(v_kam,
     format('DELETE FROM public.crm_empresas WHERE id = %L::uuid', v_empresa),
-    'KAM no elimina empresa heredada sin creador');
+    'KAM no elimina empresa heredada sin creador', 'filtrada');
   PERFORM pg_temp.prospecto_atribucion_denegada(v_kam,
     format('WITH borrada AS (DELETE FROM public.crm_empresas WHERE id = %L::uuid RETURNING id,organization_id,nombre) '
       || 'INSERT INTO public.crm_empresas(id,organization_id,nombre,created_by) SELECT id,organization_id,nombre,%L::uuid FROM borrada',
-      v_empresa, v_kam), 'KAM no elude atribucion con DELETE y reinsert de creador NULL');
+      v_empresa, v_kam), 'KAM no elude atribucion con DELETE y reinsert de creador NULL', 'filtrada');
   PERFORM pg_temp.prospecto_denegado(v_kam, v_empresa, '42501', 'LC_CRM_PROSPECTO_NO_AUTORIZADO',
     'RPC sigue negando empresa con creador NULL despues del ataque');
 
@@ -333,10 +343,31 @@ BEGIN
   PERFORM pg_temp.prospecto_exito(v_kam, v_empresa, fx.org_a, NULL, NULL,
     'empresa creada por Data API mantiene capacidad KAM');
 
-  -- El guard conserva la ruta writer previa completa, incluida atribucion
-  -- explicita a otro usuario o NULL para cargas legitimas de administracion.
-  FOREACH v_role IN ARRAY ARRAY['admin', 'admin_org', 'operador', 'gerente_operaciones',
+  -- La RPC se verifica aparte. Estos roles pasan _assert_writer pero la
+  -- politica de tabla de 0206 no les permite ni editar una empresa propia.
+  FOREACH v_role IN ARRAY ARRAY['operador', 'gerente_operaciones',
     'coordinador_logistico', 'contador', 'auxiliar_contable']::public.app_role[] LOOP
+    v_usuario := pg_temp.prospecto_actor(fx.org_a, v_role);
+    v_empresa := pg_temp.prospecto_empresa(fx.org_a, v_usuario);
+    PERFORM pg_temp.prospecto_atribucion_denegada(v_usuario,
+      format('INSERT INTO public.crm_empresas(organization_id,nombre,created_by) VALUES (%L,%L,%L)',
+        fx.org_a, 'Alta por cuenta ajena', v_otro), v_role || ' no crea por cuenta ajena', 'alta');
+    PERFORM pg_temp.prospecto_atribucion_denegada(v_usuario,
+      format('INSERT INTO public.crm_empresas(organization_id,nombre,created_by) VALUES (%L,%L,NULL)',
+        fx.org_a, 'Alta sin creador'), v_role || ' no crea sin atribucion', 'alta');
+    PERFORM pg_temp.prospecto_atribucion_denegada(v_usuario,
+      format('UPDATE public.crm_empresas SET created_by = NULL WHERE id = %L', v_empresa),
+      v_role || ' no cambia atribucion', 'filtrada');
+    PERFORM pg_temp.prospecto_atribucion_denegada(v_usuario,
+      format('UPDATE public.crm_empresas SET id = %L WHERE id = %L', gen_random_uuid(), v_empresa),
+      v_role || ' no cambia identidad', 'filtrada');
+    PERFORM pg_temp.prospecto_atribucion_denegada(v_usuario,
+      format('DELETE FROM public.crm_empresas WHERE id = %L', v_empresa),
+      v_role || ' no borra', 'filtrada');
+  END LOOP;
+
+  -- Los administradores conservan la atribucion explicita a otro usuario o NULL.
+  FOREACH v_role IN ARRAY ARRAY['admin', 'admin_org']::public.app_role[] LOOP
     v_usuario := pg_temp.prospecto_actor(fx.org_a, v_role);
     PERFORM pg_temp.as_user(v_usuario);
     INSERT INTO public.crm_empresas(organization_id, nombre, created_by)
@@ -563,7 +594,7 @@ BEGIN
   END LOOP;
 
   PERFORM pg_temp.assert_max_skips(0);
-  RAISE NOTICE 'OK - prospecto KAM: atribucion protegida, writers/backend preservados, propiedad, membresia efectiva, 17 roles, tenants, links e idempotencia sin escrituras';
+  RAISE NOTICE 'OK - prospecto KAM: atribucion protegida, RLS y RPC por separado, propiedad, membresia efectiva, 17 roles, tenants, links e idempotencia sin escrituras';
 END;
 $$;
 

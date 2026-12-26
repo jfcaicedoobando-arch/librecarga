@@ -20,7 +20,9 @@ BEGIN
     RAISE EXCEPTION 'REP parent guard or NoAplica compatibility missing';
   END IF;
   IF position('id = p_factura_id AND deleted_at IS NULL' IN v_dup) = 0
-     OR position('organization_members' IN v_dup) = 0
+     OR position('v_old.organization_id IS DISTINCT FROM public.org_scope()' IN v_dup) = 0
+     OR position('NOT public.rls_tenant_scope_ok(v_old.organization_id)' IN v_dup) = 0
+     OR v_dup !~ 'NOT public\.has_any_role_in_org_exact\(\s*v_caller,\s*ARRAY\[[^]]+\]::public\.app_role\[\],\s*v_old\.organization_id\s*\)'
      OR position('FOR UPDATE' IN v_dup) = 0 THEN
     RAISE EXCEPTION 'Substitution guard/authorization missing';
   END IF;

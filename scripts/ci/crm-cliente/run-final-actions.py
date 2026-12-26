@@ -169,7 +169,7 @@ def main():
                     item['current_catalog_verification'] = 'pass'
                     record['runtime_tested'] = True
                     inspect()
-                    result = cases.run(clone_context, m, quote_stage='Borrador')
+                    result = cases.run(clone_context, m, quote_stage='Borrador', company_owner_dml=True)
                     require(result['status'] == 'pass' and result['both_committed'] is True, 'Complete committed race required')
                     require(verify_database(name, f'clone-{iteration}-after-cases') == route,
                             'Final identity security changed during cases')

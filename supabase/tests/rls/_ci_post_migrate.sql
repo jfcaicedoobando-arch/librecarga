@@ -120,6 +120,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authentic
 -- demo_leads). USAGE en el schema se conserva.
 GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
 -- Reponer las ACL que se acaban de comprobar antes del GRANT general.
+REVOKE ALL ON public.lp_financial_sources_before_dates,public.lp_financial_sources,
+  public.lp_paid_commissions,public.lp_commission_origins FROM authenticated,service_role;
 REVOKE ALL ON public.lp_connections,public.lp_outbox,public.lp_history FROM authenticated;
 REVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation,public.lp_admin_alerts,public.lp_admin_log,public.lp_exception_steps FROM authenticated,service_role;
 REVOKE ALL ON public.banco_originales,public.banco_evidencias,public.banco_aplicaciones,public.banco_revision,public.invoice_expediente FROM authenticated,service_role;
@@ -482,3 +484,15 @@ REVOKE ALL ON FUNCTION public.reservar_rep_isr(uuid,uuid,uuid,timestamptz,jsonb)
 \ir _ci_check_isr_resico_acl.sql
 \ir _ci_check_factura_resico_totales_acl.sql
 \ir _ci_check_isr_resico_comercial_acl.sql
+
+-- La imagen PostgreSQL de CI instala pgcrypto en public. Las RPC de MCP
+-- llaman al generador nativo en extensions, como en Supabase.
+DO $ci_pgcrypto$
+BEGIN
+  IF to_regprocedure('extensions.gen_random_bytes(integer)') IS NULL
+     AND EXISTS (SELECT FROM pg_extension WHERE extname = 'pgcrypto' AND extnamespace = 'public'::regnamespace) THEN
+    CREATE FUNCTION extensions.gen_random_bytes(integer) RETURNS bytea
+      LANGUAGE sql VOLATILE STRICT SET search_path = '' AS 'SELECT public.gen_random_bytes($1)';
+    REVOKE ALL ON FUNCTION extensions.gen_random_bytes(integer) FROM PUBLIC,anon,authenticated,service_role;
+  END IF;
+END $ci_pgcrypto$;

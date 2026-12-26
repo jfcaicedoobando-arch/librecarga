@@ -24,7 +24,7 @@
     "scripts/ci/selector148/tests/security-pagination-integrated.sql": "5f1ac64cbd3624c8381b8d1edb56292a17bfce4548e64e4faa9e32699173dca9",
     "scripts/ci/selector148/tests/work-budget.sql": "9c50b7c0f60cc543f3b98685f573f75ccceb75907c0ecd8fedfa11d142b72b66",
     "scripts/ci/selector148/expectations.json": "c41e3d1bff930aeefc855186701fa23dd49a9dbddc2e3f5e1bc5b424299dcc08",
-    "supabase/tests/insurance_trash_restore.sql": "eb091562e677b5466129ae02af95ce4713acce999fde62b00e5cf2d13c07b25f",
+    "supabase/tests/insurance_trash_restore.sql": "2a2294ba653681280e2a8beecaa4234049323da8b12a0c0800346e86755aeb01",
     "supabase/tests/selector148_disabled_gate.sql": "ba241a741f5a7b5c4a7940411790da8601ed680bdd6c07327ce0d7d0da3b96af"
   },
   "registered_installer_sha256": "a9d4cca98c6b2737faf57a389de482c9e1e454cedb9d7f30db6946de769d6b10",
@@ -32,7 +32,7 @@
   "restore_evidence": {
     "file": "supabase/tests/insurance_trash_restore.sql",
     "pre_h14_sha256": "78f0c001eed881e51ffdae23c0ce736f40e2b23bd613099c8ebda0fd680c68ac",
-    "retained_assertions": 64,
+    "restore_assertions": 65,
     "h14_assertions": 23,
     "notices": [
       "PASS: ordinary authenticated admin_org caller uses unchanged role hierarchy",
@@ -56,7 +56,8 @@
       "PASS: other tenant only lists its own insurance",
       "PASS: cross-tenant insurance restore denied [P0001]",
       "PASS: coordinador_logistico list remains denied [P0001]",
-      "PASS: coordinador_logistico restore remains allowed by original restore role gate",
+      "PASS: coordinador_logistico cannot restore as legacy operador [P0001]",
+      "PASS: denied restore keeps independent insurance in trash",
       "PASS: missing UID list denied [P0001]",
       "PASS: missing UID restore denied [P0001]",
       "PASS: anonymous list execute denied [42501]",

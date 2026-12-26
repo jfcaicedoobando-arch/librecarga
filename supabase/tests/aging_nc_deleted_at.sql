@@ -32,9 +32,9 @@ BEGIN
   -- Usuario con membresía en la org (aging exige caller con org activa).
   INSERT INTO auth.users (id, email) VALUES (v_uid, 'aging@test.mx')
   ON CONFLICT (id) DO NOTHING;
-  -- rol explícito: el default 'viewer' está bloqueado (LC_ROL_LEGACY_BLOQUEADO).
+  -- El reporte exige un rol financiero de la organización.
   INSERT INTO public.organization_members (organization_id, user_id, role)
-  VALUES (v_org, v_uid, 'customer_service') ON CONFLICT DO NOTHING;
+  VALUES (v_org, v_uid, 'contador') ON CONFLICT DO NOTHING;
 
   INSERT INTO public.proveedores (id, organization_id, nombre, categoria, subtipo_gasto)
   VALUES (v_prov, v_org, 'Test Prov Aging', 'GastoOperativo', 'Otros')
@@ -51,7 +51,7 @@ BEGIN
      estado, estado_aprobacion, fecha_emision, fecha_vencimiento)
   VALUES
     (v_fact, v_org, v_prov, 'Test Prov', 'AGING-NC-01', v_cat,
-     'MXN'::public.moneda, 0, 3000, 0, 3000, 'Borrador', 'aprobada',
+     'MXN'::public.moneda, 0, 3000, 0, 3000, 'Vigente', 'aprobada',
      CURRENT_DATE - 10, CURRENT_DATE + 20);
 
   -- NC 500 con ciclo de vida completo: Borrador → Aprobada → Aplicada.

@@ -54,7 +54,7 @@ UI change, or permission expansion.
 ## Coverage inventory
 
 - Main rollback manifest: unchanged financial guards, the reviewed restore
-  successor with 64 retained assertions plus 23 H14 admission/atomicity assertions,
+  successor with 65 restore assertions plus 23 H14 admission/atomicity assertions,
   and one disabled selector ACL/literal guard. The two Audit54
   `test_rls_*` manifest entries are removed because automatic RLS discovery already
   executes them. Starting reference: 213 manifest entries -> 212; 50 RLS suites.
@@ -71,7 +71,7 @@ UI change, or permission expansion.
 - Serial: 10,001 committed candidate rows in 41 batches under the normal 64-lock
   setting. Rejects partial/empty-success output; the assertion preserves all data.
 - The serial runner checks the existing restore guard log for the exact ordered
-  87 notices (64 retained plus 23 H14), including repeated historical-parent
+  88 notices (65 restore plus 23 H14), including repeated historical-parent
   messages, and the four exact rejected-INSERT/state-preservation labels. Any
   missing, additional, duplicated or reordered notice, or SQL error, fails it.
   It does not rerun the guard.
