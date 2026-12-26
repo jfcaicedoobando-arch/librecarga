@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 const ci=readFileSync(".github/workflows/ci.yml","utf8");
-const required={changes:{result:"success",outputs:{database:"false",edge:"false"}},evidence:{result:"success"},quality:{result:"success"},pdf:{result:"success"},lint:{result:"success"},tests:{result:"success"},secrets:{result:"success"},database:{result:"skipped"},edge:{result:"skipped"}};
+const required={images:{result:"skipped"},"bridge-plan":{result:"success",outputs:{matrix:"[]"}},changes:{result:"success",outputs:{database:"false",edge:"false"}},evidence:{result:"success"},quality:{result:"success"},pdf:{result:"success"},lint:{result:"success"},tests:{result:"success"},secrets:{result:"success"},database:{result:"skipped"},edge:{result:"skipped"}};
 const gate=(jobs:unknown)=>spawnSync(process.execPath,["scripts/ci/result.mjs"],{env:{...process.env,RESULTS:JSON.stringify(jobs)},encoding:"utf8"});
 describe("single CI workflow",()=> {
   it("retires every previous wrapper and local action",()=> {
     expect(readdirSync(".github/workflows").filter(name=>/\.ya?ml$/.test(name)).sort())
-      .toEqual(["ci.yml", "nightly-full-verification.yml", "puente-contable.yml", "sentry-sourcemaps.yml"]);
+      .toEqual(["ci-mirror.yml", "ci.yml", "nightly-full-verification.yml", "puente-contable.yml", "sentry-sourcemaps.yml"]);
     for(const name of ["setup-bun","setup-pg-client"]) expect(existsSync(`.github/actions/${name}/action.yml`)).toBe(false);
   });
   it("executes independent bridge checks in ordinary CI", () => {
@@ -25,7 +25,9 @@ describe("single CI workflow",()=> {
     expect(lab).toContain("if: github.ref == 'refs/heads/main'");
     expect(lab).toContain("contents: read");
     expect(lab).not.toMatch(/: write|pull_request_target|continue-on-error/);
-    expect(lab.match(/persist-credentials: false/g)).toHaveLength(2);
+    expect(lab.match(/actions\/checkout@/g)).toHaveLength(3);
+    expect(lab.match(/persist-credentials: false/g)).toHaveLength(3);
+    expect(lab).toContain("node control/scripts/ci/pull-image.mjs prepare both");
     expect(lab.match(/\^\[0-9a-f\]\{40\}\$/g)).toHaveLength(2);
     expect(lab).not.toContain("secrets.");
     expect(lab).toContain("PUENTE_CASES");
@@ -43,6 +45,21 @@ describe("single CI workflow",()=> {
       previous = index;
     }
     expect(lab).toContain("path: LibreCarga/evidencia-puente/ci.json");
+  });
+  it("shares one verified image batch and limits package writes to the main mirror", () => {
+    const mirror = readFileSync(".github/workflows/ci-mirror.yml", "utf8");
+    expect(mirror).toContain("branches: [main]");
+    expect(mirror).toContain("if: github.ref == 'refs/heads/main'");
+    expect(mirror).not.toMatch(/pull_request|secrets\.|continue-on-error/);
+    expect(mirror.match(/packages: write/g)).toHaveLength(1);
+    expect(mirror.split("  verify:")[1]).toContain("packages: read");
+    expect(mirror).toContain("node scripts/ci/pull-image.mjs mirror both");
+    expect(ci).toContain("packages: read");
+    expect(ci).not.toContain("packages: write");
+    expect(ci.match(/node scripts\/ci\/pull-image.mjs prepare/g)).toHaveLength(1);
+    expect(ci).toContain("needs: [changes, images]");
+    expect(ci).toContain("needs: [bridge-plan, images]");
+    expect(ci.match(/pull-image.mjs offline (lc|both)/g)).toHaveLength(2);
   });
   it("keeps source map upload outside automatic CI and restricted to main", () => {
     const maps = readFileSync(".github/workflows/sentry-sourcemaps.yml", "utf8");
@@ -84,10 +101,21 @@ describe("final required check fails closed",()=> {
     for(const result of ["failure","cancelled","skipped",undefined]) expect(gate({...required,[name]:{result}}).status).not.toBe(0);
   });
   it.each(["database","edge"])("requires %s when selected",name=> {
-    const selected={...required,changes:{result:"success",outputs:{...required.changes.outputs,[name]:"true"}}};
+    const selected={...required,images:{result:name==="database"?"success":"skipped"},changes:{result:"success",outputs:{...required.changes.outputs,[name]:"true"}}};
     expect(gate(selected).status).not.toBe(0);
     expect(gate({...selected,[name]:{result:"success"}}).status).toBe(0);
     expect(gate({...selected,[name]:{result:"cancelled"}}).status).not.toBe(0);
+  });
+  it("requires verified images for either SQL or the bridge", () => {
+    const sql = {...required, changes:{result:"success",outputs:{database:"true",edge:"false"}},database:{result:"success"}};
+    const bridge = {...required, "bridge-plan":{result:"success",outputs:{matrix:'[{"slot":"stable"}]'}}};
+    for (const job of [sql, bridge]) {
+      expect(gate({...job,images:{result:"success"}}).status).toBe(0);
+      for (const result of ["failure","cancelled","skipped",undefined]) {
+        expect(gate({...job,images:{result}}).status).not.toBe(0);
+      }
+    }
+    expect(gate({...required,images:undefined}).status).not.toBe(0);
   });
   it("rejects missing or malformed area decisions",()=> {
     for(const value of ["",undefined,"False","unknown"]) expect(gate({...required,changes:{result:"success",outputs:{database:value,edge:"false"}}}).status).not.toBe(0);

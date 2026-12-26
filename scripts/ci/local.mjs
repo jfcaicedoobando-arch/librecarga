@@ -118,6 +118,9 @@ async function main() {
     } catch { errors.push('No se puede verificar ../LibrePaq contra origin/main'); }
   }
   if (errors.length) throw Error(errors.join('\n'));
+  if (full && (c.database || c.bridge)) {
+    await command(join(dir,'images.log'),[process.execPath,'scripts/puente/ci-images.mjs',c.bridge?'both':'lc'],env);
+  }
   if (full) await command(join(dir,'install.log'),['bash','scripts/ci/install.sh'],env);
   if (mode==='doctor') await command(join(dir,'lock.log'),['bun','install','--frozen-lockfile','--ignore-scripts','--dry-run'],env);
   if (mode==='doctor') {
