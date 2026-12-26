@@ -10,7 +10,7 @@ import { formatCurrency, formatCompactNumber } from "@/lib/formatters";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { LineChart as LineChartIcon } from "lucide-react";
 import { SectionHeading } from "@/components/shared/SectionHeading";
-import { CHART } from "@/lib/chartTokens";
+import { CHART, CHART_TICK, CHART_LEGEND_STYLE } from "@/lib/chartTokens";
 import type { PuntoTendencia } from "@/features/proveedor/domain/inteligenciaProveedor";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -53,10 +53,10 @@ export function ProveedorTendenciaChart({ tendencia }: { tendencia: PuntoTendenc
             <ResponsiveContainer>
               <BarChart data={data}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => formatCompactNumber(v)} />
+                <XAxis dataKey="etiqueta" tick={CHART_TICK} />
+                <YAxis tick={CHART_TICK} tickFormatter={(v: number) => formatCompactNumber(v)} />
                 <Tooltip content={<ChartTooltip formatValue={(v) => formatCurrency(v, "MXN")} />} />
-                <Legend itemSorter={(item) => ["comprometido", "facturado", "pagado"].findIndex((key) => key === item.dataKey)} wrapperStyle={{ fontSize: 12 }} />
+                <Legend itemSorter={(item) => ["comprometido", "facturado", "pagado"].findIndex((key) => key === item.dataKey)} wrapperStyle={CHART_LEGEND_STYLE} />
                 <Bar name="Comprometido" dataKey="comprometido" fill={CHART.neutral} radius={[3, 3, 0, 0]} isAnimationActive={false} />
                 <Bar name="Facturado" dataKey="facturado" fill={CHART.primary} radius={[3, 3, 0, 0]} isAnimationActive={false} />
                 <Bar name="Pagado" dataKey="pagado" fill={CHART.success} radius={[3, 3, 0, 0]} isAnimationActive={false} />

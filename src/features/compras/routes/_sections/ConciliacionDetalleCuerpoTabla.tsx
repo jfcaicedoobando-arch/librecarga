@@ -71,17 +71,17 @@ export function TotalesMonedaFooter({ totalesPorMoneda }: { totalesPorMoneda: To
               {t.desviacion_pct === null ? "N/D" : formatPercent(t.desviacion_pct)}
             </div>
             {t.pendientes_tc > 0 && (
-              <div className="col-span-5 text-2xs text-warning">
+              <div className="col-span-5 text-label text-warning">
                 {t.pendientes_tc} renglón(es) pendiente(s) de tipo de cambio: real parcial, fuera de la variación.
               </div>
             )}
             {t.sin_factura > 0 && (
-              <div className="col-span-5 text-2xs text-muted-foreground">
+              <div className="col-span-5 text-label text-muted-foreground">
                 {t.sin_factura} renglón(es) sin factura: fuera de la variación{t.diferencia === null ? "" : " (variación parcial)"}.
               </div>
             )}
             {(t.ajustes_no_comparables ?? 0) > 0 && (
-              <div className="col-span-5 text-2xs text-muted-foreground">
+              <div className="col-span-5 text-label text-muted-foreground">
                 {t.ajustes_no_comparables} ajuste(s) sin base comparable de su factura en esta moneda: conservan el presupuesto y quedan fuera de la variación.
               </div>
             )}

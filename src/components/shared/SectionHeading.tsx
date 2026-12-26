@@ -6,9 +6,9 @@
  * font-semibold`, `text-body-sm font-semibold uppercase`, …). Este componente fija
  * dos únicas escalas:
  *
- *  - `variant="section"` (default): `text-base font-semibold` — título de un
- *    bloque de contenido. Misma escala que `DocumentoSectionTitle`.
- *  - `variant="overline"`: `text-overline` (11px, mayúsculas, muted) — etiqueta
+ *  - `variant="section"` (default): `text-section` (16px, semibold) — título
+ *    de un bloque de contenido. Misma escala que `DocumentoSectionTitle`.
+ *  - `variant="overline"`: `text-overline` (12px, mayúsculas, muted) — etiqueta
  *    de agrupación dentro de dashboards y paneles densos.
  *
  * Usa `as` para el nivel semántico correcto: `h2` cuando la página ya tiene un

@@ -22,7 +22,7 @@ interface PageHeaderProps {
  * Encabezado de página estandarizado.
  *
  * Estándar visual del sistema:
- *  - <h1> con `text-display font-bold tracking-tight` (token fluido en tailwind.config.ts).
+ *  - <h1> con `text-display tracking-tight` (token fluido en tailwind.config.ts).
  *  - Descripción con `text-body text-muted-foreground` y `mt-1` para separación
  *    consistente respecto al título.
  *  - Layout flex responsive: título e icono a la izquierda, acciones a la
@@ -66,7 +66,7 @@ export function PageHeader({
             de dejar sólo unos píxeles para el título. En contenedores más
             estrechos que 200px se limita al ancho disponible. */}
         <div className="min-w-[min(100%,200px)] flex-1 sm:min-w-[200px] lg:min-w-[240px]">
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 text-display tracking-tight">
             {icon ? <span className="shrink-0">{icon}</span> : null}
             <span className="min-w-0 break-words">{title}</span>
           </h1>

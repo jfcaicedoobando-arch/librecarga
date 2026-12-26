@@ -21,18 +21,33 @@ vi.mock("@/components/layout/BrandLockup", () => ({
   BrandLockup: ({ subtitle }: { subtitle?: string }) => <span>{subtitle}</span>,
 }));
 vi.mock("@/components/layout/portal/PortalUserMenu", () => ({
-  PortalUserMenu: ({ initials, clienteName, email, onSignOut }: {
+  PortalUserMenu: ({ initials, clienteName, email, onSignOut, onChangePassword }: {
     initials: string;
     clienteName: string | null;
     email: string | null;
     onSignOut: () => void;
+    onChangePassword?: () => void;
   }) => (
     <div>
       <span data-testid="initials">{initials}</span>
       <span>{clienteName ?? email}</span>
+      {onChangePassword && (
+        <button type="button" onClick={onChangePassword}>Cambiar contraseña</button>
+      )}
       <button type="button" onClick={onSignOut}>Cerrar sesión</button>
     </div>
   ),
+}));
+vi.mock("@/components/shared/dialogs/CambiarPasswordDialog", () => ({
+  CambiarPasswordDialog: ({ open, onOpenChange, method }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    method?: string;
+  }) => (open ? (
+    <div role="dialog" data-method={method}>
+      <button type="button" onClick={() => onOpenChange(false)}>Cerrar diálogo password</button>
+    </div>
+  ) : null),
 }));
 
 function renderBroker(initialEntry: string) {
@@ -115,5 +130,14 @@ describe("BrokerLayout", () => {
     );
     expect(screen.getByText(/algo salió mal/i)).toBeInTheDocument();
     errSpy.mockRestore();
+  });
+
+  it("BrokerLayout abre CambiarPasswordDialog con BROKER_CAMBIAR_PASSWORD", () => {
+    renderBroker("/broker");
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar contraseña" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveAttribute("data-method", "BROKER_CAMBIAR_PASSWORD");
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar diálogo password" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

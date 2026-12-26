@@ -81,7 +81,7 @@ export function BitacoraTesoreriaExportButtons({
   return (
     <div className="flex items-center gap-2">
       <Hint label={sinDatos ? "No hay movimientos para exportar" : "Descargar CSV"}>
-        <span className="inline-flex">
+        <span className="inline-flex" tabIndex={sinDatos ? 0 : undefined}>
           <Button
             type="button"
             variant="outline"
@@ -95,7 +95,7 @@ export function BitacoraTesoreriaExportButtons({
         </span>
       </Hint>
       <Hint label={sinDatos ? "No hay movimientos para exportar" : "Exportar PDF"}>
-        <span className="inline-flex">
+        <span className="inline-flex" tabIndex={sinDatos ? 0 : undefined}>
           <Button
             type="button"
             variant="outline"

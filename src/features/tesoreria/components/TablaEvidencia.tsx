@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
+import PaginationControls from "@/components/shared/PaginationControls";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -10,8 +12,9 @@ import { clavePropuesta, etiquetaEstado, type propuestas } from "../domain/evide
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 
 type FilaEvidencia = ReturnType<typeof propuestas>[number];
+const PAGE_SIZE = 50;
 
-export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSeleccion, seleccion, detalleId }: {
+export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSeleccion, seleccion, detalleId, resetKey = "" }: {
   filas: FilaEvidencia[];
   moneda: string;
   corte?: string | null;
@@ -20,9 +23,18 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
   setSeleccion: (id: string) => void;
   seleccion?: string;
   detalleId: string;
+  resetKey?: string;
 }) {
   const { medir, estrecho } = useContenedorEstrecho(1060);
   const mobile = useIsMobile();
+  const [paginaEstado, setPaginaEstado] = useState({ key: resetKey, page: 0 });
+  const totalPages = Math.max(1, Math.ceil(filas.length / PAGE_SIZE));
+  const page = paginaEstado.key === resetKey ? Math.min(paginaEstado.page, totalPages - 1) : 0;
+  const paginaActual = filas.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const pagination = {
+    page, totalPages, pageSize: PAGE_SIZE, total: filas.length, hideWhenSinglePage: true,
+    onPageChange: (next: number) => setPaginaEstado({ key: resetKey, page: next }),
+  };
   const seleccionLote = (fila: FilaEvidencia) => {
     const { linea, exacto } = fila;
     if (!exacto) return null;
@@ -59,14 +71,17 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
     filas.length === 0 ? (
       <EmptyStateInline message="Sin líneas en este periodo." />
     ) : (
+    <>
     <ul className="max-h-96 divide-y overflow-y-auto rounded-md border text-body-sm" aria-label="Líneas del estado bancario">
-      {filas.map((fila) => (
+      {paginaActual.map((fila) => (
         <li key={fila.linea.id} className="space-y-2 px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="tabular-nums text-muted-foreground">{formatDate(fila.linea.fecha)}</p>
             {estado(fila)}
           </div>
-          <p className="font-medium [overflow-wrap:anywhere]">{fila.linea.referencia} {fila.linea.concepto}</p>
+          <p className="font-medium [overflow-wrap:anywhere]">
+            {fila.linea.referencia && <><span className="font-mono">{fila.linea.referencia}</span>{" "}</>}{fila.linea.concepto}
+          </p>
           {fila.exacto && <p>Coincide con {fila.exacto.concepto}</p>}
           <div className="grid grid-cols-2 gap-2">
             <p>Importe <span className="block font-medium tabular-nums">{formatoImporteRevision(fila.linea.importe, moneda)}</span></p>
@@ -79,11 +94,14 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
         </li>
       ))}
     </ul>
+    <PaginationControls {...pagination} />
+    </>
     )
   ) : (
     <div className="max-h-72 overflow-auto">
       <DataTable
-        data={filas}
+        data={paginaActual}
+        pagination={pagination}
         rowKey={(x) => x.linea.id}
         emptyMessage="Sin líneas en este periodo."
         columns={defineColumns<FilaEvidencia>([
@@ -92,7 +110,7 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
             header: "Lote",
             cell: ({ row }) => seleccionLote(row.original),
           },
-          { id: "fecha", header: "Fecha", accessorFn: (x) => x.linea.fecha, cell: ({ row }) => formatDate(row.original.linea.fecha) },
+          { id: "fecha", header: "Fecha", accessorFn: (x) => x.linea.fecha, cell: ({ getValue }) => <span className="tabular-nums">{formatDate(getValue<string>())}</span> },
           {
             id: "concepto",
             header: "Referencia y concepto",
@@ -102,7 +120,7 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
               },
             }) => (
               <>
-                {l.referencia} {l.concepto}
+                {l.referencia && <><span className="font-mono">{l.referencia}</span>{" "}</>}{l.concepto}
                 {exacto && <p>Coincide con {exacto.concepto}</p>}
               </>
             ),
@@ -110,13 +128,13 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
           {
             id: "importe",
             header: "Importe",
-            meta: { className: "tabular-nums" },
+            meta: { align: "right", className: "tabular-nums" },
             accessorFn: (x) => formatoImporteRevision(x.linea.importe, moneda),
           },
           {
             id: "pendiente",
             header: "Pendiente",
-            meta: { className: "tabular-nums" },
+            meta: { align: "right", className: "tabular-nums" },
             accessorFn: pendiente,
           },
           { id: "estado", header: "Estado", accessorFn: (x) => etiquetaEstado(x.estado), cell: ({ row }) => estado(row.original) },

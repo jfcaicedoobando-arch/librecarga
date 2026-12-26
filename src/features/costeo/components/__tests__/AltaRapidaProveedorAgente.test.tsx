@@ -46,4 +46,14 @@ describe("AltaRapidaProveedorAgente", () => {
       pais: "China",
     }));
   });
+
+  it("AltaRapidaProveedorAgente cierra el formulario inline al pulsar Cancelar", () => {
+    render(<AltaRapidaProveedorAgente onCreado={vi.fn()} />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: /Alta rápida de proveedor/i }));
+    expect(screen.getByLabelText(/Nombre/i)).toBeVisible();
+    const cancel = screen.getByRole("button", { name: /^Cancelar$/i });
+    expect(cancel).toHaveClass("min-h-11");
+    fireEvent.click(cancel);
+    expect(screen.getByRole("button", { name: /Alta rápida de proveedor/i })).toBeVisible();
+  });
 });

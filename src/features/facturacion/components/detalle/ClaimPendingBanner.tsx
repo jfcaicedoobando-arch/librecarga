@@ -108,7 +108,7 @@ export function ClaimPendingBanner({ facturaId, facturapiId, facturapiClaimAt, n
           {" "}{puedeIntentar ? "Verifica si el CFDI se emitió." : "Podrás verificarlo tres minutos después del intento."}
         </span>
         {!soloLectura && <Hint label={!puedeIntentar ? "Espera al menos 3 minutos desde el intento de timbrado." : undefined}>
-          <span className="inline-flex">
+          <span className="inline-flex" tabIndex={loading || !puedeIntentar ? 0 : undefined}>
             <Button loading={loading}
               size="sm"
               variant="outline"

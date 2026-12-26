@@ -40,11 +40,11 @@ export const TONE_TEXT: Record<ChipTone, string> = {
  * Combinar con `<Badge variant="outline" className={CHIP_BASE}>`.
  */
 export const CHIP_BASE =
-  "text-2xs px-1.5 py-0 h-4 font-normal leading-none bg-muted text-muted-foreground border-transparent inline-flex items-center gap-1";
+  "text-label px-1.5 py-0 h-4 font-normal leading-none bg-muted text-muted-foreground border-transparent inline-flex items-center gap-1";
 
 /**
  * Variante ligeramente más alta para tablas donde el chip acompaña texto
  * de datos (h-5 en vez de h-4). Mismo fondo neutro.
  */
 export const CHIP_BASE_MD =
-  "text-2xs px-1.5 py-0 h-5 font-normal leading-none bg-muted text-muted-foreground border-transparent inline-flex items-center gap-1";
+  "text-label px-1.5 py-0 h-5 font-normal leading-none bg-muted text-muted-foreground border-transparent inline-flex items-center gap-1";

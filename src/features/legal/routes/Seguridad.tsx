@@ -46,8 +46,8 @@ export default function Seguridad() {
           </Card>
         </div>
 
-        <div className="mt-12 max-w-none space-y-4 text-foreground/85">
-          <h2 className="text-xl font-semibold">Datos que recabamos</h2>
+        <div className="mt-12 max-w-none space-y-4 text-body text-foreground/85">
+          <h2 className="text-section text-foreground">Datos que recabamos</h2>
           <p>
             Recabamos los datos necesarios para operar la plataforma: información de la cuenta
             (nombre, correo, organización) y los datos operativos que cada agencia captura
@@ -56,21 +56,21 @@ export default function Seguridad() {
             para el detalle completo.
           </p>
 
-          <h2 className="text-xl font-semibold">Subprocesadores e integraciones</h2>
+          <h2 className="text-section text-foreground">Subprocesadores e integraciones</h2>
           <p>
             Para operar el servicio nos apoyamos en proveedores tecnológicos de hospedaje, base de
             datos, correo transaccional y telemetría de errores. Estos proveedores procesan datos
             únicamente para prestar el servicio contratado por Libre Carga.
           </p>
 
-          <h2 className="text-xl font-semibold">Retención y eliminación</h2>
+          <h2 className="text-section text-foreground">Retención y eliminación</h2>
           <p>
             Los datos que cada agencia carga son de su propiedad. Puedes exportar tu información o
             solicitar su eliminación escribiendo a <a className="rounded-sm text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" href="mailto:contacto@librecarga.com">contacto@librecarga.com</a>.
             Conservamos respaldos por un periodo limitado para fines de recuperación operativa.
           </p>
 
-          <h2 className="text-xl font-semibold">Responsabilidad compartida</h2>
+          <h2 className="text-section text-foreground">Responsabilidad compartida</h2>
           <p>
             Libre Carga es responsable de la seguridad de la plataforma (infraestructura, controles
             de acceso a nivel base de datos, cifrado en tránsito). Cada agencia es responsable de la
@@ -78,7 +78,7 @@ export default function Seguridad() {
             de personal que ya no colabora y resguardar las credenciales de sus usuarios.
           </p>
 
-          <h2 className="text-xl font-semibold">Reportar un problema de seguridad</h2>
+          <h2 className="text-section text-foreground">Reportar un problema de seguridad</h2>
           <p>
             Si identificas una posible vulnerabilidad o un incidente, escríbenos a{" "}
             <a className="rounded-sm text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" href="mailto:contacto@librecarga.com">contacto@librecarga.com</a>{" "}
@@ -86,7 +86,7 @@ export default function Seguridad() {
             hasta la resolución.
           </p>
 
-          <h2 className="text-xl font-semibold">Cumplimiento</h2>
+          <h2 className="text-section text-foreground">Cumplimiento</h2>
           <p>
             Tratamos los datos personales conforme a la Ley Federal de Protección de Datos
             Personales en Posesión de los Particulares (LFPDPPP) de México. No reclamamos
@@ -120,7 +120,7 @@ function Card({ icon, title, children }: { icon: React.ReactNode; title: string;
       <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
         {icon}
       </div>
-      <h2 className="mb-1.5 text-base font-semibold tracking-tight text-foreground">{title}</h2>
+      <h2 className="mb-1.5 text-body font-semibold tracking-tight text-foreground">{title}</h2>
       <p className="text-body leading-relaxed text-muted-foreground">{children}</p>
     </div>
   );

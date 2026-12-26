@@ -51,20 +51,20 @@ export function BloqueAplicaciones({ aplicaciones }: { aplicaciones: AplicacionP
                 <TableCell className="align-top">
                   <Link
                     to={rutaAplicacion(a) + (a.documento_tipo === "proveedor" ? "?tab=pagos" : "")}
-                    className="inline-flex min-h-11 items-center text-body font-medium text-primary hover:underline"
+                    className={`inline-flex min-h-11 items-center text-body font-medium text-primary hover:underline${a.folio ? " font-mono" : ""}`}
                   >
                     {a.folio ?? "Sin folio"}
                   </Link>
                   {a.embarque_id ? (
                     <Link
                       to={`/embarques/${a.embarque_id}`}
-                      className="block text-2xs text-muted-foreground hover:underline"
+                      className="block text-label text-muted-foreground hover:underline"
                     >
                       Ver embarque
                     </Link>
                   ) : null}
                   {a.fecha_aplicacion ? (
-                    <p className="text-2xs text-muted-foreground">
+                    <p className="text-label text-muted-foreground">
                       Aplicado el {formatDate(a.fecha_aplicacion)}
                     </p>
                   ) : null}

@@ -10,6 +10,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import type { RespuestaCliente } from "@/features/proformas/services/respuestaCliente";
 import { useResponderProformaManual } from "@/features/proformas/hooks/useResponderProformaManual";
@@ -57,9 +58,7 @@ export function RespuestaClienteManualDialog({
 
   const footer = (
     <>
-      <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
-        Cancelar
-      </Button>
+      <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={loading} />
       <Button
         variant={esAceptar ? "default" : "destructive"}
         onClick={handleConfirmar} loading={loading}>

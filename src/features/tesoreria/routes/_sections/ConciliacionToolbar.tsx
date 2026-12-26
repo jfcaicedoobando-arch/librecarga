@@ -46,6 +46,22 @@ interface Props {
   permisos: { capturar: boolean; revisar: boolean; piloto?: boolean | null; onRetryPiloto?: () => void };
 }
 
+const botonManual = (cuentaId: string, onAbrirManual: () => void) => (
+  <Hint label={!cuentaId ? "Selecciona una cuenta bancaria para capturar movimientos." : undefined}>
+    <span className="inline-flex" tabIndex={!cuentaId ? 0 : undefined}>
+      <Button variant="outline" onClick={onAbrirManual} disabled={!cuentaId}><Plus className="h-4 w-4 mr-2" /> Movimiento manual</Button>
+    </span>
+  </Hint>
+);
+const botonImportar = (cuentaId: string, importando: boolean, fileRef: RefObject<HTMLInputElement | null>) => (
+  <Hint label={!cuentaId ? "Selecciona una cuenta bancaria para importar movimientos." : undefined}>
+    <span className="inline-flex" tabIndex={!cuentaId || importando ? 0 : undefined}>
+      <Button variant={!cuentaId || importando ? "outline" : "default"} onClick={() => fileRef.current?.click()} disabled={!cuentaId || importando} loading={importando}>
+        <Upload className="size-4 mr-2" />{importando ? "Importando…" : "Importar XLSX/CSV"}
+      </Button>
+    </span>
+  </Hint>
+);
 const permiteImportar = (piloto: boolean | null, revisar: boolean) =>
   piloto === false || (piloto === true && revisar);
 const sinVacio = (id: string) => id || undefined;
@@ -91,30 +107,10 @@ export function ConciliacionToolbar({
 
         {puedeCapturar ? (
           <>
-            <Button variant="outline" onClick={onAbrirManual} disabled={!cuentaId}>
-              <Plus className="h-4 w-4 mr-2" /> Movimiento manual
-            </Button>
-
-            {permiteImportar(piloto, puedeRevisar) && <>
-            <input ref={fileRef} type="file" accept=".xlsx,.csv" onChange={onFile} className="hidden" />
-            {/* VIZ-04: deshabilitado conservaba el azul primario y parecía
-                habilitado junto a los demás botones atenuados. Sin cuenta
-                seleccionada usa la misma variante atenuada; la regla de
-                habilitación no cambia. */}
-            <Hint label={!cuentaId ? "Selecciona una cuenta bancaria para importar movimientos." : undefined}>
-              <span className="inline-flex">
-                <Button
-                  variant={!cuentaId || importando ? "outline" : "default"}
-                  onClick={() => fileRef.current?.click()}
-                  disabled={!cuentaId || importando}
-                  loading={importando}
-                >
-                  <Upload className="size-4 mr-2" />
-                  {importando ? "Importando…" : "Importar XLSX/CSV"}
-                </Button>
-              </span>
-            </Hint>
-            </>}
+            {botonManual(cuentaId, onAbrirManual)}
+            {permiteImportar(piloto, puedeRevisar) && (
+              <><input ref={fileRef} type="file" accept=".xlsx,.csv" onChange={onFile} className="hidden" />{botonImportar(cuentaId, importando, fileRef)}</>
+            )}
           </>
         ) : (
           <span className="text-body-sm text-muted-foreground">
@@ -153,15 +149,16 @@ function ConciliarCoincidencias({
     ? `Aplica la conciliación automáticamente sólo si existe una coincidencia única: misma moneda y dirección, diferencia de monto de hasta ${toleranciaMonto(moneda)} ${moneda} y de fecha de hasta ${TOLERANCIA_DIAS} días. Las coincidencias ambiguas requieren revisión manual.`
     : "Selecciona una cuenta para revisar la tolerancia de conciliación automática.";
 
+  const autoDisabled = !cuentaId || isAutoConciliando || pendientesCount === 0;
   return (
     <>
       <Hint label={ayudaAuto}>
-        <span className="inline-flex">
+        <span className="inline-flex" tabIndex={autoDisabled ? 0 : undefined}>
           <Button
             variant="outline"
             onClick={() => { if (!isAutoConciliando) setConfirmOpen(true); }}
             aria-describedby={filtroOcultaPendientes ? "conciliacion-filtro-pendientes" : undefined}
-            disabled={!cuentaId || isAutoConciliando || pendientesCount === 0}
+            disabled={autoDisabled}
             loading={isAutoConciliando}
           >
             <Sparkles className="size-4 mr-2 text-primary" />

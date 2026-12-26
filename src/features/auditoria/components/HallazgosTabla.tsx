@@ -111,7 +111,7 @@ export function HallazgosTabla(props: Props) {
           return (
             <Hint label={`Por: ${revision.revisado_por_email ?? "—"}\n${formatFechaHoraCorta(revision.updated_at)}\nAcción: ${revision.accion_tomada ?? ""}`}>
               <Button size="sm" variant="ghost"
-                className="h-7 text-label gap-1 text-success hover:text-success dark:text-success"
+                className="min-h-11 md:h-7 md:min-h-0 text-label gap-1 text-success hover:text-success dark:text-success"
                 onClick={(e) => { e.stopPropagation(); onMarcarRevisado(h); }}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" /> Revisado
@@ -122,7 +122,7 @@ export function HallazgosTabla(props: Props) {
         if (revision?.estado_revision === "en_progreso") {
           return (
             <Button size="sm" variant="outline"
-              className="h-7 text-label border-warning/40 text-warning"
+              className="min-h-11 md:h-7 md:min-h-0 text-label border-warning/40 text-warning"
               onClick={(e) => { e.stopPropagation(); onMarcarRevisado(h); }}
             >
               En progreso
@@ -130,7 +130,7 @@ export function HallazgosTabla(props: Props) {
           );
         }
         return (
-          <Button size="sm" variant="outline" className="h-7 text-label"
+          <Button size="sm" variant="outline" className="min-h-11 md:h-7 md:min-h-0 text-label"
             onClick={(e) => { e.stopPropagation(); onMarcarRevisado(h); }}
           >
             Marcar revisado
@@ -144,7 +144,7 @@ export function HallazgosTabla(props: Props) {
           <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
             <ExplicarHallazgoButton hallazgo={h} />
             <Hint label={`Abrir embarque ${h.expediente}`}>
-              <Button size="icon" variant="ghost" className="h-9 w-9"
+              <Button size="icon" variant="ghost" className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); abrirEmbarque(h); }}
                 aria-label={`Abrir embarque ${h.expediente}`}
               >

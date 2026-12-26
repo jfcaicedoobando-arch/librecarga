@@ -19,7 +19,8 @@ import {
 describe("pickerTriggerClass", () => {
   it("sin estados: no incluye clases de error/disabled/empty", () => {
     const cls = pickerTriggerClass({});
-    expect(cls).not.toMatch(/border-destructive/);
+    expect(cls.split(" ")).not.toContain("border-destructive");
+    expect(cls).toContain("has-[[aria-invalid=true]]:border-destructive");
     expect(cls).not.toMatch(/cursor-not-allowed/);
     expect(cls).not.toMatch(/text-muted-foreground/);
     // v13.430.0 — el alto viene de FIELD_HEIGHT_CLASS (44px móvil / 40px ≥md).
@@ -47,7 +48,7 @@ describe("pickerTriggerClass", () => {
 
   it("showError=false explícito no agrega clase de error", () => {
     const cls = pickerTriggerClass({ showError: false });
-    expect(cls).not.toMatch(/border-destructive/);
+    expect(cls.split(" ")).not.toContain("border-destructive");
   });
 
   it("disabled=false explícito no agrega clase de deshabilitado", () => {
@@ -78,7 +79,7 @@ describe("pickerTriggerClass", () => {
     const cls = pickerTriggerClass({ disabled: true, empty: true });
     expect(cls).toMatch(/cursor-not-allowed/);
     expect(cls).toMatch(/text-muted-foreground/);
-    expect(cls).not.toMatch(/border-destructive/);
+    expect(cls.split(" ")).not.toContain("border-destructive");
   });
 
   it("showError + disabled + empty: las tres combinadas", () => {

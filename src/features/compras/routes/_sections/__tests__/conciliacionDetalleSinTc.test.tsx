@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { buildFilasReconciliacion, calcularResumenPorEstatus, calcularResumenPorMoneda } from "@/features/embarques/services/reconciliacionCostos.helpers";
-import { CuerpoTabla, ResumenGrid } from "../ConciliacionDetalleSections";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { CuerpoTabla, HeaderPanel, ResumenGrid } from "../ConciliacionDetalleSections";
+import { TotalesMonedaFooter } from "../ConciliacionDetalleCuerpoTabla";
+import { FilaRenglon } from "../ConciliacionDetalleFilaRenglon";
 
 const filas = buildFilasReconciliacion(
   [{ id: "a", concepto: "Flete", proveedor_nombre: "Logística Regia", moneda: "USD", monto: 100, estado_liquidacion: "Pendiente" }],
@@ -50,5 +53,84 @@ describe("ConciliacionDetalle sin TC", () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole("link", { name: "Abrir costos del embarque" })).toHaveAttribute("href", costosHref);
+  });
+
+  it("ConciliacionDetalleSections HeaderPanel usa token card-title y tracking-normal en SheetTitle mono", () => {
+    render(
+      <Sheet open>
+        <SheetContent>
+          <HeaderPanel
+            embarque={{
+              embarque_id: "e1", expediente: "EXP-2026-01", cliente_nombre: "Cliente QA",
+              estado: "En tránsito", moneda: "USD", estado_conciliacion: "parcial",
+              cotizado: 100, real: 50, diferencia: -50, desviacion_pct: -50,
+              cobertura: 0.5, pendiente: 50, conceptos_pendientes: 1,
+            } as unknown as Parameters<typeof HeaderPanel>[0]["embarque"]}
+            onOpenEmbarque={() => {}}
+          />
+        </SheetContent>
+      </Sheet>,
+    );
+    const title = screen.getByRole("heading", { name: "EXP-2026-01" });
+    expect(title).toHaveClass("font-mono", "text-card-title", "tracking-normal");
+  });
+
+  it("ConciliacionDetalleCuerpoTabla TotalesMonedaFooter usa text-label en avisos de sin factura y ajuste", () => {
+    render(
+      <TotalesMonedaFooter
+        totalesPorMoneda={[{
+          moneda: "USD", cotizado: 100, real: 0, diferencia: null, desviacion_pct: null,
+          pendientes_tc: 1, sin_factura: 2, ajustes_no_comparables: 1,
+        }]}
+      />,
+    );
+    expect(screen.getByText(/pendiente\(s\) de tipo de cambio/)).toHaveClass("text-label");
+    expect(screen.getByText(/sin factura: fuera de la variación/)).toHaveClass("text-label");
+    expect(screen.getByText(/ajuste\(s\) sin base comparable/)).toHaveClass("text-label");
+  });
+
+  it("ConciliacionDetalleFilaRenglon usa fallbacks text-label sin proveedor ni motivo explícito", () => {
+    render(
+      <MemoryRouter>
+        <table>
+          <tbody>
+            <FilaRenglon
+              fila={{
+                concepto_costo_id: "c-fallback",
+                concepto: "Maniobra",
+                proveedor_nombre: "",
+                moneda: "USD",
+                cotizado: 100,
+                real_facturado: 0,
+                diferencia: 0,
+                desviacion_pct: 0,
+                estado_liquidacion: "Pendiente",
+                estatus_renglon: "no_comparable",
+                vinculos_excluidos: 1,
+                facturas: [{
+                  proveedor_factura_id: "f-ex",
+                  folio_interno: null,
+                  folio_proveedor: "EX-1",
+                  fecha_emision: "2026-10-01",
+                  fecha_vencimiento: null,
+                  estatus_pago: null,
+                  descripcion: "Sin TC",
+                  monto: 0,
+                  monto_original: 500,
+                  moneda: "MXN",
+                  excluida: true,
+                  motivo_exclusion: undefined,
+                }],
+              }}
+              expandido
+              onToggle={() => {}}
+              costosHref={costosHref}
+            />
+          </tbody>
+        </table>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("-")).toHaveClass("text-label");
+    expect(within(screen.getByTestId("partida-excluida")).getByText("Pendiente de tipo de cambio")).toHaveClass("text-label");
   });
 });

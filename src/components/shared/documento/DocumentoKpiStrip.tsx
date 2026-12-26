@@ -31,7 +31,7 @@ export function DocumentoKpiStrip({ kpis, className }: Props) {
           <p className="text-overline font-medium">
             {kpi.label}
           </p>
-          <p className={cn("text-base font-semibold tabular-nums", TONE_CLASS[kpi.tone ?? "default"])}>
+          <p className={cn("text-kpi tabular-nums", TONE_CLASS[kpi.tone ?? "default"])}>
             {kpi.value}
           </p>
           {kpi.hint ? (

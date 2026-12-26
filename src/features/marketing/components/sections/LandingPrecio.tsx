@@ -1,7 +1,6 @@
-import { Link } from "react-router";
-import { Button } from "@/components/ui/button";
-import { Check, ArrowRight, Sparkles } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import { PRECIO } from "../../routes/landingCopy";
+import { MarketingPrimaryCta } from "@/features/marketing/components/MarketingPrimaryCta";
 
 export function LandingPrecio() {
   return (
@@ -53,11 +52,7 @@ export function LandingPrecio() {
                 ))}
               </ul>
 
-              <Button asChild size="lg" className="mt-8 w-full">
-                <Link to="/login?tab=signup">
-                  Crear cuenta gratis <ArrowRight className="ml-1 h-4 w-4" />
-                </Link>
-              </Button>
+              <MarketingPrimaryCta size="lg" className="mt-8 w-full" />
 
               <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
                 {PRECIO.note}

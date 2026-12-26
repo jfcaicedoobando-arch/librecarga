@@ -66,14 +66,16 @@ export function FacturaManualDatosFiscales({ value, onChange, diasReadonly, dias
       <div className="space-y-1.5">
         <Label htmlFor="factura-manual-dias-credito">Días de crédito</Label>
         <Hint label={diasReadonly ? diasReadonlyReason : undefined}>
-          <Input
-            id="factura-manual-dias-credito"
-            name="diasCredito"
-            type="number" inputMode="numeric" min={0} max={365} value={value.diasCredito}
-            onChange={(e) => onChange({ diasCredito: Math.max(0, Number(e.target.value) || 0) })}
-            readOnly={diasReadonly}
-            disabled={diasReadonly}
-          />
+          <span className="inline-flex w-full" tabIndex={diasReadonly ? 0 : undefined}>
+            <Input
+              id="factura-manual-dias-credito"
+              name="diasCredito"
+              type="number" inputMode="numeric" min={0} max={365} value={value.diasCredito}
+              onChange={(e) => onChange({ diasCredito: Math.max(0, Number(e.target.value) || 0) })}
+              readOnly={diasReadonly}
+              disabled={diasReadonly}
+            />
+          </span>
         </Hint>
         {diasReadonly && diasReadonlyReason && (
           <p className="text-label text-muted-foreground">{diasReadonlyReason}</p>
@@ -146,19 +148,21 @@ export function FacturaManualDatosFiscales({ value, onChange, diasReadonly, dias
           />
           {requiereTc && (
             <Hint label={`Traer TC DOF Banxico (${value.moneda}/MXN)`}>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0 px-2"
-                onClick={() => traerTc.mutate()}
-                disabled={traerTc.isPending}
-                aria-label={`Traer TC DOF Banxico (${value.moneda}/MXN)`}
-              >
-                {traerTc.isPending
-                  ? <Loader2 className="h-4 w-4 animate-spin" />
-                  : <RefreshCcw className="h-4 w-4" />}
-              </Button>
+              <span className="inline-flex" tabIndex={traerTc.isPending ? 0 : undefined}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 px-2"
+                  onClick={() => traerTc.mutate()}
+                  disabled={traerTc.isPending}
+                  aria-label={`Traer TC DOF Banxico (${value.moneda}/MXN)`}
+                >
+                  {traerTc.isPending
+                    ? <Loader2 className="h-4 w-4 animate-spin" />
+                    : <RefreshCcw className="h-4 w-4" />}
+                </Button>
+              </span>
             </Hint>
           )}
         </div>

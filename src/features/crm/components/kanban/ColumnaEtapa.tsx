@@ -59,13 +59,13 @@ export default function ColumnaEtapa({ etapa, ops, onClickCard, proximasMap, est
         style={{ borderTopColor: colorAcentoEtapa(etapa) }}
       >
         <div className="font-semibold text-body">{etapa.nombre}</div>
-        <div className="text-body-sm text-muted-foreground">
+        <div className="text-body-sm text-muted-foreground tabular-nums">
           {totales.cantidad} · {textoPorMoneda(totales.porMoneda, "estimado")}
         </div>
         {/* VF-22: en columna vacía "Meta MXN 0 · Ponderado MXN 0" era ruido
             repetido bajo cada etapa; sólo se muestra cuando hay algo que medir. */}
         {totales.cantidad > 0 && (
-          <div className="text-label text-muted-foreground">
+          <div className="text-label text-muted-foreground tabular-nums">
             Meta {textoPorMoneda(totales.porMoneda, "meta")} · Ponderado {textoPorMoneda(totales.porMoneda, "ponderado")}
           </div>
         )}

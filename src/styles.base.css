@@ -4,7 +4,7 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-body text-foreground antialiased;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01';
     letter-spacing: -0.011em;
@@ -15,6 +15,11 @@
   h1, h2, h3, h4 {
     letter-spacing: -0.018em;
     text-wrap: balance;
+  }
+
+  .font-mono, code, kbd, samp, pre {
+    letter-spacing: normal;
+    font-feature-settings: normal;
   }
 
   html {

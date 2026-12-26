@@ -18,6 +18,7 @@ describe("cn — escala tipográfica vs color de texto", () => {
     "text-table-head",
     "text-body",
     "text-body-sm",
+    "text-overline",
   ];
 
   it.each(sizes)("conserva el color junto a %s", (size) => {
@@ -30,7 +31,13 @@ describe("cn — escala tipográfica vs color de texto", () => {
     expect(cn("text-body", "text-body-sm")).toBe("text-body-sm");
   });
 
-  it("sigue colapsando dos colores de texto en el último", () => {
+  it("cn sigue colapsando dos colores de texto en el último", () => {
     expect(cn("text-muted-foreground", "text-destructive")).toBe("text-destructive");
+  });
+
+  it("cn conserva color de variante junto a text-overline y colapsa tamaños con text-overline", () => {
+    expect(cn("text-destructive-foreground", "text-overline")).toBe("text-destructive-foreground text-overline");
+    expect(cn("text-overline", "text-primary")).toBe("text-overline text-primary");
+    expect(cn("text-body", "text-overline")).toBe("text-overline");
   });
 });

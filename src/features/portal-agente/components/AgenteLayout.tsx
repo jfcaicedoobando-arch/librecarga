@@ -133,7 +133,9 @@ export default function AgenteLayout() {
               </Hint>
             )}
             <ThemeToggle />
-            <FeedbackButton />
+            <div className="hidden sm:contents">
+              <FeedbackButton />
+            </div>
             <PortalUserMenu
               initials={initials}
               clienteName={ctx?.agenteNombre ?? null}

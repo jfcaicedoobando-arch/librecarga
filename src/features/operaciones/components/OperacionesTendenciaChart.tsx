@@ -15,6 +15,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { ChartTooltip } from "@/components/shared/ChartTooltip";
+import { CHART_TICK, CHART_LEGEND_STYLE } from "@/lib/chartTokens";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { LineChart as LineChartIcon } from "lucide-react";
 
@@ -33,10 +34,10 @@ export default function OperacionesTendenciaChart({ data }: Props) {
     <ResponsiveContainer width="100%" height={260}>
       <LineChart data={data} margin={{ top: 20, right: 20, left: 0, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-        <XAxis dataKey="mes" tick={{ fontSize: 12 }} />
-        <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+        <XAxis dataKey="mes" tick={CHART_TICK} />
+        <YAxis allowDecimals={false} tick={CHART_TICK} />
         <RechartsTooltip content={<ChartTooltip />} />
-        <Legend />
+        <Legend wrapperStyle={CHART_LEGEND_STYLE} />
         <Line
           type="monotone"
           dataKey="creadas"

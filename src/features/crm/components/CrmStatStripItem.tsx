@@ -24,7 +24,7 @@ export function CrmStatStripItem({
       <div className="min-w-0">
         <div className="text-label text-muted-foreground truncate">{label}</div>
         <Hint label={valueTooltip}>
-          <div className="text-base font-semibold tabular-nums truncate">
+          <div className="text-body font-semibold tabular-nums truncate">
             {value}
           </div>
         </Hint>

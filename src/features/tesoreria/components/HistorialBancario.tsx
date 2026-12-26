@@ -4,7 +4,7 @@ import { refPagoDeMovimiento, type RefPago } from "../domain/pagoDetalle";
 import { BotonVerPago } from "./BotonVerPago";
 import { DetallePagoSheet } from "./DetallePagoSheet";
 import { useState } from "react";
-import { formatFechaHoraTexto } from "@/lib/formatters";
+import { formatDate, formatFechaHoraTexto } from "@/lib/formatters";
 import { limpiarConceptoBancario } from "../domain/conceptoBancario";
 import { bajaVinculada, centavos, resto, type Bandeja, type Linea } from "../domain/evidencia";
 import { formatoImporteRevision as monto } from "../domain/import/importesRevision";
@@ -37,7 +37,7 @@ export function ResumenVinculoBancario({ linea, moneda }: { linea: Linea; moneda
 
 function AutorBancario({ id }: { id: string }) {
   const nombre = useAutorEvento(id);
-  return nombre ?? `usuario ${id.slice(0, 8)}`;
+  return nombre ?? <>usuario <span className="font-mono">{id.slice(0, 8)}</span></>;
 }
 
 export function HistorialBancario({ linea, moneda, cuenta, movimientos }: {
@@ -66,8 +66,8 @@ export function HistorialBancario({ linea, moneda, cuenta, movimientos }: {
         </div>
       ))}
       {pago && <DetallePagoSheet ref_pago={pago} onOpenChange={abierto => { if (!abierto) verPago(null); }} />}
-      <details className="rounded-md border p-3" onToggle={(event) => abrir(event.currentTarget.open)}>
-        <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">
+      <details className="rounded-md border p-3 text-body-sm" onToggle={(event) => abrir(event.currentTarget.open)}>
+        <summary className="flex min-h-11 cursor-pointer items-center font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0">
           Historial del vínculo
         </summary>
         <div className="mt-2">
@@ -77,7 +77,7 @@ export function HistorialBancario({ linea, moneda, cuenta, movimientos }: {
             return (
               <div key={registro.id} className="space-y-1 border-t py-2 [overflow-wrap:anywhere]">
                 <p className="font-medium tabular-nums">
-                  {registro.reverso ? `Reversión de ${registro.reverso.slice(0, 8)}` : `Vínculo ${registro.id.slice(0, 8)}`}
+                  {registro.reverso ? <>Reversión de <span className="font-mono">{registro.reverso.slice(0, 8)}</span></> : <>Vínculo <span className="font-mono">{registro.id.slice(0, 8)}</span></>}
                   {" · "}{monto(registro.importe, moneda)}
                 </p>
                 <p className="text-muted-foreground">
@@ -85,14 +85,14 @@ export function HistorialBancario({ linea, moneda, cuenta, movimientos }: {
                 </p>
                 <p>
                   {concepto || "Apunte del auxiliar"}
-                  {registro.fecha && ` · ${registro.fecha}`}
-                  {registro.referencia && ` · Ref. ${registro.referencia}`}
+                  {registro.fecha && ` · ${formatDate(registro.fecha)}`}
+                  {registro.referencia && <> · Ref. <span className="font-mono">{registro.referencia}</span></>}
                 </p>
                 <p>{registro.motivo}</p>
-                {registro.baja && <p>Apunte dado de baja el {registro.baja}.</p>}
+                {registro.baja && <p>Apunte dado de baja el {formatDate(registro.baja)}.</p>}
                 {registro.cobros.map((p, i) => (
                   <p key={i}>
-                    Pago {p.fechaPago} · REP {p.estadoRep} ·{" "}
+                    Pago {formatDate(p.fechaPago)} · REP {p.estadoRep} ·{" "}
                     {p.timbrado ? "timbrado " + formatFechaHoraTexto(p.timbrado) : "sin fecha de timbrado"}
                   </p>
                 ))}

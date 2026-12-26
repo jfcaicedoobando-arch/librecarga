@@ -11,7 +11,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import SearchInput from "@/components/shared/SearchInput";
+import { Hint } from "@/components/shared/Hint";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
+import { hoyMx } from "@/lib/date/mx";
 import {
   ESTADOS_UNIFICADOS,
   LABEL_ESTADO_UNIFICADO,
@@ -33,6 +35,8 @@ export interface ProformasFiltrosCamposProps {
   onFechaDesdeChange: (v: string) => void;
   fechaHasta: string;
   onFechaHastaChange: (v: string) => void;
+  onFechaDesdeInvalidChange?: (invalid: boolean) => void;
+  onFechaHastaInvalidChange?: (invalid: boolean) => void;
   clientes: ClienteOption[];
   operadores: string[];
   layout: "inline" | "stacked-all" | "stacked-secondary";
@@ -44,11 +48,14 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
   const operadorId = useId();
   const desdeId = useId();
   const hastaId = useId();
+  const hoy = hoyMx();
   const EstadoSelect = (
     <Select value={props.filtroEstado} onValueChange={props.onFiltroEstadoChange}>
-      <SelectTrigger id={estadoId} className="w-full md:w-[180px]" title="Filtrar por estado" aria-label="Estado de la proforma">
-        <SelectValue placeholder="Estado" className="truncate" />
-      </SelectTrigger>
+      <Hint label="Filtrar por estado">
+        <SelectTrigger id={estadoId} className="w-full md:w-[180px]" aria-label="Estado de la proforma">
+          <SelectValue placeholder="Estado" className="truncate" />
+        </SelectTrigger>
+      </Hint>
       <SelectContent>
         <SelectItem value="todas">Todos los estados</SelectItem>
         {ESTADOS_UNIFICADOS.map((e) => (
@@ -60,9 +67,11 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
 
   const ClienteSelect = (
     <Select value={props.filtroCliente} onValueChange={props.onFiltroClienteChange}>
-      <SelectTrigger id={clienteId} className="w-full md:w-[210px]" title="Filtrar por cliente" aria-label="Cliente">
-        <SelectValue placeholder="Cliente" className="truncate" />
-      </SelectTrigger>
+      <Hint label="Filtrar por cliente">
+        <SelectTrigger id={clienteId} className="w-full md:w-[210px]" aria-label="Cliente">
+          <SelectValue placeholder="Cliente" className="truncate" />
+        </SelectTrigger>
+      </Hint>
       <SelectContent>
         <SelectItem value="todos">Todos los clientes</SelectItem>
         {props.clientes.map((c) => (
@@ -76,9 +85,11 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
 
   const OperadorSelect = (
     <Select value={props.filtroOperador} onValueChange={props.onFiltroOperadorChange}>
-      <SelectTrigger id={operadorId} className="w-full" title="Filtrar por operador" aria-label="Operador">
-        <SelectValue placeholder="Operador" className="truncate" />
-      </SelectTrigger>
+      <Hint label="Filtrar por operador">
+        <SelectTrigger id={operadorId} className="w-full" aria-label="Operador">
+          <SelectValue placeholder="Operador" className="truncate" />
+        </SelectTrigger>
+      </Hint>
       <SelectContent>
         <SelectItem value="todos">Todos los operadores</SelectItem>
         {props.operadores.map((op) => <SelectItem key={op} value={op}>{op}</SelectItem>)}
@@ -91,6 +102,8 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
       id={desdeId}
       value={props.fechaDesde}
       onChange={props.onFechaDesdeChange}
+      onInvalidChange={props.onFechaDesdeInvalidChange}
+      calendarMax={props.fechaHasta || hoy}
       className="w-full"
       title={rangoLabel("Emisión", "desde")}
     />
@@ -101,6 +114,9 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
       id={hastaId}
       value={props.fechaHasta}
       onChange={props.onFechaHastaChange}
+      onInvalidChange={props.onFechaHastaInvalidChange}
+      calendarMin={props.fechaDesde || undefined}
+      calendarMax={hoy}
       className="w-full"
       title={rangoLabel("Emisión", "hasta")}
     />

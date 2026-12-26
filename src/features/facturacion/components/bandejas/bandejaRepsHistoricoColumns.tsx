@@ -95,7 +95,7 @@ export function buildRepsHistoricoColumns(o: Opts) {
     clientColumn<FilaRepHistorico>({ accessor: (r) => r.cliente_nombre }),
     {
       ...dateColumn<FilaRepHistorico>({ id: "fecha_pago", header: "Fecha pago", accessor: (r) => r.fecha_pago }),
-      meta: { width: COL_W.fecha, className: "text-body-sm whitespace-nowrap" },
+      meta: { width: COL_W.fecha, className: "text-body-sm tabular-nums whitespace-nowrap" },
     },
     {
       ...moneyColumn<FilaRepHistorico>({
@@ -109,7 +109,7 @@ export function buildRepsHistoricoColumns(o: Opts) {
       header: "Timbrado",
       accessorFn: (r) => r.timbrado_rep_en ?? "",
       enableSorting: true,
-      meta: { width: COL_W.fecha, className: "text-body-sm whitespace-nowrap" },
+      meta: { width: COL_W.fecha, className: "text-body-sm tabular-nums whitespace-nowrap" },
       cell: ({ row }) => (row.original.timbrado_rep_en ? formatDate(row.original.timbrado_rep_en) : "—"),
     },
     {

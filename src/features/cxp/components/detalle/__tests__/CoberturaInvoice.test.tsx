@@ -25,8 +25,9 @@ it("muestra por separado la provisión original, la parte facturada y el saldo",
     review: false, currency: "USD",
   }] });
   mostrar();
-  expect(screen.getByText(/Falta adjuntar el PDF/)).toHaveTextContent("18.5 MXN por USD");
-  expect(await screen.findByText(/Estimado 100.19/)).toHaveTextContent("Saldo estimado 60.19");
+  expect(screen.getByText(/Falta adjuntar el PDF/)).toHaveTextContent("18.5000 MXN por USD");
+  expect(await screen.findByText(/Estimado USD 100\.19/)).toHaveTextContent("Saldo estimado USD 60.19");
+  expect(screen.getByRole("heading", { level: 3, name: "Costo estimado del embarque" })).toBeVisible();
   expect(rpc).toHaveBeenCalledWith("invoice_control", { p_factura: factura.id });
 });
 

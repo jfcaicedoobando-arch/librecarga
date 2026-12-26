@@ -67,7 +67,7 @@ export function ProgramarPagoDialog({
           onCancel={() => onOpenChange(false)}
           confirmLabel={
             isRunning
-              ? `Programando (${progreso?.hecho ?? 0}/${progreso?.total ?? cantidad})...`
+              ? `Programando (${progreso?.hecho ?? 0}/${progreso?.total ?? cantidad})…`
               : fallos.length > 0 ? "Reintentar facturas pendientes" : "Confirmar programación"
           }
           loading={isRunning}

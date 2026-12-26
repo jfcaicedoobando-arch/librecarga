@@ -4,7 +4,7 @@
  * SAT". Una factura nacional con CFDI sí cuenta.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -89,5 +89,17 @@ describe("<ComprasPorAprobar /> · SAT no aplica", () => {
     renderPage();
     expect(screen.getByRole("button", { name: /Validar en SAT \(0\)/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Aprobar seleccionadas \(0\)/ })).toBeInTheDocument();
+  });
+
+  it("ComprasPorAprobarBulkBar hace enfocable el contenedor del Hint sólo cuando Validar en SAT está deshabilitado", () => {
+    renderPage();
+    const btnInicial = screen.getByRole("button", { name: /Validar en SAT \(0\)/ });
+    expect(btnInicial).toBeDisabled();
+    expect(btnInicial.parentElement).toHaveAttribute("tabindex", "0");
+
+    fireEvent.click(screen.getByLabelText("Seleccionar factura QA-CODEX-FP-002"));
+    const btnActivo = screen.getByRole("button", { name: /Validar en SAT \(1\)/ });
+    expect(btnActivo).toBeEnabled();
+    expect(btnActivo.parentElement).not.toHaveAttribute("tabindex");
   });
 });

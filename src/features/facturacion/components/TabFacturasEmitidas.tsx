@@ -1,11 +1,8 @@
-import { useId, useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import { AlertCircle, Receipt } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Label } from "@/components/ui/label";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import { DatePickerMx } from "@/components/ui/date-picker-mx";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { hoyMx } from "@/lib/date/mx";
 import { FILTRO_ANCHO } from "@/lib/ui/filterWidths";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,7 +19,7 @@ import type { Factura } from "@/features/facturacion/routes/facturacionColumns";
 import { buildFacturasEmitidasChips } from "./facturasEmitidasChips";
 import { FacturasExportMenu } from "./FacturasExportMenu";
 import type { Database } from "@/types/db";
-import { rangoLabel } from "@/lib/ui/rangoFechasCopy";
+import { RangoFechaEmision } from "./RangoFechaEmision";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import type { FacturasEmitidasProps } from "./facturasEmitidasProps";
 
@@ -31,16 +28,26 @@ const ESTADOS_FACTURA: EstadoFactura[] = [
   "Borrador", "Por timbrar", "Emitida", "Parcialmente pagada", "Pagada", "Vencida", "Cancelada",
 ];
 
+function buildEmptyAction(hayFiltros: boolean, canEmitir: boolean, onClear: () => void, onCreate?: () => void) {
+  if (hayFiltros) return { label: "Limpiar filtros", onClick: onClear };
+  return canEmitir && onCreate ? { label: "Nueva factura", onClick: onCreate } : undefined;
+}
+
+function emptyCopy(hayFiltros: boolean) {
+  return hayFiltros
+    ? { title: "No se encontraron facturas", description: "Ajusta los filtros o busca con otro término." }
+    : { title: "Aún no hay facturas", description: "Las facturas creadas desde embarques o proformas aparecerán aquí." };
+}
+
 export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: FacturasEmitidasProps) {
   const { canEmitirFactura } = usePermissions();
   const consultaPendiente = t.isLoading || t.isError;
   const selection = useRowSelection();
   const idsVisibles = useMemo(() => new Set(t.data.map(({ id }) => id)), [t.data]);
   const dateId = useId();
-  const columnsConSeleccion = useMemo(
-    () => [buildSelectionColumn<Factura>(), ...t.columns],
-    [t.columns],
-  );
+  const hoy = hoyMx();
+  const [fechaInvalida, setFechaInvalida] = useState({ desde: false, hasta: false });
+  const columnsConSeleccion = useMemo(() => [buildSelectionColumn<Factura>(), ...t.columns], [t.columns]);
 
   const chips = useMemo(() => buildFacturasEmitidasChips(f), [f]);
   const hayFiltros = Boolean(f.search || chips.length);
@@ -56,14 +63,10 @@ export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: Factu
         </SelectContent>
       </Select>
       <Select value={f.filterCliente} onValueChange={(v) => f.setFilter("cliente", v)} disabled={f.loadingClientes || f.errorClientes}>
-        <SelectTrigger className={FILTRO_ANCHO.lgAuto} aria-label="Cliente">
-          <SelectValue placeholder={f.loadingClientes ? "Cargando clientes…" : "Cliente"} />
-        </SelectTrigger>
+        <SelectTrigger className={FILTRO_ANCHO.lgAuto} aria-label="Cliente"><SelectValue placeholder={f.loadingClientes ? "Cargando clientes…" : "Cliente"} /></SelectTrigger>
         <SelectContent>
           <SelectItem value="todos">Todos los clientes</SelectItem>
-          {f.clientes.map((c) => (
-            <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>
-          ))}
+          {f.clientes.map((c) => <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>)}
         </SelectContent>
       </Select>
       {f.errorClientes && <div role="alert" className="text-body-sm text-destructive">
@@ -71,16 +74,21 @@ export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: Factu
       </div>}
     </>
   );
-  const rangoFecha = (etiqueta: "desde" | "hasta", value: string, onChange: (v: string) => void) => (
-    <div className="space-y-1.5">
-      <Label htmlFor={`${dateId}-${etiqueta}`} className="text-body-sm font-medium text-muted-foreground">{rangoLabel("Emisión", etiqueta)}</Label>
-      <DatePickerMx id={`${dateId}-${etiqueta}`} value={value} onChange={onChange} className="w-full" />
-    </div>
-  );
+  const emptyAction = buildEmptyAction(hayFiltros, canEmitirFactura, f.onClear, a.onCreateNew);
+  const emptyText = emptyCopy(hayFiltros);
+  const exportRangoBloqueado = f.rangoInvertido || fechaInvalida.desde || fechaInvalida.hasta;
+  const setInvalida = (etiqueta: "desde" | "hasta") => (inv: boolean) =>
+    setFechaInvalida((prev) => (prev[etiqueta] === inv ? prev : { ...prev, [etiqueta]: inv }));
   const secondarySlot = (
     <div className="space-y-4">
-      {rangoFecha("desde", f.fechaDesde, f.setFechaDesde)}
-      {rangoFecha("hasta", f.fechaHasta, f.setFechaHasta)}
+      <RangoFechaEmision
+        id={`${dateId}-desde`} etiqueta="desde" value={f.fechaDesde}
+        max={f.fechaHasta || hoy} onChange={f.setFechaDesde} onInvalidChange={setInvalida("desde")}
+      />
+      <RangoFechaEmision
+        id={`${dateId}-hasta`} etiqueta="hasta" value={f.fechaHasta}
+        min={f.fechaDesde || undefined} max={hoy} onChange={f.setFechaHasta} onInvalidChange={setInvalida("hasta")}
+      />
     </div>
   );
 
@@ -104,7 +112,7 @@ export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: Factu
                 onClearAll={f.onClear}
               />
             </div>
-            <FacturasExportMenu acciones={a} rangoInvertido={f.rangoInvertido} />
+            <FacturasExportMenu acciones={a} rangoInvertido={exportRangoBloqueado} />
           </div>
           {f.rangoInvertido ? (
             <Alert variant="destructive">
@@ -149,9 +157,9 @@ export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: Factu
                 emptyState={
                   <EmptyState
                     icon={Receipt}
-                    title={hayFiltros ? "No se encontraron facturas" : "Aún no hay facturas"}
-                    description={hayFiltros ? "Ajusta los filtros o busca con otro término." : "Las facturas creadas desde embarques o proformas aparecerán aquí."}
-                    primaryAction={hayFiltros ? { label: "Limpiar filtros", onClick: f.onClear } : canEmitirFactura && a.onCreateNew ? { label: "Nueva factura", onClick: a.onCreateNew } : undefined}
+                    title={emptyText.title}
+                    description={emptyText.description}
+                    primaryAction={emptyAction}
                   />
                 }
                 rowKey={(f) => f.id}

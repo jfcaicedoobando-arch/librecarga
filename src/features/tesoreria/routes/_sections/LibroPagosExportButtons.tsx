@@ -83,7 +83,7 @@ export function LibroPagosExportButtons({ pagos, rango, totales, organizationId,
   return (
     <div className="flex items-center gap-2">
       <Hint label={sinDatos ? "No hay pagos para exportar" : undefined}>
-        <span className="inline-flex">
+        <span className="inline-flex" tabIndex={sinDatos ? 0 : undefined}>
           <Button
             type="button" variant="outline" size="sm"
             onClick={descargarCsv} disabled={sinDatos}
@@ -94,7 +94,7 @@ export function LibroPagosExportButtons({ pagos, rango, totales, organizationId,
         </span>
       </Hint>
       <Hint label={sinDatos ? "No hay pagos para exportar" : undefined}>
-        <span className="inline-flex">
+        <span className="inline-flex" tabIndex={sinDatos ? 0 : undefined}>
           <Button
             type="button" variant="outline" size="sm"
             onClick={descargarPdfPagos} disabled={sinDatos} loading={generandoPdf}

@@ -4,6 +4,7 @@
  * v13.313.1
  */
 import { Mail } from "lucide-react";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -47,9 +48,7 @@ export function DialogRecordatorioCobranza({ open, onOpenChange, factura }: Prop
 
   const footer = (
     <div className="flex justify-end gap-2">
-      <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-        Cancelar
-      </Button>
+      <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={isPending} />
       <Button onClick={handleEnviar} disabled={!puedeEnviar || isPending} loading={isPending}>
           {isPending ? "Enviando…" : (
           "Enviar recordatorio"

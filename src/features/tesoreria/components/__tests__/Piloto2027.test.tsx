@@ -1,7 +1,7 @@
 import { createRef } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { revisaBanco, documentaInvoice } from "@/lib/conciliacion2027";
 import { recibir } from "../../services/evidencia";
 import { EvidenciaCuenta } from "../BandejaEvidencia";
@@ -16,36 +16,27 @@ const { rpc } = vi.hoisted(() => {
 });
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
 const base = { fecha: "2027-01-20", concepto: "Remesa", referencia: "REF-27", importe: -40 };
-const linea = {
-  ...base,
-  id: "linea",
-  saldo: null,
-  archivo: "mov.csv",
-  ocurrencia: 1,
-  revision: null,
-  vinculos: [],
-};
+const linea = { ...base, id: "linea", saldo: null, archivo: "mov.csv", ocurrencia: 1, revision: null, vinculos: [] };
 const movimiento = { ...base, id: "pago", aplicado: 0, version: "2" };
 const datos = { moneda: "USD", cierre: null, filas: [linea], movimientos: [movimiento] };
 const mostrar = (permiso = true) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <EvidenciaCuenta
-        cuenta="banco"
-        permiso={permiso}
-        recibido={{ cuenta: "banco", mes: "2027-01", revision: 1 }}
-      />
+      <EvidenciaCuenta cuenta="banco" permiso={permiso} recibido={{ cuenta: "banco", mes: "2027-01", revision: 1 }} />
     </QueryClientProvider>,
   );
 };
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-02-25T18:00:00Z"));
   rpc.mockReset().mockImplementation((_fn, p) => {
     if (p.p_accion === "recibir") return { data: { nuevas: 1, repetidas: 0 } };
     if (p.p_accion === "original") return { data: "QUJD" };
     return { data: p.p_accion === "revisar" ? datos : { ok: true } };
   });
 });
+afterEach(() => vi.useRealTimers());
 const click = (label: RegExp) => fireEvent.click(screen.getByRole("button", { name: label }));
 const detalle = async () => fireEvent.click(await screen.findByRole("button", { name: "Detalle" }));
 

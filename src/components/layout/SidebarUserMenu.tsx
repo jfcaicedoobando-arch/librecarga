@@ -69,14 +69,14 @@ export function SidebarUserMenu({
                     className={cn(
                       "block truncate leading-tight",
                       displayName
-                        ? "text-2xs text-sidebar-foreground/80"
+                        ? "text-label text-sidebar-foreground/80"
                         : "text-label font-medium text-sidebar-foreground",
                     )}
                   >
                     {email}
                   </span>
                   {roleLabel && (
-                    <span className="block text-2xs text-sidebar-foreground/80 truncate">
+                    <span className="block text-label text-sidebar-foreground/80 truncate">
                       {roleLabel}
                     </span>
                   )}
@@ -94,7 +94,7 @@ export function SidebarUserMenu({
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col gap-0.5">
               <span className="text-label font-medium truncate">{email}</span>
-              {roleLabel && <span className="text-2xs text-muted-foreground">{roleLabel}</span>}
+              {roleLabel && <span className="text-label text-muted-foreground">{roleLabel}</span>}
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />

@@ -34,6 +34,7 @@ export default function Auditoria() {
   const [tablaKey, setTablaKey] = useState(0);
   const [tablaFiltrados, setTablaFiltrados] = useState<HallazgoAuditoria[] | null>(null);
   const filasCsv = tab === "tabla" && tablaFiltrados ? tablaFiltrados : c.hallazgosFiltrados;
+  const exportDisabled = c.isLoading || c.isError || filasCsv.length === 0;
   const errorReporte = c.isError ? (
     <ErrorState title="No se pudo cargar la auditoría" onRetry={() => void c.refetch()} />
   ) : null;
@@ -74,15 +75,17 @@ export default function Auditoria() {
           actions={
             <div className="flex items-center gap-2">
               <Hint label="Exportar la lista filtrada a CSV">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => exportHallazgosCsv(filasCsv)}
-                  disabled={c.isLoading || c.isError || filasCsv.length === 0}
-                >
-                  <Download className="mr-2 h-4 w-4" />
-                  Exportar CSV
-                </Button>
+                <span className="inline-flex" tabIndex={exportDisabled ? 0 : undefined}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => exportHallazgosCsv(filasCsv)}
+                    disabled={exportDisabled}
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    Exportar CSV
+                  </Button>
+                </span>
               </Hint>
               <Button
                 variant="outline"

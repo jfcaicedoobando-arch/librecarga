@@ -76,7 +76,7 @@ function KpiLabel({
                 e.stopPropagation();
               }}
               aria-label={`Información: ${label}`}
-              className="relative z-10 inline-flex shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="relative z-10 inline-flex min-h-11 min-w-11 -m-3 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:m-0 md:min-h-0 md:min-w-0"
             >
               <Info className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -167,7 +167,7 @@ export function KpiBodyChip({
               <p className={cn("text-body-sm tabular-nums mt-0.5", kpiDeltaClass(deltaVariant))}>{delta}</p>
             )}
             {sublabel && !delta && (
-              <p className="text-body-sm text-muted-foreground line-clamp-2 break-words mt-0.5">
+              <p className="text-label text-muted-foreground line-clamp-2 break-words mt-0.5">
                 {sublabel}
               </p>
             )}

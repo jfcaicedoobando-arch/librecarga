@@ -8,6 +8,7 @@
 import { PencilLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { useCorregirDatosEntrante, useCorregirEntranteForm } from "@/features/cxp/hooks";
 import {
@@ -65,9 +66,7 @@ export function CorregirDatosEntranteDialog({ row, onOpenChange }: Props) {
       description={`Ajusta lo que declaraste al subir ${row?.nombre_archivo ?? "el archivo"}. Los archivos PDF/XML no cambian.`}
       footer={(
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={corregir.isPending}>
-            Cancelar
-          </Button>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={corregir.isPending} />
           <Button onClick={onSubmit} disabled={corregir.isPending || !form.listo}>
             {corregir.isPending ? "Guardando…" : "Guardar cambios"}
           </Button>

@@ -53,12 +53,12 @@ export default function TabTipoCambioDof() {
       { id: "fecha", header: "Fecha", cell: ({ row }) => formatDate(row.original.fecha) },
       {
         id: "usd", header: "USD / MXN",
-        meta: { className: "text-right font-mono tabular-nums", headerClassName: "text-right" },
+        meta: { className: "text-right tabular-nums", headerClassName: "text-right" },
         cell: ({ row }) => fmtTc(row.original.usd_mxn),
       },
       {
         id: "eur", header: "EUR / MXN",
-        meta: { className: "text-right font-mono tabular-nums", headerClassName: "text-right" },
+        meta: { className: "text-right tabular-nums", headerClassName: "text-right" },
         cell: ({ row }) => fmtTc(row.original.eur_mxn),
       },
       {

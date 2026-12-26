@@ -22,7 +22,7 @@ const SelectTrigger = ({ ref, className, children, ...props }: React.ComponentPr
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex items-center justify-between gap-2 text-left text-body [&>span]:min-w-0 [&>span]:text-left [&>span]:line-clamp-1",
+      "flex items-center justify-between gap-2 text-left text-base md:text-body [&>span]:min-w-0 [&>span]:text-left [&>span]:line-clamp-1",
       FIELD_HEIGHT_CLASS,
       FIELD_SURFACE_CLASS,
       FIELD_STATE_RADIX_CLASS,

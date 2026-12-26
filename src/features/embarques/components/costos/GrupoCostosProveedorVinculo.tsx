@@ -40,7 +40,7 @@ export function GrupoCostosProveedorVinculo({ proveedorNombre, onVincular }: Pro
           : "Solicita a un usuario autorizado para editar costos que lo vincule al catálogo antes de subir su factura."}
       </span>
       {onVincular && (
-        <Button size="sm" variant="outline" className="h-7 px-2" onClick={onVincular}>
+        <Button size="sm" variant="outline" className="min-h-11 px-2 md:h-7 md:min-h-0" onClick={onVincular}>
           <Link2 className="mr-1 h-3 w-3" /> Editar costos y vincular
         </Button>
       )}

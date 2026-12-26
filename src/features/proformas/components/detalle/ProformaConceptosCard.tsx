@@ -21,6 +21,7 @@ import {
   hayLineasIvaPorConfirmar,
 } from "@/lib/financial/lineasPorConfirmarIva";
 import { AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ProformaConceptoMobileCard } from "./ProformaConceptoMobileCard";
 import { TotalesFiscalesProforma } from "../TotalesFiscalesProforma";
 
@@ -87,13 +88,10 @@ export function ProformaConceptosCard({ conceptos, totales, emptyMessage, bloque
       </CardHeader>
       <CardContent className="p-0">
         {porConfirmar && (
-          <div
-            role="alert"
-            className="mx-4 mb-2 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-body-sm text-destructive"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            <span>{AVISO_IVA_POR_CONFIRMAR}</span>
-          </div>
+          <Alert variant="destructive" className="mx-4 mb-2 w-auto">
+            <AlertTriangle className="h-4 w-4" aria-hidden />
+            <AlertDescription>{AVISO_IVA_POR_CONFIRMAR}</AlertDescription>
+          </Alert>
         )}
         <ResponsiveDataTable
           columns={columns}

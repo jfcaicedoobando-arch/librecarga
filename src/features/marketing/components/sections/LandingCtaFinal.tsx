@@ -1,8 +1,6 @@
-import { Link } from "react-router";
-import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
 import { CTA_FINAL } from "../../routes/landingCopy";
 import { ProbarDemoButton } from "@/features/marketing/components/ProbarDemoButton";
+import { MarketingPrimaryCta } from "@/features/marketing/components/MarketingPrimaryCta";
 
 
 
@@ -17,11 +15,10 @@ export function LandingCtaFinal() {
           {CTA_FINAL.desc}
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
-            <Link to="/login?tab=signup">
-              Crear cuenta gratis <ArrowRight className="ml-1 h-4 w-4" />
-            </Link>
-          </Button>
+          <MarketingPrimaryCta
+            size="lg"
+            className="bg-accent text-accent-foreground hover:bg-accent/90"
+          />
           <ProbarDemoButton
             size="lg"
             variant="outline"

@@ -135,6 +135,7 @@ export default function TesoreriaEstadoCuenta() {
         </Card>
       ) : (
         <EstadoCuentaExtracto consulta={consulta} visibles={visibles}
+          resetKey={`${cuentaId}:${rango.desde}:${rango.hasta}:${texto}:${tipo}`}
           onAbrirPago={setRefPago} onLimpiarFiltros={limpiarMovimientos} />
       )}
 

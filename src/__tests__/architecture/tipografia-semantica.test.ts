@@ -2,9 +2,10 @@
  * Guardrail V-1 (Ola E · auditoría visual) — escala tipográfica semántica.
  *
  * El contrato tipográfico del ERP vive en `tailwind.config.ts`:
+ *   text-display  → títulos de página (vía PageHeader / DetailHeader)
  *   text-body     → cuerpo por defecto (14 px)
  *   text-body-sm  → cuerpo denso: celdas, listas compactas (13 px)
- *   text-label    → micro-copy, chips y badges (11 px)
+ *   text-label    → micro-copy, chips y badges (12 px)
  *
  * Los módulos ya migrados no pueden reintroducir los escalones crudos de
  * Tailwind (`text-sm` / `text-xs`), porque son los que hacían que el mismo rol
@@ -13,7 +14,7 @@
  * Cómo crecer: al migrar un módulo nuevo, agrégalo a `MODULOS_MIGRADOS`.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { walk, relPath } from "../../../scripts/lib/walk";
 
@@ -68,6 +69,11 @@ const MODULOS_MIGRADOS: readonly string[] = [
   "src/features/notificaciones",
   "src/features/search",
   "src/features/dev",
+  // Ronda 6 — infraestructura compartida sellada (.ts + .tsx).
+  "src/lib",
+  "src/hooks",
+  "src/routes",
+  "src/App.tsx",
 ];
 
 /** Escalones crudos de Tailwind prohibidos en los módulos migrados. */
@@ -76,18 +82,35 @@ const CRUDO = /\btext-(sm|xs)\b/;
 /** Clases fantasma que no existen en tailwind.config.ts. */
 const INEXISTENTE = /\btext-(caption|page|h[1-6])\b/;
 
+/** Tamaños sub-escala o arbitrarios en px prohibidos fuera de src/pdf. */
+const ARBITRARIO = /\btext-(?:3xs|\[\d+(?:\.\d+)?px\])\b/;
+
+function archivosDelModulo(modulo: string): string[] {
+  const full = join(ROOT, modulo);
+  if (!existsSync(full)) return [];
+  if (statSync(full).isFile()) return /\.(ts|tsx)$/.test(full) ? [full] : [];
+  const out: string[] = [];
+  for (const f of walk(full, {
+    excludeDirs: ["__tests__", "node_modules"],
+    excludeFileRe: /\.(test|spec)\.tsx?$/,
+  })) {
+    if (!/\.(ts|tsx)$/.test(f)) continue;
+    out.push(f);
+  }
+  return out;
+}
+
 describe("architecture — tipografía semántica (V-1)", () => {
   it.each(MODULOS_MIGRADOS)("%s no usa text-sm ni text-xs", (modulo) => {
     const violaciones: string[] = [];
-    for (const f of walk(join(ROOT, modulo), {
-      excludeDirs: ["__tests__", "node_modules"],
-      excludeFileRe: /\.(test|spec)\.tsx?$/,
-    })) {
-      if (!f.endsWith(".tsx")) continue;
+    for (const f of archivosDelModulo(modulo)) {
+      const rel = relPath(ROOT, f);
+      if (rel.startsWith("src/pdf/") || rel.startsWith("src/generators/")) continue;
       const lineas = readFileSync(f, "utf8").split("\n");
       for (let i = 0; i < lineas.length; i++) {
+        if (/^\s*(\/\/|\*|\/\*)/.test(lineas[i])) continue;
         if (CRUDO.test(lineas[i])) {
-          violaciones.push(`${relPath(ROOT, f)}:${i + 1}`);
+          violaciones.push(`${rel}:${i + 1}`);
         }
       }
     }
@@ -117,6 +140,30 @@ describe("architecture — tipografía semántica (V-1)", () => {
       violaciones,
       "Clases tipográficas inexistentes detectadas. Usa los tokens semánticos\n" +
         "del design system (text-label, text-body-sm, SectionHeading, text-subsection, etc.).\n\n" +
+        violaciones.join("\n"),
+    ).toEqual([]);
+  });
+
+  it("ningún archivo fuera de src/pdf usa text-3xs ni text-[Npx]", () => {
+    const violaciones: string[] = [];
+    for (const f of walk(join(ROOT, "src"), {
+      excludeDirs: ["__tests__", "node_modules"],
+      excludeFileRe: /\.(test|spec)\.tsx?$/,
+    })) {
+      if (!/\.(ts|tsx)$/.test(f)) continue;
+      const rel = relPath(ROOT, f);
+      if (rel.startsWith("src/pdf/")) continue;
+      const lineas = readFileSync(f, "utf8").split("\n");
+      for (let i = 0; i < lineas.length; i++) {
+        if (ARBITRARIO.test(lineas[i])) {
+          violaciones.push(`${rel}:${i + 1}`);
+        }
+      }
+    }
+    expect(
+      violaciones,
+      "Tamaños text-3xs o arbitrarios text-[Npx] detectados fuera de src/pdf.\n" +
+        "Usa tokens semánticos (text-label, text-overline, text-body-sm, etc.).\n\n" +
         violaciones.join("\n"),
     ).toEqual([]);
   });

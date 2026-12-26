@@ -46,30 +46,34 @@ export function TarifaQuickApprovalButtons({ variant, onAprobar, onRechazar, dis
   return (
     <div className="flex items-center gap-0.5">
       <Hint label="Aprobar tarifa">
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className="size-7 text-success hover:bg-success/10 hover:text-success"
-          onClick={(e) => { e.stopPropagation(); onAprobar(); }}
-          disabled={disabled}
-          aria-label="Aprobar tarifa"
-        >
-          <Check className="size-4" />
-        </Button>
+        <span className="inline-flex" tabIndex={disabled ? 0 : undefined}>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="min-h-11 min-w-11 text-success hover:bg-success/10 hover:text-success md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+            onClick={(e) => { e.stopPropagation(); onAprobar(); }}
+            disabled={disabled}
+            aria-label="Aprobar tarifa"
+          >
+            <Check className="size-4" />
+          </Button>
+        </span>
       </Hint>
       <Hint label="Rechazar tarifa">
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={(e) => { e.stopPropagation(); onRechazar(); }}
-          disabled={disabled}
-          aria-label="Rechazar tarifa"
-        >
-          <X className="size-4" />
-        </Button>
+        <span className="inline-flex" tabIndex={disabled ? 0 : undefined}>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="min-h-11 min-w-11 text-destructive hover:bg-destructive/10 hover:text-destructive md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+            onClick={(e) => { e.stopPropagation(); onRechazar(); }}
+            disabled={disabled}
+            aria-label="Rechazar tarifa"
+          >
+            <X className="size-4" />
+          </Button>
+        </span>
       </Hint>
     </div>
   );

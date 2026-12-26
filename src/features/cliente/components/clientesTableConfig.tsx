@@ -48,7 +48,7 @@ export function buildClientesColumns(): ColumnDef<ClienteRow, unknown>[] {
               </span>
             </Hint>
             {creditoClienteExcedido(row.original) && (
-              <Badge variant="destructive" className="shrink-0 text-2xs px-1.5 py-0">
+              <Badge variant="destructive" size="sm" className="shrink-0 px-1.5 py-0">
                 Crédito excedido
               </Badge>
             )}

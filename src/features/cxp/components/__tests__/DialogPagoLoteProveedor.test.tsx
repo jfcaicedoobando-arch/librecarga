@@ -6,6 +6,11 @@ import { DialogPagoLoteProveedor } from "../DialogPagoLoteProveedor";
 
 const submit = vi.fn();
 const setFecha = vi.fn();
+const forceNullClose = vi.hoisted(() => ({ value: false }));
+vi.mock("@/components/shared/formDialogCloseContext", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/components/shared/formDialogCloseContext")>();
+  return { ...mod, useFormDialogCerrar: () => { const real = mod.useFormDialogCerrar(); return forceNullClose.value ? null : real; } };
+});
 vi.mock("../../hooks/usePagoLotePreflight", () => ({
   usePagoLotePreflight: (_open: boolean, facturas: FacturaLoteCandidata[]) => ({
     facturas, pendiente: false, fallo: false, error: null, reintentar: vi.fn(),
@@ -51,5 +56,22 @@ describe("DialogPagoLoteProveedor", () => {
     expect(getBoton()).toBeEnabled();
     fireEvent.click(getBoton());
     expect(submit).toHaveBeenCalledOnce();
+  });
+
+  it("DialogPagoLoteProveedor cierra con Cancelar mediante fallback sin contexto", () => {
+    const onOpenChange = vi.fn();
+    forceNullClose.value = true;
+    try {
+      render(
+        <DialogPagoLoteProveedor
+          open onOpenChange={onOpenChange} proveedorId="p1" proveedorNombre="Prov"
+          proveedorOrigen="Nacional" moneda="MXN" facturas={[]} onDone={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    } finally {
+      forceNullClose.value = false;
+    }
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

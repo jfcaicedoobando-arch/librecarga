@@ -51,7 +51,7 @@ export function TotalesChipDesglose({
             Subtotal
             <ChevronDown className="h-3 w-3" aria-hidden />
           </span>
-          <span className="block text-base font-semibold tabular-nums leading-tight">
+          <span className="block text-section tabular-nums leading-tight">
             {formatCurrency(subtotal, moneda)}
           </span>
           <span className="block text-label tabular-nums leading-tight text-muted-foreground">

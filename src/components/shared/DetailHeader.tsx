@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/shared/Hint";
 import { cn } from "@/lib/utils";
 
 interface DetailHeaderProps {
@@ -48,8 +49,9 @@ interface DetailHeaderProps {
  *    de modo que funcione clic-medio / abrir en pestaña nueva.
  *  - El icono vive fuera del contenedor que envuelve, así nunca cae a su propia
  *    línea cuando el título es largo (caso Cliente con razón social completa).
- *  - El título usa `line-clamp-2 break-words` + `title` nativo: se leen hasta dos
- *    líneas y el texto completo queda disponible en tooltip.
+ *  - El título usa `line-clamp-2 break-words` + `<Hint>` cuando es texto: se
+ *    leen hasta dos líneas y el texto completo queda accesible en tooltip sin
+ *    duplicar el atributo nativo `title`.
  *  - `titleAs` permite degradar a `h2` en páginas que ya tienen un `h1` (CRM).
  *  - En móvil las acciones se alinean a la izquierda; sólo en `lg+` van a la derecha.
  */
@@ -126,11 +128,17 @@ export function DetailHeader({
           {icon ? <span className="mt-0.5 shrink-0 leading-none">{icon}</span> : null}
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <TitleTag
-                className="min-w-0 break-words text-display font-bold tracking-tight line-clamp-2"
-              >
-                {title}
-              </TitleTag>
+              {typeof title === "string" ? (
+                <Hint label={title} className="max-w-[min(28rem,calc(100vw-2rem))] whitespace-normal [overflow-wrap:anywhere]">
+                  <TitleTag className="min-w-0 break-words text-display tracking-tight line-clamp-2">
+                    {title}
+                  </TitleTag>
+                </Hint>
+              ) : (
+                <TitleTag className="min-w-0 break-words text-display tracking-tight line-clamp-2">
+                  {title}
+                </TitleTag>
+              )}
               {badge}
             </div>
             {subtitle ? (

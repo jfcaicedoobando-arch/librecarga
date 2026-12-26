@@ -51,7 +51,7 @@ export function ProfitTooltipContent({ data }: { data: ArribosEsteMes }) {
               ({margenPct.toFixed(1)}%)
             </span>
           </span>
-          <span className={`text-base font-bold tabular-nums text-right ${profitColor}`}>
+          <span className={`text-card-title font-bold tabular-nums text-right ${profitColor}`}>
             {formatCurrency(profit, "MXN")}
           </span>
         </div>

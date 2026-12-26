@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import type { useCotejoTextoPdf } from "../hooks/useCotejoTextoPdf";
@@ -19,7 +20,7 @@ export function CotejoTextoPdf({ resultado, alCambiar }: Props) {
   const { comparados, coincidencias, diferencias, pendientes } = cotejo;
   return (
     <section aria-label="Cotejo con el texto del original" className="space-y-2 rounded-md border p-3">
-      <h4 className="font-medium">Cotejo con el texto del original</h4>
+      <SectionHeading as="h3" variant="subsection">Cotejo con el texto del original</SectionHeading>
       <p>Campos comparados · {comparados}. Movimientos que coinciden · {coincidencias} de {evidencia.movimientos.length} reconocidos en el PDF.</p>
       {!!evidencia.sinTexto.length && <p>Sin texto utilizable en las páginas {evidencia.sinTexto.slice(0, 20).join(", ")}{evidencia.sinTexto.length > 20 && "…"}. Revísalas en el original.</p>}
       {!!evidencia.ambiguos && <p>Hay campos con valores distintos en el PDF. Verifícalos directamente.</p>}

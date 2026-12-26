@@ -1,6 +1,8 @@
 /**
  * Resumen visual de conceptos y totales de una proforma en el portal público.
  */
+import { AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/formatters";
 import type { PortalProformaConcepto, PortalProformaData } from "@/features/proformas/services/portalPublico";
@@ -36,15 +38,15 @@ function BloqueTotalesPortal({ moneda, subtotal, iva, total, estimado = false }:
       <div className="text-overline text-muted-foreground">{moneda}</div>
       <div className="flex justify-between gap-6">
         <span className="text-muted-foreground">Subtotal</span>
-        <span>{fmtDinero(subtotal, moneda)}</span>
+        <span className="tabular-nums">{fmtDinero(subtotal, moneda)}</span>
       </div>
       <div className="flex justify-between gap-6">
         <span className="text-muted-foreground">IVA</span>
-        <span>{fmtDinero(iva, moneda)}</span>
+        <span className="tabular-nums">{fmtDinero(iva, moneda)}</span>
       </div>
-      <div className="flex justify-between gap-6 text-base font-semibold border-t pt-2 mt-2">
+      <div className="flex justify-between gap-6 text-section border-t pt-2 mt-2">
         <span>{estimado ? "Total estimado" : "Total"}</span>
-        <span>{fmtDinero(total, moneda)}</span>
+        <span className="tabular-nums">{fmtDinero(total, moneda)}</span>
       </div>
     </div>
   );
@@ -71,11 +73,11 @@ export function PortalProformaResumen({ proforma, conceptos }: Props) {
         <div className="grid grid-cols-2 gap-4 text-body">
           <div>
             <div className="text-overline text-muted-foreground">Número</div>
-            <div className="font-semibold">{proforma.numero ?? "—"}</div>
+            <div className="font-mono font-semibold tabular-nums">{proforma.numero ?? "—"}</div>
           </div>
           <div>
             <div className="text-overline text-muted-foreground">Embarque</div>
-            <div className="font-semibold">{proforma.expediente ?? "—"}</div>
+            <div className="font-mono font-semibold tabular-nums">{proforma.expediente ?? "—"}</div>
           </div>
           <div>
             <div className="text-overline text-muted-foreground">Cliente</div>
@@ -88,12 +90,10 @@ export function PortalProformaResumen({ proforma, conceptos }: Props) {
         </div>
 
         {porConfirmar && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-body-sm text-destructive"
-          >
-            <span>{AVISO_IVA_POR_CONFIRMAR}</span>
-          </div>
+          <Alert variant="destructive">
+            <AlertTriangle className="size-4" aria-hidden />
+            <AlertDescription>{AVISO_IVA_POR_CONFIRMAR}</AlertDescription>
+          </Alert>
         )}
 
         {conceptos.length > 0 && (
@@ -112,10 +112,10 @@ export function PortalProformaResumen({ proforma, conceptos }: Props) {
                 {conceptos.map((c) => (
                   <TableRow key={c.id} className="border-b last:border-0">
                     <TableCell className="pr-2">{c.descripcion ?? "—"}</TableCell>
-                    <TableCell className="text-right">{c.cantidad ?? "—"}</TableCell>
-                    <TableCell className="text-right">{fmtDinero(c.precio_unitario, c.moneda ?? moneda)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{c.cantidad ?? "—"}</TableCell>
+                    <TableCell className="text-right tabular-nums">{fmtDinero(c.precio_unitario, c.moneda ?? moneda)}</TableCell>
                     <TableCell>{etiquetaTratamientoFila(c)}</TableCell>
-                    <TableCell className="pl-2 text-right">{fmtDinero(c.importe, c.moneda ?? moneda)}</TableCell>
+                    <TableCell className="pl-2 text-right tabular-nums">{fmtDinero(c.importe, c.moneda ?? moneda)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -149,15 +149,15 @@ export function PortalProformaResumen({ proforma, conceptos }: Props) {
           <div className="border-t pt-3 space-y-1 text-body">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Subtotal</span>
-              <span>{fmtDinero(proforma.subtotal, moneda)}</span>
+              <span className="tabular-nums">{fmtDinero(proforma.subtotal, moneda)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">IVA</span>
-              <span>{fmtDinero(proforma.iva, moneda)}</span>
+              <span className="tabular-nums">{fmtDinero(proforma.iva, moneda)}</span>
             </div>
-            <div className="flex justify-between text-base font-semibold border-t pt-2 mt-2">
+            <div className="flex justify-between text-section border-t pt-2 mt-2">
               <span>{porConfirmar ? "Total estimado" : "Total"}</span>
-              <span>{fmtDinero(proforma.total, moneda)}</span>
+              <span className="tabular-nums">{fmtDinero(proforma.total, moneda)}</span>
             </div>
           </div>
         )}

@@ -15,7 +15,7 @@
   background: hsl(var(--card));
   color: hsl(var(--card-foreground));
   box-shadow: var(--shadow-overlay), 0 8px 28px hsl(var(--scrim) / 0.16);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 :root.dark [data-sonner-toast].lc-toast {
@@ -41,7 +41,7 @@
 [data-sonner-toast].lc-toast [data-description] {
   color: hsl(var(--muted-foreground));
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
 [data-sonner-toast].lc-toast [data-button] {

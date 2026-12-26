@@ -11,6 +11,7 @@ import { Hint } from "@/components/shared/Hint";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { usePagoLoteState } from "@/features/cxp/hooks/usePagoLoteState";
 import { formatCurrency } from "@/lib/formatters";
@@ -50,14 +51,13 @@ export function DialogPagoLoteProveedor(p: Props) {
   const mostrarAlertaPreflight = Boolean(preflight.error) && !verificando;
   const [fechaInvalida, setFechaInvalida] = useState(false);
 
+  const submitDisabled = !!s.error || fechaInvalida;
   const footer = (
     <>
-      <Button variant="outline" onClick={() => p.onOpenChange(false)} disabled={s.guardando}>
-        Cancelar
-      </Button>
+      <FormDialogCancelarBoton onCancelar={() => p.onOpenChange(false)} disabled={s.guardando} />
       <Hint label={s.error ?? (fechaInvalida ? "Corrige la fecha del pago." : undefined)}>
-        <span className="inline-flex">
-          <Button onClick={() => { if (!fechaInvalida) s.submit(); }} disabled={!!s.error || fechaInvalida} loading={s.guardando}>
+        <span className="inline-flex" tabIndex={submitDisabled ? 0 : undefined}>
+          <Button onClick={() => { if (!fechaInvalida) s.submit(); }} disabled={submitDisabled} loading={s.guardando}>
             {s.guardando ? "Guardando…" : "Registrar pago en lote"}
           </Button>
         </span>

@@ -8,6 +8,7 @@ import { ChartSkeleton } from "@/components/shared/ChartSkeleton";
 import { ShieldCheck } from "lucide-react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ChartTooltip } from "@/components/shared/ChartTooltip";
+import { CHART_TICK } from "@/lib/chartTokens";
 
 interface Row {
   fn: string;
@@ -34,8 +35,8 @@ export default function HealthTopErrorsChart({ loading, data }: Props) {
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={data} layout="vertical" margin={{ left: 8 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
-              <YAxis type="category" dataKey="fn" tick={{ fontSize: 11 }} width={140} />
+              <XAxis type="number" tick={CHART_TICK} allowDecimals={false} />
+              <YAxis type="category" dataKey="fn" tick={CHART_TICK} width={140} />
               <Tooltip content={<ChartTooltip />} />
               <Bar dataKey="errors" fill="hsl(var(--destructive))" name="Errores" isAnimationActive={false} />
             </BarChart>

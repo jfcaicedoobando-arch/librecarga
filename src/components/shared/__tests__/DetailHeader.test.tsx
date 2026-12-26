@@ -67,4 +67,9 @@ describe("<DetailHeader />", () => {
     renderInRouter(<DetailHeader title="Razón social muy larga SA de CV" />);
     expect(screen.getByRole("heading", { level: 1 })).not.toHaveAttribute("title");
   });
+
+  it("DetailHeader renderiza un title ReactNode sin envolverlo en Hint de texto", () => {
+    renderInRouter(<DetailHeader title={<span>Folio <strong>EMB-42</strong></span>} />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Folio EMB-42");
+  });
 });

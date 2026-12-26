@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { getErrorMessage } from "@/lib/errors";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { fetchCatalogosImportacionCorreo, fetchTarifasConflictosImportacion } from "@/features/costeo/services/importacionTarifasCorreo";
@@ -55,7 +56,7 @@ interface AccionesProps {
 function ExtraerCorreoAcciones({ tarifasPreparadas, importado, cargando, importando, seleccionadas, onCerrar, onBuscar, onImportar }: AccionesProps) {
   return (
     <>
-      <Button variant="outline" disabled={importando} onClick={onCerrar}>Cerrar</Button>
+      <FormDialogCancelarBoton onCancelar={onCerrar} disabled={importando}>Cerrar</FormDialogCancelarBoton>
       {!importado && !tarifasPreparadas && (
         <Button onClick={onBuscar} disabled={cargando || importando}>
           {cargando ? "Leyendo correos…" : tarifasPreparadas === 0 ? "Volver a buscar" : "Buscar tarifas en el correo"}

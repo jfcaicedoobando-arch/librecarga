@@ -116,7 +116,7 @@ export function BandejaPorCobrar() {
           </SelectContent>
         </Select>
       }
-      counter={<>Mostrando <strong className="text-foreground">{paged.filteredCount}</strong> de {filas.length} facturas por cobrar</>}
+      counter={<>Mostrando <strong className="text-foreground tabular-nums">{paged.filteredCount}</strong> de <span className="tabular-nums">{filas.length}</span> facturas por cobrar</>}
     >
       <Card>
         <CardContent className="p-0">
@@ -146,7 +146,7 @@ export function BandejaPorCobrar() {
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold text-body truncate font-mono">{r.numero}</div>
                     <div className="text-body-sm text-muted-foreground truncate mt-0.5">{toTitleCase(r.cliente_nombre)}</div>
-                    <div className="text-label text-muted-foreground mt-0.5">
+                    <div className="text-label text-muted-foreground mt-0.5 tabular-nums">
                       Vence {formatDate(r.fecha_vencimiento)} · {formatCurrency(r.saldo, r.moneda)}
                     </div>
                   </div>

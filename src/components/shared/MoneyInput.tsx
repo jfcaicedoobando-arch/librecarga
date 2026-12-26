@@ -161,7 +161,7 @@ const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(
           className={cn("text-right tabular-nums", currency && "pr-12", className)}
         />
         {topeAplicado && (
-          <p role="status" className="mt-1 text-2xs text-destructive">
+          <p role="status" className="mt-1 text-body-sm text-destructive">
             Se ajustó al máximo permitido.
           </p>
         )}

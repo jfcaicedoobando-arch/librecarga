@@ -96,13 +96,13 @@ export default function ComprasPorAprobar() {
           >
             <TabsList>
               <TabsTrigger value="pendiente">
-                Pendientes <span className="ml-1.5 text-2xs opacity-70">({textoConteoAprobacion(pendientes)})</span>
+                Pendientes <span className="ml-1.5 text-label opacity-70">({textoConteoAprobacion(pendientes)})</span>
               </TabsTrigger>
               <TabsTrigger value="aprobada">
-                Aprobadas <span className="ml-1.5 text-2xs opacity-70">({textoConteoAprobacion(aprobadas)})</span>
+                Aprobadas <span className="ml-1.5 text-label opacity-70">({textoConteoAprobacion(aprobadas)})</span>
               </TabsTrigger>
               <TabsTrigger value="rechazada">
-                Rechazadas <span className="ml-1.5 text-2xs opacity-70">({textoConteoAprobacion(rechazadas)})</span>
+                Rechazadas <span className="ml-1.5 text-label opacity-70">({textoConteoAprobacion(rechazadas)})</span>
               </TabsTrigger>
             </TabsList>
           </Tabs>

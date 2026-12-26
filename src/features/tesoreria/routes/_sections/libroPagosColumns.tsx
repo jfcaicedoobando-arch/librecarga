@@ -17,7 +17,7 @@ import {
 } from "@/features/tesoreria/domain/libroPagos";
 
 function EstadoRep({ pago }: { pago: PagoLibro }) {
-  if (pago.tipo !== "cobro") return <span className="text-2xs text-muted-foreground">N/A</span>;
+  if (pago.tipo !== "cobro") return <span className="text-label text-muted-foreground">N/A</span>;
   return <StatusBadge domain="rep" status={estadoRepCanonico(pago.estado_rep)} />;
 }
 
@@ -29,7 +29,7 @@ export function libroPagosColumns(): ColumnDef<PagoLibro, unknown>[] {
       accessorFn: (p) => p.fecha,
       meta: { width: "w-28" },
       cell: ({ row }) => (
-        <span className="whitespace-nowrap text-body-sm">{formatDate(row.original.fecha)}</span>
+        <span className="whitespace-nowrap text-body-sm tabular-nums">{formatDate(row.original.fecha)}</span>
       ),
     },
     {
@@ -54,7 +54,7 @@ export function libroPagosColumns(): ColumnDef<PagoLibro, unknown>[] {
           </Hint>
           {row.original.notas ? (
             <Hint label={row.original.notas}>
-              <span className="block truncate text-2xs text-muted-foreground">{row.original.notas}</span>
+              <span className="block truncate text-label text-muted-foreground">{row.original.notas}</span>
             </Hint>
           ) : null}
         </div>
@@ -74,9 +74,9 @@ export function libroPagosColumns(): ColumnDef<PagoLibro, unknown>[] {
           row.original.tipo === "cobro" ? "Parte de un cobro en lote" : "Parte de un pago en lote";
         return (
           <div className="space-y-0.5">
-            <span className="block text-body-sm font-medium">{folio}</span>
+            <span className={`block text-body-sm font-medium${row.original.documento_folio ? " font-mono" : ""}`}>{folio}</span>
             {enLote ? (
-              <span className="block text-2xs text-muted-foreground">{etiquetaLote}</span>
+              <span className="block text-label text-muted-foreground">{etiquetaLote}</span>
             ) : null}
           </div>
         );
@@ -94,8 +94,8 @@ export function libroPagosColumns(): ColumnDef<PagoLibro, unknown>[] {
             </span>
           </Hint>
           {row.original.referencia ? (
-            <span className="block truncate text-2xs text-muted-foreground">
-              Ref. {row.original.referencia}
+            <span className="block truncate text-label text-muted-foreground">
+              Ref. <span className="font-mono">{row.original.referencia}</span>
             </span>
           ) : null}
         </div>

@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
+import { MarketingPrimaryCta } from "@/features/marketing/components/MarketingPrimaryCta";
 
 /**
  * Barra inferior fija para móvil que aparece tras hacer scroll > 50% del viewport.
@@ -29,11 +27,7 @@ export function MobileStickyCta() {
       role="region"
       aria-label="Acción rápida"
     >
-      <Button asChild size="lg" className="w-full">
-        <Link to="/login?tab=signup">
-          Crear cuenta gratis <ArrowRight className="ml-1 h-4 w-4" />
-        </Link>
-      </Button>
+      <MarketingPrimaryCta size="lg" className="w-full" />
     </div>
   );
 }

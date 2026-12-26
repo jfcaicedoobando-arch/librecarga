@@ -36,7 +36,7 @@ export function FacturaProveedorHeader({ factura: f, actions }: Props) {
       backTo={volver}
       backLabel={desdeTesoreria ? "Volver a Pagos programados" : "Volver a Facturas de proveedor"}
       icon={<ReceiptText className="h-6 w-6 shrink-0 text-accent" />}
-      title={<span className="font-mono tabular-nums">{f.folio_interno}</span>}
+      title={<span className="font-mono tabular-nums tracking-normal">{f.folio_interno}</span>}
       badge={<EstadoFacturaCxPCell factura={f} variant="detalle" />}
       subtitle={
         <span className="flex flex-wrap items-center gap-x-2">

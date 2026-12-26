@@ -13,7 +13,7 @@ function EstadoBadge({ estado, atenuado = false }: { estado: string; atenuado?: 
   const visual = getEstadoVisual(estado);
   return (
     <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 text-2xs font-medium ${visual.badge} ${atenuado ? "opacity-60" : ""}`}
+      className={`inline-flex items-center rounded px-1.5 py-0.5 text-label font-medium ${visual.badge} ${atenuado ? "opacity-60" : ""}`}
     >
       {/* FIX 6 (P3): si la bitácora guardó el estado como slug, se muestra en es-MX. */}
       {humanizarEnum(estado)}

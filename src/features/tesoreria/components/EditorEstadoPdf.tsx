@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { SectionHeading } from "@/components/shared/SectionHeading";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,6 +35,10 @@ function leerInicialPdf(estado: EstadoPdf, paginasDetectadas: number | null | un
     : inicial;
 }
 
+function hayCambiosEditor(datos: LecturaPdf, inicial: LecturaPdf, motivo: string, acepto: boolean, confirmado: boolean) {
+  return JSON.stringify(datos) !== JSON.stringify(inicial) || motivo.trim().length > 0 || acepto || confirmado;
+}
+
 function esLecturaBloqueada(errores: number, obsoleto: boolean, cotejoBloqueado: boolean, f: { from: boolean; to: boolean; lines: boolean }) {
   return errores > 0 || obsoleto || cotejoBloqueado || f.from || f.to || f.lines;
 }
@@ -48,12 +53,15 @@ export function EditorEstadoPdf({ cuenta, estado, ocupado, obsoleto, guardar, ce
   const motivoId = useId();
   const aceptoId = useId();
   const paginasDetectadas = paginasOriginal(estado);
-  const [datos, actualizar] = useState(() => leerInicialPdf(estado, paginasDetectadas));
+  const [inicial] = useState(() => leerInicialPdf(estado, paginasDetectadas));
+  const [datos, actualizar] = useState(inicial);
   const [confirmado, confirmar] = useState(false);
   const [pendiente, solicitar] = useState<EvaluacionPdf>();
   const [motivo, justificar] = useState("");
   const [acepto, aceptar] = useState(false);
+  const [confirmCerrar, setConfirmCerrar] = useState(false);
   const [fechasInvalidas, setFechasInvalidas] = useState({ from: false, to: false, lines: false });
+  const hayCambios = hayCambiosEditor(datos, inicial, motivo, acepto, confirmado);
   const reiniciar = () => { confirmar(false); solicitar(undefined); justificar(""); aceptar(false); };
   const cambiar = (campos: Partial<LecturaPdf>) => {
     actualizar((anterior) => ({ ...anterior, ...campos, status: "review" }));
@@ -98,9 +106,8 @@ export function EditorEstadoPdf({ cuenta, estado, ocupado, obsoleto, guardar, ce
             onFechaInvalida={(campo, inv) => setFechasInvalidas((prev) => ({ ...prev, [campo]: inv }))}
           />
           <MovimientosEstadoPdf
-            lineas={datos.lines}
-            cambiar={(lines) => cambiar({ lines })}
-            disabled={ocupado}
+            lineas={datos.lines} desde={datos.from} hasta={datos.to}
+            cambiar={(lines) => cambiar({ lines })} disabled={ocupado}
             onInvalidChange={(inv) => setFechasInvalidas((prev) => ({ ...prev, lines: inv }))}
           />
           <div className="space-y-3 rounded-md bg-muted/40 p-3 text-body-sm">
@@ -166,10 +173,17 @@ export function EditorEstadoPdf({ cuenta, estado, ocupado, obsoleto, guardar, ce
               <Button type="button" variant="outline" disabled={!permiteBorrador || obsoleto}
                 onClick={() => guardar({ ...datos, status: "review" })}>Guardar borrador</Button>
             )}
-            <Button type="button" variant="ghost" onClick={cerrar}>Cerrar sin guardar</Button>
+            <Button type="button" variant="ghost" onClick={() => (hayCambios ? setConfirmCerrar(true) : cerrar())}>Cerrar sin guardar</Button>
           </div>
         </fieldset>
       </CardContent>
+      <ConfirmActionDialog
+        open={confirmCerrar} onOpenChange={setConfirmCerrar} variant="destructive"
+        title="¿Descartar los cambios sin guardar?"
+        description="Se perderán las correcciones realizadas en la revisión del PDF."
+        confirmLabel="Descartar cambios" cancelLabel="Seguir editando"
+        onConfirm={() => { setConfirmCerrar(false); cerrar(); }}
+      />
     </Card>
   );
 }

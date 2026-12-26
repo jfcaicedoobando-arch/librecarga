@@ -76,7 +76,9 @@ export function PortalHeader({
 
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <ThemeToggle />
-          <FeedbackButton />
+          <div className="hidden sm:contents">
+            <FeedbackButton />
+          </div>
           <PortalNotificationsBell />
           <PortalUserMenu
             initials={initials}

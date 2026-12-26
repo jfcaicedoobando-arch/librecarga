@@ -23,7 +23,7 @@ export function TarjetaReporte({ reporte, canEdit, onEditar, onEliminar }: Props
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 pb-2">
-        <CardTitle className="text-base font-semibold leading-tight">{reporte.nombre}</CardTitle>
+        <CardTitle className="font-semibold leading-tight">{reporte.nombre}</CardTitle>
         {canEdit && (
           <div className="flex shrink-0 items-center gap-1">
             <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-8 sm:w-8" onClick={() => onEditar(reporte)} aria-label={`Editar ${reporte.nombre}`}>

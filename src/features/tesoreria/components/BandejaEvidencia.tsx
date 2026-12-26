@@ -11,7 +11,7 @@ import { MonthPickerMx } from "@/components/ui/month-picker-mx";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { todayLocalISO } from "@/lib/date/today";
+import { ymMx } from "@/lib/date/mx";
 import type { CuentaPdf } from "../domain/estadoPdf";
 import { clavePropuesta, etiquetaEstado, partida, propuestas, type AccionBanco } from "../domain/evidencia";
 import { useRevisionMes } from "../hooks/useRevisionMes";
@@ -50,7 +50,8 @@ export function BandejaEvidencia({ cuenta, periodo, datosCuenta, cambiarPeriodo,
 }) {
   const periodoId = useId();
   const [periodoInvalido, setPeriodoInvalido] = useState(false);
-  const [mesLocal, setMesLocal] = useState(() => periodo ?? todayLocalISO().slice(0, 7));
+  const mesActual = ymMx();
+  const [mesLocal, setMesLocal] = useState(() => periodo ?? mesActual);
   const mes = cambiarPeriodo ? periodo ?? mesLocal : mesLocal;
   return (
     <Card className="my-4">
@@ -61,7 +62,7 @@ export function BandejaEvidencia({ cuenta, periodo, datosCuenta, cambiarPeriodo,
         </p>
         <div className="max-w-xs space-y-1">
           <Label htmlFor={periodoId}>Periodo</Label>
-          <MonthPickerMx id={periodoId} value={mes} clearable={false}
+          <MonthPickerMx id={periodoId} value={mes} clearable={false} max={mesActual} calendarMax={mesActual}
             onInvalidChange={setPeriodoInvalido} onChange={cambiarPeriodo ?? setMesLocal} />
         </div>
         {!periodoInvalido && mes && datosCuenta?.id === cuenta && (
@@ -159,7 +160,7 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
           onClick={() => marcar(visible.flatMap((x) => (x.exacto ? [clavePropuesta(x.linea, x.exacto)] : [])).slice(0, 500))}>
           Seleccionar exactas
         </Button>
-        <Button size="sm" loading={accion.isPending}
+        <Button size="sm" loading={accion.isPending} className="tabular-nums"
           disabled={!puedeConfirmarSeleccion(elegidas.length, marcados.length, q.isFetching, accion.isPending)}
           onClick={() => accion.mutate({ tipo: "confirmar", datos: { partidas: elegidas } })}>
           Confirmar selección ({elegidas.length})
@@ -171,7 +172,7 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
         error={error} errorDescarga={descargar.isError}
       />
       <TablaEvidencia filas={visible} moneda={moneda} corte={q.data.corte} marcados={marcados}
-        marcar={marcar} setSeleccion={setSeleccion} seleccion={activa?.linea.id} detalleId={detalleId} />
+        resetKey={`${cuenta}:${mes}:${filtro}`} marcar={marcar} setSeleccion={setSeleccion} seleccion={activa?.linea.id} detalleId={detalleId} />
       {activa && (
         <section key={activa.linea.id} id={detalleId} ref={enfocarDetalle} tabIndex={-1}
           aria-label="Detalle de la línea bancaria" className="min-w-0 space-y-2 scroll-mt-20">

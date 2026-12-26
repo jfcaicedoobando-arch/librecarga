@@ -125,7 +125,7 @@ const ContenidoTarjeta = memo(function ContenidoTarjeta({
           type="button"
           aria-label={`Ver oportunidad ${op.nombre}`}
           onClick={(event) => { event.stopPropagation(); onClick(); }}
-          className={`rounded-sm text-left font-medium text-body line-clamp-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${arrastrable ? "pr-8" : ""}`}
+          className={`rounded-sm text-left font-medium text-body line-clamp-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${arrastrable ? "pr-12 md:pr-10" : ""}`}
         >{op.nombre}</button>
       </Hint>
       <EtiquetaEmpresaEliminada oportunidadId={op.id} />
@@ -137,8 +137,8 @@ const ContenidoTarjeta = memo(function ContenidoTarjeta({
         </Hint>
       ) : null}
       <div className="flex items-center justify-between pt-1">
-        <span className="text-body-sm font-semibold">{formatCurrencyCompact(montoEstimado, op.moneda)}</span>
-        <Badge variant="secondary" className="text-label h-5 px-1.5">{op.probabilidad}%</Badge>
+        <span className="text-body-sm font-semibold tabular-nums">{formatCurrencyCompact(montoEstimado, op.moneda)}</span>
+        <Badge variant="secondary" className="text-label tabular-nums h-5 px-1.5">{op.probabilidad}%</Badge>
       </div>
 
       {semaforo !== "sin_criterios" && avance ? (

@@ -6,6 +6,7 @@
  *   - Banners de pagos/re-aprobación unificados con banda de contexto.
  */
 import { AlertTriangle, ShieldAlert, FileSpreadsheet } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
@@ -28,14 +29,11 @@ function BannerContexto({
   icon: typeof AlertTriangle;
   children: React.ReactNode;
 }) {
-  const cls = tone === "warn"
-    ? "border-warning/30 bg-warning/5 text-warning"
-    : "border-primary/30 bg-primary/5 text-primary";
   return (
-    <div className={`flex gap-2 rounded-md border px-3 py-2 text-body-sm ${cls}`}>
-      <Icon className="h-4 w-4 shrink-0 mt-0.5" />
-      <div className="text-foreground/90">{children}</div>
-    </div>
+    <Alert variant={tone === "warn" ? "warning" : "info"} role="status" className="py-2.5">
+      <Icon className="size-4" aria-hidden />
+      <AlertDescription className="text-body-sm">{children}</AlertDescription>
+    </Alert>
   );
 }
 
@@ -152,9 +150,10 @@ export function DialogEditarFacturaProveedor({ factura, onOpenChange }: Props) {
       )}
 
       {ctl.isErrorRow && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-body text-destructive">
-          No se pudo cargar la factura. Cierra y vuelve a abrir el diálogo.
-        </div>
+        <Alert variant="destructive" className="py-2.5">
+          <AlertTriangle className="size-4" aria-hidden />
+          <AlertDescription>No se pudo cargar la factura. Cierra y vuelve a abrir el diálogo.</AlertDescription>
+        </Alert>
       )}
 
       {!ctl.isLoadingRow && factura && (

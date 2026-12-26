@@ -31,8 +31,8 @@ export function VsRealFila({ fila, striped }: Props) {
       <TableCell className="font-medium">
         <div className="flex items-center gap-2">
           <span>{fila.categoria_nombre}</span>
-          {sinBaseConGasto && <Badge variant="outline" className="text-2xs text-warning">{etiquetaGastoSinPresupuesto(fila)}</Badge>}
-          {exceso && <Badge variant="destructive" className="text-2xs">Excede</Badge>}
+          {sinBaseConGasto && <Badge variant="outline" className="text-warning">{etiquetaGastoSinPresupuesto(fila)}</Badge>}
+          {exceso && <Badge variant="destructive">Excede</Badge>}
         </div>
       </TableCell>
       <TableCell className="text-right tabular-nums">{formatCurrency(fila.presupuesto_mxn, "MXN")}</TableCell>

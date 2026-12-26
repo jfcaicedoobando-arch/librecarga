@@ -131,13 +131,10 @@ function FacturaDatosFiscalesContenido({ factura, conceptos = [] }: Props) {
       </CardHeader>
       <CardContent className="space-y-4">
         {avisoTC && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-body text-destructive"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            <span>{avisoTC}</span>
-          </div>
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" aria-hidden />
+            <AlertDescription>{avisoTC}</AlertDescription>
+          </Alert>
         )}
         {avisoPpdNoObjeto && (
           <Alert variant="info" role="status">

@@ -11,7 +11,7 @@ import { Landmark } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { SectionHeading } from "@/components/shared/SectionHeading";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatTipoCambio } from "@/lib/formatters";
 import {
   TIPO_PAGO_DETALLE_LABELS, esDineroRecibido,
   type MovimientoConciliado, type PagoDetalleEncabezado,
@@ -34,9 +34,9 @@ function monedaDelMovimiento(
 
 function Dato({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-0.5">
+    <div className="min-w-0 space-y-0.5">
       <p className="text-overline text-muted-foreground">{label}</p>
-      <p className="text-body">{children}</p>
+      <p className="min-w-0 break-words text-body">{children}</p>
     </div>
   );
 }
@@ -74,7 +74,7 @@ export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
           // equivalente en pesos inventado.
           pago.tipo_cambio && pago.monto_mxn != null ? (
             <p className="text-body-sm tabular-nums text-muted-foreground">
-              Equivale a {formatCurrency(pago.monto_mxn, "MXN")} (TC {pago.tipo_cambio.toFixed(4)})
+              Equivale a {formatCurrency(pago.monto_mxn, "MXN")} (TC {formatTipoCambio(pago.tipo_cambio)})
             </p>
           ) : (
             <p className="text-body-sm text-warning">
@@ -88,7 +88,7 @@ export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
         <Dato label="Fecha">{formatDate(pago.fecha)}</Dato>
         <Dato label={esCliente ? "Cliente" : "Proveedor"}>{pago.contraparte ?? "—"}</Dato>
         <Dato label="Método">{pago.metodo_pago ?? "—"}</Dato>
-        <Dato label="Referencia">{pago.referencia ?? "—"}</Dato>
+        <Dato label="Referencia">{pago.referencia ? <span className="font-mono">{pago.referencia}</span> : "—"}</Dato>
         <Dato label="Cuenta bancaria">{pago.cuenta_alias ?? "—"}</Dato>
         {pago.saldo_disponible != null ? (
           <Dato label="Saldo del anticipo">
@@ -168,7 +168,7 @@ export function BloqueMovimiento({
               {esCargo ? "Cargo" : "Abono"}
             </p>
             {movimiento.referencia ? (
-              <p className="text-body-sm text-muted-foreground">Ref. {movimiento.referencia}</p>
+              <p className="break-words text-body-sm text-muted-foreground">Ref. <span className="font-mono">{movimiento.referencia}</span></p>
             ) : null}
           </div>
           <span className={`whitespace-nowrap tabular-nums text-body font-semibold ${esCargo ? "text-destructive" : "text-success"}`}>
@@ -176,7 +176,7 @@ export function BloqueMovimiento({
           </span>
         </div>
         {movimiento.conciliado_at ? (
-          <p className="text-2xs text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Registro en el auxiliar el {formatDate(movimiento.conciliado_at)}
           </p>
         ) : null}

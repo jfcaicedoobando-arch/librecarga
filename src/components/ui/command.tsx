@@ -55,7 +55,7 @@ const CommandInput = ({ ref, className, ...props }: React.ComponentPropsWithoutR
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
-        "flex w-full rounded-md bg-transparent py-3 text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+        "flex w-full rounded-md bg-transparent py-3 text-base md:text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
       FIELD_HEIGHT_CLASS,
         className,
       )}
@@ -84,7 +84,7 @@ const CommandGroup = ({ ref, className, ...props }: React.ComponentPropsWithoutR
   <CommandPrimitive.Group
     ref={ref}
     className={cn(
-      "overflow-visible p-1 text-foreground [&_[cmdk-group-heading]]:sticky [&_[cmdk-group-heading]]:top-0 [&_[cmdk-group-heading]]:z-10 [&_[cmdk-group-heading]]:bg-popover [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground",
+      "overflow-visible p-1 text-foreground [&_[cmdk-group-heading]]:sticky [&_[cmdk-group-heading]]:top-0 [&_[cmdk-group-heading]]:z-10 [&_[cmdk-group-heading]]:bg-popover [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-label [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground",
       className,
     )}
     {...props}
@@ -122,7 +122,7 @@ CommandItem.displayName = CommandPrimitive.Item.displayName;
 const CommandFooter = ({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex items-center justify-between gap-3 border-t bg-muted/40 px-3 py-2 text-2xs text-muted-foreground",
+      "flex items-center justify-between gap-3 border-t bg-muted/40 px-3 py-2 text-label text-muted-foreground",
       className,
     )}
     {...props}
@@ -136,7 +136,7 @@ CommandFooter.displayName = "CommandFooter";
 const CommandKey = ({ className, ...props }: React.HTMLAttributes<HTMLElement>) => (
   <kbd
     className={cn(
-      "pointer-events-none inline-flex h-5 select-none items-center rounded border bg-background px-1.5 font-mono text-2xs font-medium text-muted-foreground",
+      "pointer-events-none inline-flex h-5 select-none items-center rounded border bg-background px-1.5 font-mono text-label font-medium text-muted-foreground",
       className,
     )}
     {...props}

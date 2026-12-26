@@ -2,7 +2,7 @@
  * Layout del Portal de Brokers: encabezado con marca, navegación, migas,
  * menú de usuario, feedback y pie con versión (paridad con Cliente y Agente).
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { Building2, Search, Wallet } from "lucide-react";
 import { useAuth } from "@/lib/contexts/AuthContext";
@@ -13,6 +13,9 @@ import { PortalUserMenu } from "@/components/layout/portal/PortalUserMenu";
 import { PortalBreadcrumbsBar, type PortalCrumb } from "@/components/layout/portal/PortalBreadcrumbsBar";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { CambiarPasswordDialog } from "@/components/shared/dialogs/CambiarPasswordDialog";
+import { HorizontalScrollFades } from "@/components/shared/dataTable/HorizontalScrollFades";
+import { useHorizontalScrollEdges } from "@/components/shared/dataTable/useHorizontalScrollEdges";
 import { APP_VERSION } from "@/constants/appVersion";
 import { signOutWithFeedback } from "@/lib/auth/signOutWithFeedback";
 import { useBrokerOrganizaciones } from "../hooks/useBrokerPortal";
@@ -51,6 +54,8 @@ export default function BrokerLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const breadcrumbs = useBrokerBreadcrumbs(pathname);
+  const [cambiarPassOpen, setCambiarPassOpen] = useState(false);
+  const { ref: navRef, atStart, atEnd, overflowing } = useHorizontalScrollEdges<HTMLElement>();
   const salir = () => signOutWithFeedback(signOut, () => navigate("/login"));
   const initials = computeInitials(user?.user_metadata?.full_name ?? user?.email ?? "");
   const orgName = orgs?.length === 1 ? orgs[0].organizacion : null;
@@ -71,33 +76,39 @@ export default function BrokerLayout() {
           >
             <BrandLockup variant="horizontal" size="sm" subtitle="Portal de Brokers" />
           </Link>
-          <nav className="col-span-2 row-start-2 flex flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap" aria-label="Portal de Brokers">
-            {BROKER_NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  `inline-flex items-center gap-2 rounded-lg px-3 py-2 text-body whitespace-nowrap min-h-11 lg:min-h-9 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
-                    isActive
-                      ? "bg-accent/10 text-accent font-medium"
-                      : "text-muted-foreground font-medium hover:text-foreground hover:bg-muted"
-                  }`
-                }
-              >
-                <Icon className="size-4 shrink-0" aria-hidden="true" />
-                {label}
-              </NavLink>
-            ))}
-          </nav>
+          <div className="relative col-span-2 row-start-2 min-w-0 lg:col-auto lg:row-auto">
+            <nav ref={navRef} className="flex flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap" aria-label="Portal de Brokers">
+              {BROKER_NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  className={({ isActive }) =>
+                    `inline-flex items-center gap-2 rounded-lg px-3 py-2 text-body whitespace-nowrap min-h-11 lg:min-h-9 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+                      isActive
+                        ? "bg-accent/10 text-accent font-medium"
+                        : "text-muted-foreground font-medium hover:text-foreground hover:bg-muted"
+                    }`
+                  }
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+            <HorizontalScrollFades overflowing={overflowing} atStart={atStart} atEnd={atEnd} />
+          </div>
           <div className="col-start-2 row-start-1 flex items-center gap-1 sm:gap-2 shrink-0">
             <ThemeToggle />
-            <FeedbackButton />
+            <div className="hidden sm:contents">
+              <FeedbackButton />
+            </div>
             <PortalUserMenu
               initials={initials}
               clienteName={user?.user_metadata?.full_name ?? null}
               email={user?.email ?? null}
               onSignOut={salir}
+              onChangePassword={() => setCambiarPassOpen(true)}
             />
           </div>
         </div>
@@ -118,6 +129,11 @@ export default function BrokerLayout() {
           <span className="tabular-nums">v{APP_VERSION}</span>
         </div>
       </footer>
+      <CambiarPasswordDialog
+        open={cambiarPassOpen}
+        onOpenChange={setCambiarPassOpen}
+        method="BROKER_CAMBIAR_PASSWORD"
+      />
     </div>
   );
 }

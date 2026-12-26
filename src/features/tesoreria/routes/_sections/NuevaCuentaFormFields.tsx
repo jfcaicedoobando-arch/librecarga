@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import type { useTesoreriaCuentasController, Moneda } from "@/features/tesoreria/hooks/useTesoreriaCuentasController";
 import { validarDatosBancarios } from "@/lib/domain/datosBancarios";
+import { hoyMx } from "@/lib/date/hoyMx";
 
 type Controller = ReturnType<typeof useTesoreriaCuentasController>;
 
@@ -20,9 +21,12 @@ export interface NuevaCuentaFormFieldsProps {
   setField: Controller["setField"];
   /** En edición, si la cuenta ya tiene movimientos no se permite cambiar moneda. */
   monedaBloqueada?: boolean;
+  /** Notifica cuando la fecha de corte es inválida o futura. */
+  onFechaInvalida?: (invalid: boolean) => void;
 }
 
-export function NuevaCuentaFormFields({ form, setField, monedaBloqueada = false }: NuevaCuentaFormFieldsProps) {
+export function NuevaCuentaFormFields({ form, setField, monedaBloqueada = false, onFechaInvalida }: NuevaCuentaFormFieldsProps) {
+  const hoy = hoyMx();
   // Ola 11 · RFE-07: aviso inline con la misma regla/mensajes que proveedores.
   const errorClabe = form.clabe
     ? validarDatosBancarios({ esExtranjero: false, clabe: form.clabe, swiftBic: null })?.mensaje ?? null
@@ -93,6 +97,10 @@ export function NuevaCuentaFormFields({ form, setField, monedaBloqueada = false 
           aria-describedby="cuenta-saldo-corte"
           value={form.fechaSaldoInicial}
           onChange={(v) => setField("fechaSaldoInicial", v)}
+          max={hoy}
+          calendarMax={hoy}
+          allowClear={false}
+          onInvalidChange={onFechaInvalida}
           className="w-full"
         />
       </div>

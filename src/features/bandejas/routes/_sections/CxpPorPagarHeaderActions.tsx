@@ -36,7 +36,7 @@ export function CxpPorPagarHeaderActions({
             : "Selecciona 2 o más facturas del mismo proveedor y la misma moneda"
         }
       >
-        <span>
+        <span className="inline-flex" tabIndex={!loteDisponible ? 0 : undefined}>
           <Button onClick={onPagarLote} disabled={!loteDisponible}>
             <Layers className="size-4 mr-2" />
             Pagar en lote ({selectedCount})

@@ -97,8 +97,8 @@ export function EmailChipsField({
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        "flex flex-wrap items-center gap-1.5 rounded-md border bg-background px-2 py-1.5 text-body transition-colors",
-        "min-h-10 cursor-text border-input focus-within:ring-2 focus-within:ring-ring focus-within:border-ring",
+        "flex flex-wrap items-center gap-1.5 rounded-md border bg-background px-2 py-1.5 text-base md:text-body transition-colors",
+        "min-h-11 md:min-h-10 cursor-text border-input focus-within:ring-2 focus-within:ring-ring focus-within:border-ring",
       )}
       onClick={() => inputRef.current?.focus()}
     >
@@ -146,7 +146,7 @@ export function EmailChipsField({
               e.stopPropagation();
               onRemove(c.email);
             }}
-            className="rounded p-0.5 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-7 min-w-7 items-center justify-center rounded p-1 md:min-h-0 md:min-w-0 md:p-0.5 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="h-3 w-3" aria-hidden="true" />
           </button>

@@ -87,6 +87,7 @@ describe("CxP Por pagar: seleccion de facturas", () => {
     expect(checkboxFor("SYN-3")).toHaveAttribute("aria-checked", "false");
     expectCount(1);
     expect(screen.getByRole("button", { name: "Pagar en lote (1)" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Pagar en lote (1)" }).parentElement).toHaveAttribute("tabindex", "0");
     expect(master).toHaveAttribute("aria-checked", "mixed");
     expectNoNavigationOrNetwork();
 
@@ -95,6 +96,7 @@ describe("CxP Por pagar: seleccion de facturas", () => {
     expect(master).toHaveAttribute("aria-checked", "true");
     for (const folio of ["SYN-1", "SYN-2", "SYN-3"]) expect(checkboxFor(folio)).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("button", { name: "Pagar en lote (3)" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pagar en lote (3)" }).parentElement).not.toHaveAttribute("tabindex");
     expectNoNavigationOrNetwork();
 
     fireEvent.click(master);

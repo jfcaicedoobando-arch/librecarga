@@ -3,7 +3,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
 
 const corregirMutateAsync = vi.fn();
-const formState = vi.hoisted(() => ({ conceptosSeleccionados: [] as Array<{ conceptoId: string; monto: number }> }));
+const formState = vi.hoisted(() => ({ conceptosSeleccionados: [] as Array<{ conceptoId: string; monto: number }>, forceNullClose: false }));
+vi.mock("@/components/shared/formDialogCloseContext", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/components/shared/formDialogCloseContext")>();
+  return { ...mod, useFormDialogCerrar: () => { const real = mod.useFormDialogCerrar(); return formState.forceNullClose ? null : real; } };
+});
 
 vi.mock("@/features/cxp/hooks", () => ({
   useCorregirDatosEntrante: () => ({ mutateAsync: (...a: unknown[]) => corregirMutateAsync(...a), isPending: false }),
@@ -78,5 +82,22 @@ describe("CorregirDatosEntranteDialog (FIN-M10)", () => {
     );
     expect(onOpenChange).toHaveBeenCalledWith(false);
     formState.conceptosSeleccionados = [];
+  });
+
+  it("CorregirDatosEntranteDialog cierra con Cancelar mediante fallback sin contexto", () => {
+    const onOpenChange = vi.fn();
+    formState.forceNullClose = true;
+    try {
+      render(
+        <CorregirDatosEntranteDialog
+          row={{ id: "e1", embarque_id: "emb-1", nombre_archivo: "f.pdf" } as never}
+          onOpenChange={onOpenChange}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    } finally {
+      formState.forceNullClose = false;
+    }
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

@@ -7,6 +7,11 @@ import type { PagoEditable } from "@/features/cxp/hooks/usePagoProveedorForm";
 import { DialogEditarPagoProveedor } from "../DialogEditarPagoProveedor";
 
 const mutateAsync = vi.fn();
+const forceNullClose = vi.hoisted(() => ({ value: false }));
+vi.mock("@/components/shared/formDialogCloseContext", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/components/shared/formDialogCloseContext")>();
+  return { ...mod, useFormDialogCerrar: () => { const real = mod.useFormDialogCerrar(); return forceNullClose.value ? null : real; } };
+});
 vi.mock("@/features/cxp/hooks", () => ({
   useActualizarPagoProveedor: () => ({ mutateAsync, isPending: false }),
 }));
@@ -47,5 +52,19 @@ describe("DialogEditarPagoProveedor", () => {
     fireEvent.change(fecha, { target: { value: "31/02/2026" } });
     fireEvent.blur(fecha);
     expect(boton).toBeDisabled();
+  });
+
+  it("DialogEditarPagoProveedor cierra con Cancelar mediante fallback sin contexto", () => {
+    const onOpenChange = vi.fn();
+    const factura = { id: "f1", moneda: "MXN", saldo: 100, total: 100, proveedor_nombre: "Prov" } as FacturaCxP;
+    const pago = { id: "pg1", fecha_pago: "2026-10-20", monto: 100, moneda: "MXN", metodo_pago: "Transferencia" } as PagoEditable;
+    forceNullClose.value = true;
+    try {
+      render(<MemoryRouter><DialogEditarPagoProveedor open onOpenChange={onOpenChange} factura={factura} pago={pago} /></MemoryRouter>);
+      fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    } finally {
+      forceNullClose.value = false;
+    }
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

@@ -59,7 +59,7 @@ function PropiedadesContenido({ objeto, registroId, canEdit }: Props) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-body font-semibold">Propiedades</CardTitle>
+        <CardTitle className="text-subsection">Propiedades</CardTitle>
         {canEdit && <CardDescription>Los cambios se guardan al salir de cada campo o al elegir una opción.</CardDescription>}
       </CardHeader>
       <CardContent>

@@ -4,11 +4,13 @@ import { Link } from "react-router";
 import { ROUTES } from "@/constants/routes";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { Button } from "@/components/ui/button";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { hoyMx } from "@/lib/date/mx";
 import { useOrgFilter } from "@/hooks/shared/useOrgFilter";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
@@ -59,7 +61,7 @@ function Resumen({ propuesta: p, origen, destino, fecha, cambiaCuenta }: {
 }) {
   const moneda = (n: number) => formatCurrency(n, p.moneda);
   return <div className="space-y-1 rounded-md border p-3">
-    <p><strong>Cargo del PDF verificado</strong> · {formatDate(fecha)} · {p.concepto} · {p.referencia}</p>
+    <p><strong>Cargo del PDF verificado</strong> · {formatDate(fecha)} · {p.concepto} · <span className="font-mono">{p.referencia}</span></p>
     {cambiaCuenta ? <>
       <p className="font-medium">Saldos actuales antes y después</p>
       <p className="tabular-nums">{origen} · {moneda(p.saldoOrigen)} → {moneda(p.saldoOrigen + p.importe)}</p>
@@ -120,19 +122,13 @@ function Editor({ pago, factura, cerrar }: Props) {
   }
 
   const bloqueado = ocupado || !!propuesta;
-  const footer = <>
-    <Button variant="outline" disabled={ocupado} onClick={() => propuesta ? proponer(undefined) : cerrar()}>
-      {propuesta ? "Volver" : "Cancelar"}
-    </Button>
-    <Button disabled={!habilitado} loading={ocupado} onClick={revisar}>
-      {propuesta ? "Confirmar corrección" : "Revisar cambio"}
-    </Button>
-  </>;
+  const footer = <FooterCorreccion propuesta={!!propuesta} ocupado={ocupado} habilitado={habilitado}
+    onVolver={() => proponer(undefined)} onCerrar={cerrar} onRevisar={revisar} />;
   return <FormDialogShell open onOpenChange={o => !o && cerrar()} title="Corregir pago de proveedor" icon={Pencil}
     description="Revisa la cuenta o la fecha con el PDF verificado. Conserva el pago y el cargo originales."
-    isDirty={bancos.cambio} busy={ocupado} footer={footer}>
+    isDirty={bancos.cambio || motivo.trim().length > 0} busy={ocupado} footer={footer}>
     <div className="space-y-3 text-body-sm">
-      <p className="tabular-nums">{factura.proveedor_nombre} · {factura.folio_proveedor || factura.folio_interno} · {formatCurrency(pago.monto, pago.moneda)}</p>
+      <p className="tabular-nums">{factura.proveedor_nombre} · <span className="font-mono">{factura.folio_proveedor || factura.folio_interno}</span> · {formatCurrency(pago.monto, pago.moneda)}</p>
       <p>Pago registrado · {formatDate(pago.fecha_pago)} · {cuentaOrigen}</p>
       {!propuesta && <p>Para revisar el cambio, el cargo del PDF debe estar clasificado como costo, gasto o activo,
         con soporte identificado y sus aclaraciones resueltas.</p>}
@@ -143,7 +139,7 @@ function Editor({ pago, factura, cerrar }: Props) {
       </Select>
       <Label htmlFor="fecha-pago-revisada">Fecha del cargo</Label>
       <DatePickerMx value={fecha} onChange={fechar} onInvalidChange={setFechaInvalida}
-        disabled={bloqueado} id="fecha-pago-revisada" />
+        max={hoyMx()} disabled={bloqueado} id="fecha-pago-revisada" />
       <AvisosCorreccion fallo={bancos.fallo} previo={bancos.previo} {...{ error, estadoUrl }} />
       {propuesta && <>
         <Resumen propuesta={propuesta} origen={cuentaOrigen} destino={cuentaDestino} fecha={fecha}
@@ -153,6 +149,20 @@ function Editor({ pago, factura, cerrar }: Props) {
       </>}
     </div>
   </FormDialogShell>;
+}
+
+function FooterCorreccion({ propuesta, ocupado, habilitado, onVolver, onCerrar, onRevisar }: {
+  propuesta: boolean; ocupado: boolean; habilitado: boolean;
+  onVolver: () => void; onCerrar: () => void; onRevisar: () => void;
+}) {
+  return <>
+    {propuesta
+      ? <Button variant="outline" disabled={ocupado} onClick={onVolver}>Volver</Button>
+      : <FormDialogCancelarBoton onCancelar={onCerrar} disabled={ocupado} />}
+    <Button disabled={!habilitado} loading={ocupado} onClick={onRevisar}>
+      {propuesta ? "Confirmar corrección" : "Revisar cambio"}
+    </Button>
+  </>;
 }
 
 function AvisosCorreccion({ fallo, previo, error, estadoUrl }: {
@@ -181,7 +191,7 @@ function PagoCorregido({ cerrar, pago, fecha, cuentaDestino, estadoUrl, referenc
     </>}>
     <p role="status" className="text-body tabular-nums">
       {cuentaDestino} · {formatDate(fecha)} · {formatCurrency(pago.monto, pago.moneda)}
-      {referencia && <> · Referencia {referencia}</>}
+      {referencia && <> · Referencia <span className="font-mono">{referencia}</span></>}
     </p>
   </FormDialogShell>;
 }

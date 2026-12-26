@@ -32,6 +32,8 @@ import { LibroPagosKpis } from "./_sections/LibroPagosKpis";
 import { LibroPagosExportButtons } from "./_sections/LibroPagosExportButtons";
 import { formatDate } from "@/lib/formatters";
 
+const PAGE_SIZE = 50;
+
 export default function TesoreriaPagos() {
   useDocumentTitle("Tesorería · Pagos");
   const consultaCuentas = useCuentasBancarias();
@@ -49,6 +51,14 @@ export default function TesoreriaPagos() {
   const monedas = useMemo(() => monedasDisponibles(pagos), [pagos]);
   const metodos = useMemo(() => metodosDisponibles(pagos), [pagos]);
   const visibles = useMemo(() => filtrarPagos(pagos, filtros), [pagos, filtros]);
+  const resetKey = JSON.stringify([rango.desde, rango.hasta, filtros]);
+  const [paginaEstado, setPaginaEstado] = useState({ key: resetKey, page: 0 });
+  const totalPages = Math.max(1, Math.ceil(visibles.length / PAGE_SIZE));
+  const page = paginaEstado.key === resetKey ? Math.min(paginaEstado.page, totalPages - 1) : 0;
+  const paginaActual = useMemo(
+    () => visibles.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
+    [visibles, page],
+  );
   const filtrosBase = { ...FILTROS_LIBRO_PAGOS_INICIALES, vista: filtros.vista };
   const hayResultadosAlLimpiar = visibles.length === 0 && filtrarPagos(pagos, filtrosBase).length > 0;
   const totales = useMemo(() => totalesLibroPagos(visibles), [visibles]);
@@ -99,13 +109,17 @@ export default function TesoreriaPagos() {
 
       <div className="space-y-1">
         {!isError && (
-          <p className="px-1 text-body-sm text-muted-foreground">
+          <p className="px-1 text-body-sm tabular-nums text-muted-foreground">
             {visibles.length} de {pagos.length} pagos del periodo
           </p>
         )}
         <ResponsiveDataTable
           columns={columns}
-          data={visibles}
+          data={paginaActual}
+          pagination={{
+            page, totalPages, pageSize: PAGE_SIZE, total: visibles.length, hideWhenSinglePage: true,
+            onPageChange: (next) => setPaginaEstado({ key: resetKey, page: next }),
+          }}
           rowKey={(p) => `${p.tipo}-${p.id}`}
           density={TABLE_DENSITY.listado}
           striped

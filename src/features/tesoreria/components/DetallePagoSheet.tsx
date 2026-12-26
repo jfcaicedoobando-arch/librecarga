@@ -6,6 +6,8 @@
  * Tesorería → Pagos y desde el panel de Conciliación bancaria.
  */
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
 import { usePagoDetalle } from "@/features/tesoreria/hooks/usePagoDetalle";
@@ -36,7 +38,7 @@ function DetallePagoConvencional({ ref_pago, onOpenChange, desdeAuxiliar }: Prop
 
   return (
     <Sheet open={!!ref_pago} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
+      <SheetContent side="right" className="w-full overflow-y-auto overscroll-contain sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>{data?.pago.es_ajuste ? "Detalle del ajuste" : "Detalle del pago"}</SheetTitle>
           <SheetDescription>
@@ -50,12 +52,15 @@ function DetallePagoConvencional({ ref_pago, onOpenChange, desdeAuxiliar }: Prop
           {isLoading ? <CardSkeleton lines={5} /> : null}
 
           {isError ? (
-            <div className="space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body">
-              <p>{getErrorMessage(error)}</p>
-              <Button size="sm" variant="outline" onClick={() => void refetch()}>
-                Reintentar
-              </Button>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" aria-hidden />
+              <AlertDescription className="space-y-2">
+                <p>{getErrorMessage(error)}</p>
+                <Button size="sm" variant="outline" onClick={() => void refetch()}>
+                  Reintentar
+                </Button>
+              </AlertDescription>
+            </Alert>
           ) : null}
 
           {data ? (

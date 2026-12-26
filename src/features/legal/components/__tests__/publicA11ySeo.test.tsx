@@ -19,6 +19,7 @@ describe("Superficies públicas — landmarks, h1 visible, SEO y copy legal", ()
     const h1 = screen.getByRole("heading", { level: 1, name: "Iniciar sesión en Libre Carga" });
     expect(h1).toBeVisible();
     expect(h1).not.toHaveClass("sr-only");
+    expect(h1.className).toContain("text-display");
   });
 
   it("NotFound usa landmark main y h1", () => {
@@ -48,6 +49,8 @@ describe("Superficies públicas — landmarks, h1 visible, SEO y copy legal", ()
     expect(container.querySelector(".prose-sm")).toBeNull();
     expect(container.querySelectorAll("h3")).toHaveLength(0);
     expect(screen.getByRole("heading", { level: 2, name: "Acceso y autenticación" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 2, name: "Datos que recabamos" }).className).toContain("text-section");
+    expect(screen.getByRole("heading", { level: 2, name: "Datos que recabamos" }).parentElement?.className).toContain("text-body");
     expect(screen.getByRole("link", { name: "Saltar al contenido principal" })).toHaveAttribute("href", "#legal-main");
     expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
     expect(screen.getByText(/contenido editable mantenido por Libre Carga/i).className).toContain("text-label");

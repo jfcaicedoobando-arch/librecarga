@@ -35,7 +35,7 @@ export const proveedorColumns: ColumnDef<ProveedorListItem, unknown>[] = defineC
             </span>
           </Hint>
           {estadoAlta === "provisional" && (
-            <Badge variant="warning" className="shrink-0 text-2xs">
+            <Badge variant="warning" size="sm" className="shrink-0">
               Provisional
             </Badge>
           )}

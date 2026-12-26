@@ -1,8 +1,7 @@
-import { Link } from "react-router";
-import { Button } from "@/components/ui/button";
-import { ArrowRight, CheckCircle2, Ship, Container, FileText, Clock } from "lucide-react";
+import { CheckCircle2, Ship, Container, FileText, Clock } from "lucide-react";
 import { HERO, PROOF_TITLE, PROOF_NAVIERAS, PROOF_ESTANDARES, PROOF_DISCLAIMER } from "../../routes/landingCopy";
 import { ProbarDemoButton } from "@/features/marketing/components/ProbarDemoButton";
+import { MarketingPrimaryCta } from "@/features/marketing/components/MarketingPrimaryCta";
 
 export function LandingHero() {
   return (
@@ -32,11 +31,11 @@ export function LandingHero() {
 
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
-              <Link to="/login?tab=signup">
-                {HERO.primaryCta} <ArrowRight className="ml-1 h-4 w-4" />
-              </Link>
-            </Button>
+            <MarketingPrimaryCta
+              size="lg"
+              className="bg-accent text-accent-foreground hover:bg-accent/90"
+              signupLabel={HERO.primaryCta}
+            />
             <ProbarDemoButton
               size="lg"
               variant="outline"
@@ -125,7 +124,7 @@ export function LandingHero() {
 
           <div className="space-y-4">
             <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-6">
-              <span className="text-2xs font-semibold uppercase tracking-wider text-primary-foreground/55 sm:w-40 sm:shrink-0 sm:text-right">
+              <span className="text-xs font-semibold uppercase tracking-wider text-primary-foreground/75 sm:w-40 sm:shrink-0 sm:text-right">
                 Navieras que rastreamos
               </span>
               <div className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-2">
@@ -138,7 +137,7 @@ export function LandingHero() {
             </div>
 
             <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-6">
-              <span className="text-2xs font-semibold uppercase tracking-wider text-primary-foreground/55 sm:w-40 sm:shrink-0 sm:text-right">
+              <span className="text-xs font-semibold uppercase tracking-wider text-primary-foreground/75 sm:w-40 sm:shrink-0 sm:text-right">
                 Estándares que cumplimos
               </span>
               <div className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-2">
@@ -151,7 +150,7 @@ export function LandingHero() {
             </div>
           </div>
 
-          <p className="mt-5 text-center text-2xs text-primary-foreground/50">
+          <p className="mt-5 text-center text-xs text-primary-foreground/75">
             {PROOF_DISCLAIMER}
           </p>
         </div>

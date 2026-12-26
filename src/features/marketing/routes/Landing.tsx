@@ -37,8 +37,14 @@ export default function Landing() {
   return (
     <div className="landing-scope min-h-dvh bg-background text-foreground">
       <Seo canonical="https://librecarga.com/" ogUrl="https://librecarga.com/" jsonLd={FAQ_JSONLD} />
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-body-sm focus:font-medium focus:text-foreground focus:shadow-raised focus:ring-2 focus:ring-ring"
+      >
+        Saltar al contenido principal
+      </a>
       <LandingNav />
-      <main>
+      <main id="main" tabIndex={-1} className="focus:outline-hidden">
         <LandingHero />
         <LandingAntesDespues />
         <LandingRecorrido />

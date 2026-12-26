@@ -123,4 +123,14 @@ describe("ProfitTable (QA B-07)", () => {
     expect(tarjeta).not.toHaveTextContent(/Costo|Utilidad|Margen/);
     expect(screen.queryByRole("combobox", { name: "Ordenar arribos" })).not.toBeInTheDocument();
   });
+
+  it("ProfitTable muestra el tipo de cambio sin italic en el desglose", async () => {
+    mockPermissions.mockReturnValue({ canViewCosts: true });
+    renderTabla();
+    const profitValue = screen.getByText(formatCurrency(3_000, "MXN"));
+    fireEvent.focus(profitValue);
+    fireEvent.pointerMove(profitValue);
+    const tcNodes = await screen.findAllByText(/TC USD/);
+    expect(tcNodes.some((el) => el.classList.contains("italic"))).toBe(false);
+  });
 });

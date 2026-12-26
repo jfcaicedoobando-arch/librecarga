@@ -16,7 +16,7 @@ export function PreviewResult({ data }: { data: HistoryPreview }) {
         ].map(([title, value]) => (
           <div key={title}>
             <dt className="text-muted-foreground">{title}</dt>
-            <dd className="text-base font-semibold tabular-nums">{value}</dd>
+            <dd className="text-body font-semibold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>

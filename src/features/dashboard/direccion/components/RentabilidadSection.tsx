@@ -8,6 +8,7 @@ import {
   Bar, BarChart, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip,
 } from "recharts";
 import { ChartTooltip } from "@/components/shared/ChartTooltip";
+import { CHART, CHART_BAR_RADIUS, CHART_TICK } from "@/lib/chartTokens";
 import type { MargenMes, MargenModo } from "@/features/dashboard/direccion/services/tipos";
 import { formatPercent } from "@/lib/formatters";
 import { claseTonoMargen } from "@/lib/ui/margen";
@@ -25,7 +26,7 @@ export function RentabilidadSection({ margen6m, porModo }: { margen6m: MargenMes
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <Card className="p-5 rounded-xl border border-border">
+      <Card className="p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-body font-semibold text-foreground">Margen bruto — últimos 6 meses</p>
           <span className="inline-flex items-center gap-1.5 text-label text-muted-foreground">
@@ -39,12 +40,12 @@ export function RentabilidadSection({ margen6m, porModo }: { margen6m: MargenMes
         <div className="h-56 mt-4" role="img" aria-label="Gráfica de margen bruto de los últimos 6 meses">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data}>
-              <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }} />
-              <YAxis tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }} width={44} />
+              <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={CHART_TICK} />
+              <YAxis tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} tick={CHART_TICK} width={44} />
               <Tooltip content={<ChartTooltip formatValue={(v) => `${v}%`} />} />
-              <Bar dataKey="pct" name="Margen %" radius={[6, 6, 0, 0]} isAnimationActive={false}>
+              <Bar dataKey="pct" name="Margen %" radius={CHART_BAR_RADIUS} isAnimationActive={false}>
                 {data.map((d) => (
-                  <Cell key={d.raw} fill={d.raw === actual ? "hsl(var(--primary))" : "hsl(var(--muted-foreground) / 0.45)"} />
+                  <Cell key={d.raw} fill={d.raw === actual ? CHART.primary : "hsl(var(--muted-foreground) / 0.45)"} />
                 ))}
               </Bar>
             </BarChart>
@@ -53,7 +54,7 @@ export function RentabilidadSection({ margen6m, porModo }: { margen6m: MargenMes
         )}
       </Card>
 
-      <Card className="p-5 rounded-xl border border-border">
+      <Card className="p-5">
         <p className="text-body font-semibold text-foreground">Margen por modo de transporte (mes actual)</p>
         {porModo.length === 0 ? (
           <EmptyStateInline icon={BarChart3} message="Sin datos del mes." className="py-6" />

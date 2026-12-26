@@ -58,7 +58,7 @@ export function CrearEmbarqueConRevalidacion({ cotizacionId, numContenedores, ta
             : undefined
         }
       >
-        <span className="inline-flex">
+        <span className="inline-flex" tabIndex={revalidando || loading || bloqueadoPorEsquema ? 0 : undefined}>
           <Button
             size="sm"
             onClick={handleClick}

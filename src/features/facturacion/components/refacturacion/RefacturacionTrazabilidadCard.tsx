@@ -47,7 +47,7 @@ export function RefacturacionTrazabilidadCard({ casoId, embebido = false }: Prop
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-2 text-card-title">
           <History className="h-4 w-4 text-muted-foreground" aria-hidden />
           Trazabilidad de la refacturación
         </CardTitle>

@@ -41,7 +41,7 @@ export function CotizacionesPageActions({
         </Link>
       </Button>
       <Hint label={motivoExportar}>
-        <span className="hidden md:inline-flex">
+        <span className="hidden md:inline-flex" tabIndex={exportacionBloqueada ? 0 : undefined}>
           <Button
             variant="outline"
             onClick={onExportar}

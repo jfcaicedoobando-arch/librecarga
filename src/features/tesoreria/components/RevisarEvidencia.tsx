@@ -127,7 +127,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
   return (
     <div className="min-w-0 space-y-3 rounded-md border p-3 text-body-sm">
       <p className="font-medium tabular-nums [overflow-wrap:anywhere]">
-        {formatDate(l.fecha)} · {l.referencia} · {formatoImporteRevision(l.importe, datos.moneda)}
+        {formatDate(l.fecha)} · <span className="font-mono">{l.referencia}</span> · {formatoImporteRevision(l.importe, datos.moneda)}
         {l.ocurrencia > 1 && ` · ocurrencia ${l.ocurrencia}`}
       </p>
       <p className="text-body-sm text-muted-foreground [overflow-wrap:anywhere]">Original · {l.archivo}</p>
@@ -137,7 +137,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
         <Alert variant="destructive">
           <AlertCircle className="size-4" aria-hidden />
           <AlertDescription>
-            Un apunte vinculado se dio de baja el {baja}. Revisa el historial y el comprobante con el despacho.
+            Un apunte vinculado se dio de baja el {formatDate(baja)}. Revisa el historial y el comprobante con el despacho.
             Si procede, revierte el vínculo con justificación antes de volver a distribuir el importe.
           </AlertDescription>
         </Alert>
@@ -148,7 +148,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
         <legend className="sr-only">Acciones de revisión bancaria</legend>
         {completa ? (
           <details className="rounded-md border p-3">
-            <summary className="cursor-pointer font-medium">Revisar clasificación y soporte</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0">Revisar clasificación y soporte</summary>
             <div className="mt-3">{formulario}</div>
           </details>
         ) : formulario}
@@ -158,8 +158,8 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
           return (
             <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
               <span className="tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
-                {referencia} · {formatoImporteRevision(v.importe, datos.moneda)}
-                {l.vinculos.length > 1 && ` · ${v.id.slice(0, 8)}`}
+                <span className="font-mono">{referencia}</span> · {formatoImporteRevision(v.importe, datos.moneda)}
+                {l.vinculos.length > 1 && <> · <span className="font-mono">{v.id.slice(0, 8)}</span></>}
               </span>
               <RevertirVinculo vinculo={v} referencia={referencia} moneda={datos.moneda} bloqueado={bloqueado}
                 revertir={async (motivo) => Boolean(await enviar("revertir", { partidas: [{ vinculo: v.id, motivo }] }))} />

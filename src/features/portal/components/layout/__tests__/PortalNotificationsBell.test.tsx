@@ -53,4 +53,11 @@ describe("PortalNotificationsBell", () => {
     fireEvent.click(aviso);
     expect(mocks.marcar).toHaveBeenCalledExactlyOnceWith("n1");
   });
+
+  it("PortalNotificationsBell permite flex-wrap en el encabezado para evitar truncado en móvil", () => {
+    render(<MemoryRouter><PortalNotificationsBell /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Notificaciones, 1 sin leer" }));
+    const heading = screen.getByRole("heading", { name: "Notificaciones" });
+    expect(heading.closest("div.border-b")).toHaveClass("flex", "flex-wrap");
+  });
 });

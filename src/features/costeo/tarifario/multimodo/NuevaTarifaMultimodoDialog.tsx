@@ -72,7 +72,7 @@ function AgenteMultimodoField({
           </Select>
           <EstadoAgentes consulta={consulta} />
           {!pending && (
-            <Button type="button" variant="ghost" size="sm" className="mt-1 h-7 px-1 text-label text-muted-foreground" onClick={onAbrirProvisional}>
+            <Button type="button" variant="ghost" size="sm" className="mt-1 min-h-11 px-1 text-label text-muted-foreground md:h-7 md:min-h-0" onClick={onAbrirProvisional}>
               <Plus className="mr-1 size-3" /> Agente provisional
             </Button>
           )}

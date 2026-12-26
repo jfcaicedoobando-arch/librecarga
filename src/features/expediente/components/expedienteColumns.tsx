@@ -73,7 +73,7 @@ export function expedienteColumns<T extends DocumentoExpediente>(
           <div className="flex flex-col gap-1">
             <Badge variant="outline" className={TONO_VIGENCIA[estado]}>{estado}</Badge>
             {row.original.fecha_vencimiento && (
-              <span className="text-2xs text-muted-foreground tabular-nums">
+              <span className="text-label text-muted-foreground tabular-nums">
                 {formatDate(row.original.fecha_vencimiento)}
               </span>
             )}

@@ -37,7 +37,7 @@ export function HeaderPanel({
   return (
     <SheetHeader className="space-y-2 pr-8">
       <div className="flex items-center gap-2 flex-wrap">
-        <SheetTitle className="font-mono text-base">{embarque.expediente}</SheetTitle>
+        <SheetTitle className="font-mono text-card-title tracking-normal">{embarque.expediente}</SheetTitle>
         <EstadoConciliacionBadge estado={embarque.estado_conciliacion} />
         {embarque.estado && (
           <Badge variant="outline" className="text-label">{embarque.estado}</Badge>
@@ -115,7 +115,7 @@ export function ResumenGrid({
             {huerfanasCargando ? "Cargando…" : huerfanas ?? "No disponible"}
           </span>
         </div>
-        <p className="mt-1 text-2xs text-muted-foreground">Este conteo revisa asociaciones; no certifica que todo el importe de la factura esté asignado.</p>
+        <p className="mt-1 text-label text-muted-foreground">Este conteo revisa asociaciones; no certifica que todo el importe de la factura esté asignado.</p>
       </div>
     </div>
   );

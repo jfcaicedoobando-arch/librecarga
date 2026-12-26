@@ -41,15 +41,24 @@ interface Props {
   onPreviewRep: (id: string, label: string) => void;
 }
 
-export function FacturaPagosMobileCard({
-  row, facturaId, organizationId, clienteNombre, rfcCliente, monedaFactura, canEdit, soloLectura, onEliminar, onCancelarRep, onPreviewRep,
-}: Props) {
+function derivarEstadoRep(row: PagoRow) {
   const cs = (row.rep_cancellation_status ?? "").toLowerCase();
   const repVivo = !!row.uuid_rep && !row.rep_cancelado_en && cs !== "accepted";
   const repEnVerificacion = repVivo && ["pending", "verifying"].includes(cs);
-  const repCancelable = repVivo && !repEnVerificacion;
-  // v13.823.287 — el pago con REP cancelado queda anulado (no suma al saldo).
-  const anulado = row.estado_rep === "Cancelado";
+  return {
+    repVivo,
+    repCancelable: repVivo && !repEnVerificacion,
+    anulado: row.estado_rep === "Cancelado",
+    hintEliminar: repVivo
+      ? "Cancela el REP (complemento de pago) antes de eliminar este pago"
+      : "Eliminar pago",
+  };
+}
+
+export function FacturaPagosMobileCard({
+  row, facturaId, organizationId, clienteNombre, rfcCliente, monedaFactura, canEdit, soloLectura, onEliminar, onCancelarRep, onPreviewRep,
+}: Props) {
+  const { repVivo, repCancelable, anulado, hintEliminar } = derivarEstadoRep(row);
   return (
     <div className="space-y-1.5">
       <div className="flex items-start justify-between gap-2">
@@ -109,14 +118,8 @@ export function FacturaPagosMobileCard({
                 </Button>
               </Hint>
             )}
-            <Hint
-              label={
-                repVivo
-                  ? "Cancela el REP (complemento de pago) antes de eliminar este pago"
-                  : "Eliminar pago"
-              }
-            >
-              <span className="inline-flex">
+            <Hint label={hintEliminar}>
+              <span className="inline-flex" tabIndex={repVivo ? 0 : undefined}>
                 <Button
                   variant="ghost"
                   size="icon"

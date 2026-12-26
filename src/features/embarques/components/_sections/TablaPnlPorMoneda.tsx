@@ -48,7 +48,7 @@ export function TablaPorMoneda({ moneda, filas }: TablaProps) {
           return <Badge variant="outline" className="font-mono">{f.subexpediente}</Badge>;
         },
       },
-      { id: "numero", header: "# Contenedor", accessorFn: (f) => f.numeroContenedor, cell: ({ row }) => row.original.numeroContenedor },
+      { id: "numero", header: "# Contenedor", accessorFn: (f) => f.numeroContenedor, meta: { className: "font-mono" }, cell: ({ row }) => row.original.numeroContenedor },
       { id: "tipo", header: "Tipo", accessorFn: (f) => f.tipoContenedor, cell: ({ row }) => row.original.tipoContenedor },
       {
         id: "vd", header: "Venta directa", accessorFn: (f) => f.ventaDirecta,

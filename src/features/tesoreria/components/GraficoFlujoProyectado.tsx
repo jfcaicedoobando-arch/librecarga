@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import type { SemanaFlujo } from "@/features/tesoreria/services";
 import { formatCurrency, formatCompactNumber } from "@/lib/formatters/numbers";
+import { CHART_TICK, CHART_LEGEND_STYLE } from "@/lib/chartTokens";
 import { ChartTooltip } from "@/components/shared/ChartTooltip";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { useIsMobile } from "@/hooks/shared";
@@ -45,16 +46,16 @@ export default function GraficoFlujoProyectado({ semanas, saldoDisponible = true
 
   return (
     <div className="min-w-0">
-      <p className="text-2xs text-muted-foreground mb-1">MXN</p>
+      <p className="text-label text-muted-foreground mb-1">MXN</p>
       <div className="min-w-0">
         <div className="min-w-0">
           <ResponsiveContainer width="100%" height={300}>
             <ComposedChart data={data} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis dataKey="semana" tick={{ fontSize: 11 }} interval={tickInterval} />
-              <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => formatCompactNumber(Number(v))} />
+              <XAxis dataKey="semana" tick={CHART_TICK} interval={tickInterval} />
+              <YAxis tick={CHART_TICK} tickFormatter={(v) => formatCompactNumber(Number(v))} />
               <RTooltip content={<ChartTooltip formatValue={(v, serie) => formatCurrency(serie === "Salidas" ? Math.abs(v) : v, "MXN")} />} />
-              <Legend itemSorter={(item) => ["Entradas", "Salidas", "Saldo"].findIndex((key) => key === item.dataKey)} wrapperStyle={{ fontSize: 12 }} />
+              <Legend itemSorter={(item) => ["Entradas", "Salidas", "Saldo"].findIndex((key) => key === item.dataKey)} wrapperStyle={CHART_LEGEND_STYLE} />
               <Bar dataKey="Entradas" fill="hsl(var(--kpi-success))" isAnimationActive={false} />
               <Bar dataKey="Salidas" fill="hsl(var(--destructive))" isAnimationActive={false} />
               {saldoDisponible && <Line type="monotone" dataKey="Saldo" stroke="hsl(var(--kpi-info))" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />}

@@ -49,7 +49,7 @@ export function buildFacturaColumns(): ColumnDef<Factura, unknown>[] {
                 <TooltipTrigger asChild>
                   <Badge variant="outline" className="gap-1 border-success/40 text-success h-5 px-1.5">
                     <MailCheck className="size-3.5" />
-                    <span className="text-2xs">Enviada</span>
+                    <span className="text-label">Enviada</span>
                   </Badge>
                 </TooltipTrigger>
                 <TooltipContent>Enviada al cliente · {formatFechaHora(enviadaAt)}</TooltipContent>

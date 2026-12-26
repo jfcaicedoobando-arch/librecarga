@@ -49,7 +49,7 @@ const COLUMNS = defineColumns<FacturaCxP>([
       );
     },
   },
-  { id: "saldo", header: "Saldo", cell: ({ row }) => <span className="tabular-nums font-medium">{formatCurrency(row.original.saldo, row.original.moneda)}</span> },
+  { id: "saldo", header: "Saldo", meta: { align: "right" }, cell: ({ row }) => <span className="tabular-nums font-medium">{formatCurrency(row.original.saldo, row.original.moneda)}</span> },
 ]);
 
 function exportarCsvAging(filtradas: FacturaCxP[], proveedor: CxpAgingRow, fechaReferencia: string, cubeta: CubetaAging | "todas") {
@@ -126,6 +126,8 @@ function AgingTableBody({ proveedor, isError, isLoading, isFetching, refetch, fi
   return (
     <ResponsiveDataTable<FacturaCxP> columns={COLUMNS} data={filtradas} isLoading={isLoading}
       rowKey={(f) => f.id} mobileCard={(factura) => <FacturaAgingCard factura={factura} />}
+      getRowHref={(f) => `/compras/facturas/${f.id}`}
+      getRowAriaLabel={(f) => `Factura ${f.folio_proveedor || f.folio_interno}`}
       emptyMessage="Este proveedor no tiene facturas con saldo en esta cubeta"
       density={TABLE_DENSITY.embebida} striped hoverable />
   );
@@ -167,7 +169,7 @@ function AgingDrillDownBody({ proveedor, open, onOpenChange, cubetaInicial = "to
             <AgingTableBody proveedor={proveedor} isError={isError} isLoading={isLoading} isFetching={isFetching}
               refetch={() => void refetch()} filtradas={filtradas} />
           </div>
-          <div className="px-6 py-3 border-t flex flex-wrap items-center justify-between gap-2 bg-background">
+          <div className="px-6 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] border-t flex flex-wrap items-center justify-between gap-2 bg-background">
             {proveedor && detalleDisponible && filtradas.length > 0 ? (
               <p className="text-body-sm text-muted-foreground tabular-nums">
                 Subtotal cubeta ({proveedor.moneda}):{" "}

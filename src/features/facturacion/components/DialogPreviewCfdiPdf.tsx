@@ -41,6 +41,7 @@ export function DialogPreviewCfdiPdf({
 }: Props) {
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -76,6 +77,7 @@ export function DialogPreviewCfdiPdf({
 
   const handleDescargar = async () => {
     const scope = captureAuthOperationScope();
+    setDownloading(true);
     try {
       await descargarCfdiFacturapi({ tipo: "pdf", facturaId, pagoId, notaCreditoId });
     } catch (err) {
@@ -86,6 +88,8 @@ export function DialogPreviewCfdiPdf({
         error: err,
         method: "DIALOG_PREVIEW_CFDI_PDF_DOWNLOAD",
       });
+    } finally {
+      if (scope.isCurrent()) setDownloading(false);
     }
   };
 
@@ -93,17 +97,22 @@ export function DialogPreviewCfdiPdf({
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      busy={loading || downloading}
       icon={FileText}
       title={title}
       description={description ?? "Vista previa del CFDI generado por FacturAPI."}
       size="4xl"
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={downloading}>
             Cerrar
           </Button>
-          <Button onClick={handleDescargar} disabled={loading}>
-            <Download className="size-4 mr-1" /> Descargar PDF
+          <Button onClick={handleDescargar} disabled={loading || downloading} loading={downloading}>
+            {downloading ? "Descargando…" : (
+              <>
+                <Download className="size-4 mr-1" /> Descargar PDF
+              </>
+            )}
           </Button>
         </>
       }

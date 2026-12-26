@@ -9,7 +9,8 @@ export default {
     extend: {
       // short: remains a max-height:800px variant in src/tailwind-compat.css.
       fontFamily: {
-        sans: ["Inter", "sans-serif"],
+        sans: ["Inter", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "Liberation Mono", "Courier New", "monospace"],
         // Stack defensivo para emoji nativo en todos los SO (v13.139.18).
         emoji: [
           "Apple Color Emoji",

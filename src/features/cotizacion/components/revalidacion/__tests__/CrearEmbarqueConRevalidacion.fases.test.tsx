@@ -166,4 +166,17 @@ describe("CrearEmbarqueConRevalidacion · fases separadas", () => {
     // El aviso lo emite el propio candado: aquí no debe haber toast de error.
     expect(notifyError).not.toHaveBeenCalled();
   });
+
+  it("CrearEmbarqueConRevalidacion expone tabIndex=0 en el wrapper mientras revalida", async () => {
+    let resolver!: (v: typeof SIN_CAMBIOS) => void;
+    revalidarTarifa.mockImplementationOnce(() => new Promise<typeof SIN_CAMBIOS>((res) => { resolver = res; }));
+    mutateAsync.mockResolvedValue("emb-1");
+    renderConQueryClient(<CrearEmbarqueConRevalidacion cotizacionId="cot-1" numContenedores={1} />);
+    const btn = screen.getByRole("button", { name: /crear embarque/i });
+    expect(btn.parentElement).not.toHaveAttribute("tabindex");
+    fireEvent.click(btn);
+    await waitFor(() => expect(btn.parentElement).toHaveAttribute("tabindex", "0"));
+    resolver(SIN_CAMBIOS);
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+  });
 });

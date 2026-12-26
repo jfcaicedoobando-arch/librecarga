@@ -22,9 +22,10 @@ import { sync as globSync } from "fast-glob";
  * Ola 3 · O3.9 — la deuda bajó de 99 a 64 al migrar los .tsx visibles de
  * dashboards (ejecutivo, dirección, /inicio), proveedor, tesorería y el
  * aviso de TC de embarques a formatPercent / formatNumber /
- * formatTipoCambio. Mantén este número igual al conteo real al migrar más.
+ * formatTipoCambio.
+ * Ronda 6: bajó de 64 a 61. Mantén este número igual al conteo real al migrar más.
  */
-const DEUDA_CONGELADA = 64;
+const DEUDA_CONGELADA = 61;
 const HOLGURA = 10;
 const MAX_TOFIXED = DEUDA_CONGELADA + HOLGURA;
 

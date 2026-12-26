@@ -9,6 +9,13 @@ import { LandingDemo } from "../LandingDemo";
 import { LandingHero } from "../LandingHero";
 import { LandingFooter } from "../LandingFooter";
 import { LandingNav } from "../LandingNav";
+import { LandingPrecio } from "../LandingPrecio";
+import { MobileStickyCta } from "../MobileStickyCta";
+import { DEMO_GUIADA_MAILTO, MarketingPrimaryCta } from "../../MarketingPrimaryCta";
+import GuiaPuertosMexico from "@/features/marketing/routes/GuiaPuertosMexico";
+import GuiaCartaPorte from "@/features/marketing/routes/GuiaCartaPorte";
+import GuiaIncoterms2020 from "@/features/marketing/routes/GuiaIncoterms2020";
+import Landing from "@/features/marketing/routes/Landing";
 
 // DOM/state regression only; this does not assert browser layout or mobile GUI coverage.
 describe("landing con demo no disponible", () => {
@@ -64,5 +71,47 @@ describe("landing con demo no disponible", () => {
     expect(screen.getByRole("link", { name: "Recursos" })).toHaveAttribute("href", "/#recursos");
     expect(screen.getByRole("link", { name: "Preguntas" })).toHaveAttribute("href", "/#faq");
     expect(screen.getByRole("link", { name: "Preguntas frecuentes" })).toHaveAttribute("href", "/#faq");
+  });
+
+  it("MarketingPrimaryCta muestra demo guiada sin aprobación legal y signup cuando está aprobado", () => {
+    const { rerender } = render(<MemoryRouter><MarketingPrimaryCta approved={false} /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: "Agendar demo guiada" })).toHaveAttribute("href", DEMO_GUIADA_MAILTO);
+    rerender(<MemoryRouter><MarketingPrimaryCta approved signupLabel="Crear cuenta gratis" /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: "Crear cuenta gratis" })).toHaveAttribute("href", "/login?tab=signup");
+  });
+
+  it.each([
+    ["LandingHero", LandingHero],
+    ["LandingPrecio", LandingPrecio],
+    ["LandingCtaFinal", LandingCtaFinal],
+    ["GuiaPuertosMexico", GuiaPuertosMexico],
+    ["GuiaCartaPorte", GuiaCartaPorte],
+    ["GuiaIncoterms2020", GuiaIncoterms2020],
+  ] as const)("sustituye CTA de registro por demo guiada en %s", (_name, Comp) => {
+    render(<MemoryRouter><Comp /></MemoryRouter>);
+    expect(screen.queryByRole("link", { name: /Crear cuenta gratis/i })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Agendar demo guiada" })[0]).toHaveAttribute("href", DEMO_GUIADA_MAILTO);
+  });
+
+  it("MobileStickyCta usa demo guiada tras hacer scroll y LandingFooter deja espacio inferior", () => {
+    Object.defineProperty(window, "scrollY", { value: 600, configurable: true });
+    render(<MemoryRouter><MobileStickyCta /><LandingFooter /></MemoryRouter>);
+    fireEvent.scroll(window);
+    expect(screen.getByRole("link", { name: "Agendar demo guiada" })).toHaveAttribute("href", DEMO_GUIADA_MAILTO);
+    const footerContainer = screen.getByRole("contentinfo").firstElementChild;
+    expect(footerContainer).toHaveClass("pb-28", "md:py-14");
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  });
+
+  it("LandingNav alterna aria-label del menú móvil y Landing incluye skip-link hacia #main", () => {
+    render(<MemoryRouter><Landing /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: "Saltar al contenido principal" })).toHaveAttribute("href", "#main");
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main");
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
+    const toggle = screen.getByRole("button", { name: "Abrir menú" });
+    expect(toggle.className).toContain("min-h-11 min-w-11");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "Cerrar menú" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Navieras que rastreamos").className).toContain("text-primary-foreground/75");
   });
 });

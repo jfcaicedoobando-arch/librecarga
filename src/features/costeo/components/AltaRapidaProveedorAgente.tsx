@@ -51,7 +51,7 @@ export function AltaRapidaProveedorAgente({ onCreado }: Props) {
     <div className="mt-2 rounded-md border bg-muted/30 p-3 space-y-3">
       <div className="flex items-center justify-between">
         <span className="text-body-sm font-medium">Nuevo proveedor (Agente de Carga)</span>
-        <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-body-sm" onClick={() => setAbierto(false)}>
+        <Button type="button" variant="ghost" size="sm" className="min-h-11 px-2 text-body-sm md:h-6 md:min-h-0" onClick={() => setAbierto(false)}>
           Cancelar
         </Button>
       </div>

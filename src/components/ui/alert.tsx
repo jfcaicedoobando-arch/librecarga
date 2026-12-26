@@ -30,7 +30,7 @@ const Alert = ({ ref, className, variant, ...props }: React.HTMLAttributes<HTMLD
 Alert.displayName = "Alert";
 
 const AlertTitle = ({ ref, className, ...props }: React.HTMLAttributes<HTMLHeadingElement> & { ref?: React.Ref<HTMLParagraphElement> }) => (
-    <h5 ref={ref} className={cn("mb-1 font-medium leading-none tracking-tight", className)} {...props} />
+    <h5 ref={ref} className={cn("mb-1 text-subsection leading-none tracking-tight", className)} {...props} />
   );
 AlertTitle.displayName = "AlertTitle";
 

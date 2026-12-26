@@ -11,14 +11,14 @@ export function EstadoVinculoMovimiento({ movimiento, vinculo, cerrar }: {
   cerrar?: () => void;
 }) {
   if (!vinculo) {
-    return <StatusBadge domain="conciliacion" status={estadoAuxiliar(movimiento)} className="text-2xs" />;
+    return <StatusBadge domain="conciliacion" status={estadoAuxiliar(movimiento)} />;
   }
 
   const parcial = vinculo.estado === "parcial";
   return (
     <div className="space-y-1">
       <StatusBadge domain="conciliacion" status={parcial ? "Parcial" : "Vinculado al banco"}
-        label={parcial ? "Vínculo parcial al PDF" : "Vinculado al PDF"} className="text-2xs" />
+        label={parcial ? "Vínculo parcial al PDF" : "Vinculado al PDF"} />
       {vinculo.href && <Link to={vinculo.href} onClick={cerrar} className="inline-flex min-h-11 items-center text-body-sm font-medium text-primary underline underline-offset-2 md:min-h-9">Ver evidencia bancaria</Link>}
     </div>
   );

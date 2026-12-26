@@ -22,7 +22,7 @@ export function LandingNav() {
   return (
     <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link to={ROUTES.LANDING} className="flex shrink-0 items-center gap-2.5" aria-label="Libre Carga">
+        <Link to={ROUTES.LANDING} className="flex shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" aria-label="Libre Carga">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-surface p-1 ring-1 ring-border/40 shadow-xs">
             <img src="/librecarga-logo.webp" alt="" width={36} height={36} className="h-full w-full object-contain" />
           </span>
@@ -37,7 +37,7 @@ export function LandingNav() {
             <a
               key={l.href}
               href={l.href}
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               {l.label}
             </a>
@@ -58,8 +58,8 @@ export function LandingNav() {
 
         <button
           type="button"
-          className="rounded-md p-2 text-foreground lg:hidden"
-          aria-label="Abrir menú"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-2 text-foreground lg:hidden focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={open ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
@@ -77,7 +77,7 @@ export function LandingNav() {
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="flex min-h-11 items-center rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {l.label}
               </a>

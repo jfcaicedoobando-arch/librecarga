@@ -104,7 +104,7 @@ export default function Proveedores() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => setImportOpen(true)}>
-                    <Upload aria-hidden /> Importar CSV
+                    <Upload className="size-4" aria-hidden /> Importar CSV
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

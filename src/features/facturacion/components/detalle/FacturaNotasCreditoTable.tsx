@@ -147,7 +147,7 @@ export function FacturaNotasCreditoTable(props: Props) {
             )}
             {canEdit && n.estado === "Timbrada" && (
               <Hint label={enVerificacion ? "El SAT está verificando la cancelación" : "Cancelar NC"}>
-                <span>
+                <span className="inline-flex" tabIndex={!cancelable ? 0 : undefined}>
                   <Button
                     variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
                     aria-label="Cancelar NC"

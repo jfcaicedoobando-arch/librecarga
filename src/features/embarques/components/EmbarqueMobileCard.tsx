@@ -45,7 +45,7 @@ export function EmbarqueMobileCard({ embarque: e }: { embarque: EmbarqueMobileCa
         </div>
         <div className="mt-1 text-body-sm">ETA: {e.eta ? formatDate(e.eta) : "Por definir"}</div>
       </div>
-      <StatusBadge domain="embarque" status={estado} className="text-2xs" />
+      <StatusBadge domain="embarque" status={estado} className="text-label" />
     </div>
   );
 }

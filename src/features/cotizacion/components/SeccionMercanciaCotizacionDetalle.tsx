@@ -49,7 +49,7 @@ function MedidasAereasGuardadas({ cotizacion, conDimensiones }: { cotizacion: Pr
     <dl className="grid grid-cols-2 gap-4 text-body md:grid-cols-4">
       {disponibles.map(([nombre, valor, sufijo]) => <div key={nombre}>
         <dt className="text-muted-foreground">{nombre}</dt>
-        <dd className="font-medium">{formatNumber(valor, { maximumFractionDigits: 3, suffix: sufijo })}</dd>
+        <dd className="font-medium tabular-nums">{formatNumber(valor, { maximumFractionDigits: 3, suffix: sufijo })}</dd>
       </div>)}
     </dl>
   );

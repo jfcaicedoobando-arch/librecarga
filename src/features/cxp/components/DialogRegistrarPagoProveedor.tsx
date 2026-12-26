@@ -10,7 +10,8 @@ import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
-import { ArrowUpFromLine } from "lucide-react";
+import { AlertTriangle, ArrowUpFromLine } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
@@ -115,14 +116,15 @@ export function DialogRegistrarPagoProveedor({ open, onOpenChange, factura: fact
 
 
 
+  const botonDisabled = boton.disabled || (!intento && fechaInvalida) || !disponible;
   const footer = (
     <>
       {/* v13.821.7 — Cancelar pasa por el cierre guardado del shell: con
           captura en curso pide confirmación en vez de descartar directo. */}
       <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={guardando} />
       <Hint label={boton.title}>
-        <span className="inline-flex">
-          <Button onClick={submit} disabled={boton.disabled || (!intento && fechaInvalida) || !disponible} loading={guardando}>
+        <span className="inline-flex" tabIndex={botonDisabled ? 0 : undefined}>
+          <Button onClick={submit} disabled={botonDisabled} loading={guardando}>
             {boton.label}
           </Button>
         </span>
@@ -145,9 +147,12 @@ export function DialogRegistrarPagoProveedor({ open, onOpenChange, factura: fact
       {factura && <PagoFacturaHeaderInfo factura={factura} />}
 
       {noAprobada && (
-        <div className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-body-sm text-warning">
-          Esta factura no está aprobada. Solicita la aprobación en el detalle de la factura antes de registrar pagos.
-        </div>
+        <Alert variant="warning" role="status" className="py-2.5">
+          <AlertTriangle className="size-4" aria-hidden />
+          <AlertDescription className="text-body-sm">
+            Esta factura no está aprobada. Solicita la aprobación en el detalle de la factura antes de registrar pagos.
+          </AlertDescription>
+        </Alert>
       )}
 
       {intento ? (

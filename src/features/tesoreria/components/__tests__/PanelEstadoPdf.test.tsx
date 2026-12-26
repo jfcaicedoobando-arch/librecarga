@@ -376,6 +376,7 @@ it("al quitar la fila 21 vuelve a las primeras 20 y conserva su orden", async ()
   expect(screen.getByText("Filas 1 a 20")).toBeInTheDocument();
   click("Siguiente");
   click("Quitar fila 21");
+  click("Quitar movimiento");
   expect(screen.queryByText("Siguiente")).toBeNull();
   expect(screen.getByText("Movimientos (20)")).toBeInTheDocument();
   click("Guardar borrador");

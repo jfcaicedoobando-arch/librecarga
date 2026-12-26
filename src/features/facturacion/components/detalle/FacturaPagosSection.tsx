@@ -43,7 +43,7 @@ interface Props {
 }
 
 function saldoClass(liquidada: boolean) {
-  return `text-base font-semibold tabular-nums ${liquidada ? "text-success" : "text-accent"}`;
+  return `text-section tabular-nums ${liquidada ? "text-success" : "text-accent"}`;
 }
 
 function mensajeBaja(lote?: string | null) {
@@ -151,7 +151,7 @@ export function FacturaPagosSection({
           <div className="border-t pt-3 grid grid-cols-2 gap-2">
             <div>
               <p className="text-overline font-medium">Pagado</p>
-              <p className="text-base font-semibold tabular-nums">{formatCurrency(totalPagado, moneda)}</p>
+              <p className="text-section tabular-nums">{formatCurrency(totalPagado, moneda)}</p>
             </div>
             <div className="text-right">
               <p className="text-overline font-medium">Saldo</p>

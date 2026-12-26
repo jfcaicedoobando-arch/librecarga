@@ -9,7 +9,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as RTo
 import { ArrowUpRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrencyCompact, formatCurrency, formatCompactNumber } from "@/lib/formatters";
-import { CHART } from "@/lib/chartTokens";
+import { CHART, CHART_AXIS_STROKE, CHART_BAR_RADIUS, CHART_TICK } from "@/lib/chartTokens";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { BarChart3 } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
@@ -61,11 +61,10 @@ export function ComprasAgingChart({ totales, moneda = "MXN" }: { totales: CxpAgi
         <div className="h-[220px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" axisLine={false} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke={CHART_AXIS_STROKE} vertical={false} />
+              <XAxis dataKey="label" tick={CHART_TICK} axisLine={false} tickLine={false} />
               <YAxis
-                tick={{ fontSize: 11 }}
-                stroke="hsl(var(--muted-foreground))"
+                tick={CHART_TICK}
                 axisLine={false}
                 tickLine={false}
                 // VF-05: la moneda ya va en el título ("Antigüedad de saldos ·
@@ -77,7 +76,7 @@ export function ComprasAgingChart({ totales, moneda = "MXN" }: { totales: CxpAgi
                 cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
                 content={<ChartTooltip formatValue={(v) => formatCurrency(v, moneda)} />}
               />
-              <Bar dataKey="monto" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+              <Bar dataKey="monto" radius={CHART_BAR_RADIUS} isAnimationActive={false}>
                 {data.map((d) => <Cell key={d.label} fill={TONE_HEX[d.tone]} />)}
               </Bar>
             </BarChart>

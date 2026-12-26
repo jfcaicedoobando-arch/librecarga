@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/formatters";
 import { SubirEstadoPdf } from "./SubirEstadoPdf";
 import { RetirarEstadoPdf } from "./RetirarEstadoPdf";
 import { bancoPdf, terminacionPdf, type CuentaPdf } from "../domain/estadoPdf";
@@ -144,7 +145,7 @@ function DocumentoPdf({ cuenta, estado, control }: {
   const ocupado = accion.isPending;
   return (
     <article className="space-y-2 border-t pt-3">
-      <p className="font-medium">PDF del {estado.from} al {estado.to} · versión {estado.version} · {estatus(estado)}</p>
+      <p className="font-medium">PDF del {formatDate(estado.from)} al {formatDate(estado.to)} · versión {estado.version} · {estatus(estado)}</p>
       {estado.status === "withdrawn" && (
         <p className="break-words">Motivo del retiro · {estado.withdrawalReason || "Consulta el historial del estado."}</p>
       )}

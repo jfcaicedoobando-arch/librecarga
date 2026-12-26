@@ -4,7 +4,12 @@ import { MarcarRevisadosBulkDialog } from "../MarcarRevisadosBulkDialog";
 import { revisionKey } from "../../hooks/revisiones/hash";
 import type { HallazgoAuditoria } from "../../types";
 
-const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), reset: vi.fn(), forceNullClose: false }));
+const mocks = vi.hoisted(() => ({
+  mutateAsync: vi.fn(),
+  reset: vi.fn(),
+  forceNullClose: false,
+  data: undefined as undefined | { ok: number; fail: number; errores: Array<{ id: string; expediente: string; mensaje: string }> },
+}));
 
 vi.mock("@/components/shared/formDialogCloseContext", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/components/shared/formDialogCloseContext")>();
@@ -65,4 +70,17 @@ it("MarcarRevisadosBulkDialog cierra el diálogo al presionar Cancelar", () => {
   fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
   expect(onOpenChange).toHaveBeenCalledWith(false);
   mocks.forceNullClose = false;
+});
+
+it("MarcarRevisadosBulkDialog muestra Alert destructivo cuando hay errores", () => {
+  mocks.data = {
+    ok: 1,
+    fail: 1,
+    errores: [{ id: "err-1", expediente: "EMB-ERR", mensaje: "Fallo temporal" }],
+  };
+  render(<MarcarRevisadosBulkDialog open hallazgos={[]} onOpenChange={vi.fn()} onSuccess={vi.fn()} />);
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent("1 revisados · 1 pendientes");
+  expect(alert).toHaveTextContent("EMB-ERR · Fallo temporal");
+  mocks.data = undefined;
 });
