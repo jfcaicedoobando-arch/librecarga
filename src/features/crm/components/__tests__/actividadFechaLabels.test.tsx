@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import NuevaActividadDialog from "../NuevaActividadDialog";
 import QuickCreateActividadDialog from "../quickCreate/QuickCreateActividadDialog";
-import { PICKER_AYUDA_TECLADO } from "@/components/ui/picker-mx-shell";
 
 const { crearActividad } = vi.hoisted(() => ({ crearActividad: vi.fn() }));
 vi.mock("@/features/crm/hooks", () => ({
@@ -32,22 +31,28 @@ function assertNativeDateLabel(name: string, idPrefix: string): HTMLInputElement
 // Real dialogs, pickers, labels and Radix help. Business hooks are in-memory;
 // these checks neither submit CRM records nor establish browser geometry.
 describe("Actividad CRM · etiqueta de fecha asociada al input real", () => {
-  it("el formulario completo conserva nombre visible, ayuda y fecha-hora", async () => {
+  it("el formulario completo conserva nombre visible, ayuda en el calendario y fecha-hora", async () => {
     render(<NuevaActividadDialog open onOpenChange={vi.fn()} fechaInicial="2026-10-13T17:30" />);
     const input = assertNativeDateLabel("Fecha programada", "nueva-actividad-fecha");
     act(() => input.focus());
-    const help = await screen.findByRole("tooltip", { name: PICKER_AYUDA_TECLADO });
-    expect(input.closest('[role="group"]')).toHaveAttribute("aria-describedby", help.id);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    const trigger = screen.getByRole("button", { name: "Abrir calendario" });
+    act(() => trigger.focus());
+    const help = await screen.findByRole("tooltip", { name: "Abrir calendario (Alt + Flecha abajo)" });
+    expect(trigger).toHaveAttribute("aria-describedby", help.id);
     expect(input).toHaveValue("13/10/2026 17:30");
     expect(crearActividad).not.toHaveBeenCalled();
   });
 
-  it("el alta express conserva nombre visible y la ayuda larga predeterminada", async () => {
+  it("el alta express conserva nombre visible y ayuda en el botón de calendario", async () => {
     render(<QuickCreateActividadDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} onMore={vi.fn()} />);
     const input = assertNativeDateLabel("Fecha", "qc-actividad-fecha");
     const value = input.value;
     act(() => input.focus());
-    await screen.findByRole("tooltip", { name: PICKER_AYUDA_TECLADO });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    const trigger = screen.getByRole("button", { name: "Abrir calendario" });
+    act(() => trigger.focus());
+    await screen.findByRole("tooltip", { name: "Abrir calendario (Alt + Flecha abajo)" });
     expect(input).toHaveValue(value);
     expect(crearActividad).not.toHaveBeenCalled();
   });
