@@ -4,10 +4,10 @@ import LeadDatosCard from "../LeadDatosCard";
 import type { LeadEditForm } from "@/features/crm/hooks";
 
 vi.mock("@/features/crm/hooks", () => ({
-  LEAD_FUENTES: ["web", "referido"],
-  LEAD_ESTADOS_MANUALES: ["nuevo", "contactado"],
+  LEAD_FUENTES: ["Web", "Referido"],
+  LEAD_ESTADOS_MANUALES: ["Nuevo", "Contactado"],
   LEAD_ESTADO_DERIVADO_AYUDA: "Administrado por el ERP.",
-  esEstadoDerivado: (estado: string) => estado === "prospecto",
+  esEstadoDerivado: (estado: string) => estado === "Prospecto",
 }));
 
 const baseForm: LeadEditForm = {
@@ -18,8 +18,8 @@ const baseForm: LeadEditForm = {
   ciudad: "CDMX",
   pais: "México",
   interes_modo: "Marítimo",
-  fuente: "web",
-  estado: "nuevo",
+  fuente: "Web",
+  estado: "Nuevo",
   score: 3,
   notas: "",
 };
@@ -32,12 +32,12 @@ describe("LeadDatosCard", () => {
     );
     const origen = screen.getByLabelText("Origen");
     fireEvent.keyDown(origen, { key: "ArrowDown" });
-    fireEvent.click(screen.getByRole("option", { name: "referido" }));
-    expect(set).toHaveBeenCalledWith("fuente", "referido");
+    fireEvent.click(screen.getByRole("option", { name: "Referido" }));
+    expect(set).toHaveBeenCalledWith("fuente", "Referido");
 
     const estado = screen.getByLabelText("Estado");
     fireEvent.keyDown(estado, { key: "ArrowDown" });
-    fireEvent.click(screen.getByRole("option", { name: "contactado" }));
-    expect(set).toHaveBeenCalledWith("estado", "contactado");
+    fireEvent.click(screen.getByRole("option", { name: "Contactado" }));
+    expect(set).toHaveBeenCalledWith("estado", "Contactado");
   });
 });
