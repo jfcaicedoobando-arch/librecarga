@@ -41,5 +41,7 @@ describe("Generación de comisiones requiere identidad distinguible", () => {
     // Tras onSettled permite volver a enviar.
     fireEvent.click(screen.getByRole("button", { name: "Generar" }));
     expect(generar).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(onOpenChange).toHaveBeenCalledTimes(2);
   });
 });

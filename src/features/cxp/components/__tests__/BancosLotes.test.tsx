@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { DialogCobroLoteDatos } from "@/features/facturacion/components/DialogCobroLoteDatos";
 import { DialogPagoLoteDatos } from "../DialogPagoLoteDatos";
@@ -18,4 +18,8 @@ it.each(["cobro", "pago"])("identifica el banco elegido en el %s en lote por su 
     : <DialogPagoLoteDatos {...datos} metodo="Transferencia" onMetodo={vi.fn()} proveedorOrigen="Nacional" requiereCuenta />);
   expect(await screen.findByText("Principal — Banco · •2222 (MXN)")).toBeVisible();
   expect(screen.queryByText(/123456/)).toBeNull();
+  if (tipo === "pago") {
+    fireEvent.change(screen.getByRole("textbox", { name: "Fecha del pago" }), { target: { value: "21/10/2026" } });
+    expect(datos.onFecha).toHaveBeenCalledWith("2026-10-21");
+  }
 });

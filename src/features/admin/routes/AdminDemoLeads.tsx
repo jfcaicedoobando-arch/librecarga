@@ -30,12 +30,12 @@ function LeadCopyButtons({ email, telefono, onCopy }: { email: string; telefono:
   return (
     <div className="flex flex-col gap-0.5 text-body-sm">
       <Button type="button" variant="ghost" aria-label={`Copiar email ${email}`}
-        className="h-auto justify-start gap-1 p-0 text-left font-normal hover:bg-transparent hover:text-accent"
+        className="h-auto min-h-11 md:min-h-0 justify-start gap-1 p-0 text-left font-normal hover:bg-transparent hover:text-accent"
         onClick={() => onCopy(email)}>
         <Copy className="size-3" /> {email}
       </Button>
       <Button type="button" variant="ghost" aria-label={`Copiar teléfono ${telFmt}`}
-        className="h-auto justify-start gap-1 p-0 text-left font-normal hover:bg-transparent hover:text-accent"
+        className="h-auto min-h-11 md:min-h-0 justify-start gap-1 p-0 text-left font-normal hover:bg-transparent hover:text-accent"
         onClick={() => onCopy(telefono)}>
         <Copy className="size-3" /> {telFmt}
       </Button>

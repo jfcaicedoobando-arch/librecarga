@@ -48,8 +48,8 @@ export function AnticipoDisponibleAviso({
 
   return (
     <>
-      <Alert className="mb-4">
-        <HandCoins className="h-4 w-4" />
+      <Alert variant="info" className="mb-4">
+        <HandCoins className="size-4" aria-hidden />
         <AlertTitle>Este proveedor tiene saldo a favor</AlertTitle>
         <AlertDescription className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <span>

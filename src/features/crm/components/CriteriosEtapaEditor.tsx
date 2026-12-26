@@ -65,9 +65,9 @@ export default function CriteriosEtapaEditor() {
   return (
     <div className="space-y-4">
       <div className="space-y-1 max-w-xs">
-        <Label>Etapa</Label>
+        <Label htmlFor="criterios-etapa">Etapa</Label>
         <Select value={etapaSel} onValueChange={setEtapaId}>
-          <SelectTrigger><SelectValue placeholder="Selecciona etapa" /></SelectTrigger>
+          <SelectTrigger id="criterios-etapa"><SelectValue placeholder="Selecciona etapa" /></SelectTrigger>
           <SelectContent>
             {etapas.map((e) => (
               <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>

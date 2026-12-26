@@ -1,4 +1,6 @@
+import { useId } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { formatCurrency } from "@/lib/formatters";
 
 interface ResumenProps {
@@ -27,10 +29,11 @@ export interface TimbradoEmailProps {
 }
 
 export function TimbradoEmail({ enviarEmail, setEnviarEmail, emailDestino }: TimbradoEmailProps) {
+  const id = useId();
   return (
-    <label className="flex items-center gap-2 text-body cursor-pointer">
-      <Checkbox checked={enviarEmail} disabled={!emailDestino} onCheckedChange={(c) => setEnviarEmail(c === true)} />
+    <Label htmlFor={id} className="flex items-center gap-2 font-normal cursor-pointer">
+      <Checkbox id={id} checked={enviarEmail} disabled={!emailDestino} onCheckedChange={(c) => setEnviarEmail(c === true)} />
       <span>{emailDestino ? `Enviar el CFDI a ${emailDestino} tras timbrar` : "Sin destinatario disponible. Puedes enviar el CFDI después de timbrar."}</span>
-    </label>
+    </Label>
   );
 }

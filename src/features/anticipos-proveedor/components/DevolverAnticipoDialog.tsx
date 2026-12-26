@@ -121,6 +121,7 @@ export function DevolverAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
               min={anticipo.fecha_anticipo ?? undefined}
               max={hoyMx()}
               avisarInhabil
+              disabled={f.isPending}
               onInvalidChange={setFechaInvalida}
               aria-label="Fecha de la devolución"
               className="w-full"

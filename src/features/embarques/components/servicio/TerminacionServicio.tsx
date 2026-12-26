@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { AlertCircle } from "lucide-react";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -31,6 +32,7 @@ function Historial({ vigente, historial }: RegistroServicio) {
     <p role="status">Versión {actual.revision} · {formatDate(actual.fecha)} · {actual.alcance} · {actual.documento}</p>
     {!vigente && (
       <Alert variant="destructive">
+        <AlertCircle className="size-4" aria-hidden="true" />
         <AlertDescription>
           El soporte cambió o se retiró. Revisa el archivo y registra una corrección para recuperar el margen.
         </AlertDescription>
@@ -108,6 +110,7 @@ function Registro({ sesion, id, documentos, adjuntos }: {
     <Historial {...consulta.data} />
     {guardar.isError && (
       <Alert variant="destructive">
+        <AlertCircle className="size-4" aria-hidden="true" />
         <AlertDescription className="flex flex-wrap items-center gap-2">
           <span>{guardar.error.message}</span>
           <Button type="button" variant="outline" size="sm" onClick={() => void consulta.refetch()}>Actualizar</Button>

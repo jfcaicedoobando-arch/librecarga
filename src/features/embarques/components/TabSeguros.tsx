@@ -80,14 +80,14 @@ export function TabSeguros({ embarqueId, canEdit, tipoCambioUsd = null, tipoCamb
       id: "acciones", header: "",
       cell: ({ row }) => (
         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-          <Hint label="Editar"><Button variant="ghost" size="icon" disabled={!canEdit}
+          <Hint label="Editar"><span className="inline-flex"><Button variant="ghost" size="icon" disabled={!canEdit}
             onClick={() => { setEditing(row.original); setOpen(true); }} aria-label="Editar">
             <Pencil className="h-4 w-4" />
-          </Button></Hint>
-          <Hint label="Eliminar"><Button variant="ghost" size="icon" disabled={!canEdit || del.isPending}
+          </Button></span></Hint>
+          <Hint label="Eliminar"><span className="inline-flex"><Button variant="ghost" size="icon" disabled={!canEdit || del.isPending}
             onClick={() => setDeleting(row.original)} aria-label="Eliminar">
             <Trash2 className="h-4 w-4" />
-          </Button></Hint>
+          </Button></span></Hint>
         </div>
       ),
     },

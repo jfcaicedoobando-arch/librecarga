@@ -133,7 +133,7 @@ export default function TesoreriaCuentas() {
       >
         <NuevaCuentaFormFields form={form} setField={setField} monedaBloqueada={monedaBloqueada} />
         {avisoRecalculo && (
-          <Alert>
+          <Alert variant="warning">
             <AlertDescription>
               Al guardar se recalculará el saldo de la cuenta y la conciliación con el nuevo
               saldo inicial y su fecha de corte. Los movimientos y pagos registrados no cambian.

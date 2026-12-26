@@ -147,18 +147,20 @@ export function FacturaPagosTabla({
                       : "Eliminar pago"
                   }
                 >
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={repVivo}
-                    onClick={() => {
-                      if (repVivo) return;
-                      onEliminar(p.id);
-                    }}
-                    aria-label="Eliminar pago"
-                  >
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={repVivo}
+                      onClick={() => {
+                        if (repVivo) return;
+                        onEliminar(p.id);
+                      }}
+                      aria-label="Eliminar pago"
+                    >
+                      <Trash2 className="size-4 text-destructive" />
+                    </Button>
+                  </span>
                 </Hint>
               </div>
             );

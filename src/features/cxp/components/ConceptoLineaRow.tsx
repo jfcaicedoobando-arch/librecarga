@@ -5,6 +5,7 @@
  */
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { formatCurrency } from "@/lib/formatters";
 import { calcularIVA, TASA_IVA } from "@/lib/financial/financialUtils";
 import { parseImporteFiscal } from "@/lib/domain/facturaConceptos";
@@ -77,7 +78,7 @@ export function ConceptoLineaRow({
           aria-label="Descripción del concepto"
         />
 
-        <label className="flex min-w-[10rem] flex-1 items-center gap-1.5 md:min-w-0 md:flex-none">
+        <Label className="flex min-w-[10rem] flex-1 items-center gap-1.5 font-normal md:min-w-0 md:flex-none">
           <span className="text-label text-muted-foreground md:hidden">Cant.</span>
           <Input
             className="h-9 w-full text-right tabular-nums md:w-16"
@@ -97,9 +98,9 @@ export function ConceptoLineaRow({
             aria-label="Cantidad"
             aria-invalid={!cantidadValida}
           />
-        </label>
+        </Label>
 
-        <label className="flex min-w-[10rem] flex-1 items-center gap-1.5 md:min-w-0 md:flex-none">
+        <Label className="flex min-w-[10rem] flex-1 items-center gap-1.5 font-normal md:min-w-0 md:flex-none">
           <span className="text-label text-muted-foreground md:hidden">Precio</span>
           <Input
             className="h-9 w-full text-right tabular-nums md:w-24"
@@ -116,9 +117,9 @@ export function ConceptoLineaRow({
             }}
             aria-label="Precio unitario"
           />
-        </label>
+        </Label>
 
-        <label className="flex min-w-[10rem] flex-1 items-center gap-1.5 md:min-w-0 md:flex-none">
+        <Label className="flex min-w-[10rem] flex-1 items-center gap-1.5 font-normal md:min-w-0 md:flex-none">
           <span className="text-label text-muted-foreground md:hidden">IVA</span>
           <Input
             className="h-9 w-full text-right tabular-nums md:w-20"
@@ -135,9 +136,9 @@ export function ConceptoLineaRow({
             }}
             aria-label="IVA del concepto"
           />
-        </label>
+        </Label>
 
-        <label className="flex min-w-[10rem] flex-1 items-center gap-1.5 md:min-w-0 md:flex-none">
+        <Label className="flex min-w-[10rem] flex-1 items-center gap-1.5 font-normal md:min-w-0 md:flex-none">
           <span className="text-label text-muted-foreground md:hidden">IEPS</span>
           <Input
             className="h-9 w-full text-right tabular-nums md:w-20"
@@ -154,9 +155,9 @@ export function ConceptoLineaRow({
             }}
             aria-label="IEPS del concepto"
           />
-        </label>
+        </Label>
 
-        <label className="flex min-w-[10rem] flex-1 items-center gap-1.5 md:min-w-0 md:flex-none">
+        <Label className="flex min-w-[10rem] flex-1 items-center gap-1.5 font-normal md:min-w-0 md:flex-none">
           <span className="text-label text-muted-foreground md:hidden">Unidad</span>
           <Input
             className="h-9 w-full md:w-16"
@@ -171,7 +172,7 @@ export function ConceptoLineaRow({
             }}
             aria-label="Clave de unidad SAT"
           />
-        </label>
+        </Label>
 
         <span className="w-full text-right text-body-sm font-medium tabular-nums md:w-24">
           <span className="mr-1 text-label font-normal text-muted-foreground md:hidden">Total:</span>

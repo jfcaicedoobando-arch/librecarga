@@ -92,7 +92,7 @@ export function TabFacturacionEmbarque({ facturas, canEdit: canEditProp, embarqu
   return (
     <div className="space-y-4">
       {embarqueBorrador && (
-        <Alert>
+        <Alert variant="warning">
           <Lock className="h-4 w-4" />
           <AlertTitle>Embarque en borrador</AlertTitle>
           <AlertDescription>
@@ -102,7 +102,7 @@ export function TabFacturacionEmbarque({ facturas, canEdit: canEditProp, embarqu
         </Alert>
       )}
       {embarqueCerrado && (
-        <Alert>
+        <Alert variant="warning">
           <Lock className="h-4 w-4" />
           <AlertTitle>Embarque cerrado</AlertTitle>
           <AlertDescription>

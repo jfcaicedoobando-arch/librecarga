@@ -118,7 +118,7 @@ function NuevaCotizacionScope() {
 
 function EstadoTarifa({ prefill }: { prefill: NonNullable<ReturnType<typeof useNuevaCotizacionPageController>["prefillTarifa"]> }) {
   if (prefill.estado === "validacion") {
-    return <p role="alert" className="text-body-sm">{prefill.mensaje} La captura actual se conserva.</p>;
+    return <p role="alert" className="text-body-sm text-destructive">{prefill.mensaje} La captura actual se conserva.</p>;
   }
   if (prefill.estado === "error") {
     return <ErrorStateInline title="No se pudo cargar la tarifa de Pricing"

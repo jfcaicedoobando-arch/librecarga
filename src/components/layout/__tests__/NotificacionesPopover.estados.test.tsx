@@ -113,4 +113,22 @@ describe("NotificacionesPopover", () => {
     expect(screen.getByText("ACME (prospecto) · Terrestre · Laredo → Monterrey · EXW")).toBeVisible();
     expect(screen.queryByText(/Cliente FK/i)).toBeNull();
   });
+
+  it("suprime el tooltip Hint mientras el popover está abierto", async () => {
+    useNotificacionesInternas.mockReturnValue({
+      notificaciones: [], noLeidas: 0, isSuccess: true, isError: false, isFetching: false,
+      refetch: vi.fn(), marcarLeida: vi.fn(), marcarTodasLeidas: vi.fn(), marcandoTodasLeidas: false,
+    });
+    render(
+      <MemoryRouter>
+        <TooltipProvider delayDuration={0}><NotificacionesPopover /></TooltipProvider>
+      </MemoryRouter>,
+    );
+    const trigger = screen.getByRole("button", { name: "Notificaciones" });
+    fireEvent.focus(trigger);
+    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Notificaciones"));
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "Notificaciones" })).toBeVisible();
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
 });

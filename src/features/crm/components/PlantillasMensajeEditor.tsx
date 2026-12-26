@@ -72,7 +72,7 @@ export default function PlantillasMensajeEditor() {
               onChange={(e) => setNuevo((n) => ({ ...n, nombre: e.target.value }))}
             />
             <Select value={nuevo.canal} onValueChange={(v) => setNuevo((n) => ({ ...n, canal: v as PlantillaCanal }))}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Canal de la plantilla"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="email">Correo</SelectItem>
                 <SelectItem value="whatsapp">WhatsApp</SelectItem>

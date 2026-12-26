@@ -116,19 +116,21 @@ export function FacturaPagosMobileCard({
                   : "Eliminar pago"
               }
             >
-              <Button
-                variant="ghost"
-                size="icon"
-                disabled={repVivo}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (repVivo) return;
-                  onEliminar(row.id);
-                }}
-                aria-label="Eliminar pago"
-              >
-                <Trash2 className="size-4 text-destructive" />
-              </Button>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  disabled={repVivo}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (repVivo) return;
+                    onEliminar(row.id);
+                  }}
+                  aria-label="Eliminar pago"
+                >
+                  <Trash2 className="size-4 text-destructive" />
+                </Button>
+              </span>
             </Hint>
           </div>
         )}

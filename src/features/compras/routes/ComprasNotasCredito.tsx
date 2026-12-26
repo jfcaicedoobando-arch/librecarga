@@ -97,9 +97,9 @@ export default function ComprasNotasCredito() {
             </Select>
           </div>
           <div className="space-y-1">
-            <Label>Estado</Label>
+            <Label htmlFor="nc-estado">Estado</Label>
             <Select value={estado} onValueChange={(v) => setEstado(v as EstadoFiltro)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id="nc-estado"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {ESTADOS_FILTRO.map((opcion) => (
                   <SelectItem key={opcion} value={opcion}>{opcion === "todos" ? "Todos" : opcion}</SelectItem>
@@ -108,8 +108,8 @@ export default function ComprasNotasCredito() {
             </Select>
           </div>
           <div className="space-y-1 sm:col-span-2 lg:col-span-1">
-            <Label>Buscar</Label>
-            <SearchInput value={search} onChange={setSearch} placeholder="Folio NC o factura…" />
+            <Label htmlFor="nc-buscar">Buscar</Label>
+            <SearchInput id="nc-buscar" value={search} onChange={setSearch} placeholder="Folio NC o factura…" />
           </div>
         </CardContent>
       </Card>

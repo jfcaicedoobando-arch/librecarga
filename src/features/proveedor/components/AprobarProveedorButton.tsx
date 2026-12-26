@@ -26,7 +26,7 @@ export function AprobarProveedorButton({ proveedorId, nombre, disabled = false, 
     <>
       {disabled && motivoDeshabilitado ? (
         <Hint label={motivoDeshabilitado}>
-          <span className="inline-flex">{boton}</span>
+          <span className="inline-flex" tabIndex={0}>{boton}</span>
         </Hint>
       ) : boton}
       <ConfirmActionDialog

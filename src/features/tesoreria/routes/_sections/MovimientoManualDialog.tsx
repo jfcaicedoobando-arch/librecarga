@@ -2,6 +2,7 @@
  * Diálogo de captura de movimiento manual (conciliación bancaria).
  * Extraído de `TesoreriaConciliacion` para bajar su complejidad y tamaño.
  */
+import { useState } from "react";
 import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { Landmark } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
@@ -48,11 +49,12 @@ export function MovimientoManualDialog({
 }: Props) {
   // N3 (v13.823.386): la fecha no puede ser futura (día de negocio México) ni
   // anterior al corte de saldo inicial de la cuenta.
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const cuentaSel = cuentas.find((c) => c.id === manualForm.cuentaBancariaId);
   const hoyNegocio = hoyMx();
   const fechaCorte = cuentaSel?.fecha_saldo_inicial ?? null;
   const erroresManual = validarMovimientoManual(manualForm, { hoyNegocio, fechaCorte });
-  const manualEsValido = Object.keys(erroresManual).length === 0;
+  const manualEsValido = !fechaInvalida && Object.keys(erroresManual).length === 0;
   const monedaCuenta = cuentaSel?.moneda;
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -111,6 +113,7 @@ export function MovimientoManualDialog({
           id="mov-fecha"
           value={manualForm.fecha ?? ""}
           onChange={(v) => setManualField("fecha", v)}
+          onInvalidChange={setFechaInvalida}
           className="w-full"
           calendarMin={fechaCorte ?? undefined}
           calendarMax={hoyNegocio}

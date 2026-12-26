@@ -54,7 +54,7 @@ export function PasoFacturaNueva(props: Props) {
         </div>
       )}
 
-      {bloqueo && <p role="alert" className="rounded-md border p-3 text-body">{bloqueo}</p>}
+      {bloqueo && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">{bloqueo}</p>}
       {!nueva && props.estadoFacturaNueva !== "sin_referencia" && (
         <Button variant="outline" onClick={props.onRefrescar} loading={props.consultando}>
           Actualizar estado

@@ -75,6 +75,7 @@ export function PagoProveedorFormBody(p: Props) {
               id="pago-prov-fecha"
               value={p.fecha}
               onChange={p.setFecha}
+              onInvalidChange={p.onFechaInvalidChange}
               className="w-full"
               errorText={campoError === "fecha" ? errorVisible : null}
             />

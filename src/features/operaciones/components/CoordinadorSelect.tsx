@@ -1,4 +1,6 @@
+import { useId } from "react";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAsignacionCoordinador } from "../hooks/useAsignacionCoordinador";
 
@@ -17,6 +19,7 @@ interface Props {
 
 /** Muestra el coordinador; si el rol puede, permite cambiarlo con un RPC validado en la base. */
 export function CoordinadorSelect({ value, label, editable, permitirVacio, soloCoordinadores, onGuardar, onGuardado }: Props) {
+  const selectId = useId();
   const { opciones, mutation } = useAsignacionCoordinador(onGuardar, onGuardado);
   const nombre = nombreDe(opciones.data, value);
   const opcionesVisibles = (opciones.data?.opciones ?? [])
@@ -34,13 +37,13 @@ export function CoordinadorSelect({ value, label, editable, permitirVacio, soloC
   }
   return (
     <div className="min-w-0 space-y-1">
-      <label className="text-muted-foreground block" htmlFor={`coord-${label}`}>{label}</label>
+      <Label className="text-muted-foreground block font-normal" htmlFor={selectId}>{label}</Label>
       <Select
         value={value ?? SIN_ASIGNAR}
         disabled={mutation.isPending || opciones.isLoading}
         onValueChange={(v) => mutation.mutate(v === SIN_ASIGNAR ? null : v)}
       >
-        <SelectTrigger id={`coord-${label}`} aria-label={label}><SelectValue placeholder="Sin asignar" /></SelectTrigger>
+        <SelectTrigger id={selectId} aria-label={label}><SelectValue placeholder="Sin asignar" /></SelectTrigger>
         <SelectContent>
           {(permitirVacio || !value) && <SelectItem value={SIN_ASIGNAR} disabled={!permitirVacio}>Sin asignar</SelectItem>}
           {value && !opcionesVisibles.some((o) => o.id === value) && <SelectItem value={value}>{nombre}</SelectItem>}

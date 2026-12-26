@@ -1,4 +1,5 @@
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { formatCurrency } from "@/lib/formatters";
@@ -41,13 +42,13 @@ export function ImportesEdicionConceptos({ anterior, nuevo, moneda, globales, mo
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {(["iva", "ieps"] as const).map((campo) => (
-              <label key={campo} className="space-y-1 text-body-sm">
-                <span>{campo.toUpperCase()} global sin desglose ({moneda})</span>
-                <Input inputMode="decimal" value={globales[campo]}
+              <div key={campo} className="space-y-1 text-body-sm">
+                <Label htmlFor={`imp-global-${campo}`} className="font-normal">{campo.toUpperCase()} global sin desglose ({moneda})</Label>
+                <Input id={`imp-global-${campo}`} inputMode="decimal" value={globales[campo]}
                   aria-label={`${campo.toUpperCase()} global sin desglose`}
                   onChange={(e) => onGlobales(campo, e.target.value)}
                   onBlur={() => onGlobales(campo, parseMonto(globales[campo]).toFixed(2))} />
-              </label>
+              </div>
             ))}
           </div>
         </fieldset>

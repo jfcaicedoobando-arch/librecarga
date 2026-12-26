@@ -98,7 +98,7 @@ export function PortalProformaResumen({ proforma, conceptos }: Props) {
 
         {conceptos.length > 0 && (
           <div className="overflow-x-auto">
-            <Table className="w-full text-body">
+            <Table className="w-full min-w-[540px] text-body">
               <TableHeader>
                 <TableRow className="border-b text-left text-overline text-muted-foreground">
                   <DetailTableHead className="pr-2">Descripción</DetailTableHead>

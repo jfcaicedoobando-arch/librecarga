@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Hint } from "@/components/shared/Hint";
-import { Label } from "@/components/ui/label";
 import { NavieraSelect } from "@/features/catalogos";
 import { useEliminarOpcion, useGuardarOpcion, useTarifasPricing } from "@/features/crm/hooks/usePricingCrm";
 import {
@@ -115,7 +114,7 @@ export function OpcionPricingEditor({ solicitudId, organizationId, orden, opcion
           <CampoTexto id={`${idBase}-agente`} label="Agente" disabled={off} value={datos.agente}
             onChange={(v) => set({ agente: v || null })} />
           <div className="space-y-1.5">
-            <Label>Naviera</Label>
+            <span className="block text-body-sm font-medium leading-none">Naviera</span>
             <NavieraSelect value={datos.naviera_id ?? null} disabled={off} onSelect={(n) => set({ naviera_id: n.id })} />
           </div>
           <CampoSiNo id={`${idBase}-carta`} label="Carta garantía" disabled={off} value={datos.carta_garantia}

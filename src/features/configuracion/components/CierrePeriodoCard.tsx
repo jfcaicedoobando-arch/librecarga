@@ -24,8 +24,8 @@ import { CierrePeriodoMotivoField, MOTIVO_MIN_LARGO } from "./CierrePeriodoMotiv
 const CATEGORIA = "contabilidad";
 const CLAVE = "cierre_periodo_fecha";
 
-function getCierreCopy(guardada: string, fecha: string) {
-  const esReapertura = Boolean(guardada && !fecha);
+function getCierreCopy(guardada: string, fecha: string, fechaInvalida: boolean) {
+  const esReapertura = Boolean(guardada && !fecha && !fechaInvalida);
   const labelBoton = esReapertura
     ? "Confirmar reapertura"
     : guardada && fecha !== guardada
@@ -49,6 +49,7 @@ export default function CierrePeriodoCard() {
   const { canEmitirFactura } = usePermissions();
 
   const [fecha, setFecha] = useState<string>("");
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [motivoError, setMotivoError] = useState<string | undefined>();
   const [inicializado, setInicializado] = useState(false);
@@ -101,7 +102,7 @@ export default function CierrePeriodoCard() {
   };
 
   const mostrarMotivo = esRetroceso(fecha);
-  const copy = getCierreCopy(guardada, fecha);
+  const copy = getCierreCopy(guardada, fecha, fechaInvalida);
 
   if (!canEmitirFactura) return null;
 
@@ -132,14 +133,14 @@ export default function CierrePeriodoCard() {
             label="Cerrado hasta"
             hint="Vaciar el campo prepara la reapertura de todos los periodos; confirma el cambio para aplicarlo."
           >
-            <DatePickerMx value={fecha} onChange={setFecha} title="Cerrado hasta" />
+            <DatePickerMx value={fecha} onChange={setFecha} onInvalidChange={setFechaInvalida} title="Cerrado hasta" />
           </FormField>
         </div>
 
         {mostrarMotivo ? (
           <CierrePeriodoMotivoField motivo={motivo} onChange={setMotivo} error={motivoError} />
         ) : null}
-        {guardada && !fecha && (
+        {guardada && !fecha && !fechaInvalida && (
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-body-sm text-muted-foreground">La reapertura aún no se ha aplicado. Captura el motivo y pulsa “Confirmar reapertura”.</p>
             <Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => {
@@ -151,7 +152,7 @@ export default function CierrePeriodoCard() {
         )}
 
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => guardar(fecha)} disabled={mutation.isPending || (!fecha && !guardada)} loading={mutation.isPending}>
+          <Button onClick={() => guardar(fecha)} disabled={mutation.isPending || fechaInvalida || (!fecha && !guardada)} loading={mutation.isPending}>
             <Save className="h-4 w-4 mr-2" aria-hidden="true" />
             {copy.labelBoton}
           </Button>

@@ -32,7 +32,7 @@ function getSaveButtonLabel(isSaving: boolean): string {
 function ConfiguracionSaveAction({ isSaving, isDirty, onSave }: { isSaving: boolean; isDirty: boolean; onSave: () => void }) {
   return (
     <Hint label={!isDirty ? "No hay cambios pendientes" : undefined}>
-      <span className="inline-flex">
+      <span className="inline-flex" tabIndex={0}>
         <Button onClick={onSave} disabled={isSaving || !isDirty} loading={isSaving}>
           {!isSaving && <Save className="size-4 mr-2" aria-hidden="true" />}
           {getSaveButtonLabel(isSaving)}

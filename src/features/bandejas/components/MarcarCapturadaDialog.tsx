@@ -79,7 +79,7 @@ export function MarcarCapturadaDialog({
         )}
 
         {candidatasDisponibles && candidatas.length === 0 && (
-          <Alert>
+          <Alert variant="warning">
             <AlertDescription className="text-body-sm">
               El embarque {expediente ?? ""} todavía no tiene facturas de proveedor capturadas.
               Captúrala primero en el tab <strong>Costos</strong> del embarque y regresa aquí.

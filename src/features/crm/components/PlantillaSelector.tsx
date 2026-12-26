@@ -76,7 +76,7 @@ export default function PlantillaSelector({ canal, destino, vars, entidadTipo, e
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-6 text-body-sm gap-1">
+        <Button variant="ghost" size="sm" className="min-h-11 md:min-h-0 md:h-6 text-body-sm gap-1">
           <Icon className="h-3 w-3" /> Plantilla
         </Button>
       </DropdownMenuTrigger>

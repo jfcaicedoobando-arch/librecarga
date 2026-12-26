@@ -24,8 +24,8 @@ export function AvisoAnticipoEmbarque({ proveedorId, embarqueId, expediente }: P
   const ref = expediente?.trim() || "este embarque";
 
   return (
-    <Alert>
-      <HandCoins className="h-4 w-4" />
+    <Alert variant="info">
+      <HandCoins className="size-4" aria-hidden />
       <AlertTitle>
         {anticipos.length === 1 ? "Hay 1 anticipo" : `Hay ${anticipos.length} anticipos`} a este
         proveedor en {ref}

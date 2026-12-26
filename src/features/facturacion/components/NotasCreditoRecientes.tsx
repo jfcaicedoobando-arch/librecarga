@@ -3,7 +3,7 @@
  * (G de la auditoría 13.49.0). Filtros por estado y cliente, totales por
  * moneda y enlace a la factura asociada.
  */
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Receipt } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ import { useNotasCreditoRecientes, type EstadoNotaCredito } from "@/features/fac
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import type { NotaCreditoConFactura } from "@/features/facturacion/services/notasCredito";
 import { NotasCreditoRecientesListado } from "./NotasCreditoRecientesListado";
 import { NotasCreditoZipButton } from "./NotasCreditoZipButton";
@@ -28,6 +29,7 @@ function NotasCreditoRecientesDescargas({ notas, seleccion, onChange }: {
   seleccion: ReadonlySet<string>;
   onChange: (seleccion: Set<string>) => void;
 }) {
+  const selectAllId = useId();
   const descargables = notas.filter((nota) => ESTADOS_NC_CON_CFDI.has(nota.estado));
   const seleccionadas = descargables.filter((nota) => seleccion.has(nota.id));
   const haySeleccion = seleccion.size > 0;
@@ -35,13 +37,14 @@ function NotasCreditoRecientesDescargas({ notas, seleccion, onChange }: {
   return (
     <>
       {descargables.length > 0 && (
-        <label className="inline-flex min-h-11 items-center gap-2 text-body-sm">
+        <Label htmlFor={selectAllId} size="sm" className="inline-flex min-h-11 items-center gap-2 font-normal cursor-pointer">
           <Checkbox
+            id={selectAllId}
             checked={seleccionadas.length === descargables.length || (seleccionadas.length > 0 && "indeterminate")}
             onCheckedChange={(checked) => onChange(checked ? new Set(descargables.map((nota) => nota.id)) : new Set())}
           />
           Seleccionar todas las descargables
-        </label>
+        </Label>
       )}
       <NotasCreditoZipButton
         alcance={haySeleccion ? "seleccionadas" : "filtradas"}

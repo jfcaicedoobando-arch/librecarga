@@ -45,6 +45,9 @@ function esTarifaAlmacenajeDirty(
 export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, onSaved }: Props) {
   const [f, setF] = useState<TarifaAlmacenajeInput>(() => crearEstadoInicial(solicitudId));
   const [recargos, setRecargos] = useState<TarifaRecargoInput[]>([]);
+  const [desdeInvalida, setDesdeInvalida] = useState(false);
+  const [hastaInvalida, setHastaInvalida] = useState(false);
+  const fechasInvalidas = desdeInvalida || hastaInvalida;
   const prevOpenRef = useRef(open);
   const prevSolicitudRef = useRef(solicitudId);
   useEffect(() => {
@@ -55,6 +58,8 @@ export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, o
     if (abrio || (open && cambioSolicitud)) {
       setF(crearEstadoInicial(solicitudId));
       setRecargos([]);
+      setDesdeInvalida(false);
+      setHastaInvalida(false);
     }
   }, [open, solicitudId]);
   const set = (patch: Partial<TarifaAlmacenajeInput>) => setF((actual) => ({ ...actual, ...patch }));
@@ -70,10 +75,10 @@ export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, o
     <FormDialogShell open={open} onOpenChange={onOpenChange} icon={Warehouse} size="lg"
       title="Nueva tarifa de almacenaje" description="Registra el costo del almacén proveedor y sus cargos adicionales."
       formId="tarifa-almacenaje" isDirty={isDirty} busy={guardar.isPending}
-      onSubmit={(e) => { e.preventDefault(); if (faltantes.length === 0 && !guardar.isPending) guardar.mutate({ tarifa: { ...f, solicitud_pricing_id: solicitudId }, recargos }); }}
+      onSubmit={(e) => { e.preventDefault(); if (faltantes.length === 0 && !fechasInvalidas && !guardar.isPending) guardar.mutate({ tarifa: { ...f, solicitud_pricing_id: solicitudId }, recargos }); }}
       footer={<>
         <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={guardar.isPending} />
-        <Button type="submit" form="tarifa-almacenaje" disabled={guardar.isPending || faltantes.length > 0}>Guardar</Button>
+        <Button type="submit" form="tarifa-almacenaje" disabled={guardar.isPending || faltantes.length > 0 || fechasInvalidas}>Guardar</Button>
       </>}>
       <FormDialogSection title="Almacén y tarifa">
         <div><Label htmlFor="alm-proveedor">Almacén proveedor *</Label>
@@ -106,9 +111,9 @@ export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, o
       </FormDialogSection>
       <FormDialogSection title="Vigencia y notas">
         <div><Label htmlFor="alm-desde">Vigente desde *</Label><DatePickerMx id="alm-desde" aria-label="Vigente desde"
-          value={f.vigente_desde} calendarMax={f.vigente_hasta || undefined} onChange={(v) => set({ vigente_desde: v ?? "" })} /></div>
+          value={f.vigente_desde} calendarMax={f.vigente_hasta || undefined} disabled={guardar.isPending} onInvalidChange={setDesdeInvalida} onChange={(v) => set({ vigente_desde: v ?? "" })} /></div>
         <div><Label htmlFor="alm-hasta">Vigente hasta *</Label><DatePickerMx id="alm-hasta" aria-label="Vigente hasta"
-          value={f.vigente_hasta} calendarMin={f.vigente_desde || undefined} onChange={(v) => set({ vigente_hasta: v ?? "" })} /></div>
+          value={f.vigente_hasta} calendarMin={f.vigente_desde || undefined} disabled={guardar.isPending} onInvalidChange={setHastaInvalida} onChange={(v) => set({ vigente_hasta: v ?? "" })} /></div>
         <div className="col-span-full"><Label htmlFor="alm-notas">Notas</Label>
           <Input id="alm-notas" value={f.notas} maxLength={500} onChange={(e) => set({ notas: e.target.value })} /></div>
       </FormDialogSection>

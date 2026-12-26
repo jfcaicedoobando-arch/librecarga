@@ -34,13 +34,13 @@ export function AgingMonedaFechaBar({
             size="sm"
             aria-pressed={monedaActiva === m}
             onClick={() => onMonedaChange(m)}
-            className={cn("h-7 rounded-full px-2.5 text-body-sm")}
+            className={cn("min-h-11 md:min-h-0 md:h-7 rounded-full px-2.5 text-body-sm")}
           >
             {m}
           </Button>
         ))}
       </div>
-      <div className="w-[200px]">
+      <div className="w-full sm:w-[200px]">
         <label className="text-body-sm text-muted-foreground mb-1 block" htmlFor={idFecha}>
           {fechaLabel}
         </label>

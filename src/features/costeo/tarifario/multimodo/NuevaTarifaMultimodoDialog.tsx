@@ -93,11 +93,13 @@ export function NuevaTarifaMultimodoDialog({
   const [recargos, setRecargos] = useState<TarifaRecargoInput[]>(recargosIniciales ?? []);
   const [modoPendiente, setModoPendiente] = useState<TarifaMultimodoForm["modo"] | null>(null);
   const [agenteProvOpen, setAgenteProvOpen] = useState(false);
+  const [fechasInv, setFechasInv] = useState({ desde: false, hasta: false });
+  const fechaInvalida = fechasInv.desde || fechasInv.hasta;
   const wasOpenRef = useRef(open);
   useEffect(() => {
     const justOpened = open && !wasOpenRef.current;
     wasOpenRef.current = open;
-    if (justOpened || !open) { setF(base); setRecargos(recargosIniciales ?? []); setModoPendiente(null); setAgenteProvOpen(false); }
+    if (justOpened || !open) { setF(base); setRecargos(recargosIniciales ?? []); setModoPendiente(null); setAgenteProvOpen(false); setFechasInv({ desde: false, hasta: false }); }
   }, [open, base, recargosIniciales]);
   const set = (p: Partial<TarifaMultimodoForm>) => setF((prev) => ({ ...prev, ...p }));
   const { organizationId: orgCtx } = useOrganization();
@@ -135,10 +137,10 @@ export function NuevaTarifaMultimodoDialog({
     <FormDialogShell open={open} onOpenChange={onOpenChange} icon={Plane} size="2xl"
       title={tituloOverride ?? "Nueva tarifa aérea o terrestre"} description="Elige la moneda de la tarifa base. Los recargos locales se capturan en MXN y los internacionales en USD."
       isDirty={isDirty} busy={m.isPending} formId="tarifa-multimodo"
-      onSubmit={(e) => { e.preventDefault(); if (!m.isPending && faltan.length === 0) m.mutate(); }}
+      onSubmit={(e) => { e.preventDefault(); if (!m.isPending && faltan.length === 0 && !fechaInvalida) m.mutate(); }}
       footer={<>
         <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={m.isPending} />
-        <Button type="submit" form="tarifa-multimodo" disabled={m.isPending || faltan.length > 0} loading={m.isPending}>Guardar</Button>
+        <Button type="submit" form="tarifa-multimodo" disabled={m.isPending || faltan.length > 0 || fechaInvalida} loading={m.isPending}>Guardar</Button>
       </>}>
       <FormDialogSection title="Ruta">
         <div><Label htmlFor="mm-modo">Modo *</Label>
@@ -164,11 +166,11 @@ export function NuevaTarifaMultimodoDialog({
         <div><Label htmlFor="mm-min">Mínimo por embarque ({f.moneda})</Label>
           <NullableNumericInput id="mm-min" decimals maxDecimals={2} value={f.minimo} onChange={(n) => set({ minimo: n })} /></div>
         <div><Label htmlFor="mm-vigente-desde">Vigente desde *</Label>
-          <DatePickerMx id="mm-vigente-desde" aria-label="Vigente desde" calendarLabel="Abrir calendario de vigencia desde"
-            calendarMax={f.vigente_hasta || undefined} value={f.vigente_desde} onChange={(v) => set({ vigente_desde: v ?? "" })} /></div>
+          <DatePickerMx id="mm-vigente-desde" aria-label="Vigente desde" calendarLabel="Abrir calendario de vigencia desde" disabled={m.isPending}
+            calendarMax={f.vigente_hasta || undefined} value={f.vigente_desde} onInvalidChange={(inv) => setFechasInv((p) => ({ ...p, desde: inv }))} onChange={(v) => set({ vigente_desde: v ?? "" })} /></div>
         <div><Label htmlFor="mm-vigente-hasta">Vigente hasta *</Label>
-          <DatePickerMx id="mm-vigente-hasta" aria-label="Vigente hasta" calendarLabel="Abrir calendario de vigencia hasta"
-            calendarMin={f.vigente_desde || undefined} value={f.vigente_hasta} onChange={(v) => set({ vigente_hasta: v ?? "" })} /></div>
+          <DatePickerMx id="mm-vigente-hasta" aria-label="Vigente hasta" calendarLabel="Abrir calendario de vigencia hasta" disabled={m.isPending}
+            calendarMin={f.vigente_desde || undefined} value={f.vigente_hasta} onInvalidChange={(inv) => setFechasInv((p) => ({ ...p, hasta: inv }))} onChange={(v) => set({ vigente_hasta: v ?? "" })} /></div>
         <div><Label htmlFor="mm-tt">Tiempo de tránsito (días)</Label>
           <NullableNumericInput id="mm-tt" value={f.transit_time_dias} onChange={(n) => set({ transit_time_dias: n })} /></div>
       </FormDialogSection>

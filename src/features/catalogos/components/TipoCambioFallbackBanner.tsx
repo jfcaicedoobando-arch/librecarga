@@ -13,7 +13,7 @@ export function TipoCambioFallbackBanner() {
   const { data } = useExchangeRates();
   if (!data?.esFallback) return null;
   return (
-    <Alert>
+    <Alert variant="info">
       <Info className="h-4 w-4" />
       <AlertTitle>Tipo de cambio estimado</AlertTitle>
       <AlertDescription>

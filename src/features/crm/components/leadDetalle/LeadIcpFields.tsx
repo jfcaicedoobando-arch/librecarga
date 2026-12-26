@@ -95,13 +95,13 @@ export default function LeadIcpFields({ form, set, canEdit }: Props) {
         />
       </div>
       <div className="space-y-1">
-        <Label>Incoterm</Label>
+        <Label htmlFor="lead-icp-incoterm">Incoterm</Label>
         <Select
           value={form.incoterm || "sin_dato"}
           onValueChange={(v) => set("incoterm", v === "sin_dato" ? "" : v)}
           disabled={!canEdit}
         >
-          <SelectTrigger><SelectValue placeholder="Selecciona" /></SelectTrigger>
+          <SelectTrigger id="lead-icp-incoterm"><SelectValue placeholder="Selecciona" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="sin_dato">Sin dato</SelectItem>
             {ICP_INCOTERMS.map((i) => <SelectItem key={i} value={i}>{i}</SelectItem>)}
@@ -119,13 +119,13 @@ export default function LeadIcpFields({ form, set, canEdit }: Props) {
         />
       </div>
       <div className="space-y-1">
-        <Label>Frecuencia</Label>
+        <Label htmlFor="lead-icp-frecuencia">Frecuencia</Label>
         <Select
           value={form.frecuencia || "sin_dato"}
           onValueChange={(v) => set("frecuencia", v === "sin_dato" ? "" : v)}
           disabled={!canEdit}
         >
-          <SelectTrigger><SelectValue placeholder="Selecciona" /></SelectTrigger>
+          <SelectTrigger id="lead-icp-frecuencia"><SelectValue placeholder="Selecciona" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="sin_dato">Sin dato</SelectItem>
             {ICP_FRECUENCIAS.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}
@@ -155,13 +155,13 @@ export default function LeadIcpFields({ form, set, canEdit }: Props) {
         />
       </div>
       <div className="space-y-1">
-        <Label>Estatus ICP</Label>
+        <Label htmlFor="lead-icp-estatus">Estatus ICP</Label>
         <Select
           value={normalizarEstatusIcp(form.estatus_icp)}
           onValueChange={(v) => set("estatus_icp", v)}
           disabled={!canEdit}
         >
-          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectTrigger id="lead-icp-estatus"><SelectValue /></SelectTrigger>
           <SelectContent>
             {opcionesEstatusIcp(form.estatus_icp).map((e) => (
               <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>

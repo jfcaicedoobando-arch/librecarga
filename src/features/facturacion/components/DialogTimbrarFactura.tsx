@@ -35,7 +35,7 @@ function vistaCompactaDisponible(esFastPath: boolean, expandido: boolean, guarda
 function AvisoAutosave({ pendiente, error }: { pendiente: boolean; error: boolean }) {
   if (error) return <Alert variant="destructive"><AlertDescription>Hay datos fiscales sin guardar. Vuelve a Conceptos y reintenta el guardado antes de timbrar.</AlertDescription></Alert>;
   if (!pendiente) return null;
-  return <Alert><AlertDescription>Guardando los datos fiscales elegidos. Espera a que termine antes de timbrar.</AlertDescription></Alert>;
+  return <Alert variant="warning"><AlertDescription>Guardando los datos fiscales elegidos. Espera a que termine antes de timbrar.</AlertDescription></Alert>;
 }
 
 function RevisionContable({ open, live, id }: { open: boolean; live: boolean; id: string }) {
@@ -116,7 +116,7 @@ export function DialogTimbrarFactura({ facturaId, open, onOpenChange }: Props) {
         />
       )}
       {advertencias.map((texto) => (
-        <Alert key={texto} variant="warning" role="alert">
+        <Alert key={texto} variant="warning">
           <AlertTriangle className="h-4 w-4" aria-hidden />
           <AlertDescription>{texto}</AlertDescription>
         </Alert>

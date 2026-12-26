@@ -32,12 +32,14 @@ vi.mock("@/components/shared/FormDialogShell", () => ({
     open,
     isDirty,
     title,
+    description,
     footer,
     children,
   }: {
     open: boolean;
     isDirty?: boolean;
     title: ReactNode;
+    description?: ReactNode;
     footer: ReactNode;
     children: ReactNode;
   }) => {
@@ -45,6 +47,7 @@ vi.mock("@/components/shared/FormDialogShell", () => ({
     return open ? (
       <div role="dialog">
         <h2>{title}</h2>
+        <div>{description}</div>
         {children}
         <div>{footer}</div>
       </div>
@@ -122,5 +125,29 @@ describe("AsignarResponsableDialog", () => {
       />,
     );
     expect(capturedIsDirty.value).toBe(false);
+  });
+
+  it("muestra descripción, envía la asignación y limpia estado al cerrar", () => {
+    const { rerender } = render(
+      <AsignarResponsableDialog
+        hallazgo={hallazgo}
+        revisionExistente={null}
+        open
+        onOpenChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("EXP-100")).toBeInTheDocument();
+    expect(screen.getByText(/ACME/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Asignar" }));
+    expect(ctrlState.submit).toHaveBeenCalledWith(false);
+    rerender(
+      <AsignarResponsableDialog
+        hallazgo={hallazgo}
+        revisionExistente={null}
+        open={false}
+        onOpenChange={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

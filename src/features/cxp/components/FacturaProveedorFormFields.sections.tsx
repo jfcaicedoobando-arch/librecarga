@@ -81,8 +81,8 @@ export function NotasSection({ value, onChange }: NotasProps) {
       </CollapsibleTrigger>
       <CollapsibleContent className="space-y-3 pt-3">
         <div className="space-y-1">
-          <Label>Notas</Label>
-          <Textarea value={value} onChange={(e) => onChange(e.target.value)} rows={2}
+          <Label htmlFor="factura-prov-notas">Notas</Label>
+          <Textarea id="factura-prov-notas" value={value} onChange={(e) => onChange(e.target.value)} rows={2}
             placeholder="Observaciones internas…" />
         </div>
       </CollapsibleContent>

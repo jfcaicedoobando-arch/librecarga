@@ -108,7 +108,7 @@ export default function TabTipoCambioDof() {
 
         {isSuperAdmin ? (
           <div className="flex flex-wrap items-end gap-2 rounded-md border border-dashed p-3">
-            <div className="space-y-1">
+            <div className="w-full sm:w-auto space-y-1">
               <Label htmlFor="fecha-publicacion-dof">Fecha</Label>
               <DatePickerMx id="fecha-publicacion-dof" aria-label="Fecha de publicación del tipo de cambio" className="w-full sm:w-52 md:w-40" value={fecha} onChange={setFecha} />
             </div>

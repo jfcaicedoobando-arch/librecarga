@@ -6,9 +6,11 @@ import { formatDateOnlyLocal, parseDateOnlyLocal } from "@/lib/date/dateOnly";
 interface Props {
   fechaLimite: Date | undefined;
   onChange: (d: Date | undefined) => void;
+  disabled?: boolean;
+  onInvalidChange?: (invalid: boolean) => void;
 }
 
-export function FechaLimitePicker({ fechaLimite, onChange }: Props) {
+export function FechaLimitePicker({ fechaLimite, onChange, disabled, onInvalidChange }: Props) {
   const fechaId = useId();
   const value = fechaLimite ? formatDateOnlyLocal(fechaLimite) : "";
   return (
@@ -17,6 +19,8 @@ export function FechaLimitePicker({ fechaLimite, onChange }: Props) {
       <DatePickerMx
         id={fechaId}
         value={value}
+        disabled={disabled}
+        onInvalidChange={onInvalidChange}
         onChange={(iso) => onChange(iso ? parseDateOnlyLocal(iso) : undefined)}
         placeholder="Sin fecha límite"
         className="w-full"

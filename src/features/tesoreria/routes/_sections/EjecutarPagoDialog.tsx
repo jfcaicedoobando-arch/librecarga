@@ -4,6 +4,7 @@ import type { FormPago } from "@/features/tesoreria/domain/intentoPagoProgramado
  * Diálogo "Ejecutar pago" de la bandeja de pagos programados.
  * Extraído de `TesoreriaPagosProgramados` para bajar su tamaño/complejidad.
  */
+import { useState } from "react";
 import { Wallet } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { PagoProgramadoTipoCambio } from "./PagoProgramadoTipoCambio";
@@ -93,19 +94,20 @@ function descripcionFactura(facturaPago: Props["facturaPago"]) {
           : undefined;
 }
 
-function permiteConfirmar(recuperando: boolean, sinErrores: boolean, efectivo: boolean, cuentaValida: boolean) {
-  return recuperando || (sinErrores && (efectivo || cuentaValida));
+function permiteConfirmar(recuperando: boolean, sinErrores: boolean, efectivo: boolean, cuentaValida: boolean, fechaInvalida: boolean) {
+  return !fechaInvalida && (recuperando || (sinErrores && (efectivo || cuentaValida)));
 }
 
 export function EjecutarPagoDialog({
   facturaPago, onClose, cuentasCompatibles, consultaCuentas, form, setField, onEjecutar, isDirty, isPending, recuperando = false,
 }: Props) {
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const efectivo = esPagoEfectivo(form.metodoPago);
   const hoy = hoyMx();
   const moneda = facturaPago?.moneda ?? "MXN";
   const errores = erroresPagoProgramado(form, facturaPago ?? { moneda: "MXN" }, hoy);
   const cuentaValida = cuentaElegible(consultaCuentas, cuentasCompatibles, form.cuentaBancariaId);
-  const puedeEjecutar = !!facturaPago && permiteConfirmar(recuperando, Object.keys(errores).length === 0, efectivo, cuentaValida);
+  const puedeEjecutar = !!facturaPago && permiteConfirmar(recuperando, Object.keys(errores).length === 0, efectivo, cuentaValida, fechaInvalida);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -151,7 +153,7 @@ export function EjecutarPagoDialog({
         )}
         <div>
           <Label htmlFor="pago-fecha">Fecha *</Label>
-          <DatePickerMx id="pago-fecha" value={form.fecha} onChange={(v) => setField("fecha", v)} disabled={recuperando || isPending} className="w-full" calendarMin={facturaPago?.fecha_emision ?? undefined} calendarMax={hoy} errorText={errores.fecha} />
+          <DatePickerMx id="pago-fecha" value={form.fecha} onChange={(v) => setField("fecha", v)} onInvalidChange={setFechaInvalida} disabled={recuperando || isPending} className="w-full" calendarMin={facturaPago?.fecha_emision ?? undefined} calendarMax={hoy} errorText={errores.fecha} />
         </div>
 
         <div>

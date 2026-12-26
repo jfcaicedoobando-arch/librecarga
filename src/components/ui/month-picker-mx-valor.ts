@@ -6,15 +6,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { parseFlexible } from "./date-picker-mx-helpers";
 
 export const MENSAJE_PERIODO_INVALIDO = "Periodo inválido. Usa MM/AAAA.";
-
 export const MESES_ES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
 ];
-
 export const MESES_ES_SHORT = [
-  "Ene", "Feb", "Mar", "Abr", "May", "Jun",
-  "Jul", "Ago", "Sep", "Oct", "Nov", "Dic",
+  "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic",
 ];
 
 /** `YYYY-MM` → `MM/AAAA` (o "" si no es un periodo válido). */
@@ -23,51 +20,40 @@ export function ymADisplay(ym: string): string {
   return `${ym.slice(5, 7)}/${ym.slice(0, 4)}`;
 }
 
-function esPeriodoValido(anio: number, mes: number): boolean {
-  return mes >= 1 && mes <= 12 && anio >= 1900 && anio <= 2100;
-}
+const esPeriodoValido = (anio: number, mes: number) => mes >= 1 && mes <= 12 && anio >= 1900 && anio <= 2100;
 
 /** Máscara `MM/AAAA` tolerante a separadores tecleados. */
 export function aplicarMascaraPeriodo(raw: string): string {
   const limpio = raw.replace(/[^\d/.-]/g, "");
-  const conSep = /[/.-]/.test(limpio);
-  if (!conSep) {
-    const digitos = limpio.replace(/\D/g, "").slice(0, 6);
-    if (digitos.length <= 2) return digitos;
-    return `${digitos.slice(0, 2)}/${digitos.slice(2, 6)}`;
+  if (!/[/.-]/.test(limpio)) {
+    const d = limpio.replace(/\D/g, "").slice(0, 6);
+    return d.length <= 2 ? d : `${d.slice(0, 2)}/${d.slice(2, 6)}`;
   }
   const trailing = /[/.-]$/.test(limpio);
   const partes = limpio.split(/[/.-]+/).filter((p, i) => i < 2 && (p !== "" || i === 0));
   const mm = partes[0].slice(0, 2);
   const yyyy = (partes[1] ?? "").slice(0, 4);
   const mmNorm = trailing || yyyy ? mm.padStart(2, "0") : mm;
-  if (!yyyy && !trailing) return mmNorm;
-  return `${mmNorm}/${yyyy}`;
+  return !yyyy && !trailing ? mmNorm : `${mmNorm}/${yyyy}`;
 }
 
 /** `MM/AAAA` → `YYYY-MM`, o `null` si es inválido. */
 export function parsearPeriodo(texto: string): string | null {
   const m = texto.trim().match(/^(\d{1,2})[/.-](\d{4})$/);
   if (!m) return null;
-  const mes = Number(m[1]);
-  const anio = Number(m[2]);
-  if (!esPeriodoValido(anio, mes)) return null;
-  return `${anio}-${String(mes).padStart(2, "0")}`;
+  const [mes, anio] = [Number(m[1]), Number(m[2])];
+  return esPeriodoValido(anio, mes) ? `${anio}-${String(mes).padStart(2, "0")}` : null;
 }
 
-/** `YYYY-MM` (o separador `/`/`.`) validado en rango calendario 1900–2100 y mes 1–12. */
 function parsearIsoPeriodo(texto: string): string | null {
   const m = texto.trim().match(/^(\d{4})[/.-](\d{1,2})$/);
   if (!m) return null;
-  const anio = Number(m[1]);
-  const mes = Number(m[2]);
-  if (!esPeriodoValido(anio, mes)) return null;
-  return `${anio}-${String(mes).padStart(2, "0")}`;
+  const [anio, mes] = [Number(m[1]), Number(m[2])];
+  return esPeriodoValido(anio, mes) ? `${anio}-${String(mes).padStart(2, "0")}` : null;
 }
 
 function validarRangoPeriodo(ym: string, min?: string, max?: string): string | null {
-  const minYm = min?.slice(0, 7);
-  const maxYm = max?.slice(0, 7);
+  const [minYm, maxYm] = [min?.slice(0, 7), max?.slice(0, 7)];
   const fueraMin = Boolean(minYm && ym < minYm);
   const fueraMax = Boolean(maxYm && ym > maxYm);
   if (!fueraMin && !fueraMax) return null;
@@ -120,6 +106,18 @@ export function useMonthPickerMxValor(
       setInternalError(null);
     }
   }, [value]);
+
+  useEffect(() => {
+    if (disabled || !value) return;
+    const rangoError = validarRangoPeriodo(value, min, max);
+    if (rangoError) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- mantiene el mensaje de rango al purgar un valor existente (B-038)
+      setInternalError(rangoError);
+      if (clearable) { purgingRef.current = true; onChange(""); }
+    } else {
+      setInternalError((prev) => (prev && prev !== MENSAJE_PERIODO_INVALIDO ? null : prev));
+    }
+  }, [value, min, max, disabled, clearable, onChange]);
 
   const purgarSiAplica = useCallback(() => {
     if (value && clearable) { purgingRef.current = true; onChange(""); }
@@ -175,10 +173,7 @@ export function useMonthPickerMxValor(
     e.preventDefault();
     const pegado = e.clipboardData.getData("text").trim();
     if (!pegado) return;
-    const ym = parsearPeriodo(pegado)
-      ?? parsearIsoPeriodo(pegado)
-      ?? parseFlexible(pegado)?.slice(0, 7)
-      ?? null;
+    const ym = parsearPeriodo(pegado) ?? parsearIsoPeriodo(pegado) ?? parseFlexible(pegado)?.slice(0, 7) ?? null;
     if (ym) { emitir(ym); return; }
     setInternalError(MENSAJE_PERIODO_INVALIDO);
     purgarSiAplica();

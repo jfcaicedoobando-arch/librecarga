@@ -15,7 +15,7 @@ const CONTENEDOR_CLASSES =
 const TARJETA_CLASSES =
   "max-w-md w-full rounded-lg border border-border bg-card p-6 text-center shadow-xs";
 const BOTON_CLASSES =
-  "mt-4 inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm " +
+  "mt-4 inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-body " +
   "font-medium text-primary-foreground hover:opacity-90";
 
 /** Texto técnico corto y seguro para mostrar como pista de soporte. */
@@ -46,12 +46,12 @@ export function renderBootstrapFallback(
   titulo.textContent = "No pudimos iniciar la aplicación";
 
   const detalle = document.createElement("p");
-  detalle.className = "mt-2 text-sm text-muted-foreground";
+  detalle.className = "mt-2 text-body text-muted-foreground";
   detalle.textContent =
     "Ocurrió un error al cargar. Vuelve a intentar; si continúa, avísale a soporte con el detalle de abajo.";
 
   const tecnico = document.createElement("p");
-  tecnico.className = "mt-3 break-words text-xs text-muted-foreground";
+  tecnico.className = "mt-3 break-words text-body-sm text-muted-foreground";
   tecnico.textContent = pista(error);
 
   const boton = document.createElement("button");

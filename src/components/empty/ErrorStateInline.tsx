@@ -46,6 +46,7 @@ export function ErrorStateInline({
       </div>
       {onRetry && (
         <Button
+          type="button"
           variant="outline"
           size="sm"
           onClick={onRetry}

@@ -40,7 +40,7 @@ function Entrega({ estado }: { estado: EstadoPdf }) {
       {pendiente && <p>{deliveredVersion > 0
         ? "Entrega de la versión " + version + " pendiente."
         : "Entrega a LibrePaq pendiente de acuse. Conserva esta carga y reintenta desde aquí."}</p>}
-      {pendiente && reason && <p role="alert" className="text-body-sm text-destructive">{causas[reason] ?? "Revisa el enlace con LibrePaq antes de reintentar."}</p>}
+      {pendiente && reason && <p className="text-body-sm text-destructive">{causas[reason] ?? "Revisa el enlace con LibrePaq antes de reintentar."}</p>}
     </div>
   );
 }
@@ -89,7 +89,11 @@ function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
       <Button type="button" variant="ghost" size="sm" disabled={ocupado || consulta.isFetching}
         onClick={() => void consulta.refetch()}>Actualizar lista</Button>
       {ocupado && <p role="status">{leyendo ? "Lectura con IA en curso…" : "Procesando solicitud…"}</p>}
-      {consulta.isSuccess && aviso && <p role={accion.isError ? "alert" : "status"}>{aviso}</p>}
+      {consulta.isSuccess && aviso && (
+        <p role={accion.isError ? "alert" : "status"} className={accion.isError ? "text-body-sm text-destructive" : "text-body-sm text-muted-foreground"}>
+          {aviso}
+        </p>
+      )}
       {lista.map((estado) => (
         <DocumentoPdf key={estado.id} cuenta={cuenta} estado={estado} control={control} />
       ))}

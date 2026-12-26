@@ -68,7 +68,7 @@ export default function TesoreriaFlujo() {
           </p>
 
           {!data.saldo_inicial_disponible && (
-            <Alert>
+            <Alert variant="warning">
               <AlertDescription>
                 Saldo inicial no disponible: no hay cuentas bancarias configuradas.
                 Se muestran entradas, salidas y flujo neto; no se puede determinar el saldo bancario proyectado.

@@ -112,15 +112,17 @@ export function ConciliacionToolbar({
                 seleccionada usa la misma variante atenuada; la regla de
                 habilitación no cambia. */}
             <Hint label={!cuentaId ? "Selecciona una cuenta bancaria para importar movimientos." : undefined}>
-              <Button
-                variant={!cuentaId || importando ? "outline" : "default"}
-                onClick={() => fileRef.current?.click()}
-                disabled={!cuentaId || importando}
-                loading={importando}
-              >
-                <Upload className="h-4 w-4 mr-2" />
-                {importando ? "Importando…" : "Importar XLSX/CSV"}
-              </Button>
+              <span className="inline-flex">
+                <Button
+                  variant={!cuentaId || importando ? "outline" : "default"}
+                  onClick={() => fileRef.current?.click()}
+                  disabled={!cuentaId || importando}
+                  loading={importando}
+                >
+                  <Upload className="size-4 mr-2" />
+                  {importando ? "Importando…" : "Importar XLSX/CSV"}
+                </Button>
+              </span>
             </Hint>
             </>}
           </>
@@ -150,16 +152,18 @@ function ConciliarCoincidencias({
   return (
     <>
       <Hint label={ayudaAuto}>
-        <Button
-          variant="outline"
-          onClick={() => { if (!isAutoConciliando) setConfirmOpen(true); }}
-          aria-describedby={filtroOcultaPendientes ? "conciliacion-filtro-pendientes" : undefined}
-          disabled={!cuentaId || isAutoConciliando || pendientesCount === 0}
-          loading={isAutoConciliando}
-        >
-          <Sparkles className="h-4 w-4 mr-2 text-primary" />
-          {isAutoConciliando ? "Conciliando…" : "Conciliar coincidencias únicas"}
-        </Button>
+        <span className="inline-flex">
+          <Button
+            variant="outline"
+            onClick={() => { if (!isAutoConciliando) setConfirmOpen(true); }}
+            aria-describedby={filtroOcultaPendientes ? "conciliacion-filtro-pendientes" : undefined}
+            disabled={!cuentaId || isAutoConciliando || pendientesCount === 0}
+            loading={isAutoConciliando}
+          >
+            <Sparkles className="size-4 mr-2 text-primary" />
+            {isAutoConciliando ? "Conciliando…" : "Conciliar coincidencias únicas"}
+          </Button>
+        </span>
       </Hint>
       {filtroOcultaPendientes && (
         <p id="conciliacion-filtro-pendientes" className="text-body-sm text-muted-foreground">

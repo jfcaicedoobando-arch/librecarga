@@ -36,13 +36,13 @@ export function RegistrarAnticipoPagoFields({
   return (
     <>
       <div className="space-y-1.5">
-        <Label>Método de pago</Label>
+        <Label htmlFor="ant-metodo">Método de pago</Label>
         <Controller
           control={control}
           name="metodoPago"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id="ant-metodo"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {METODOS_PAGO.map((m) => (
                   <SelectItem key={m} value={m}>{m}</SelectItem>
@@ -57,7 +57,7 @@ export function RegistrarAnticipoPagoFields({
       </div>
       {!requiereCuenta ? (
         <div className="space-y-1.5">
-          <Label>Cuenta bancaria</Label>
+          <span className="text-body font-medium leading-none">Cuenta bancaria</span>
           <p className="rounded-md border border-border bg-muted/30 p-2 text-label text-muted-foreground">
             En efectivo no se usa cuenta bancaria: no se registra ninguna salida de dinero en
             tesorería.

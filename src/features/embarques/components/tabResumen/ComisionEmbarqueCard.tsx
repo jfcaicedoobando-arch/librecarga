@@ -42,7 +42,7 @@ export function ComisionEmbarqueCard({ embarqueId }: { embarqueId: string }) {
     return (
       <Card>
         <CardContent className="p-4 text-body-sm text-muted-foreground">
-          <p role={isError ? "alert" : "status"}>
+          <p role={isError ? "alert" : "status"} className={isError ? "text-destructive" : undefined}>
             {isError
               ? "No se pudo consultar la regla de comisión. Vuelve a intentarlo antes de editar."
               : "El embarque no está disponible para consultar o editar su regla de comisión."}

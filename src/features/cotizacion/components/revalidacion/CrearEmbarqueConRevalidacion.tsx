@@ -58,19 +58,21 @@ export function CrearEmbarqueConRevalidacion({ cotizacionId, numContenedores, ta
             : undefined
         }
       >
-        <Button
-          size="sm"
-          onClick={handleClick}
-          disabled={revalidando || loading || bloqueadoPorEsquema}
-          loading={revalidando}
-          variant={bloqueadoPorEsquema ? "outline" : "default"}
-        >
-          {bloqueadoPorEsquema ? <AlertTriangle className="h-4 w-4 mr-2 text-warning" /> : null}
-          {bloqueadoPorEsquema ? "Revalidación no disponible" : "Crear embarque"}
-          {!bloqueadoPorEsquema && numContenedores > 1 && (
-            <Badge variant="secondary" className="ml-2">{numContenedores}</Badge>
-          )}
-        </Button>
+        <span className="inline-flex">
+          <Button
+            size="sm"
+            onClick={handleClick}
+            disabled={revalidando || loading || bloqueadoPorEsquema}
+            loading={revalidando}
+            variant={bloqueadoPorEsquema ? "outline" : "default"}
+          >
+            {bloqueadoPorEsquema ? <AlertTriangle className="h-4 w-4 mr-2 text-warning" /> : null}
+            {bloqueadoPorEsquema ? "Revalidación no disponible" : "Crear embarque"}
+            {!bloqueadoPorEsquema && numContenedores > 1 && (
+              <Badge variant="secondary" className="ml-2">{numContenedores}</Badge>
+            )}
+          </Button>
+        </span>
       </Hint>
 
       {capturaTc === cotizacionId && (

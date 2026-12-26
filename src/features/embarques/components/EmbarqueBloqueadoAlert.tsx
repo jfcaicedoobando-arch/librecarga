@@ -13,7 +13,7 @@ export function EmbarqueBloqueadoAlert({ estado, expediente, onVolver }: Props) 
   const esCancelado = (estado ?? "").toLowerCase() === "cancelado";
   return (
     <PageContainer className="max-w-xl">
-      <Alert>
+      <Alert variant="warning">
         <Lock className="h-4 w-4" />
         <AlertTitle>{esCancelado ? "Embarque cancelado" : "Embarque cerrado"}</AlertTitle>
         <AlertDescription className="space-y-3">

@@ -99,7 +99,7 @@ export function ConceptosMobileList({ conceptos, moneda, inferirTipoIva }: ViewP
 export function ConceptosDesktopTable({ conceptos, moneda, mostrarEmbarque, inferirTipoIva }: ViewProps) {
   return (
     <div className="hidden lg:block overflow-x-auto">
-      <Table>
+      <Table className="min-w-[540px]">
         <TableHeader>
           <TableRow>
             <DetailTableHead>Concepto</DetailTableHead>

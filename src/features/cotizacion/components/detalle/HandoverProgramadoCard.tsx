@@ -63,7 +63,7 @@ function Editor({ datos }: { datos: NonNullable<ReturnType<typeof useHandoverPro
       <div className="space-y-1">
         <Label htmlFor="fecha-estimada-operacion">Fecha estimada de operación</Label>
         <DatePickerMx id="fecha-estimada-operacion" value={fecha} min={inicioTarifa ?? undefined}
-          disabled={ocupado || conflicto} onChange={setFecha} onInvalidChange={setFechaInvalida} className="w-48" />
+          disabled={ocupado || conflicto} onChange={setFecha} onInvalidChange={setFechaInvalida} className="w-full sm:w-48 md:w-44" />
       </div>
       <Button variant="outline" disabled={ocupado || conflicto || fechaInvalida || !fechaEstimadaValida(fecha, inicioTarifa)}
         onClick={() => guardar.mutate()}>Guardar fecha</Button>

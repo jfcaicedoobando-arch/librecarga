@@ -130,4 +130,15 @@ describe("CierrePeriodoCard", () => {
     expect(opts.context).toEqual({ organizationId: "org-1", fechaCierre: null });
     expect(opts.context).not.toHaveProperty("motivo");
   });
+
+  it("borrador de fecha inválido oculta aviso de reapertura y deshabilita Guardar", () => {
+    valorGuardado = "2026-01-31";
+    renderCard();
+    const input = screen.getByRole("group", { name: "Cerrado hasta" }).querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "99/99/2026" } });
+    fireEvent.blur(input);
+    expect(screen.queryByText(/La reapertura aún no se ha aplicado/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Confirmar reapertura/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /Actualizar fecha de cierre/i })).toBeDisabled();
+  });
 });

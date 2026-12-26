@@ -89,26 +89,30 @@ function AdjuntoActions({
       )}
       {canEdit && onUpload && (
         <Hint label={adjunto ? `Reemplazar ${tipo}` : `Adjuntar ${tipo}`}>
-          <Button
-            variant="ghost" size="sm" className="h-7 px-2"
-            disabled={isUploading}
-            onClick={onPickFile}
-          >
-            {iconoAccion}
-            {adjunto ? "Reemplazar" : "Adjuntar"}
-          </Button>
+          <span className="inline-flex">
+            <Button
+              variant="ghost" size="sm" className="h-7 px-2"
+              disabled={isUploading}
+              onClick={onPickFile}
+            >
+              {iconoAccion}
+              {adjunto ? "Reemplazar" : "Adjuntar"}
+            </Button>
+          </span>
         </Hint>
       )}
       {canEdit && adjunto && onRemove && (
         <Hint label={`Quitar ${tipo}`}>
-          <Button
-            variant="ghost" size="sm" className="h-7 px-2 text-destructive"
-            disabled={isUploading}
-            onClick={onAskRemove}
-            aria-label={`Quitar ${tipo}`}
-          >
-            <X className="h-3.5 w-3.5" />
-          </Button>
+          <span className="inline-flex">
+            <Button
+              variant="ghost" size="sm" className="h-7 px-2 text-destructive"
+              disabled={isUploading}
+              onClick={onAskRemove}
+              aria-label={`Quitar ${tipo}`}
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </span>
         </Hint>
       )}
     </div>

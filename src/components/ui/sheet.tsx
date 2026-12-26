@@ -93,9 +93,18 @@ const SheetContent = ({
   );
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 
-const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col space-y-2 text-center sm:text-left", className, "pr-12")} {...props} />
-);
+const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
+  const hasExplicitPr = typeof className === "string" && /\bpr-/.test(className);
+  return (
+    <div
+      className={cn(
+        "flex flex-col space-y-2 text-center sm:text-left",
+        hasExplicitPr ? ["pr-14", className] : [className, "pr-14"],
+      )}
+      {...props}
+    />
+  );
+};
 SheetHeader.displayName = "SheetHeader";
 
 const SheetFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

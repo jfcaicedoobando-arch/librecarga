@@ -76,6 +76,7 @@ export function EmptyStateInline({
       {hint && <p className="text-label max-w-xs">{hint}</p>}
       {action && (
         <Button
+          type={action.to ? undefined : "button"}
           variant="outline"
           size="sm"
           className={compact ? "mt-1 min-h-11 md:min-h-0 md:h-7 text-label" : "mt-2"}

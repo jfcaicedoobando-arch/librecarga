@@ -104,7 +104,7 @@ function LimpiarPendingCta({ facturaId, data }: Props) {
   const { mutate, isPending } = useLimpiarPendingVerificado(facturaId);
   if (!puedeLimpiar) return null;
   return (
-    <Alert>
+    <Alert variant="warning">
       <AlertCircle className="h-4 w-4" />
       <AlertDescription className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <span>
@@ -129,7 +129,7 @@ export function DialogConsultarFacturapiResult({ data, facturaId }: Props) {
   return (
     <div className="space-y-4">
       {data.reconciliada && (
-        <Alert>
+        <Alert variant="info">
           <CheckCircle2 className="h-4 w-4" />
           <AlertDescription>
             Se detectó divergencia y la factura local se reconcilió con FacturApi.
@@ -146,7 +146,7 @@ export function DialogConsultarFacturapiResult({ data, facturaId }: Props) {
       <LimpiarPendingCta data={data} facturaId={facturaId} />
       <RelacionadosList docs={data.remoto.related_documents} />
       {enSync && (
-        <Alert>
+        <Alert variant="info">
           <CheckCircle2 className="h-4 w-4" />
           <AlertDescription>
             El estado local coincide con lo que FacturApi reporta.

@@ -146,7 +146,7 @@ export function TabCaptura({ anio, onAnioChange }: Props) {
         </div>
 
         <div className="overflow-x-auto">
-          <Table>
+          <Table className="min-w-[540px]">
             <TableHeader>
               <DetailTableRow hoverable={false}>
                 <DetailTableHead className="sticky left-0 z-10 bg-muted">Categoría</DetailTableHead>

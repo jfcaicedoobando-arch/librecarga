@@ -62,8 +62,17 @@ function buildInicialNaviera(
   };
 }
 
-function esNavieraFormValido(form: NavieraCondicionInput, sinProveedor: boolean): boolean {
-  return !sinProveedor && Boolean(form.proveedor_id) && (!form.tiene_carta_garantia || Boolean(form.carta_garantia_vigente_hasta));
+function esNavieraFormValido(form: NavieraCondicionInput, sinProveedor: boolean, vigenciaInvalida: boolean): boolean {
+  return !sinProveedor
+    && Boolean(form.proveedor_id)
+    && (!form.tiene_carta_garantia || (Boolean(form.carta_garantia_vigente_hasta) && !vigenciaInvalida));
+}
+
+function getFaltantesNaviera(form: NavieraCondicionInput, sinProveedor: boolean, intentoEnvio: boolean) {
+  return {
+    faltaProveedor: intentoEnvio && !sinProveedor && !form.proveedor_id,
+    faltaVigencia: intentoEnvio && form.tiene_carta_garantia && !form.carta_garantia_vigente_hasta,
+  };
 }
 
 export function NavieraCondicionForm({
@@ -74,6 +83,7 @@ export function NavieraCondicionForm({
   const [inicial] = useState<NavieraCondicionInput>(() => buildInicialNaviera(navieraId, existente, proveedorFijo?.id));
   const [form, setForm] = useState<NavieraCondicionInput>(inicial);
   const [intentoEnvio, setIntentoEnvio] = useState(false);
+  const [vigenciaInvalida, setVigenciaInvalida] = useState(false);
 
   const sinProveedor = !proveedorFijo && proveedores.length === 0;
   const isDirty = JSON.stringify(form) !== JSON.stringify(inicial);
@@ -82,9 +92,10 @@ export function NavieraCondicionForm({
     onStateChange?.({ isDirty, busy: guardar.isPending });
   }, [isDirty, guardar.isPending, onStateChange]);
 
-  const faltaProveedor = intentoEnvio && !sinProveedor && !form.proveedor_id;
-  const faltaVigencia = intentoEnvio && form.tiene_carta_garantia && !form.carta_garantia_vigente_hasta;
-  const valido = esNavieraFormValido(form, sinProveedor);
+  const { faltaProveedor, faltaVigencia } = getFaltantesNaviera(form, sinProveedor, intentoEnvio);
+  const valido = esNavieraFormValido(form, sinProveedor, vigenciaInvalida);
+  const bloqueoFecha = form.tiene_carta_garantia && vigenciaInvalida;
+  const fieldsDisabled = sinProveedor || guardar.isPending;
 
   const submit = async () => {
     setIntentoEnvio(true);
@@ -111,13 +122,13 @@ export function NavieraCondicionForm({
         onChange={(v) => setForm((actual) => ({ ...actual, proveedor_id: v }))}
       />
 
-      <fieldset disabled={sinProveedor || guardar.isPending} className="space-y-4 disabled:opacity-60">
+      <fieldset disabled={fieldsDisabled} className="space-y-4 disabled:opacity-60">
       {sinProveedor && (
         <p className="text-body-sm text-muted-foreground">
           Vincula primero un proveedor tipo &quot;Naviera&quot; para capturar carta garantía y demoras.
         </p>
       )}
-      <NavieraCartaGarantiaFields form={form} setForm={setForm} />
+      <NavieraCartaGarantiaFields form={form} setForm={setForm} disabled={fieldsDisabled} onInvalidChange={setVigenciaInvalida} />
       {faltaVigencia && (
         <p role="alert" className="text-body-sm text-destructive">
           Captura la fecha de vigencia de la carta garantía.
@@ -166,7 +177,7 @@ export function NavieraCondicionForm({
       </fieldset>
 
       <div className="flex justify-end">
-        <Button type="submit" disabled={sinProveedor || !form.proveedor_id || guardar.isPending} loading={guardar.isPending}>
+        <Button type="submit" disabled={fieldsDisabled || !form.proveedor_id || bloqueoFecha} loading={guardar.isPending}>
           {existente ? "Actualizar" : "Crear"} condiciones
         </Button>
       </div>

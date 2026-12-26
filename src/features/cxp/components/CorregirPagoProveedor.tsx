@@ -63,13 +63,14 @@ function Resumen({ propuesta: p, distinta }: { propuesta: PropuestaPago; distint
 function Editor({ pago, factura, cerrar }: Props) {
   const [banco, elegir] = useState(pago.cuenta_bancaria_id ?? "");
   const [fecha, fechar] = useState(pago.fecha_pago);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const [propuesta, proponer] = useState<PropuestaPago>();
   const [motivo, anotar] = useState("");
   const [ocupado, esperar] = useState(false);
   const [error, advertir] = useState("");
   const qc = useQueryClient();
   const bancos = useBancos(pago, banco, fecha);
-  const habilitado = bancos.habilitado && !ocupado && (!propuesta || motivo.trim().length >= 10);
+  const habilitado = bancos.habilitado && !fechaInvalida && !ocupado && (!propuesta || motivo.trim().length >= 10);
 
   async function revisar() {
     if (!habilitado) return;
@@ -121,11 +122,11 @@ function Editor({ pago, factura, cerrar }: Props) {
         <SelectContent>{bancos.cuentas.map(c => <SelectItem key={c.id} value={c.id}>{etiquetaCuenta(c)}</SelectItem>)}</SelectContent>
       </Select>
       <Label htmlFor="fecha-pago-revisada">Fecha del cargo</Label>
-      <DatePickerMx value={fecha} onChange={fechar} disabled={bloqueado} id="fecha-pago-revisada" />
-      {bancos.fallo && <p role="alert">No se pudieron verificar las cuentas. Vuelve a abrir el detalle.</p>}
-      {bancos.previo && <p role="alert">La fecha es anterior al inicio de la cuenta. Conserva el pago y coteja el estado,
+      <DatePickerMx value={fecha} onChange={fechar} onInvalidChange={setFechaInvalida} disabled={bloqueado} id="fecha-pago-revisada" />
+      {bancos.fallo && <p role="alert" className="text-body-sm text-destructive">No se pudieron verificar las cuentas. Vuelve a abrir el detalle.</p>}
+      {bancos.previo && <p role="alert" className="text-body-sm text-warning">La fecha es anterior al inicio de la cuenta. Conserva el pago y coteja el estado,
         el REP y el saldo de apertura con el despacho en LibrePaq. Evita duplicar el cargo en LibreCarga.</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className="text-body-sm text-destructive">{error}</p>}
       {propuesta && <>
         <Resumen propuesta={propuesta} distinta={banco !== pago.cuenta_bancaria_id} />
         <Label htmlFor="motivo-pago-revisado">Motivo y referencia del comprobante (mínimo 10 caracteres)</Label>

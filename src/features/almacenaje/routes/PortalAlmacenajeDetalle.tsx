@@ -32,15 +32,16 @@ function UltimaSalida({ servicio }: { servicio: PortalAlmacenaje }) {
 function SolicitarSalida({ servicio }: { servicio: PortalAlmacenaje }) {
   const solicitud = useSolicitarSalidaAlmacenaje(servicio.id);
   const [fecha, setFecha] = useState(hoyMx());
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const [comentario, setComentario] = useState("");
   const pendiente = servicio.salida?.estado === "solicitada";
   const texto = !servicio.fecha_ingreso_real ? "Disponible al confirmar el ingreso" : pendiente ? "Salida ya solicitada" : "Enviar solicitud de salida";
   return <Card><CardHeader><CardTitle>Solicitar salida</CardTitle></CardHeader><CardContent className="space-y-3">
     <div className="grid gap-1.5"><Label htmlFor="fecha-salida-portal">Fecha deseada</Label>
-      <DatePickerMx id="fecha-salida-portal" calendarMin={hoyMx()} value={fecha} allowClear={false} onChange={(v) => setFecha(v)} /></div>
+      <DatePickerMx id="fecha-salida-portal" calendarMin={hoyMx()} value={fecha} allowClear={false} disabled={solicitud.isPending} onInvalidChange={setFechaInvalida} onChange={(v) => setFecha(v)} /></div>
     <div className="grid gap-1.5"><Label htmlFor="comentario-salida-portal">Comentario para operaciones</Label>
       <Textarea id="comentario-salida-portal" maxLength={500} value={comentario} onChange={(e) => setComentario(e.target.value)} /></div>
-    <Button disabled={!fecha || pendiente || !servicio.fecha_ingreso_real || solicitud.isPending}
+    <Button disabled={!fecha || fechaInvalida || pendiente || !servicio.fecha_ingreso_real || solicitud.isPending}
       onClick={() => solicitud.mutate({ fecha, comentario: comentario.trim() })}>{texto}</Button>
   </CardContent></Card>;
 }

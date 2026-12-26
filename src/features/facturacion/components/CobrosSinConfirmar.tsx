@@ -18,7 +18,7 @@ export function CobrosSinConfirmar({ permiteLote }: { permiteLote: boolean }) {
   }, []);
   const { lista, ilegibles } = leerCobrosPendientes();
   if (!lista.length && !ilegibles) return null;
-  return <Alert>
+  return <Alert variant="warning">
     <AlertTitle>Cobros sin confirmar</AlertTitle>
     <AlertDescription>
       {ilegibles && <p>No se pudieron leer todos los intentos. Verifica el historial de los cobros que faltan antes de registrar otro depósito.</p>}

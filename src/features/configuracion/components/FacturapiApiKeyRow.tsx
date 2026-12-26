@@ -4,7 +4,6 @@
  */
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, AlertTriangle, Trash2, Save, PlugZap } from "lucide-react";
@@ -70,14 +69,14 @@ export function FacturapiApiKeyRow({ orgId, ambiente, last4, label, prefijo }: A
   return (
     <div className="rounded border p-3 space-y-2">
       <div className="flex items-center justify-between">
-        <Label className="flex items-center gap-2">
+        <div className="text-body-sm font-medium leading-none flex items-center gap-2">
           API key — {label}
           {cargada ? (
             <Badge variant="secondary" className="gap-1"><CheckCircle2 className="h-3 w-3" /> Cargada · {prefijo}••••{last4}</Badge>
           ) : (
             <Badge variant="outline" className="gap-1"><AlertTriangle className="h-3 w-3" /> Vacía</Badge>
           )}
-        </Label>
+        </div>
         {cargada && (
           <Button
             type="button" size="sm" variant="ghost"

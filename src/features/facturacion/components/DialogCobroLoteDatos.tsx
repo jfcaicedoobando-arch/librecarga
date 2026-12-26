@@ -34,6 +34,8 @@ interface Props {
   moneda: string;
   fecha: string;
   onFecha: (v: string) => void;
+  disabled?: boolean;
+  onInvalidChange?: (invalid: boolean) => void;
   total: string;
   onTotal: (v: number) => void;
   saldoTotal: number;
@@ -84,7 +86,13 @@ export function DialogCobroLoteDatos(p: Props) {
       {tcFaltante && <AvisoTipoCambio moneda={p.moneda} fecha={p.fecha} consulta={p.consultaTc} />}
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 md:grid-cols-3">
         <FormField label="Fecha del cobro" htmlFor="cobro-lote-fecha" hint="Formato DD/MM/AAAA.">
-          <DatePickerMx value={p.fecha} onChange={(v) => p.onFecha(v ?? "")} className="w-full" />
+          <DatePickerMx
+            value={p.fecha}
+            onChange={(v) => p.onFecha(v ?? "")}
+            disabled={p.disabled}
+            onInvalidChange={p.onInvalidChange}
+            className="w-full"
+          />
         </FormField>
         <div className="space-y-1.5">
           <Label htmlFor="cobro-lote-total">Importe recibido</Label>

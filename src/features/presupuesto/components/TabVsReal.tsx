@@ -10,7 +10,7 @@
  * vez de un `<table>` crudo, para compartir estilos base con el resto del ERP.
  */
 import { avisoNcProveedorSinBase } from "@/lib/financial/baseNcProveedor";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { FileText } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { CardSkeleton } from "@/components/shared/skeletons";
@@ -41,6 +41,7 @@ import { VsRealMobileList } from "./VsRealMobileList";
 
 export function TabVsReal() {
   const isMobile = useIsMobile();
+  const periodoLabelId = useId();
   const periodoCtl = usePeriodoMesUrl("periodo_vs_real");
   const { mesActual, setMesKey } = periodoCtl;
   const periodo = mesActual.key;
@@ -87,8 +88,8 @@ export function TabVsReal() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <Label>Periodo</Label>
+        <div role="group" aria-labelledby={periodoLabelId}>
+          <span id={periodoLabelId} className="block text-body font-medium leading-none mb-1.5">Periodo</span>
           <PeriodoMensualToolbar
             mesActual={mesActual}
             mesesDisponibles={periodoCtl.mesesDisponibles}

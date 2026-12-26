@@ -59,43 +59,45 @@ export const OperadorCard = memo(function OperadorCard({ operador }: { operador:
           const interactive = count > 0;
           return (
             <Hint key={estado} label={ESTADO_TOOLTIP[estado] ?? (interactive ? `Ver detalle de ${ESTADO_LABEL[estado]}` : undefined)}>
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={!interactive}
-                onClick={(event) => {
-                  disparador.current = event.currentTarget;
-                  setEstadoAbierto(estado);
-                }}
-                className={`flex h-auto w-full flex-col items-stretch justify-start whitespace-normal text-left font-normal space-y-0.5 rounded-md px-1.5 py-1 -mx-1.5 transition-colors ${
-                  interactive
-                    ? "hover:bg-muted/60 cursor-pointer"
-                    : "opacity-60 cursor-default"
-                }`}
-                aria-label={interactive ? `Ver ${count} embarques en ${ESTADO_LABEL[estado]}` : `Sin embarques en ${ESTADO_LABEL[estado]}`}
-              >
-                <div className="flex items-center justify-between text-label">
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <Icon className="h-3 w-3" style={{ color: ESTADO_COLOR[estado] }} />
-                    {ESTADO_LABEL[estado]}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="font-semibold tabular-nums">{count}</span>
-                    {interactive && (
-                      <ChevronRight className="h-3 w-3 text-muted-foreground" />
-                    )}
-                  </span>
-                </div>
-                <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full w-full rounded-full origin-left transition-transform duration-200 ease-out"
-                    style={{
-                      transform: `scaleX(${pct / 100})`,
-                      backgroundColor: ESTADO_COLOR[estado],
-                    }}
-                  />
-                </div>
-              </Button>
+              <span className="inline-flex w-full">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={!interactive}
+                  onClick={(event) => {
+                    disparador.current = event.currentTarget;
+                    setEstadoAbierto(estado);
+                  }}
+                  className={`flex h-auto w-full flex-col items-stretch justify-start whitespace-normal text-left font-normal space-y-0.5 rounded-md px-1.5 py-1 -mx-1.5 transition-colors ${
+                    interactive
+                      ? "hover:bg-muted/60 cursor-pointer"
+                      : "opacity-60 cursor-default"
+                  }`}
+                  aria-label={interactive ? `Ver ${count} embarques en ${ESTADO_LABEL[estado]}` : `Sin embarques en ${ESTADO_LABEL[estado]}`}
+                >
+                  <div className="flex items-center justify-between text-label">
+                    <span className="flex items-center gap-1.5 text-muted-foreground">
+                      <Icon className="h-3 w-3" style={{ color: ESTADO_COLOR[estado] }} />
+                      {ESTADO_LABEL[estado]}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <span className="font-semibold tabular-nums">{count}</span>
+                      {interactive && (
+                        <ChevronRight className="h-3 w-3 text-muted-foreground" />
+                      )}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full w-full rounded-full origin-left transition-transform duration-200 ease-out"
+                      style={{
+                        transform: `scaleX(${pct / 100})`,
+                        backgroundColor: ESTADO_COLOR[estado],
+                      }}
+                    />
+                  </div>
+                </Button>
+              </span>
             </Hint>
           );
         })}

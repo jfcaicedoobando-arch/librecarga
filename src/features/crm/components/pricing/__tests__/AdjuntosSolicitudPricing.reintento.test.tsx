@@ -3,13 +3,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { AdjuntosSolicitudPricing } from "../AdjuntosSolicitudPricing";
 
-const subir = vi.hoisted(() => vi.fn());
+const { listar, subir, url } = vi.hoisted(() => ({ listar: vi.fn(), subir: vi.fn(), url: vi.fn() }));
 vi.mock("@/features/crm/services/pricing/adjuntosPricing", () => ({
-  listarAdjuntos: async () => [], subirAdjunto: subir, urlAdjunto: vi.fn(),
+  listarAdjuntos: listar, subirAdjunto: subir, urlAdjunto: url,
 }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
 
-beforeEach(() => { subir.mockReset().mockResolvedValue(undefined); });
+beforeEach(() => {
+  listar.mockReset().mockResolvedValue([]);
+  subir.mockReset().mockResolvedValue(undefined);
+  url.mockReset();
+});
 
 function abrir() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -59,4 +63,23 @@ it("RC-005 corta un lote en vuelo si se cambia de organización", async () => {
   liberar();
   await screen.findByText("Sin archivos adjuntos.");
   expect(subir).toHaveBeenCalledOnce();
+});
+
+it("muestra botón type=button para reintentar enlace cuando falla urlAdjunto", async () => {
+  listar.mockResolvedValueOnce([
+    { path: "org/guardada/doc.pdf", nombre: "doc.pdf", tamano: 2048, esImagen: false },
+  ]);
+  url.mockRejectedValueOnce(new Error("enlace falló")).mockResolvedValueOnce("https://example.test/doc.pdf");
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <AdjuntosSolicitudPricing organizationId="org" solicitudId="guardada" puedeAdjuntar={false} />
+    </QueryClientProvider>,
+  );
+  const btn = await screen.findByRole("button", { name: "Reintentar enlace de doc.pdf" });
+  expect(btn).toHaveAttribute("type", "button");
+  fireEvent.click(btn);
+  const link = await screen.findByRole("link", { name: "doc.pdf" });
+  expect(link).toHaveAttribute("href", "https://example.test/doc.pdf");
+  expect(url).toHaveBeenCalledTimes(2);
 });

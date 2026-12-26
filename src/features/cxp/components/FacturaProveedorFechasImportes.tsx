@@ -36,8 +36,9 @@ export function FechasEImportesBlock({
             truncaban el valor a "05/08/20" en columnas de tres campos. */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-[1.3fr_0.7fr_1fr]">
           <div className="space-y-1">
-            <Label>Emisión</Label>
+            <Label htmlFor="fp-emision">Emisión</Label>
             <DatePickerMx
+              id="fp-emision"
               value={values.emision}
               onChange={(v) => onChange("emision", v)}
               className="w-full"
@@ -46,8 +47,9 @@ export function FechasEImportesBlock({
             />
           </div>
           <div className="space-y-1">
-            <Label>Días de crédito</Label>
+            <Label htmlFor="fp-dias-credito">Días de crédito</Label>
             <NumericInput
+              id="fp-dias-credito"
               value={values.diasCredito}
               onChange={(n) => onChange("diasCredito", n)}
               aria-label="Días de crédito"

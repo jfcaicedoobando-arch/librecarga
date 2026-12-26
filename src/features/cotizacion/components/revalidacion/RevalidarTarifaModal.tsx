@@ -121,7 +121,7 @@ export function RevalidarTarifaModal({
     >
       {cambios.length > 0 && (
         <div className="border rounded-md overflow-x-auto">
-          <Table className="w-full text-body">
+          <Table className="w-full min-w-[540px] text-body">
             <TableHeader className="bg-muted/50">
               <TableRow className="text-left">
                 <DetailTableHead>Concepto</DetailTableHead>

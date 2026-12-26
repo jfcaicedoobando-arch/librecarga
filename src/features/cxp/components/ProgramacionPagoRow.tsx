@@ -61,7 +61,7 @@ export function ProgramacionPagoRow({ facturaId, fechaProgramada, yaSaldada, aut
           onChange={setValor}
           onInvalidChange={setFechaInvalida}
           disabled={yaSaldada || prog.isPending}
-          className="w-44 text-body-sm"
+          className="w-full sm:w-44 text-body-sm"
         />
         <Button
           type="button"

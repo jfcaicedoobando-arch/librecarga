@@ -29,6 +29,7 @@ export function HistoryPlanner(props: Props) {
   const [month, setMonth] = useBridgeField(
     ["previewMonth", link.company, link.cutoff, link.history_month].join("/"), link.history_month?.slice(0, 7) ?? min,
   );
+  const [mesInvalido, setMesInvalido] = useState(false);
   const start = calendarMonthBoundsIso(month)?.start;
   return (
     <section className="space-y-4 rounded-lg border p-4">
@@ -44,13 +45,14 @@ export function HistoryPlanner(props: Props) {
           value={month}
           clearable={false}
           disabled={run.isPending}
+          onInvalidChange={setMesInvalido}
           onChange={setMonth}
         />
       </div>
       {!canManage && <p className="text-body-sm text-muted-foreground">
         Puedes consultar el mes. Solicita a un administrador que prepare el lote o cambie la pausa.
       </p>}
-      {start && month >= min
+      {!mesInvalido && start && month >= min
         ? <MonthlyPreview key={start} {...props} month={start} />
         : (
           <Alert variant="destructive">

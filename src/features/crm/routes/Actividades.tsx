@@ -112,7 +112,7 @@ export default function Actividades() {
       <CrmSubheader
         context={list.isStaleView ? "Actualizando…" : pluralizar(list.count, "actividad", { plural: "actividades" })}
         actions={vencidasOnly ? (
-          <Button variant="outline" size="sm" onClick={limpiarFiltro} className="h-7" aria-label="Quitar filtro Vencidas">
+          <Button variant="outline" size="sm" onClick={limpiarFiltro} className="min-h-11 md:min-h-0 md:h-7" aria-label="Quitar filtro Vencidas">
             <X className="h-3 w-3 mr-1" /> Filtro: Vencidas
           </Button>
         ) : undefined}

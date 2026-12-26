@@ -67,7 +67,7 @@ type QueryProps = { query: ReturnType<typeof useFacturasSeguroElegibles> };
 function SeguroFacturaCarga({ query }: QueryProps) {
   return <>
     {(query.isLoading || query.isRefetching) && <p className="text-body-sm text-muted-foreground mt-1">Cargando facturas; se conserva la selección.</p>}
-    {(query.isError || query.unavailable) && <p role="alert" className="text-body-sm text-muted-foreground mt-1">{SEGURO_FACTURA_SELECTOR_ERROR}</p>}
+    {(query.isError || query.unavailable) && <p role="alert" className="text-body-sm text-destructive mt-1">{SEGURO_FACTURA_SELECTOR_ERROR}</p>}
     {query.isFetchNextPageError && <p className="text-body-sm text-muted-foreground mt-1">La lista está incompleta. Puedes reintentar cargar más.</p>}
     {query.complete && query.items.length === 0 && (
       <EmptyStateInline density="compact" message="No hay facturas elegibles para estos datos." />

@@ -151,7 +151,11 @@ export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
         </ul>
       </section>
 
-      {aviso && <p role={error ? "alert" : "status"}>{aviso}</p>}
+      {aviso && (
+        <p role={error ? "alert" : "status"} className={error ? "text-body-sm text-destructive" : "text-body-sm text-muted-foreground"}>
+          {aviso}
+        </p>
+      )}
       <section className="space-y-3 rounded-md border p-4" aria-labelledby="historial-mcp">
         <SectionHeading id="historial-mcp" as="h2" variant="section">Historial de conexiones</SectionHeading>
         {!historial.length && <p>Las conexiones expiradas y revocadas aparecerán aquí.</p>}

@@ -39,10 +39,10 @@ export function PortalEmbarquesRecientesCard({ embarques, className }: Props) {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
-            <Ship className="h-4 w-4 text-accent" />
+            <Ship className="size-4 text-accent" />
             Embarques Recientes
           </CardTitle>
-          <Button asChild variant="ghost" size="sm" className="text-body-sm h-7">
+          <Button asChild variant="ghost" size="sm" className="text-body-sm min-h-11 md:min-h-0 md:h-7">
             <Link to={ROUTES.PORTAL_EMBARQUES}>
               Ver todos <ArrowRight className="h-3 w-3 ml-1" />
             </Link>

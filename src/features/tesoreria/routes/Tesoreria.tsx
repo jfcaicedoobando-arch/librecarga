@@ -103,8 +103,8 @@ export default function Tesoreria() {
 
 
             {pendientes > 0 && (
-              <Alert>
-                <AlertTriangle className="size-4" />
+              <Alert variant="warning">
+                <AlertTriangle className="size-4" aria-hidden />
                 <AlertDescription className="flex flex-wrap items-center gap-2">
                   <span>
                     Hay <strong>{pendientes}</strong> movimiento{pendientes === 1 ? "" : "s"} bancario
@@ -120,7 +120,7 @@ export default function Tesoreria() {
             <TesoreriaKpis data={data} />
 
             {data.cuentas.length === 0 ? (
-              <Alert>
+              <Alert variant="info">
                 <AlertDescription>
                   Aún no hay cuentas bancarias.{" "}
                   <Link to={ROUTES.TESORERIA_CUENTAS} className="text-accent underline">

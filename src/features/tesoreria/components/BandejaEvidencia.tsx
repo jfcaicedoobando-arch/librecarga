@@ -42,6 +42,7 @@ export function BandejaEvidencia({ cuenta, periodo, datosCuenta }: {
   cuenta: string; periodo?: string; datosCuenta?: CuentaPdf;
 }) {
   const periodoId = useId();
+  const [periodoInvalido, setPeriodoInvalido] = useState(false);
   const [mes, setMes] = useState(() => {
     const parametro = new URLSearchParams(globalThis.location?.search).get("mes");
     return periodo ?? (parametro && /^\d{4}-(0[1-9]|1[0-2])$/.test(parametro) ? parametro : todayLocalISO().slice(0, 7));
@@ -56,12 +57,12 @@ export function BandejaEvidencia({ cuenta, periodo, datosCuenta }: {
         </p>
         <div className="max-w-xs space-y-1">
           <Label htmlFor={periodoId}>Periodo</Label>
-          <MonthPickerMx id={periodoId} value={mes} clearable={false} onChange={setMes} />
+          <MonthPickerMx id={periodoId} value={mes} clearable={false} onInvalidChange={setPeriodoInvalido} onChange={setMes} />
         </div>
-        {mes && datosCuenta?.id === cuenta && (
+        {!periodoInvalido && mes && datosCuenta?.id === cuenta && (
           <PanelEstadoPdf key={datosCuenta.organization_id + cuenta + mes} cuenta={datosCuenta} mes={mes} />
         )}
-        {mes && <RevisionMes key={cuenta + mes} cuenta={cuenta} mes={mes} />}
+        {!periodoInvalido && mes && <RevisionMes key={cuenta + mes} cuenta={cuenta} mes={mes} />}
       </CardContent>
     </Card>
   );

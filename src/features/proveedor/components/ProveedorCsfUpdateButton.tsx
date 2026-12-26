@@ -117,15 +117,17 @@ export function ProveedorCsfUpdateButton({ proveedor, onUpdate }: Props) {
         onChange={handleCsfFile}
       />
       <Hint label="Actualizar datos fiscales desde la Constancia de Situación Fiscal">
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={csfLoading || !organizationId || proveedor.organization_id !== organizationId}
-          loading={csfLoading}
-          onClick={() => csfInputRef.current?.click()}
-        >
-          {csfLoading ? "Procesando…" : (<><Upload className="mr-2 h-4 w-4" /> Actualizar con CSF</>)}
-        </Button>
+        <span className="inline-flex" tabIndex={0}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={csfLoading || !organizationId || proveedor.organization_id !== organizationId}
+            loading={csfLoading}
+            onClick={() => csfInputRef.current?.click()}
+          >
+            {csfLoading ? "Procesando…" : (<><Upload className="mr-2 size-4" /> Actualizar con CSF</>)}
+          </Button>
+        </span>
       </Hint>
     </>
   );

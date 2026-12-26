@@ -78,7 +78,7 @@ export function TabCierre({
           </AlertDescription>
         </Alert>
       ) : !listoParaCierre ? (
-        <Alert>
+        <Alert variant="warning">
           <AlertTitle>Aún no se puede cerrar</AlertTitle>
           <AlertDescription>
             {modo?.toLowerCase() === "marítimo" ? (
