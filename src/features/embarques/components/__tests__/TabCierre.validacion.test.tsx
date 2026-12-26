@@ -74,6 +74,7 @@ describe("validación vigente para cerrar el embarque", () => {
     fireEvent.click(confirmar);
     expect(mocks.cerrar).not.toHaveBeenCalled();
     fireEvent.click(dialogo.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
     expect(screen.getByRole("alert")).toHaveTextContent("No se pudo verificar el checklist de cierre");
     expect(screen.getByRole("button", { name: "Cerrar embarque" })).toBeDisabled();
   });

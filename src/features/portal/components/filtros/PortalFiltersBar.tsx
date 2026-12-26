@@ -74,7 +74,6 @@ export function PortalFiltersBar({
           <SelectTrigger
             className={cn("w-full sm:w-[200px]", s.width)}
             aria-label={s.ariaLabel ?? s.placeholder}
-            title={s.placeholder}
           >
             {s.icon ?? <Filter className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />}
             <SelectValue placeholder={s.placeholder} />

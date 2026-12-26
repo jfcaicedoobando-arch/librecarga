@@ -78,11 +78,11 @@ export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, o
       onSubmit={(e) => { e.preventDefault(); if (faltantes.length === 0 && !fechasInvalidas && !guardar.isPending) guardar.mutate({ tarifa: { ...f, solicitud_pricing_id: solicitudId }, recargos }); }}
       footer={<>
         <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={guardar.isPending} />
-        <Button type="submit" form="tarifa-almacenaje" disabled={guardar.isPending || faltantes.length > 0 || fechasInvalidas}>Guardar</Button>
+        <Button type="submit" form="tarifa-almacenaje" loading={guardar.isPending} disabled={guardar.isPending || faltantes.length > 0 || fechasInvalidas}>Guardar</Button>
       </>}>
       <FormDialogSection title="Almacén y tarifa">
         <div><Label htmlFor="alm-proveedor">Almacén proveedor *</Label>
-          <Select value={f.proveedor_id} onValueChange={(proveedor_id) => set({ proveedor_id })}>
+          <Select value={f.proveedor_id} onValueChange={(proveedor_id) => set({ proveedor_id })} disabled={guardar.isPending}>
             <SelectTrigger id="alm-proveedor"><SelectValue placeholder="Selecciona" /></SelectTrigger>
             <SelectContent>{(almacenes.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.nombre}</SelectItem>)}</SelectContent>
           </Select>
@@ -90,32 +90,32 @@ export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, o
           {almacenes.isError && <p role="alert" className="text-body-sm text-destructive">No se pudieron cargar los almacenes.</p>}
         </div>
         <div><Label htmlFor="alm-unidad">Unidad de cobro *</Label>
-          <Select value={f.unidad} onValueChange={(unidad) => set({ unidad: unidad as TarifaAlmacenajeInput["unidad"] })}>
+          <Select value={f.unidad} onValueChange={(unidad) => set({ unidad: unidad as TarifaAlmacenajeInput["unidad"] })} disabled={guardar.isPending}>
             <SelectTrigger id="alm-unidad"><SelectValue /></SelectTrigger>
             <SelectContent>{UNIDADES_ALMACENAJE.map((u) => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent>
           </Select></div>
         <div><Label htmlFor="alm-periodicidad">Periodicidad *</Label>
-          <Select value={f.periodicidad} onValueChange={(periodicidad) => set({ periodicidad: periodicidad as TarifaAlmacenajeInput["periodicidad"] })}>
+          <Select value={f.periodicidad} onValueChange={(periodicidad) => set({ periodicidad: periodicidad as TarifaAlmacenajeInput["periodicidad"] })} disabled={guardar.isPending}>
             <SelectTrigger id="alm-periodicidad"><SelectValue /></SelectTrigger>
             <SelectContent>{PERIODICIDADES_ALMACENAJE.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
           </Select></div>
         <div><Label htmlFor="alm-moneda">Moneda *</Label>
-          <Select value={f.moneda} onValueChange={(moneda) => set({ moneda: moneda as "USD" | "MXN" })}>
+          <Select value={f.moneda} onValueChange={(moneda) => set({ moneda: moneda as "USD" | "MXN" })} disabled={guardar.isPending}>
             <SelectTrigger id="alm-moneda"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="MXN">MXN</SelectItem><SelectItem value="USD">USD</SelectItem></SelectContent>
           </Select></div>
         <div><Label htmlFor="alm-tarifa">Tarifa por unidad y periodo *</Label>
-          <NumericInput id="alm-tarifa" decimals maxDecimals={2} value={f.flete_base} onChange={(flete_base) => set({ flete_base })} className="h-10" /></div>
+          <NumericInput id="alm-tarifa" decimals maxDecimals={2} value={f.flete_base} disabled={guardar.isPending} onChange={(flete_base) => set({ flete_base })} className="h-10" /></div>
         <div><Label htmlFor="alm-minimo">Mínimo de cobro</Label>
-          <NullableNumericInput id="alm-minimo" decimals maxDecimals={2} value={f.minimo} onChange={(minimo) => set({ minimo })} className="h-10" /></div>
+          <NullableNumericInput id="alm-minimo" decimals maxDecimals={2} value={f.minimo} disabled={guardar.isPending} onChange={(minimo) => set({ minimo })} className="h-10" /></div>
       </FormDialogSection>
       <FormDialogSection title="Vigencia y notas">
         <div><Label htmlFor="alm-desde">Vigente desde *</Label><DatePickerMx id="alm-desde" aria-label="Vigente desde"
-          value={f.vigente_desde} calendarMax={f.vigente_hasta || undefined} disabled={guardar.isPending} onInvalidChange={setDesdeInvalida} onChange={(v) => set({ vigente_desde: v ?? "" })} /></div>
+          value={f.vigente_desde} max={f.vigente_hasta || undefined} disabled={guardar.isPending} onInvalidChange={setDesdeInvalida} onChange={(v) => set({ vigente_desde: v ?? "" })} /></div>
         <div><Label htmlFor="alm-hasta">Vigente hasta *</Label><DatePickerMx id="alm-hasta" aria-label="Vigente hasta"
-          value={f.vigente_hasta} calendarMin={f.vigente_desde || undefined} disabled={guardar.isPending} onInvalidChange={setHastaInvalida} onChange={(v) => set({ vigente_hasta: v ?? "" })} /></div>
+          value={f.vigente_hasta} min={f.vigente_desde || undefined} disabled={guardar.isPending} onInvalidChange={setHastaInvalida} onChange={(v) => set({ vigente_hasta: v ?? "" })} /></div>
         <div className="col-span-full"><Label htmlFor="alm-notas">Notas</Label>
-          <Input id="alm-notas" value={f.notas} maxLength={500} onChange={(e) => set({ notas: e.target.value })} /></div>
+          <Input id="alm-notas" value={f.notas} maxLength={500} disabled={guardar.isPending} onChange={(e) => set({ notas: e.target.value })} /></div>
       </FormDialogSection>
       <FormDialogSection title="Maniobras y otros cargos" cols={1}>
         <TarifaRecargosEditor value={recargos} onChange={setRecargos} modo="Terrestre" moneda={f.moneda} />

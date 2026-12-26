@@ -30,7 +30,6 @@ export function CampoFecha({ id, label, value, onChange, disabled, required, err
   return (
     <FormField label={label} htmlFor={id} required={required} error={error}>
       <DatePickerMx value={value ?? ""} onChange={onChange} disabled={disabled}
-        errorText={error}
         calendarMin={calendarMin} calendarMax={calendarMax} calendarLabel={`Abrir calendario de ${label}`}
         aria-required={required || undefined} className="w-full" />
     </FormField>

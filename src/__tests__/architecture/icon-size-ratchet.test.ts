@@ -20,8 +20,8 @@ import { sync as globSync } from "fast-glob";
  * 907 ocurrencias al 2026-08-31 (el baseline previo, 900, mentía por abajo).
  */
 // v13.777.7 — baseline recontado tras la migración de estados vacíos/tipografía.
-// Ola ERP Design-System — bajó de 909 → 880 (R1) → 781 (R2) → 762 (R3) → 745 (R4) al migrar iconos a `size-4`.
-const DEUDA_CONGELADA = 745;
+// Ola ERP Design-System — bajó de 909 → 880 (R1) → 781 (R2) → 762 (R3) → 745 (R4) → 729 (R5) al migrar iconos a `size-4`.
+const DEUDA_CONGELADA = 729;
 const HOLGURA = 10;
 const MAX_PAR_LARGO = DEUDA_CONGELADA + HOLGURA;
 

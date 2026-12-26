@@ -50,7 +50,7 @@ it("permite elegir la fecha deseada y enviar la solicitud de salida", async () =
     fecha_ingreso_real: hoy,
     fecha_salida_real: null,
     salida: null,
-    ventas: [],
+    ventas: [{ descripcion: "Almacenaje diario", cantidad: 2, precio_unitario: 500, total: 1000, moneda: "MXN" }],
   }]);
   render(
     <MemoryRouter initialEntries={["/portal/almacenaje/s2"]}>
@@ -58,6 +58,7 @@ it("permite elegir la fecha deseada y enviar la solicitud de salida", async () =
     </MemoryRouter>, { wrapper: createWrapper() },
   );
   const dateInput = await screen.findByLabelText("Fecha deseada");
+  expect(screen.getByText(/Almacenaje diario/)).toBeVisible();
   fireEvent.focus(dateInput);
   fireEvent.change(dateInput, { target: { value: mananaMx } });
   fireEvent.blur(dateInput);

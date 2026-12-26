@@ -11,6 +11,7 @@
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, Save } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
@@ -30,7 +31,7 @@ function Campo({ label, className, children }: {
 }) {
   return (
     <div className={className}>
-      <span className="block text-3xs text-muted-foreground mb-0.5">{label}</span>
+      <Label size="sm" className="block text-muted-foreground font-normal mb-0.5">{label}</Label>
       {children}
     </div>
   );
@@ -85,7 +86,7 @@ export function EtapasPipelineFila({
         <Campo label="Orden" className="w-auto">
           <div className="flex items-center gap-1 h-9">
             <Hint label="Subir">
-              <span className="inline-flex" tabIndex={0}>
+              <span className="inline-flex" tabIndex={!puedeSubir || reordenando ? 0 : undefined}>
                 <Button size="icon" variant="ghost" className={btnMover} onClick={() => onMover(-1)} aria-label={`Subir etapa ${d.nombre}`} disabled={!puedeSubir || reordenando}>
                   <ArrowUp className="size-3" />
                 </Button>
@@ -93,7 +94,7 @@ export function EtapasPipelineFila({
             </Hint>
             <span className="text-body-sm text-muted-foreground w-6 text-center">{orden}</span>
             <Hint label="Bajar">
-              <span className="inline-flex" tabIndex={0}>
+              <span className="inline-flex" tabIndex={!puedeBajar || reordenando ? 0 : undefined}>
                 <Button size="icon" variant="ghost" className={btnMover} onClick={() => onMover(1)} aria-label={`Bajar etapa ${d.nombre}`} disabled={!puedeBajar || reordenando}>
                   <ArrowDown className="size-3" />
                 </Button>
@@ -102,7 +103,7 @@ export function EtapasPipelineFila({
           </div>
         </Campo>
         <Button
-          size="sm" className="h-9"
+          size="sm" className="min-h-11 md:min-h-0 md:h-9"
           onClick={onGuardar}
           disabled={!dirty || guardando}
           loading={guardando}

@@ -86,7 +86,7 @@ await runLocal(async (open) => {
   if (expected > 25) {
     await button(cases,"Siguiente").click();
     await cases.locator("li[data-exception]").first().waitFor();
-    assert.equal(await cases.getByText("Página 2",{ exact:true }).count(), 1);
+    assert.equal(await cases.getByText(/^Página 2 de \d+$/).count(), 1);
     assert.equal(await cases.locator('li[data-exception="' + id + '"]').count(), 0);
     await button(cases,"Anterior").click();
   }

@@ -7,6 +7,7 @@ import SearchInput from "@/components/shared/SearchInput";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
+import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -41,10 +42,10 @@ export function EstadoCuentaToolbar({
   return (
     <Card>
       <CardContent density="compact" className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[220px]">
-          <p className="text-body-sm text-muted-foreground mb-1">Cuenta</p>
-          <Select value={cuentaId} onValueChange={onCuentaChange} disabled={cuentas.length === 0}>
-            <SelectTrigger aria-label="Cuenta bancaria"><SelectValue placeholder={cuentas.length ? "Selecciona una cuenta" : "Sin cuentas activas"} /></SelectTrigger>
+        <div className="min-w-[220px] space-y-1">
+          <Label htmlFor="ec-cuenta" className="text-body-sm font-normal text-muted-foreground">Cuenta</Label>
+          <Select value={cuentaId || undefined} onValueChange={onCuentaChange} disabled={cuentas.length === 0}>
+            <SelectTrigger id="ec-cuenta" aria-label="Cuenta bancaria"><SelectValue placeholder={cuentas.length ? "Selecciona una cuenta" : "Sin cuentas activas"} /></SelectTrigger>
             <SelectContent>
               {cuentas.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
@@ -55,26 +56,28 @@ export function EstadoCuentaToolbar({
           </Select>
         </div>
 
-        <div>
-          <p className="text-body-sm text-muted-foreground mb-1">Desde</p>
+        <div className="space-y-1">
+          <Label htmlFor="ec-desde" className="text-body-sm font-normal text-muted-foreground">Desde</Label>
           <DatePickerMx
             id="ec-desde"
             name="desde"
             aria-label="Desde (fecha inicial del estado de cuenta)"
             value={rango.desde}
             onChange={(iso) => onRangoChange({ ...rango, desde: iso })}
-            calendarMax={rango.hasta}
+            max={rango.hasta || undefined}
+            calendarMax={rango.hasta || undefined}
           />
         </div>
-        <div>
-          <p className="text-body-sm text-muted-foreground mb-1">Hasta</p>
+        <div className="space-y-1">
+          <Label htmlFor="ec-hasta" className="text-body-sm font-normal text-muted-foreground">Hasta</Label>
           <DatePickerMx
             id="ec-hasta"
             name="hasta"
             aria-label="Hasta (fecha final del estado de cuenta)"
             value={rango.hasta}
             onChange={(iso) => onRangoChange({ ...rango, hasta: iso })}
-            calendarMin={rango.desde}
+            min={rango.desde || undefined}
+            calendarMin={rango.desde || undefined}
           />
         </div>
 
@@ -90,9 +93,10 @@ export function EstadoCuentaToolbar({
           </Button>
         </div>
 
-        <div className="min-w-[200px] flex-1">
-          <p className="text-body-sm text-muted-foreground mb-1">Buscar</p>
+        <div className="min-w-[200px] flex-1 space-y-1">
+          <Label htmlFor="ec-buscar" className="text-body-sm font-normal text-muted-foreground">Buscar</Label>
           <SearchInput
+            id="ec-buscar"
             value={texto}
             onChange={onTextoChange}
             placeholder="Concepto o referencia"
@@ -100,10 +104,10 @@ export function EstadoCuentaToolbar({
           />
         </div>
 
-        <div className="min-w-[150px]">
-          <p className="text-body-sm text-muted-foreground mb-1">Tipo</p>
+        <div className="min-w-[150px] space-y-1">
+          <Label htmlFor="ec-tipo" className="text-body-sm font-normal text-muted-foreground">Tipo</Label>
           <Select value={tipo} onValueChange={(v) => onTipoChange(v as TipoMovimientoEstadoCuenta)}>
-            <SelectTrigger aria-label="Tipo de movimiento"><SelectValue /></SelectTrigger>
+            <SelectTrigger id="ec-tipo" aria-label="Tipo de movimiento"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos</SelectItem>
               <SelectItem value="entradas">Solo entradas</SelectItem>

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { MOTIVOS_CANCELACION_SAT } from "@/constants/catalogosSAT";
 import { formatCurrency } from "@/lib/formatters";
@@ -51,8 +52,8 @@ function DialogCancelarFooter({
           <Search className="h-4 w-4 mr-1" /> Consultar en FacturAPI
         </Button>
       )}
-      <Button variant="outline" onClick={onCerrar} disabled={isPending}>Cerrar</Button>
-      <Button variant="destructive" onClick={onConfirm} disabled={isPending || !puedeConfirmar}>
+      <FormDialogCancelarBoton onCancelar={onCerrar} disabled={isPending}>Cerrar</FormDialogCancelarBoton>
+      <Button variant="destructive" onClick={onConfirm} disabled={isPending || !puedeConfirmar} loading={isPending}>
         {isPending ? "Cancelando…" : "Confirmar cancelación"}
       </Button>
     </>
@@ -92,6 +93,7 @@ export function DialogCancelarFactura({
         title={`Cancelar CFDI ${numero ?? ""}`}
         description="Esta acción se enviará al SAT a través de Facturapi y es irreversible una vez aceptada o procesada."
         size="lg"
+        isDirty={motivo !== "02" || Boolean(sustitutaId)}
         busy={cancelar.isPending}
         footer={
           <DialogCancelarFooter
@@ -126,7 +128,7 @@ export function DialogCancelarFactura({
 
         <div className="space-y-2">
           <Label htmlFor="cancelacion-motivo-sat">Motivo SAT</Label>
-          <Select value={motivo} onValueChange={(v) => setMotivo(v as MotivoCancelacionSat)}>
+          <Select value={motivo} onValueChange={(v) => setMotivo(v as MotivoCancelacionSat)} disabled={cancelar.isPending}>
             <SelectTrigger id="cancelacion-motivo-sat"><SelectValue /></SelectTrigger>
             <SelectContent>
               {MOTIVOS_CANCELACION_SAT.map((m) => (
@@ -148,6 +150,7 @@ export function DialogCancelarFactura({
               sustitutasTimbradas={sustitutasTimbradas}
               value={sustitutaId}
               onChange={setSustitutaId}
+              disabled={cancelar.isPending}
               onAbrirSustituir={onAbrirSustituir ? abrirWizard : undefined}
             />
             {puedeConfirmar && sustitutaElegida && (

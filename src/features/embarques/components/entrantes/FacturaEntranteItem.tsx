@@ -65,14 +65,15 @@ function FolioInternoChip({ row }: { row: FacturaEntranteRow }) {
   }
 
   return (
-    <Link
-      to={`/compras/facturas/${row.proveedor_factura_id}`}
-      className={`${clases} hover:bg-primary/10`}
-      title="Ver la factura de proveedor en Libre Carga"
-    >
-      <LinkIcon className="size-3" />
-      {folio ?? "Ver factura"}
-    </Link>
+    <Hint label="Ver la factura de proveedor en Libre Carga">
+      <Link
+        to={`/compras/facturas/${row.proveedor_factura_id}`}
+        className={`${clases} hover:bg-primary/10`}
+      >
+        <LinkIcon className="size-3" />
+        {folio ?? "Ver factura"}
+      </Link>
+    </Hint>
   );
 }
 

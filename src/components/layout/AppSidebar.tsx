@@ -151,7 +151,7 @@ const AppSidebarBase = forwardRef<HTMLDivElement>(function AppSidebarBase(_props
                 type="button"
                 onClick={copiarVersion}
                 aria-label={`Versión ${APP_VERSION}, clic para copiar`}
-                className="text-label text-sidebar-foreground/75 tabular-nums px-1 transition-colors hover:text-sidebar-foreground cursor-copy focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                className="min-h-11 md:min-h-0 text-label text-sidebar-foreground/75 tabular-nums px-1 transition-colors hover:text-sidebar-foreground cursor-copy focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
               >
                 v{APP_VERSION}
               </button>

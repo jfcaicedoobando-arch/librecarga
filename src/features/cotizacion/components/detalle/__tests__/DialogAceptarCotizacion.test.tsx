@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { DialogAceptarCotizacion } from "../DialogAceptarCotizacion";
 
@@ -18,4 +18,19 @@ it("COM-H01 explica la corrección en CRM y deshabilita aceptar moneda distinta"
     cargandoMoneda={false} tieneOportunidad hayChoqueMoneda monedaCotizacion="USD" monedaOportunidad="MXN" />);
   expect(screen.getByRole("alertdialog")).toHaveTextContent("Revisa la moneda y los importes en CRM");
   expect(screen.getByRole("button", { name: "Aceptar cotización" })).toBeDisabled();
+});
+
+it("cierra con Cancelar cuando no está enviando y bloquea el cierre mientras envía", () => {
+  const onOpenChange = vi.fn();
+  const { rerender } = render(<DialogAceptarCotizacion open onOpenChange={onOpenChange} onConfirmar={vi.fn()} enviando={false}
+    cargandoMoneda={false} tieneOportunidad={false} hayChoqueMoneda={false} monedaCotizacion="USD" monedaOportunidad={null} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+
+  onOpenChange.mockClear();
+  rerender(<DialogAceptarCotizacion open onOpenChange={onOpenChange} onConfirmar={vi.fn()} enviando
+    cargandoMoneda={false} tieneOportunidad={false} hayChoqueMoneda={false} monedaCotizacion="USD" monedaOportunidad={null} />);
+  fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+  expect(onOpenChange).not.toHaveBeenCalled();
 });

@@ -14,6 +14,7 @@ interface Props {
   sustitutasTimbradas: SustitutaCandidata[];
   value: string;
   onChange: (id: string) => void;
+  disabled?: boolean;
   onAbrirSustituir?: () => void;
 }
 
@@ -22,7 +23,7 @@ interface Props {
  * Extraído para respetar el límite de 200 líneas del dialog padre.
  */
 export function SelectorSustituta({
-  id, isLoading, isError, retrying, onRetry, sustitutasTimbradas, value, onChange, onAbrirSustituir,
+  id, isLoading, isError, retrying, onRetry, sustitutasTimbradas, value, onChange, disabled, onAbrirSustituir,
 }: Props) {
   if (isError) {
     return (
@@ -58,7 +59,7 @@ export function SelectorSustituta({
   }
   return (
     <>
-      <Select value={value} onValueChange={onChange}>
+      <Select value={value} onValueChange={onChange} disabled={disabled}>
         <SelectTrigger id={id} aria-label={id ? undefined : "Factura sustituta timbrada"}><SelectValue placeholder="Selecciona la factura sustituta" /></SelectTrigger>
         <SelectContent>
           {sustitutasTimbradas.map((s) => {

@@ -36,7 +36,7 @@ describe("<PortalFiltersBar />", () => {
         ]}
       />,
     );
-    expect(screen.getByTitle("Estado")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Estado" })).toBeInTheDocument();
   });
 
   it("oculta la barra en mobile cuando hideOnMobile=true", () => {

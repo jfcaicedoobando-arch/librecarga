@@ -22,6 +22,7 @@ export default function CosteoBuscar() {
   const [destino, setDestino] = useState("");
   const [tipo, setTipo] = useState("");
   const [fecha, setFecha] = useState(todayLocalISO());
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const mismoPuerto = !!origen && origen === destino;
   const fuentes = usePuertosDeRutas(origen);
   const { origenes, destinos } = fuentes;
@@ -41,7 +42,7 @@ export default function CosteoBuscar() {
 
   const { data: tarifas = [], isFetching, isError, isSuccess, refetch, tipoContenedorIds } = useTopTarifas({
     puertoOrigenId: origenVigente,
-    puertoDestinoId: destinoConsulta,
+    puertoDestinoId: fechaInvalida ? "" : destinoConsulta,
     tipoContenedorId: tipo,
     fecha,
   });
@@ -53,7 +54,7 @@ export default function CosteoBuscar() {
     tipoContenedorIds,
     // Sólo diagnosticar una búsqueda que TERMINÓ bien y vino vacía; un fallo
     // de red/RPC no es "no hay tarifas".
-    enabled: rutaCompleta && !isFetching && !isError && isSuccess && tarifas.length === 0,
+    enabled: rutaCompleta && !fechaInvalida && !isFetching && !isError && isSuccess && tarifas.length === 0,
   });
 
   return (
@@ -65,7 +66,7 @@ export default function CosteoBuscar() {
 
       <CosteoBuscarFuentes estado={fuentes} />
       <Card className="p-4" role="search" aria-label="Filtros de búsqueda de tarifa">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           <div>
             <Label htmlFor="buscar-origen">Puerto de origen</Label>
             <PortIdSelect
@@ -96,7 +97,7 @@ export default function CosteoBuscar() {
           </div>
           <div>
             <Label htmlFor="buscar-fecha">Fecha de vigencia</Label>
-            <DatePickerMx id="buscar-fecha" value={fecha} onChange={setFecha} className="w-full" aria-describedby="buscar-fecha-ayuda" />
+            <DatePickerMx id="buscar-fecha" value={fecha} onChange={setFecha} onInvalidChange={setFechaInvalida} className="w-full" aria-describedby="buscar-fecha-ayuda" />
             <p id="buscar-fecha-ayuda" className="mt-1 text-label text-muted-foreground">Si se deja vacía, se consulta la fecha de hoy.</p>
           </div>
         </div>

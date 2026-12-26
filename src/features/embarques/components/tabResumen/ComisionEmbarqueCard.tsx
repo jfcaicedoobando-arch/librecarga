@@ -4,6 +4,7 @@
  * Tres estados: heredar del cliente, forzar "sí genera", forzar "no genera".
  * Se muestra el valor efectivo resuelto en BD para que no haya sorpresas.
  */
+import { useId } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -31,6 +32,7 @@ function valorToOverride(valor: string): SinComisionOverride {
 }
 
 export function ComisionEmbarqueCard({ embarqueId }: { embarqueId: string }) {
+  const selectId = useId();
   const { canEdit } = usePermissions();
   const { data, isLoading, isError } = useSinComisionEmbarque(embarqueId);
   const setSinComision = useSetSinComisionEmbarque();
@@ -64,7 +66,7 @@ export function ComisionEmbarqueCard({ embarqueId }: { embarqueId: string }) {
       </CardHeader>
       <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start text-body">
         <div className="space-y-1">
-          <Label>Regla de este embarque</Label>
+          <Label htmlFor={selectId}>Regla de este embarque</Label>
           <Select
             value={overrideToValor(data.override)}
             onValueChange={(v) =>
@@ -72,7 +74,7 @@ export function ComisionEmbarqueCard({ embarqueId }: { embarqueId: string }) {
             }
             disabled={!canEdit || setSinComision.isPending}
           >
-            <SelectTrigger className="mt-1">
+            <SelectTrigger id={selectId} className="mt-1">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

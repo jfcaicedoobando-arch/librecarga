@@ -146,7 +146,7 @@ export function TabSeguros({ embarqueId, canEdit, tipoCambioUsd = null, tipoCamb
               isLoading={isLoading}
               columns={columns}
               rowKey={(r) => r.id}
-              density={TABLE_DENSITY.listado}
+              density={TABLE_DENSITY.embebida}
               mobileCard={(seguro) => (
                 <SeguroMobileCard
                   seguro={seguro} canEdit={canEdit} isDeleting={del.isPending}

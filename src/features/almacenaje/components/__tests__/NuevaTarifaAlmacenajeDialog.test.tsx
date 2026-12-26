@@ -104,3 +104,31 @@ it("OPS-M11: reinicia el formulario al reabrir o cambiar solicitudId y siempre e
     p_tarifa: expect.objectContaining({ solicitud_pricing_id: "s2" }),
   }));
 });
+
+it("envía unidad, periodicidad, moneda y mínimo de cobro seleccionados", async () => {
+  render(<NuevaTarifaAlmacenajeDialog open onOpenChange={vi.fn()} solicitudId="s3" onSaved={vi.fn()} />,
+    { wrapper: createWrapper() });
+  fireEvent.keyDown(screen.getByLabelText(/Almacén proveedor/), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: "Almacén Norte" }));
+  fireEvent.keyDown(screen.getByLabelText(/Unidad de cobro/), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: "m³" }));
+  fireEvent.keyDown(screen.getByLabelText(/Periodicidad/), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: "Mensual" }));
+  fireEvent.keyDown(screen.getByLabelText(/Moneda/), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: "USD" }));
+  fireEvent.change(screen.getByLabelText(/Tarifa por unidad/), { target: { value: "80" } });
+  fireEvent.change(screen.getByLabelText(/Mínimo de cobro/), { target: { value: "250.5" } });
+  fireEvent.change(screen.getByLabelText(/Vigente desde/), { target: { value: "2026-10-01" } });
+  fireEvent.change(screen.getByLabelText(/Vigente hasta/), { target: { value: "2026-12-31" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+  await waitFor(() => expect(mock.rpcCalls).toHaveLength(1));
+  expect(mock.rpcCalls[0].args).toEqual(expect.objectContaining({
+    p_tarifa: expect.objectContaining({
+      almacenaje_unidad_cobro: "m³",
+      almacenaje_periodicidad: "Mensual",
+      unidad_flete: "m³",
+      moneda: "USD",
+      minimo: 250.5,
+    }),
+  }));
+});

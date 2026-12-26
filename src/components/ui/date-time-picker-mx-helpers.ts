@@ -1,4 +1,4 @@
-import { isoToDisplay, parseDisplay } from "./date-picker-mx-helpers";
+import { applyMaskTyping, isoToDisplay, parseDisplay } from "./date-picker-mx-helpers";
 
 export const HORA_DEFAULT = "09:00";
 export const MENSAJE_FECHA_HORA_INVALIDA = "Fecha inválida. Usa DD/MM/AAAA HH:MM.";
@@ -11,15 +11,38 @@ export function valorADisplay(v: string): string {
   return hora ? `${fecha} ${hora}` : fecha;
 }
 
-/** Máscara `DD/MM/AAAA HH:MM` a partir de los dígitos capturados. */
-export function aplicarMascaraFechaHora(raw: string): string {
-  const d = raw.replace(/\D/g, "").slice(0, 12);
-  let out = d.slice(0, 2);
-  if (d.length > 2) out += `/${d.slice(2, 4)}`;
-  if (d.length > 4) out += `/${d.slice(4, 8)}`;
-  if (d.length > 8) out += ` ${d.slice(8, 10)}`;
-  if (d.length > 10) out += `:${d.slice(10, 12)}`;
-  return out;
+function aplicarMascaraHora(raw: string, pad: boolean): string {
+  const limpio = raw.replace(/[^\d:]/g, "");
+  if (!limpio.includes(":")) {
+    const d = limpio.replace(/\D/g, "").slice(0, 4);
+    return d.length <= 2 ? d : `${d.slice(0, 2)}:${d.slice(2, 4)}`;
+  }
+  const trailing = /:$/.test(limpio);
+  const [hRaw = "", mRaw = ""] = limpio.split(/:+/);
+  const h = hRaw.slice(0, 2);
+  const m = mRaw.slice(0, 2);
+  const hNorm = pad && (trailing || m.length > 0) && h.length > 0 ? h.padStart(2, "0") : h;
+  return m.length > 0 || trailing ? `${hNorm}:${m}` : hNorm;
+}
+
+/**
+ * Máscara `DD/MM/AAAA HH:MM` tolerante a separadores (`/`, `-`, `.`, espacio,
+ * `T`, `:`) y captura corrida de 12 dígitos (`050420260930` → `05/04/2026 09:30`).
+ */
+export function aplicarMascaraFechaHora(raw: string, pad = true): string {
+  const sepMatch = raw.match(/[ T]/);
+  if (!sepMatch || sepMatch.index === undefined) {
+    const limpio = raw.replace(/[^\d/.-]/g, "");
+    if (!/[/.-]/.test(limpio)) {
+      const d = limpio.replace(/\D/g, "").slice(0, 12);
+      const fecha = applyMaskTyping(d.slice(0, 8), pad);
+      return d.length <= 8 ? fecha : `${fecha} ${aplicarMascaraHora(d.slice(8), pad)}`;
+    }
+    return applyMaskTyping(limpio, pad);
+  }
+  const fecha = applyMaskTyping(raw.slice(0, sepMatch.index), pad);
+  const hora = aplicarMascaraHora(raw.slice(sepMatch.index + 1), pad);
+  return !hora && !/[ T]$/.test(raw.slice(0, sepMatch.index + 1)) ? fecha : `${fecha} ${hora}`;
 }
 
 /** `DD/MM/AAAA HH:MM` → `YYYY-MM-DDTHH:mm`, o `null` si es inválido. */

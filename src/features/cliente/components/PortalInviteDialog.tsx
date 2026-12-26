@@ -66,7 +66,7 @@ export default function PortalInviteDialog({
       onSubmit={handleInvite}
       footer={
         <>
-          <Button variant="outline" onClick={cerrar} disabled={inviteMutation.isPending}>Cancelar</Button>
+          <Button type="button" variant="outline" onClick={cerrar} disabled={inviteMutation.isPending}>Cancelar</Button>
           <Button type="submit" form={id} loading={inviteMutation.isPending}>
             Enviar Invitación
           </Button>

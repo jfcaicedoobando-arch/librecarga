@@ -43,14 +43,15 @@ export default function ActividadNotasSheet({ actividad, open, onOpenChange, onC
   const pedirCierre = useCallback(
     (next: boolean) => {
       if (next) { onOpenChange(true); return; }
+      if (mutate.isPending) return;
       if (isDirty) { setConfirmarDescartar(true); return; }
       onOpenChange(false);
     },
-    [isDirty, onOpenChange],
+    [isDirty, mutate.isPending, onOpenChange],
   );
 
   const handleGuardar = async () => {
-    if (!actividad) return;
+    if (!actividad || mutate.isPending) return;
     try {
       await mutate.mutateAsync({ id: actividad.id, resultado });
       crmToast.success("Notas guardadas");
@@ -80,8 +81,8 @@ export default function ActividadNotasSheet({ actividad, open, onOpenChange, onC
             placeholder="¿Qué pasó? ¿Próximos pasos?"
           />
         </div>
-        <SheetFooter>
-          <Button variant="outline" onClick={() => pedirCierre(false)}>Cancelar</Button>
+        <SheetFooter className="pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+          <Button variant="outline" disabled={mutate.isPending} onClick={() => pedirCierre(false)}>Cancelar</Button>
           <Button onClick={handleGuardar} loading={mutate.isPending}>
             Guardar
           </Button>

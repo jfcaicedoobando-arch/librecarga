@@ -1,12 +1,15 @@
 /**
  * Diálogo pequeño para crear o renombrar un tablero de reportes.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
+
+const FORM_ID = "crm-tablero-form";
 
 interface Props {
   open: boolean;
@@ -24,23 +27,33 @@ export function TableroDialog({ open, onOpenChange, tablero, guardando, onGuarda
     if (open) setNombre(tablero?.nombre ?? "");
   }, [open, tablero]);
 
-  const guardar = () => {
-    if (nombre.trim() === "") return;
+  const inicial = tablero?.nombre ?? "";
+  const isDirty = nombre !== inicial;
+  const guardar = (e?: FormEvent) => {
+    e?.preventDefault();
+    if (guardando || nombre.trim() === "") return;
     onGuardar(nombre.trim());
   };
 
   return (
     <FormDialogShell
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(o) => { if (!guardando) onOpenChange(o); }}
       icon={LayoutDashboard}
       title={tablero ? "Renombrar tablero" : "Nuevo tablero"}
       description="Un tablero agrupa varios reportes en una sola página."
       size="sm"
+      formId={FORM_ID}
+      onSubmit={guardar}
+      isDirty={isDirty}
+      busy={guardando}
       footer={
-        <Button onClick={guardar} disabled={guardando || nombre.trim() === ""}>
-          {guardando ? "Guardando…" : "Guardar"}
-        </Button>
+        <>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={guardando} />
+          <Button type="submit" form={FORM_ID} disabled={guardando || nombre.trim() === ""} loading={guardando}>
+            {guardando ? "Guardando…" : "Guardar"}
+          </Button>
+        </>
       }
     >
       <div className="space-y-2">

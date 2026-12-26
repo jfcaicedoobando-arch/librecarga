@@ -25,14 +25,14 @@ export function AperturaBancaria({ datos }: { datos: Bandeja }) {
                 al inicio operativo se incluyen sólo los movimientos del banco anteriores a {item.compararDesde}.
               </p>
             )}
-            <p className="font-medium">
+            <p className="font-medium tabular-nums">
               Apertura al {item.compararDesde ?? item.desde} · banco {monto(item.banco, datos.moneda)}
             </p>
             {diferencia === null ? (
               <p>Sin saldo comparable en el auxiliar. Revisa la apertura histórica con el despacho en LibrePaq.</p>
             ) : (
               <>
-                <p>
+                <p className="tabular-nums">
                   Auxiliar {monto(item.auxiliar, datos.moneda)} · diferencia banco menos auxiliar{" "}
                   {monto(diferencia, datos.moneda)}
                 </p>

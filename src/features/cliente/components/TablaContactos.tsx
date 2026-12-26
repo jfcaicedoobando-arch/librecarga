@@ -51,10 +51,10 @@ export default function TablaContactos({
         const c = row.original;
         return canEdit ? (
           <div className="flex gap-1">
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={(e) => { e.stopPropagation(); onEdit(c); }} aria-label={`Editar contacto ${c.nombre}`}>
+            <Button variant="ghost" size="icon" className="h-11 w-11 md:h-9 md:w-9" onClick={(e) => { e.stopPropagation(); onEdit(c); }} aria-label={`Editar contacto ${c.nombre}`}>
               <Pencil className="h-3.5 w-3.5" />
             </Button>
-            <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive" onClick={(e) => { e.stopPropagation(); onDelete(c.id); }} aria-label={`Eliminar contacto ${c.nombre}`}>
+            <Button variant="ghost" size="icon" className="h-11 w-11 md:h-9 md:w-9 text-destructive" onClick={(e) => { e.stopPropagation(); onDelete(c.id); }} aria-label={`Eliminar contacto ${c.nombre}`}>
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -92,8 +92,8 @@ export default function TablaContactos({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-3">
-        <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4" />Exportadores / Importadores</CardTitle>
-        {canEdit && <Button size="sm" onClick={onAdd}><Plus className="h-4 w-4 mr-1" />Agregar Contacto</Button>}
+        <CardTitle className="flex items-center gap-2"><Users className="size-4" />Exportadores / Importadores</CardTitle>
+        {canEdit && <Button size="sm" onClick={onAdd}><Plus className="size-4 mr-1" />Agregar Contacto</Button>}
       </CardHeader>
       <CardContent className="p-0">
         {error && (

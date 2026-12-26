@@ -121,7 +121,7 @@ export function SubirDocumentoDialog({
       icon={FileUp}
       title="Agregar documento al expediente"
       description={descripcion}
-      size="md"
+      size="lg"
       formId={FORM_ID}
       onSubmit={onSubmit}
       footer={
@@ -136,7 +136,7 @@ export function SubirDocumentoDialog({
       <FormDialogSection title="Documento">
         <div className="space-y-2">
           <Label htmlFor="doc-tipo">Tipo de documento</Label>
-          <Select required value={tipo} onValueChange={(nuevoTipo) => { setTipo(nuevoTipo); setError(null); }}>
+          <Select required value={tipo} disabled={isPending} onValueChange={(nuevoTipo) => { setTipo(nuevoTipo); setError(null); }}>
             <SelectTrigger id="doc-tipo" className="min-h-10" aria-required="true"><SelectValue placeholder="Selecciona el tipo de documento" /></SelectTrigger>
             <SelectContent>{tipos.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
           </Select>
@@ -144,7 +144,7 @@ export function SubirDocumentoDialog({
         <div className="space-y-2">
           <Label htmlFor="doc-archivo">Archivo</Label>
           <Input
-            ref={fileInputRef} id="doc-archivo" type="file" accept=".pdf,.xml,.jpg,.jpeg,.png,.webp"
+            ref={fileInputRef} id="doc-archivo" type="file" accept=".pdf,.xml,.jpg,.jpeg,.png,.webp" disabled={isPending}
             className="min-h-10 cursor-pointer file:mr-3 file:font-medium" aria-invalid={!!errorArchivo}
             aria-describedby={errorArchivo ? "doc-archivo-ayuda doc-archivo-error" : "doc-archivo-ayuda"}
             onChange={seleccionarArchivo}
@@ -162,18 +162,18 @@ export function SubirDocumentoDialog({
       >
         <div className="space-y-2">
           <Label htmlFor="doc-fecha">Fecha del documento</Label>
-          <DatePickerMx id="doc-fecha" value={fechaDocumento}
+          <DatePickerMx id="doc-fecha" value={fechaDocumento} disabled={isPending}
             onChange={(fecha) => { setFechaDocumento(fecha); setError(null); }}
-            calendarMax={fechaVencimiento || undefined} onInvalidChange={setFechaDocInvalida}
+            max={fechaVencimiento || undefined} onInvalidChange={setFechaDocInvalida}
             aria-label="Fecha del documento" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="doc-vence">
             Vigente hasta {tiposConVencimiento.includes(tipo) ? "(obligatoria)" : "(opcional)"}
           </Label>
-          <DatePickerMx id="doc-vence" value={fechaVencimiento} errorText={error}
+          <DatePickerMx id="doc-vence" value={fechaVencimiento} errorText={error} disabled={isPending}
             onChange={(fecha) => { setFechaVencimiento(fecha); setError(null); }}
-            calendarMin={fechaDocumento || undefined} onInvalidChange={setFechaVenceInvalida}
+            min={fechaDocumento || undefined} onInvalidChange={setFechaVenceInvalida}
             aria-label="Vigente hasta" />
         </div>
       </FormDialogSection>
@@ -181,7 +181,7 @@ export function SubirDocumentoDialog({
       <FormDialogSection title="Notas" cols={1}>
         <div className="space-y-2">
           <Label htmlFor="doc-notas">Notas (opcional)</Label>
-          <Textarea id="doc-notas" value={notas} onChange={(e) => setNotas(e.target.value)}
+          <Textarea id="doc-notas" value={notas} disabled={isPending} onChange={(e) => setNotas(e.target.value)}
             placeholder="Referencia interna, quién lo envió, etc." rows={3} />
         </div>
       </FormDialogSection>

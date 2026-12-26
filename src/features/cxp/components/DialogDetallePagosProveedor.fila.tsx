@@ -81,8 +81,8 @@ function BancoPago({ pago: p, canEdit, pilotoBancario, cuentaActual, vinculosPdf
 function proteccionBancaria({ pago: p, vinculosPdf, verificando, falloPdf }: Props) {
   const apunte = apuntePorPago(p);
   if (apunte && !esPagoAnticipo(p) && !p.es_ajuste) {
-    if (verificando) return <span role="status" className="text-body-sm">Consultando evidencia…</span>;
-    if (falloPdf) return <p role="alert" className="text-body-sm">Actualiza el pago para verificar el vínculo antes de modificarlo.</p>;
+    if (verificando) return <span role="status" className="text-body-sm text-muted-foreground">Consultando evidencia…</span>;
+    if (falloPdf) return <p className="text-body-sm text-muted-foreground">Actualiza el pago para verificar el vínculo antes de modificarlo.</p>;
     if (vinculosPdf?.has(apunte.id)) {
       return <p className="max-w-xs text-left text-body-sm text-muted-foreground">
         Para corregir o eliminar el pago, primero revisa el vínculo en Conciliación.

@@ -6,7 +6,8 @@
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
-import { Wallet } from "lucide-react";
+import { AlertTriangle, Wallet } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { HeaderWithTooltip } from "./DialogDetallePagosProveedor.parts";
 import { PagoFila, PagoTarjeta, type PagoRow } from "./DialogDetallePagosProveedor.fila";
 import { useCuentasBancarias, useVinculosPdfPorMovimiento } from "@/features/tesoreria";
@@ -71,9 +72,26 @@ function PagosList({ pagos, canEdit, pilotoBancario, onEliminarPago, onEditarPag
       cuentaActual={cuenta ? etiquetaCuenta(cuenta) : undefined} vinculosPdf={vinculosPdf}
       onEliminar={onEliminarPago} onEditar={onEditarPago} />;
   });
-  if (mobile) return <div ref={medir}><ul aria-label="Pagos de la factura" className="space-y-2">{filas}</ul></div>;
+  const avisoPdf = isError && (
+    <Alert variant="warning" className="mb-3">
+      <AlertTriangle className="h-4 w-4" aria-hidden />
+      <AlertDescription>
+        No se pudo verificar el vínculo con el estado bancario PDF. Recarga los pagos para comprobarlo antes de modificarlos.
+      </AlertDescription>
+    </Alert>
+  );
+  if (mobile) {
+    return (
+      <div ref={medir}>
+        {avisoPdf}
+        <ul aria-label="Pagos de la factura" className="space-y-2">{filas}</ul>
+      </div>
+    );
+  }
   return (
-    <div ref={medir} className="overflow-x-auto rounded-md border">
+    <div ref={medir}>
+      {avisoPdf}
+      <div className="overflow-x-auto rounded-md border">
       <Table className="w-full min-w-[540px] text-body">
         <TableHeader className="bg-muted/40 text-label uppercase tracking-wider text-muted-foreground">
           <TableRow>
@@ -96,6 +114,7 @@ function PagosList({ pagos, canEdit, pilotoBancario, onEliminarPago, onEditarPag
           {filas}
         </TableBody>
       </Table>
+      </div>
     </div>
   );
 }

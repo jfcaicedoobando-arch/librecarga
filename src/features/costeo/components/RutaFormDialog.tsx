@@ -7,6 +7,7 @@ import { Route } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { PortIdSelect } from "@/features/catalogos";
 import type { useCosteoRutaMutations } from "@/features/costeo/hooks/useCosteoRutas";
@@ -80,9 +81,7 @@ export function RutaFormDialog({ open, onOpenChange, crear, rutas, onCreada }: P
       size="lg"
       footer={
         <>
-          <Button type="button" variant="outline" onClick={cerrar} disabled={crear.isPending}>
-            Cancelar
-          </Button>
+          <FormDialogCancelarBoton onCancelar={cerrar} disabled={crear.isPending} />
           <Button
             type="submit"
             form="ruta-form"

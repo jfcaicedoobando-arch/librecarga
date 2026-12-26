@@ -24,7 +24,7 @@ interface Props {
   datos: Bandeja;
   linea: Linea;
   ocupado: boolean;
-  enviar: (tipo: AccionBanco, datos: object) => void;
+  enviar: (tipo: AccionBanco, datos: object) => void | Promise<boolean>;
 }
 const periodoCerrado = (datos: Bandeja, linea: Linea) => !!datos.cierre && linea.fecha <= datos.cierre;
 const opcionales = (linea: Linea) => ({
@@ -125,11 +125,11 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
     </div>
   );
   return (
-    <fieldset disabled={bloqueado} className="min-w-0 space-y-3 rounded-md border p-3 text-body-sm">
-      <legend className="max-w-full px-1 font-medium tabular-nums [overflow-wrap:anywhere]">
+    <div className="min-w-0 space-y-3 rounded-md border p-3 text-body-sm">
+      <p className="font-medium tabular-nums [overflow-wrap:anywhere]">
         {formatDate(l.fecha)} · {l.referencia} · {formatoImporteRevision(l.importe, datos.moneda)}
         {l.ocurrencia > 1 && ` · ocurrencia ${l.ocurrencia}`}
-      </legend>
+      </p>
       <p className="text-body-sm text-muted-foreground [overflow-wrap:anywhere]">Original · {l.archivo}</p>
       {previas.aclaracion && <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
       {cerrado && <p>Periodo cerrado</p>}
@@ -144,29 +144,32 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
       )}
       <ResumenVinculoBancario linea={l} moneda={datos.moneda} />
       <HistorialBancario linea={l} moneda={datos.moneda} cuenta={cuenta} movimientos={datos.movimientos} />
-      {completa ? (
-        <details className="rounded-md border p-3">
-          <summary className="cursor-pointer font-medium">Revisar clasificación y soporte</summary>
-          <div className="mt-3">{formulario}</div>
-        </details>
-      ) : formulario}
-      {l.vinculos.map((v) => {
-        const registro = l.historial?.find(r => r.id === v.id);
-        const referencia = registro?.referencia || l.referencia || l.concepto;
-        return (
-          <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-            <span className="tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
-              {referencia} · {formatoImporteRevision(v.importe, datos.moneda)}
-              {l.vinculos.length > 1 && ` · ${v.id.slice(0, 8)}`}
-            </span>
-            <RevertirVinculo vinculo={v} referencia={referencia} moneda={datos.moneda} bloqueado={bloqueado}
-              revertir={motivo => enviar("revertir", { partidas: [{ vinculo: v.id, motivo }] })} />
-          </div>
-        );
-      })}
-      {distribuible && !historica && (
-        <DistribuirEvidencia linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} />
-      )}
-    </fieldset>
+      <fieldset disabled={bloqueado} className="min-w-0 space-y-3">
+        <legend className="sr-only">Acciones de revisión bancaria</legend>
+        {completa ? (
+          <details className="rounded-md border p-3">
+            <summary className="cursor-pointer font-medium">Revisar clasificación y soporte</summary>
+            <div className="mt-3">{formulario}</div>
+          </details>
+        ) : formulario}
+        {l.vinculos.map((v) => {
+          const registro = l.historial?.find(r => r.id === v.id);
+          const referencia = registro?.referencia || l.referencia || l.concepto;
+          return (
+            <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+              <span className="tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
+                {referencia} · {formatoImporteRevision(v.importe, datos.moneda)}
+                {l.vinculos.length > 1 && ` · ${v.id.slice(0, 8)}`}
+              </span>
+              <RevertirVinculo vinculo={v} referencia={referencia} moneda={datos.moneda} bloqueado={bloqueado}
+                revertir={async (motivo) => Boolean(await enviar("revertir", { partidas: [{ vinculo: v.id, motivo }] }))} />
+            </div>
+          );
+        })}
+        {distribuible && !historica && (
+          <DistribuirEvidencia linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} />
+        )}
+      </fieldset>
+    </div>
   );
 }

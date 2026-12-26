@@ -12,8 +12,8 @@ import { formatPhoneMx } from "@/lib/formatters/phone";
 import { formatFechaHora } from "@/lib/formatters";
 
 import { useDocumentTitle } from "@/hooks/shared";
-import { useIsMobile } from "@/hooks/shared/useIsMobile";
 import { useDemoLeads } from "@/features/admin/hooks";
+import type { DemoLead } from "@/features/admin/services/demoLeads";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { useState } from "react";
 import { todayLocalISO } from "@/lib/date/today";
@@ -21,10 +21,9 @@ import { descargarBlob } from "@/lib/downloadBlob";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import { Hint } from "@/components/shared/Hint";
-
-
-import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
-import { DetailTableHead } from "@/components/shared/DetailTable";
+import { defineColumns } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 function LeadCopyButtons({ email, telefono, onCopy }: { email: string; telefono: string; onCopy: (text: string) => void }) {
   const telFmt = formatPhoneMx(telefono);
   return (
@@ -43,12 +42,13 @@ function LeadCopyButtons({ email, telefono, onCopy }: { email: string; telefono:
   );
 }
 
+const FECHA_OPTS = { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" } as const;
+
 export default function AdminDemoLeads() {
   useDocumentTitle('Leads de la demo');
   const { data, isLoading, isError, refetch } = useDemoLeads();
   const rows = data ?? [];
   const [visibles, setVisibles] = useState(50);
-  const isMobile = useIsMobile();
 
   const handleExport = () => {
     const csv = demoLeadsToCsv(rows);
@@ -68,6 +68,35 @@ export default function AdminDemoLeads() {
       });
     }
   };
+
+  const columns = defineColumns<DemoLead>([
+    {
+      id: "created_at",
+      header: "Fecha",
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+          {formatFechaHora(row.original.created_at, FECHA_OPTS)}
+        </span>
+      ),
+    },
+    { id: "nombre", header: "Nombre", cell: ({ row }) => <span className="font-medium">{row.original.nombre}</span> },
+    { id: "empresa", header: "Empresa", accessorKey: "empresa" },
+    {
+      id: "contacto",
+      header: "Contacto",
+      cell: ({ row }) => <LeadCopyButtons email={row.original.email} telefono={row.original.telefono_e164} onCopy={(t) => void copy(t)} />,
+    },
+    {
+      id: "atribucion",
+      header: "Atribución",
+      cell: ({ row }) => {
+        const r = row.original;
+        if (r.utm_source) return <span className="text-body-sm text-muted-foreground">{r.utm_source} · {r.utm_medium ?? "—"} · {r.utm_campaign ?? "—"}</span>;
+        if (r.referrer) return <Hint label={r.referrer}><span className="cursor-help text-body-sm text-muted-foreground">ref: {r.referrer.slice(0, 40)}</span></Hint>;
+        return <span className="text-body-sm text-muted-foreground">directo</span>;
+      },
+    },
+  ]);
 
   return (
     <PageContainer>
@@ -98,76 +127,32 @@ export default function AdminDemoLeads() {
         </Card>
       ) : (
         <div className="space-y-3">
-          {isMobile ? (
-            <div className="space-y-2">
-              {rows.slice(0, visibles).map((r) => (
-                <Card key={r.id}>
-                  <CardContent className="space-y-1 p-3 text-body-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium">{r.nombre}</span>
-                      <span className="text-label text-muted-foreground tabular-nums">
-                        {formatFechaHora(r.created_at, { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" })}
-                      </span>
-                    </div>
-                    <p className="text-muted-foreground">{r.empresa}</p>
-                    <LeadCopyButtons email={r.email} telefono={r.telefono_e164} onCopy={(t) => void copy(t)} />
-                    {r.utm_source ? <p className="text-label text-muted-foreground">{r.utm_source} · {r.utm_medium ?? "—"} · {r.utm_campaign ?? "—"}</p>
-                      : r.referrer ? <p className="break-all text-label text-muted-foreground">ref: {r.referrer}</p> : <p className="text-label text-muted-foreground">directo</p>}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-          <div className="rounded-md border overflow-x-auto">
-            <Table className="w-full text-body">
-              <TableHeader className="bg-muted/50 text-overline text-muted-foreground">
-                <TableRow>
-                  <DetailTableHead>Fecha</DetailTableHead>
-                  <DetailTableHead>Nombre</DetailTableHead>
-                  <DetailTableHead>Empresa</DetailTableHead>
-                  <DetailTableHead>Contacto</DetailTableHead>
-                  <DetailTableHead>Atribución</DetailTableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.slice(0, visibles).map((r) => (
-                  <TableRow key={r.id} className="border-t hover:bg-muted/30">
-                    <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
-                      {formatFechaHora(r.created_at, {
-                        day: "2-digit",
-                        month: "2-digit",
-                        year: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </TableCell>
-                    <TableCell className="font-medium">{r.nombre}</TableCell>
-                    <TableCell>{r.empresa}</TableCell>
-                    <TableCell>
-                      <LeadCopyButtons email={r.email} telefono={r.telefono_e164} onCopy={(t) => void copy(t)} />
-                    </TableCell>
-                    <TableCell className="text-body-sm text-muted-foreground">
-                      {r.utm_source ? (
-                        <span>
-                          {r.utm_source} · {r.utm_medium ?? "—"} · {r.utm_campaign ?? "—"}
-                        </span>
-                      ) : r.referrer ? (
-                        <Hint label={r.referrer}>
-                          <span className="cursor-help">ref: {r.referrer.slice(0, 40)}</span>
-                        </Hint>
-                      ) : (
-                        <span>directo</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+          <div className="rounded-md border">
+            <ResponsiveDataTable
+              columns={columns}
+              data={rows.slice(0, visibles)}
+              rowKey={(r) => r.id}
+              density={TABLE_DENSITY.listado}
+              emptyMessage="Aún no hay leads."
+              mobileCard={(r) => (
+                <div className="space-y-1 text-body-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium">{r.nombre}</span>
+                    <span className="text-label text-muted-foreground tabular-nums">
+                      {formatFechaHora(r.created_at, FECHA_OPTS)}
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground">{r.empresa}</p>
+                  <LeadCopyButtons email={r.email} telefono={r.telefono_e164} onCopy={(t) => void copy(t)} />
+                  {r.utm_source ? <p className="text-label text-muted-foreground">{r.utm_source} · {r.utm_medium ?? "—"} · {r.utm_campaign ?? "—"}</p>
+                    : r.referrer ? <p className="break-all text-label text-muted-foreground">ref: {r.referrer}</p> : <p className="text-label text-muted-foreground">directo</p>}
+                </div>
+              )}
+            />
           </div>
-          )}
           {visibles < rows.length && (
             <div className="flex justify-center">
-              <Button variant="outline" onClick={() => setVisibles(n => n + 50)}>
+              <Button variant="outline" onClick={() => setVisibles((n) => n + 50)}>
                 Cargar más contactos ({visibles} de {rows.length})
               </Button>
             </div>

@@ -27,8 +27,8 @@ import { AccesoAsistenteFacturapi, EstadoLecturaCredenciales, HeaderBadges } fro
 
 const NOMBRE_AMBIENTE = { sandbox: "Sandbox", live: "Producción" } satisfies Record<FacturapiAmbiente, string>;
 
-function GuardarConfiguracionFacturapi({ ambiente, guardado, faltaLiveKey, busy, onGuardar }: {
-  ambiente: FacturapiAmbiente; guardado: FacturapiAmbiente; faltaLiveKey: boolean; busy: boolean; onGuardar: () => void;
+function GuardarConfiguracionFacturapi({ ambiente, guardado, faltaLiveKey, busy, invalido, onGuardar }: {
+  ambiente: FacturapiAmbiente; guardado: FacturapiAmbiente; faltaLiveKey: boolean; busy: boolean; invalido: boolean; onGuardar: () => void;
 }) {
   const cambia = ambiente !== guardado;
   return (
@@ -44,7 +44,7 @@ function GuardarConfiguracionFacturapi({ ambiente, guardado, faltaLiveKey, busy,
         </p>
       )}
       <div className="flex justify-end">
-        <Button type="button" onClick={onGuardar} disabled={busy} variant="outline" size="sm">
+        <Button type="button" onClick={onGuardar} disabled={busy || invalido} variant="outline" size="sm">
           {busy ? "Guardando…" : cambia ? `Activar ${NOMBRE_AMBIENTE[ambiente]}` : "Guardar configuración"}
         </Button>
       </div>
@@ -65,6 +65,7 @@ export default function FacturapiCredencialesCard() {
   const [datosFiscales, setDatosFiscales] = useState(false);
   const [csdCargado, setCsdCargado] = useState(false);
   const [csdVence, setCsdVence] = useState("");
+  const [csdFechaInvalida, setCsdFechaInvalida] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [confirmarLive, setConfirmarLive] = useState(false);
 
@@ -109,6 +110,7 @@ export default function FacturapiCredencialesCard() {
   };
 
   const onGuardar = async () => {
+    if (csdFechaInvalida) return;
     if (faltaLiveKey) {
       notifyError(undefined, {
         title: "Falta la API key de Producción",
@@ -166,9 +168,11 @@ export default function FacturapiCredencialesCard() {
               setCsdCargado={setCsdCargado}
               csdVence={csdVence}
               setCsdVence={setCsdVence}
+              disabled={upsert.isPending}
+              onCsdFechaInvalidaChange={setCsdFechaInvalida}
             />
             <GuardarConfiguracionFacturapi ambiente={ambiente} guardado={ambienteGuardado}
-              faltaLiveKey={faltaLiveKey} busy={upsert.isPending} onGuardar={onGuardar} />
+              faltaLiveKey={faltaLiveKey} busy={upsert.isPending} invalido={csdFechaInvalida} onGuardar={onGuardar} />
           </div>
         </details>
 

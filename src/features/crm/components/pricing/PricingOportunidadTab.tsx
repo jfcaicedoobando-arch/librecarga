@@ -62,7 +62,7 @@ export function PricingOportunidadTab({ oportunidadId, clienteNombre, oportunida
         <button key={s.id} id={`${detalleId}-fila-${s.id}`} type="button" aria-expanded={abierta === s.id}
           aria-controls={abierta === s.id ? detalleId : undefined}
           onClick={() => { if (abierta === s.id) cerrarDetalle(); else setAbierta(s.id); }}
-          className="flex w-full flex-wrap items-center gap-3 rounded-lg border bg-card p-3 text-left hover:bg-muted/50">
+          className="flex w-full flex-wrap items-center gap-3 rounded-lg border bg-card p-3 text-left hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
           <span className="font-medium">{s.folio}</span>
           <Badge variant="outline">{ETIQUETA_ESTADO_PRICING[s.estado] ?? s.estado}</Badge>
           <span className="text-body-sm text-muted-foreground">{[s.servicio, s.origen ?? s.pol, s.destino ?? s.pod].filter(Boolean).join(" · ")}</span>

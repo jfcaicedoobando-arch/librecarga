@@ -8,8 +8,9 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/formatters/numbers";
-import { ExternalLink } from "lucide-react";
-import { useNavigate } from "react-router";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { CheckCircle2, ExternalLink } from "lucide-react";
+import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 import { presupuestoVsRealHref, type FilaVsReal } from "@/features/presupuesto/services";
 
@@ -41,11 +42,6 @@ function BarraCumplimiento({ pct }: { pct: number }) {
 }
 
 export function BudgetOverrunSheet({ open, onOpenChange, filas, periodo }: Props) {
-  const navigate = useNavigate();
-  const irADetalle = () => {
-    onOpenChange(false);
-    navigate(presupuestoVsRealHref(periodo));
-  };
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full sm:max-w-md overflow-y-auto" data-testid="budget-overrun-sheet">
@@ -58,9 +54,10 @@ export function BudgetOverrunSheet({ open, onOpenChange, filas, periodo }: Props
 
         <div className="mt-4 space-y-3">
           {filas.length === 0 ? (
-            <p className="text-body-sm text-muted-foreground py-6 text-center">
-              Ninguna categoría excede el 110% este mes.
-            </p>
+            <EmptyStateInline
+              icon={CheckCircle2}
+              message="Ninguna categoría excede el 110% este mes."
+            />
           ) : (
             <ul className="space-y-3">
               {filas.map((f) => {
@@ -69,7 +66,7 @@ export function BudgetOverrunSheet({ open, onOpenChange, filas, periodo }: Props
                   <li key={f.categoria_id} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-body-sm">
                       <span className="font-medium truncate">{f.categoria_nombre}</span>
-                      <Badge variant={tono.badge} className="shrink-0 text-2xs">
+                      <Badge variant={tono.badge} className="shrink-0 text-2xs tabular-nums">
                         {f.cumplimiento_pct.toFixed(0)}%
                       </Badge>
                     </div>
@@ -90,9 +87,11 @@ export function BudgetOverrunSheet({ open, onOpenChange, filas, periodo }: Props
         </div>
 
         <div className="mt-6">
-          <Button variant="outline" className="w-full" onClick={irADetalle}>
-            <ExternalLink className="h-4 w-4 mr-2" />
-            Ver presupuesto completo
+          <Button variant="outline" className="w-full" asChild>
+            <Link to={presupuestoVsRealHref(periodo)} onClick={() => onOpenChange(false)}>
+              <ExternalLink className="h-4 w-4 mr-2" aria-hidden />
+              Ver presupuesto completo
+            </Link>
           </Button>
         </div>
       </SheetContent>

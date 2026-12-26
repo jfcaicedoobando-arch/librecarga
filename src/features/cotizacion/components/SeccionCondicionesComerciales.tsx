@@ -111,6 +111,8 @@ export default function SeccionCondicionesComerciales({ complete }: { complete?:
             disabled={!camposHabilitados}
             calendarMin={dateToIso(hoy)}
             calendarMax={tarifaHasta ? dateToIso(tarifaHasta) : undefined}
+            min={dateToIso(hoy)}
+            max={tarifaHasta ? dateToIso(tarifaHasta) : undefined}
             calendarLabel="Elegir validez de la propuesta"
             className="w-full"
           />

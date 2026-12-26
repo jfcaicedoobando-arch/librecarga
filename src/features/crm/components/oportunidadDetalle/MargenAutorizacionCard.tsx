@@ -85,7 +85,7 @@ export function MargenAutorizacionCard({ oportunidadId, margenPct, autorizadoAt,
           </p>
           {puedeAutorizar && (
             <Hint label={!esNumeroValido ? "Captura un porcentaje válido entre 0 y 100" : undefined}>
-              <span className="inline-flex w-full sm:w-auto" tabIndex={0}>
+              <span className="inline-flex w-full sm:w-auto" tabIndex={!esNumeroValido ? 0 : undefined}>
                 <Button
                   size="sm"
                   variant={bajoMinimo ? "outline" : "default"}

@@ -7,6 +7,7 @@
 import { Plus, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { useTiposContenedor } from "@/features/catalogos/hooks";
 import { CopiaContenedorRow } from "./duplicarEmbarque/CopiaContenedorRow";
 import { useDuplicarEmbarqueDialog } from "@/features/embarques/hooks/useDuplicarEmbarqueDialog";
@@ -40,9 +41,7 @@ export default function DialogDuplicarEmbarque({ embarque, open, onOpenChange }:
       size="3xl"
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-            Cancelar
-          </Button>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={isPending} />
           <Button onClick={handleConfirmar} loading={isPending}>
             {isPending ? `Duplicando ${copias.length} ${copias.length === 1 ? "copia" : "copias"}…` : "Duplicar"}
           </Button>

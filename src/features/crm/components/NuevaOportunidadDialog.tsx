@@ -39,6 +39,23 @@ interface Props {
   etapaInicialId?: string | null;
 }
 
+const ROLES_MARGEN = ["super_admin", "admin_org", "admin", "gerente_comercial"];
+
+function descripcionDialogo(isEdit: boolean) {
+  return isEdit
+    ? "Actualiza los datos comerciales de la oportunidad."
+    : "Captura los datos comerciales iniciales de la oportunidad.";
+}
+
+function esConfirmacionBloqueada(
+  isEdit: boolean,
+  faltantesCount: number,
+  origenListo: boolean,
+  fechaInvalida: boolean,
+) {
+  return faltantesCount > 0 || (!isEdit && !origenListo) || fechaInvalida;
+}
+
 export default function NuevaOportunidadDialog({
   open,
   onOpenChange,
@@ -53,7 +70,7 @@ export default function NuevaOportunidadDialog({
 }: Props) {
   const isEdit = !!oportunidad;
   const { user, effectiveRole } = useAuth();
-  const margenBloqueado = isEdit && !["super_admin", "admin_org", "admin", "gerente_comercial"].includes(String(effectiveRole ?? ""));
+  const margenBloqueado = isEdit && !ROLES_MARGEN.includes(String(effectiveRole ?? ""));
   const { data: etapas = [] } = useEtapasPipeline();
   const { data: clientes = [] } = useClientesForSelect() as { data: { id: string; nombre: string }[] | undefined };
 
@@ -66,6 +83,7 @@ export default function NuevaOportunidadDialog({
       valorEstimado: valorEstimadoInicial, moneda: monedaInicial },
   );
   const [autoActividad, setAutoActividad] = useState(true);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
 
   // Al cerrar de verdad una creación, la casilla de actividad automática
   // vuelve a su valor por omisión para la siguiente apertura. En edición no
@@ -90,14 +108,16 @@ export default function NuevaOportunidadDialog({
   // Candado explícito al crear: sin origen, nombre o etapa el botón no debe
   // parecer accionable (antes el clic era un no-op silencioso).
   const faltantes = isEdit ? [] : faltantesOportunidadForm(form);
+  const bloqueado = esConfirmacionBloqueada(isEdit, faltantes.length, origenEmpresa.listo, fechaInvalida);
+  const confirmar = () => { if (!fechaInvalida) void handleSubmit(); };
 
   const footer = (
     <FormDialogFooter
       onCancel={() => onOpenChange(false)}
-      onConfirm={handleSubmit}
+      onConfirm={confirmar}
       confirmLabel={isEdit ? "Guardar cambios" : "Crear oportunidad"}
       loading={pendingTotal}
-      disabled={faltantes.length > 0 || (!isEdit && !origenEmpresa.listo)}
+      disabled={bloqueado}
     />
   );
 
@@ -107,7 +127,7 @@ export default function NuevaOportunidadDialog({
       onOpenChange={onOpenChange}
       icon={Briefcase}
       title={isEdit ? "Editar oportunidad" : "Nueva oportunidad"}
-      description={isEdit ? "Actualiza los datos comerciales de la oportunidad." : "Captura los datos comerciales iniciales de la oportunidad."}
+      description={descripcionDialogo(isEdit)}
       size="2xl"
       isDirty={dirtyTotal}
       busy={pendingTotal}
@@ -133,6 +153,8 @@ export default function NuevaOportunidadDialog({
         origenEmpresa={origenEmpresa}
         autoActividad={autoActividad}
         setAutoActividad={setAutoActividad}
+        disabled={pendingTotal}
+        onFechaInvalidaChange={setFechaInvalida}
       />
     </FormDialogShell>
   );

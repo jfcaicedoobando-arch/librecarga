@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signUpWithEmail } from "@/features/auth/services";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { FormField } from "@/components/shared/FormField";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -138,12 +139,13 @@ export function SignupForm() {
           {...register("password2")}
         />
       </FormField>
-      <label className="flex items-start gap-2.5 text-label text-muted-foreground cursor-pointer py-1">
+      <Label htmlFor="signup-accept-terms" className="flex items-start gap-2.5 text-label font-normal text-muted-foreground cursor-pointer py-1">
         <Controller
           control={control}
           name="acceptTerms"
           render={({ field }) => (
             <Checkbox
+              id="signup-accept-terms"
               className="mt-0.5"
               aria-invalid={!!errors.acceptTerms}
               aria-describedby={errors.acceptTerms ? "signup-terms-error" : undefined}
@@ -165,7 +167,7 @@ export function SignupForm() {
           </a>
           .
         </span>
-      </label>
+      </Label>
       {errors.acceptTerms && <p id="signup-terms-error" role="alert" className="text-body-sm text-destructive">{errors.acceptTerms.message}</p>}
       <Button type="submit" className="w-full min-h-11 sm:min-h-10" loading={isSubmitting}>
         Crear cuenta gratis

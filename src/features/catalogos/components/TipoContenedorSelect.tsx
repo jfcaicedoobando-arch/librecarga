@@ -41,7 +41,7 @@ export function TipoContenedorSelect({
 
   return (
     <div className="min-w-0 space-y-1">
-      <Select value={visible} onValueChange={onChange} disabled={disabled || tipos.length === 0}>
+      <Select value={visible || undefined} onValueChange={onChange} disabled={disabled || tipos.length === 0}>
         <SelectTrigger id={id} aria-describedby={ayuda ? avisoId : undefined} aria-busy={isLoading}>
           <SelectValue placeholder={value && ayuda ? "Tipo de contenedor guardado" : placeholder} />
         </SelectTrigger>

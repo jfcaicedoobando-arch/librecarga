@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 
 interface Props {
   open: boolean;
@@ -66,16 +67,12 @@ export function ReasonDialog({
       description={description}
       size="md"
       busy={pending}
+      isDirty={motivo.trim().length > 0}
       footer={
         <>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={pending} />
           <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={pending}
-          >
-            Cancelar
-          </Button>
-          <Button
+            type="button"
             variant="destructive"
             onClick={handleConfirm}
             loading={pending}

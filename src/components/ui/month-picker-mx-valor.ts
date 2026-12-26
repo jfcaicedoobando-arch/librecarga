@@ -3,7 +3,7 @@
  * ↔ valor `YYYY-MM`.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { parseFlexible } from "./date-picker-mx-helpers";
+import { caretTrasMascara, parseFlexible } from "./date-picker-mx-helpers";
 
 export const MENSAJE_PERIODO_INVALIDO = "Periodo inválido. Usa MM/AAAA.";
 export const MESES_ES = [
@@ -67,6 +67,7 @@ export interface MonthPickerValorOptions {
   max?: string;
   clearable?: boolean;
   disabled?: boolean;
+  readOnly?: boolean;
   onInvalidChange?: (invalid: boolean) => void;
 }
 
@@ -75,7 +76,8 @@ export function useMonthPickerMxValor(
   onChange: (v: string) => void,
   options: MonthPickerValorOptions = {},
 ) {
-  const { min, max, clearable = true, disabled = false, onInvalidChange } = options;
+  const { min, max, clearable = true, disabled = false, readOnly = false, onInvalidChange } = options;
+  const bloqueado = disabled || readOnly;
   const [text, setText] = useState(() => ymADisplay(value));
   const [internalError, setInternalError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -83,18 +85,13 @@ export function useMonthPickerMxValor(
   const onInvalidChangeRef = useRef(onInvalidChange);
   const invalid = Boolean(internalError);
 
-  if (disabled && (internalError || text !== ymADisplay(value))) {
+  if (bloqueado && (internalError || text !== ymADisplay(value))) {
     setText(ymADisplay(value));
     setInternalError(null);
   }
 
-  useEffect(() => {
-    onInvalidChangeRef.current = onInvalidChange;
-  }, [onInvalidChange]);
-
-  useEffect(() => {
-    onInvalidChangeRef.current?.(invalid);
-  }, [invalid]);
+  useEffect(() => { onInvalidChangeRef.current = onInvalidChange; }, [onInvalidChange]);
+  useEffect(() => { onInvalidChangeRef.current?.(invalid); }, [invalid]);
 
   useEffect(() => {
     if (purgingRef.current) {
@@ -108,7 +105,7 @@ export function useMonthPickerMxValor(
   }, [value]);
 
   useEffect(() => {
-    if (disabled || !value) return;
+    if (bloqueado || !value) return;
     const rangoError = validarRangoPeriodo(value, min, max);
     if (rangoError) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- mantiene el mensaje de rango al purgar un valor existente (B-038)
@@ -117,7 +114,7 @@ export function useMonthPickerMxValor(
     } else {
       setInternalError((prev) => (prev && prev !== MENSAJE_PERIODO_INVALIDO ? null : prev));
     }
-  }, [value, min, max, disabled, clearable, onChange]);
+  }, [value, min, max, bloqueado, clearable, onChange]);
 
   const purgarSiAplica = useCallback(() => {
     if (value && clearable) { purgingRef.current = true; onChange(""); }
@@ -138,7 +135,7 @@ export function useMonthPickerMxValor(
   }, [max, min, onChange, purgarSiAplica, value]);
 
   const commit = useCallback((raw: string) => {
-    if (disabled) return;
+    if (bloqueado) return;
     const trimmed = raw.trim();
     if (!trimmed) {
       purgingRef.current = false;
@@ -151,12 +148,20 @@ export function useMonthPickerMxValor(
     if (ym) { emitir(ym); return; }
     setInternalError(MENSAJE_PERIODO_INVALIDO);
     purgarSiAplica();
-  }, [clearable, disabled, emitir, onChange, purgarSiAplica, value]);
+  }, [bloqueado, clearable, emitir, onChange, purgarSiAplica, value]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (disabled) return;
-    const masked = aplicarMascaraPeriodo(e.target.value);
+    if (bloqueado) return;
+    const raw = e.target.value;
+    const pos = e.target.selectionStart ?? raw.length;
+    const alFinal = pos >= raw.length;
+    const masked = aplicarMascaraPeriodo(raw);
     setText(masked);
+    const caret = alFinal ? masked.length : caretTrasMascara(masked, raw.slice(0, pos).replace(/\D/g, "").length);
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (el && document.activeElement === el) el.setSelectionRange(caret, caret);
+    });
     purgingRef.current = false;
     if (internalError) setInternalError(null);
     if (masked.length === 7) {
@@ -169,7 +174,7 @@ export function useMonthPickerMxValor(
 
   /** Pegado tolerante (v13.823.290): `MM/AAAA`, `YYYY-MM`, fecha completa. */
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    if (disabled) return;
+    if (bloqueado) return;
     e.preventDefault();
     const pegado = e.clipboardData.getData("text").trim();
     if (!pegado) return;
@@ -180,7 +185,7 @@ export function useMonthPickerMxValor(
   };
 
   const limpiar = () => {
-    if (!clearable || disabled) return;
+    if (!clearable || bloqueado) return;
     purgingRef.current = false;
     setText("");
     setInternalError(null);

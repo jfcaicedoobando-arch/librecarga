@@ -88,8 +88,8 @@ export function CargosTab({ tipo, orgId, puedeEditar }: Props) {
   const columns = defineColumns<CargoTarifario>([
     { id: "entidad", header: etiqueta, accessorFn: (c) => c.entidad?.nombre ?? "—" },
     { accessorKey: "concepto", header: "Concepto" },
-    { accessorKey: "monto", header: "Monto", cell: ({ row }) => formatCurrency(row.original.monto, row.original.moneda) },
-    { id: "con_iva", header: "Monto con IVA", cell: ({ row }) => row.original.aplica_iva
+    { accessorKey: "monto", header: "Monto", meta: { align: "right", className: "tabular-nums" }, cell: ({ row }) => formatCurrency(row.original.monto, row.original.moneda) },
+    { id: "con_iva", header: "Monto con IVA", meta: { align: "right", className: "tabular-nums" }, cell: ({ row }) => row.original.aplica_iva
       ? formatCurrency(montoConIva(row.original.monto, true, tasaIva), row.original.moneda) : "No aplica" },
     { accessorKey: "moneda", header: "Moneda" },
     { id: "unidad", header: "Unidad", accessorFn: (c) => c.unidad ?? "—" },

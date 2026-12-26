@@ -52,7 +52,7 @@ export default function CrmHigiene() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<ShieldCheck className="h-6 w-6 text-primary" />}
+        icon={<ShieldCheck className="h-6 w-6 text-accent" />}
         title="Higiene del pipeline"
         description="Calidad del registro, seguimiento dentro de SLA y cobertura contra el presupuesto del mes."
       />

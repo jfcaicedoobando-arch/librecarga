@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/picker-mx-shell";
 import { PATRON_PERIODO } from "./date-picker-mx-segmentos";
 import { manejarAtajosSegmento } from "./date-picker-mx-teclado";
+import { usePopoverCloseAutoFocus } from "./picker-mx-focus";
 import { MonthPickerMxPanel } from "./month-picker-mx-panel";
 import { Hint } from "@/components/ui/hint";
 import {
@@ -32,6 +33,9 @@ export interface MonthPickerMxProps extends MonthPickerMxAria {
   title?: string;
   clearable?: boolean;
   disabled?: boolean;
+  readOnly?: boolean;
+  autoFocus?: boolean;
+  name?: string;
   min?: string;
   max?: string;
   /** Límites visuales del panel cuando el formulario valida el periodo aparte. */
@@ -47,33 +51,31 @@ export interface MonthPickerMxProps extends MonthPickerMxAria {
  */
 export function MonthPickerMx({
   value, onChange, placeholder = "MM/AAAA", className, title,
-  clearable = true, disabled = false, min, max, calendarMin, calendarMax,
-  errorText, onInvalidChange, id,
+  clearable = true, disabled = false, readOnly = false, autoFocus = false, name,
+  min, max, calendarMin, calendarMax, errorText, onInvalidChange, id,
   "aria-label": ariaLabel, "aria-required": ariaRequired,
   "aria-invalid": ariaInvalid, "aria-describedby": ariaDescribedBy,
 }: MonthPickerMxProps) {
   const autoErrorId = useId();
   const errorId = id ? `${id}-error` : autoErrorId;
+  const bloqueado = disabled || readOnly;
   const [open, setOpen] = useState(false);
-  if (disabled && open) setOpen(false);
+  if (bloqueado && open) setOpen(false);
   const {
     text, invalid, internalError, inputRef, commit, handleChange, handlePaste, emitir, limpiar,
-  } = useMonthPickerMxValor(value, onChange, { min, max, clearable, disabled, onInvalidChange });
+  } = useMonthPickerMxValor(value, onChange, {
+    min, max, clearable, disabled, readOnly, onInvalidChange,
+  });
 
   const showError = invalid || !!errorText;
-  const isOpen = open && !disabled;
+  const isOpen = open && !bloqueado;
+  const onCloseAutoFocus = usePopoverCloseAutoFocus(isOpen, inputRef);
   const describedBy = [showError ? errorId : null, ariaDescribedBy]
     .filter(Boolean).join(" ") || undefined;
 
   return (
     <div className={cn(pickerRootClass, className)}>
-      <Popover
-        open={isOpen}
-        onOpenChange={(o) => {
-          if (disabled) return;
-          setOpen(o);
-        }}
-      >
+      <Popover open={isOpen} onOpenChange={(o) => { if (!bloqueado) setOpen(o); }}>
         <PopoverAnchor asChild>
           <div
             role="group"
@@ -84,15 +86,17 @@ export function MonthPickerMx({
             <input
               ref={inputRef}
               id={id}
+              name={name}
               type="text"
               inputMode="numeric"
               autoComplete="off"
+              autoFocus={autoFocus}
               value={text}
               onChange={handleChange}
               onFocus={(e) => e.currentTarget.select()}
               onPaste={handlePaste}
               onKeyDown={(e) => {
-                if (disabled) return;
+                if (bloqueado) return;
                 if (e.key === "Escape" && isOpen) {
                   e.preventDefault();
                   e.stopPropagation();
@@ -110,19 +114,14 @@ export function MonthPickerMx({
                   return;
                 }
                 manejarAtajosSegmento(e, {
-                  patron: PATRON_PERIODO,
-                  modo: "periodo",
-                  base: value,
-                  min,
-                  max,
-                  aplicar: emitir,
-                  inputRef,
-                  disabled,
+                  patron: PATRON_PERIODO, modo: "periodo", base: value, min, max,
+                  aplicar: emitir, inputRef, disabled, readOnly,
                 });
               }}
               onBlur={() => commit(text)}
               placeholder={placeholder}
               disabled={disabled}
+              readOnly={readOnly}
               aria-label={ariaLabel ?? (id ? undefined : (title ?? placeholder))}
               aria-required={ariaRequired}
               aria-invalid={ariaInvalid ?? (showError || undefined)}
@@ -130,23 +129,17 @@ export function MonthPickerMx({
               maxLength={7}
               className="flex-1 min-w-0 bg-transparent text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
             />
-
-            {clearable && text && !disabled && (
+            {clearable && text && !bloqueado && (
               <button
                 type="button"
                 tabIndex={-1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  limpiar();
-                }}
+                onClick={(e) => { e.stopPropagation(); e.preventDefault(); limpiar(); }}
                 className={pickerClearClass}
                 aria-label="Limpiar periodo"
               >
                 <X className={pickerClearIconClass} aria-hidden="true" />
               </button>
             )}
-
             <Hint
               label="Abrir selector de mes (Alt + Flecha abajo)"
               suppressed={isOpen}
@@ -156,9 +149,9 @@ export function MonthPickerMx({
                 <button
                   type="button"
                   tabIndex={-1}
-                  disabled={disabled}
+                  disabled={bloqueado}
                   aria-label="Abrir selector de mes"
-                  className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
                 >
                   <CalendarIcon className={pickerIconClass} aria-hidden="true" />
                 </button>
@@ -170,6 +163,7 @@ export function MonthPickerMx({
           className="w-64 p-3 pointer-events-auto"
           align="start"
           onEscapeKeyDown={() => inputRef.current?.focus()}
+          onCloseAutoFocus={onCloseAutoFocus}
         >
           <MonthPickerMxPanel
             value={value}

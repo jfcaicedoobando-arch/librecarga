@@ -163,7 +163,7 @@ function AgingDrillDownBody({ proveedor, open, onOpenChange, cubetaInicial = "to
               exportDisabled={!exportCount} exportCount={exportCount} />
           )}
           {proveedor && <AgingKpiRow proveedor={proveedor} />}
-          <div className="flex-1 overflow-y-auto px-6 py-4">
+          <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-4">
             <AgingTableBody proveedor={proveedor} isError={isError} isLoading={isLoading} isFetching={isFetching}
               refetch={() => void refetch()} filtradas={filtradas} />
           </div>

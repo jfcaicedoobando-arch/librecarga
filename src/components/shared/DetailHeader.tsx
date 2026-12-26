@@ -128,7 +128,6 @@ export function DetailHeader({
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <TitleTag
                 className="min-w-0 break-words text-display font-bold tracking-tight line-clamp-2"
-                title={typeof title === "string" ? title : undefined}
               >
                 {title}
               </TitleTag>

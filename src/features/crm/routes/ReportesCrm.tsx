@@ -36,7 +36,7 @@ export default function CrmReportes() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<BarChart3 className="h-6 w-6 text-primary" />}
+        icon={<BarChart3 className="h-6 w-6 text-accent" />}
         title="Reportes"
         description="Tableros con reportes dinámicos del CRM. Los datos se calculan al momento."
         actions={

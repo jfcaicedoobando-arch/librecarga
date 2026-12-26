@@ -87,7 +87,7 @@ export function TarifasGroupedView({ tarifas, onEditar, onDuplicar, onEliminar }
               onClick={() => toggle(g.key)}
               aria-expanded={!isCollapsed}
               aria-controls={idGrupo}
-              className="w-full flex items-center gap-3 bg-muted/15 px-4 py-1.5 text-left transition-colors hover:bg-muted/30"
+              className="w-full flex items-center gap-3 bg-muted/15 px-4 py-1.5 text-left transition-colors hover:bg-muted/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               {isCollapsed ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}
               <div className="flex-1 min-w-0">

@@ -64,7 +64,7 @@ export default function PortalLayout() {
         <PortalBreadcrumbsBar breadcrumbs={breadcrumbs} />
       </div>
 
-      <main id="portal-main" tabIndex={-1} className="flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-6">
+      <main id="portal-main" tabIndex={-1} className="flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-6 focus:outline-hidden">
         <PageContainer noSpacing>
           {cargandoVinculo ? (
             <ListSkeleton rows={6} />

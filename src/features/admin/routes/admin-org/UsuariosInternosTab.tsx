@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pluralizar } from "@/lib/format/pluralizar";
 import { useDebouncedValue } from "@/lib/hooks";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import { Badge } from "@/components/ui/badge";
+import { formatDate } from "@/lib/formatters";
+import { ChangeRoleCell, EstadoInvitacionCell, UsuarioCell } from "./usuariosCells";
+import { UsuarioRowActionsCell } from "./UsuarioRowActionsCell";
 import { useUsuarios, useUsuariosOrgScope } from "@/features/admin/hooks/usuario";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { reportCaughtError } from "@/lib/observability/reportCaughtError";
@@ -138,7 +142,7 @@ export function UsuariosInternosTab() {
       />
 
       <div className="rounded-md border">
-        <DataTable
+        <ResponsiveDataTable
           columns={columns}
           data={usuariosFiltrados}
           isLoading={isLoading}
@@ -159,6 +163,33 @@ export function UsuariosInternosTab() {
           density={TABLE_DENSITY.listado}
           tableClassName="w-full"
           initialSort={{ key: "role", dir: "asc" }}
+          mobileCard={(u) => {
+            const isSelf = u.user_id === user?.id;
+            return (
+              <div className="space-y-2 text-body-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <UsuarioCell user={u} isSelf={isSelf} />
+                  {!isSelf && (
+                    <UsuarioRowActionsCell
+                      user={u}
+                      acciones={{
+                        onResetPassword: acciones.setResetTarget,
+                        onQuitarDeOrg: targets.setQuitarTarget,
+                        onDelete: targets.setDeleteTarget,
+                        onCambiarAcceso: acciones.onCambiarAcceso,
+                      }}
+                    />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <EstadoInvitacionCell estado={u.estado} />
+                  {!orgScope && <Badge variant="outline" className="font-normal">{u.organizacion_nombre}</Badge>}
+                  <span className="ml-auto text-label text-muted-foreground tabular-nums">{formatDate(u.created_at)}</span>
+                </div>
+                <ChangeRoleCell user={u} isSelf={isSelf} onPendingRole={(usr, newRole) => targets.setPendingRole({ user: usr, newRole })} />
+              </div>
+            );
+          }}
         />
       </div>
     </div>

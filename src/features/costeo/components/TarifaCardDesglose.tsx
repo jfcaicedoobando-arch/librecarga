@@ -28,7 +28,7 @@ export function TarifaCardDesglose({ tarifaId }: { tarifaId: string }) {
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
-        className="text-body-sm text-muted-foreground hover:text-foreground flex items-center gap-1 w-full justify-between py-1"
+        className="flex w-full items-center justify-between gap-1 rounded-sm py-1 text-body-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         aria-expanded={abierto}
       >
         <span>Ver desglose ({recargos.length} {recargos.length === 1 ? "recargo" : "recargos"})</span>

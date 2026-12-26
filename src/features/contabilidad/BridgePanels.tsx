@@ -41,7 +41,7 @@ function SourceLinks({ data }: { data: Detail }) {
               {part.reference}
             </Link>
             : part.reference}
-          {" · "}{part.mode} · {money(part.amount, data.currency)}
+          {" · "}{part.mode} · <span className="tabular-nums">{money(part.amount, data.currency)}</span>
         </p>
       ))}
       {kind === "commission" && esUuid(support) &&

@@ -50,6 +50,8 @@ describe("BrokerSolicitudes", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    const confirmar = await screen.findByRole("alertdialog");
+    fireEvent.click(within(confirmar).getByRole("button", { name: /Descartar/i }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));

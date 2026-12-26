@@ -58,7 +58,7 @@ export default function OportunidadesFiltersSection({
                   type="button"
                   onClick={onClearClienteId}
                   aria-label="Quitar filtro de cliente"
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-muted-foreground/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-11 min-w-11 md:min-h-0 md:min-w-0 md:h-6 md:w-6 items-center justify-center rounded-full hover:bg-muted-foreground/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <X className="size-3.5" aria-hidden />
                 </button>

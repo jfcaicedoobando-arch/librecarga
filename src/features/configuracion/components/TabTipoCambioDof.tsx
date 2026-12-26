@@ -32,6 +32,7 @@ export default function TabTipoCambioDof() {
   const { isSuperAdmin } = usePermissions();
 
   const [fecha, setFecha] = useState(() => todayLocalISO());
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const [usd, setUsd] = useState("");
   const [eur, setEur] = useState("");
 
@@ -39,7 +40,7 @@ export default function TabTipoCambioDof() {
 
   const handleGuardar = () => {
     const usdNum = Number(usd);
-    if (!fecha || !Number.isFinite(usdNum) || usdNum <= 0) return;
+    if (fechaInvalida || !fecha || !Number.isFinite(usdNum) || usdNum <= 0) return;
     const eurNum = Number(eur);
     upsert.mutate(
       { fecha, usdMxn: usdNum, eurMxn: Number.isFinite(eurNum) && eurNum > 0 ? eurNum : null },
@@ -110,7 +111,15 @@ export default function TabTipoCambioDof() {
           <div className="flex flex-wrap items-end gap-2 rounded-md border border-dashed p-3">
             <div className="w-full sm:w-auto space-y-1">
               <Label htmlFor="fecha-publicacion-dof">Fecha</Label>
-              <DatePickerMx id="fecha-publicacion-dof" aria-label="Fecha de publicación del tipo de cambio" className="w-full sm:w-52 md:w-40" value={fecha} onChange={setFecha} />
+              <DatePickerMx
+                id="fecha-publicacion-dof"
+                aria-label="Fecha de publicación del tipo de cambio"
+                className="w-full sm:w-52 md:w-44"
+                value={fecha}
+                onChange={setFecha}
+                onInvalidChange={setFechaInvalida}
+                disabled={upsert.isPending}
+              />
             </div>
             <FormField label="USD / MXN" className="space-y-1">
               <Input className="w-32" inputMode="decimal" placeholder="17.4312" value={usd} onChange={(e) => setUsd(e.target.value)} />
@@ -118,7 +127,7 @@ export default function TabTipoCambioDof() {
             <FormField label="EUR / MXN" hint="opcional" className="space-y-1">
               <Input className="w-32" inputMode="decimal" placeholder="19.9389" value={eur} onChange={(e) => setEur(e.target.value)} />
             </FormField>
-            <Button size="sm" onClick={handleGuardar} disabled={!usd || !fecha} loading={upsert.isPending}>
+            <Button size="sm" onClick={handleGuardar} disabled={!usd || !fecha || fechaInvalida} loading={upsert.isPending}>
               {!upsert.isPending && <Save className="size-4 mr-1" />} Guardar captura manual
             </Button>
           </div>

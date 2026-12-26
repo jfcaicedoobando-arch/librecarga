@@ -114,6 +114,13 @@ describe("embarques · claves estables al duplicar y decimales en póliza", () =
     expect(numero()).toHaveValue("");
   });
 
+  it("ejecuta el callback de cancelar en el botón Cancelar", () => {
+    const onOpenChange = vi.fn();
+    render(<DialogDuplicarEmbarque embarque={embarqueStub} open onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
   it("permite capturar decimales como 12.05 en prima, suma asegurada y deducible", () => {
     render(<SegurosHarness />);
     for (const label of [/Prima/, /Suma asegurada/, /Deducible/]) {

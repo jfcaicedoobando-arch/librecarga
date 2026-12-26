@@ -27,8 +27,8 @@ export function TarifaRecargoFila({ r, i, modo, mostrarErrores, update, remove }
   const moneda = monedaDeAmbito(r.ambito);
   return (
         <div className="space-y-2 rounded-md border border-border p-2">
-        <div className="grid grid-cols-12 gap-2 items-end">
-          <div className="col-span-3">
+        <div className="grid grid-cols-1 sm:grid-cols-6 md:grid-cols-12 gap-2 items-end">
+          <div className="sm:col-span-3 md:col-span-3">
             <Label htmlFor={`recargo-concepto-${i}`} className="sr-only">{`Concepto del recargo ${i + 1}`}</Label>
             <Select value={r.concepto || undefined} onValueChange={(v) => update(i, { concepto: v, base: baseSugerida(v) })}>
               <SelectTrigger
@@ -51,7 +51,7 @@ export function TarifaRecargoFila({ r, i, modo, mostrarErrores, update, remove }
               </SelectContent>
             </Select>
           </div>
-          <div className="col-span-3">
+          <div className="sm:col-span-3 md:col-span-3">
             <Label htmlFor={`recargo-monto-${i}`} className="sr-only">{`Monto del recargo ${i + 1}`}</Label>
             <MoneyInput
               id={`recargo-monto-${i}`}
@@ -68,7 +68,7 @@ export function TarifaRecargoFila({ r, i, modo, mostrarErrores, update, remove }
               </p>
             )}
           </div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2 md:col-span-2">
             <Label htmlFor={`recargo-lado-${i}`} className="sr-only">{`Lado del recargo ${i + 1}`}</Label>
             <Select value={r.lado ?? "origen"} onValueChange={(v) => update(i, { lado: v as "origen" | "destino" })}>
               <SelectTrigger
@@ -83,7 +83,7 @@ export function TarifaRecargoFila({ r, i, modo, mostrarErrores, update, remove }
               </SelectContent>
             </Select>
           </div>
-          <div className="col-span-3">
+          <div className="sm:col-span-3 md:col-span-3">
             <Label htmlFor={`recargo-base-${i}`} className="sr-only">{`Base del recargo ${i + 1}`}</Label>
             <Select value={r.base ?? "por_unidad"} onValueChange={(v) => update(i, { base: v as "por_unidad" | "por_embarque" })}>
               <SelectTrigger id={`recargo-base-${i}`} aria-label={`Base del recargo ${i + 1}`}>
@@ -95,7 +95,7 @@ export function TarifaRecargoFila({ r, i, modo, mostrarErrores, update, remove }
               </SelectContent>
             </Select>
           </div>
-          <div className="col-span-1 flex justify-end">
+          <div className="sm:col-span-1 md:col-span-1 flex justify-end">
             <Button
               type="button"
               size="icon"
@@ -107,19 +107,19 @@ export function TarifaRecargoFila({ r, i, modo, mostrarErrores, update, remove }
             </Button>
           </div>
         </div>
-        <div className="grid grid-cols-12 gap-2">
-          <div className="col-span-4">
+        <div className="grid grid-cols-1 sm:grid-cols-6 md:grid-cols-12 gap-2">
+          <div className="sm:col-span-3 md:col-span-4">
             <Label htmlFor={`recargo-minimo-${i}`} className="text-body-sm text-muted-foreground">Mínimo (opcional)</Label>
             <MoneyInput id={`recargo-minimo-${i}`} value={r.minimo ?? 0} currency={moneda}
               onChange={(n: number) => update(i, { minimo: n > 0 ? n : null })}
               aria-label={`Mínimo del recargo ${i + 1} en ${moneda}`} />
           </div>
-          <div className="col-span-3 flex items-end gap-2 pb-2">
+          <div className="sm:col-span-3 md:col-span-3 flex items-end gap-2 pb-2">
             <Checkbox id={`recargo-impuesto-${i}`} checked={r.aplica_impuesto === true}
               onCheckedChange={(v) => update(i, { aplica_impuesto: v === true })} />
             <Label htmlFor={`recargo-impuesto-${i}`} className="text-body-sm">{etiquetaImpuesto(r.ambito)}</Label>
           </div>
-          <div className="col-span-5">
+          <div className="sm:col-span-6 md:col-span-5">
             <Label htmlFor={`recargo-proveedor-${i}`} className="text-body-sm text-muted-foreground">Proveedor (vacío = el de la tarifa)</Label>
             <Input id={`recargo-proveedor-${i}`} value={r.proveedor ?? ""} maxLength={200}
               onChange={(e) => update(i, { proveedor: e.target.value })}

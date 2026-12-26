@@ -82,7 +82,7 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
       busy={loading}
       footer={
         sent ? (
-          <Button variant="outline" onClick={() => handleClose(false)}>Cerrar</Button>
+          <Button type="button" variant="outline" onClick={() => handleClose(false)}>Cerrar</Button>
         ) : (
           <>
             <Button type="button" variant="ghost" onClick={() => handleClose(false)} disabled={loading}>Cancelar</Button>

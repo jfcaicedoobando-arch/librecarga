@@ -103,7 +103,6 @@ const ALLOWLIST: readonly string[] = [
   // Ola 5.2 — migrados de `<table>` crudo a primitivas + DetailTable
   // (tablas de detalle read-only / sub-tablas sin sort ni paginación).
   "src/components/shared/LoteRenglonesTable.tsx",
-  "src/features/admin/routes/AdminDemoLeads.tsx",
   "src/features/anticipos-proveedor/components/AnticiposAplicadosSection.tsx",
   "src/features/compras/routes/_sections/ConciliacionDetalleCuerpoTabla.tsx",
   "src/features/compras/routes/_sections/ConciliacionDetalleFilaRenglon.tsx",
@@ -168,7 +167,7 @@ describe("architecture — no raw @/components/ui/table imports", () => {
    * archivo a DataTable y bajas la lista, BAJA también el tope.
    */
   it("la allowlist de ui/table no crece por encima del tope", () => {
-    const TOPE = 63; // Cinco listados adoptaron DataTable o ResponsiveDataTable.
+    const TOPE = 58; // AdminDemoLeads adoptó ResponsiveDataTable (Ronda 5, PR #739).
     expect(
       ALLOWLIST.length,
       `La allowlist tiene ${ALLOWLIST.length} entradas (tope ${TOPE}).\n` +
@@ -177,7 +176,7 @@ describe("architecture — no raw @/components/ui/table imports", () => {
   });
 
   it("si bajaste entradas de la allowlist, baja el tope", () => {
-    const TOPE = 63;
+    const TOPE = 58;
     expect(
       ALLOWLIST.length,
       "Bajaste entradas de la allowlist: ajusta TOPE a la nueva cuenta + 1 de holgura.",

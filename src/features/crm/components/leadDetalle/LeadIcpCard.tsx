@@ -2,6 +2,7 @@
  * Card de Perfil ICP del lead (Etapa 1 CRM Hunter).
  * Guarda con la misma mutación de leads, usando el patch ICP normalizado.
  */
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,9 +25,11 @@ interface Props {
 export default function LeadIcpCard({ leadId, lead, canEdit }: Props) {
   const actualizar = useActualizarLead();
   const { form, set, dirty } = useLeadIcpForm(lead, leadId);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const completitud = Math.round(completitudIcp(form) * 100);
 
   const handleSave = async () => {
+    if (fechaInvalida) return;
     try {
       await actualizar.mutateAsync({
         id: leadId,
@@ -54,11 +57,11 @@ export default function LeadIcpCard({ leadId, lead, canEdit }: Props) {
       <CardContent>
         <div className="space-y-3">
           <LeadIcpContactoFields form={form} set={set} canEdit={canEdit} />
-          <LeadIcpFields form={form} set={set} canEdit={canEdit} />
+          <LeadIcpFields form={form} set={set} canEdit={canEdit && !actualizar.isPending} onFechaInvalidaChange={setFechaInvalida} />
         </div>
         {canEdit && (
           <div className="flex justify-end mt-4">
-            <Button onClick={handleSave} disabled={!dirty} loading={actualizar.isPending}>
+            <Button onClick={handleSave} disabled={!dirty || fechaInvalida} loading={actualizar.isPending}>
               Guardar perfil ICP
             </Button>
           </div>

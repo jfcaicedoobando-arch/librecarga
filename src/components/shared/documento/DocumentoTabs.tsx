@@ -5,6 +5,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DetailTabLabel } from "@/components/shared/DetailTabLabel";
+import { ScrollableTabsList } from "@/components/shared/ScrollableTabsList";
 import { cn } from "@/lib/utils";
 
 export interface DocumentoTabItem {
@@ -44,31 +46,40 @@ export function DocumentoTabs({ tabs, param = "tab", className, multilinea }: Pr
 
   if (tabs.length === 0) return null;
 
+  const triggerNodes = tabs.map((t) => (
+    <TabsTrigger
+      key={t.id}
+      value={t.id}
+      variant={multilinea ? "seccion" : "default"}
+      className="shrink-0"
+    >
+      <DetailTabLabel count={t.count}>{t.label}</DetailTabLabel>
+    </TabsTrigger>
+  ));
+
   return (
     <Tabs value={activo} onValueChange={onChange} className={cn("w-full", className)}>
-      {/* v13.548.0: cuando las pestañas no caben, el degradado del borde
-          derecho avisa que hay más secciones a las que se puede desplazar. */}
-      <div className="relative">
-        <TabsList className={cn("flex h-auto w-full max-w-full justify-start gap-1 overflow-x-auto whitespace-nowrap", multilinea && "flex-wrap")}>
-          {tabs.map((t) => (
-            <TabsTrigger key={t.id} value={t.id} className="shrink-0 gap-1.5">
-              {t.label}
-              {typeof t.count === "number" && t.count > 0 ? (
-                <span className="rounded-full bg-muted px-1.5 text-body-sm tabular-nums text-muted-foreground">
-                  {t.count}
-                </span>
-              ) : null}
-            </TabsTrigger>
-          ))}
+      {multilinea ? (
+        <TabsList
+          variant="seccion"
+          className="flex h-auto w-full max-w-full flex-wrap justify-start gap-1"
+        >
+          {triggerNodes}
         </TabsList>
-        {!multilinea && <div
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-md bg-linear-to-l/srgb from-background to-transparent"
-        />}
-      </div>
+      ) : (
+        <ScrollableTabsList
+          activeValue={activo ?? ""}
+          className="flex w-full max-w-full justify-start gap-1 whitespace-nowrap"
+        >
+          {triggerNodes}
+        </ScrollableTabsList>
+      )}
 
       {tabs.map((t) => (
-        <TabsContent key={t.id} value={t.id} className="mt-4 space-y-4"
+        <TabsContent
+          key={t.id}
+          value={t.id}
+          className="mt-4 space-y-4"
           forceMount={t.keepMounted && (t.id === activo || visitadas.includes(t.id)) ? true : undefined}
           {...(t.keepMounted ? { hidden: t.id !== activo } : {})}
         >

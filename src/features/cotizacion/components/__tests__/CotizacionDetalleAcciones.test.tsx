@@ -3,7 +3,7 @@
  * Regresión directa al caso reportado: borrador en $0.00 no debe ofrecer aceptar.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CotizacionDetalleAcciones } from "@/features/cotizacion/components/CotizacionDetalleSecciones";
@@ -148,5 +148,15 @@ describe("CotizacionDetalleAcciones — autorización interna agrupada", () => {
     renderAcciones({ estado: "Borrador", total: 1500, rol: "admin",
       autorizacionInterna: { clienteEspecial: true } });
     expect(screen.getByRole("button", { name: /marcar como enviada/i })).toBeInTheDocument();
+  });
+
+  it("Ronda 5 · Rechazar abre ConfirmActionDialog antes de llamar onCambiarEstado", async () => {
+    const onCambiarEstado = vi.fn();
+    renderAcciones({ estado: "Enviada", total: 1500, rol: "admin", onCambiarEstado });
+    fireEvent.click(screen.getByRole("button", { name: /rechazar/i }));
+    expect(onCambiarEstado).not.toHaveBeenCalled();
+    expect(await screen.findByText("¿Rechazar esta cotización?")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar rechazo" }));
+    expect(onCambiarEstado).toHaveBeenCalledWith("Rechazada");
   });
 });

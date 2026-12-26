@@ -54,7 +54,7 @@ export function CostoTotalBlock({
           Costo total estimado
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type="button" aria-label="Qué incluye el costo total" className="text-muted-foreground hover:text-foreground">
+              <button type="button" aria-label="Qué incluye el costo total" className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
                 <Info className="size-3.5" />
               </button>
             </TooltipTrigger>

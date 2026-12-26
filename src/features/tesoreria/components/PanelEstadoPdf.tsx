@@ -31,7 +31,7 @@ function Entrega({ estado }: { estado: EstadoPdf }) {
     </div>
   );
   return (
-    <div className="space-y-1" aria-live="polite">
+    <div className="space-y-1">
       <p>Original privado guardado en LibreCarga.</p>
       {deliveredVersion > 0 && <>
         <p>{(deliveredVersion === 1 ? "PDF original recibido" : "Lectura del PDF recibida") + " por LibrePaq · versión " + deliveredVersion}</p>
@@ -40,7 +40,7 @@ function Entrega({ estado }: { estado: EstadoPdf }) {
       {pendiente && <p>{deliveredVersion > 0
         ? "Entrega de la versión " + version + " pendiente."
         : "Entrega a LibrePaq pendiente de acuse. Conserva esta carga y reintenta desde aquí."}</p>}
-      {pendiente && reason && <p className="text-body-sm text-destructive">{causas[reason] ?? "Revisa el enlace con LibrePaq antes de reintentar."}</p>}
+      {pendiente && reason && <p role="alert" className="text-body-sm text-destructive">{causas[reason] ?? "Revisa el enlace con LibrePaq antes de reintentar."}</p>}
     </div>
   );
 }

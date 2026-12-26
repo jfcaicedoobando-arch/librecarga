@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { useAgenteProvisionalDialog } from "@/features/costeo/hooks/useAgenteProvisionalDialog";
 
 interface Props {
@@ -48,7 +49,7 @@ export function AgenteProvisionalDialog({ onCreado, open: openProp, onOpenChange
         size="sm"
         footer={
           <>
-            <Button type="button" variant="outline" disabled={crear.isPending} onClick={() => setOpen(false)}>Cancelar</Button>
+            <FormDialogCancelarBoton onCancelar={() => setOpen(false)} disabled={crear.isPending} />
             <Button type="button" disabled={!puede} loading={crear.isPending} onClick={() => crear.mutate()}>Guardar</Button>
           </>
         }

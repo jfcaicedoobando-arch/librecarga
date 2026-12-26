@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { useAdminNavieras } from "@/features/catalogos/hooks";
 import { usePermissions } from "@/hooks/shared";
 
@@ -70,17 +71,17 @@ export function NavieraQuickCreate({ onCreada, variante = "inline", etiqueta }: 
 
       <FormDialogShell
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={(next) => { if (!agregarNaviera.isPending) setOpen(next); }}
+        busy={agregarNaviera.isPending}
+        isDirty={code.trim().length > 0 || name.trim().length > 0}
         icon={Plus}
         title="Nueva naviera"
         description="Se agrega al catálogo de la organización y queda seleccionada en la tarifa."
         size="sm"
         footer={
           <>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={handleGuardar} disabled={!puedeGuardar || agregarNaviera.isPending}>
+            <FormDialogCancelarBoton onCancelar={() => setOpen(false)} disabled={agregarNaviera.isPending} />
+            <Button type="button" onClick={handleGuardar} disabled={!puedeGuardar || agregarNaviera.isPending} loading={agregarNaviera.isPending}>
               Guardar
             </Button>
           </>
@@ -92,6 +93,7 @@ export function NavieraQuickCreate({ onCreada, variante = "inline", etiqueta }: 
             <Input
               id="quick-naviera-code"
               value={code}
+              disabled={agregarNaviera.isPending}
               onChange={(e) => setCode(e.target.value)}
               placeholder="Ej. MSCU"
               maxLength={10}
@@ -102,6 +104,7 @@ export function NavieraQuickCreate({ onCreada, variante = "inline", etiqueta }: 
             <Input
               id="quick-naviera-name"
               value={name}
+              disabled={agregarNaviera.isPending}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej. Mediterranean Shipping Company"
             />

@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Bell, CheckCheck } from "lucide-react";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { PaginacionAvisos } from "@/components/shared/PaginacionAvisos";
 import { SectionHeading } from "@/components/shared/SectionHeading";
@@ -70,7 +71,7 @@ export function PortalNotificationsBell() {
           headerRef.current.focus();
         }}
       >
-        <div ref={headerRef} tabIndex={-1} className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
+        <div ref={headerRef} tabIndex={-1} className="flex items-center justify-between gap-2 border-b px-3 py-2.5 focus:outline-hidden">
           <SectionHeading id={headingId} as="h3">Notificaciones</SectionHeading>
           {noLeidas > 0 && (
             <Button
@@ -95,14 +96,9 @@ export function PortalNotificationsBell() {
               retrying={isFetching}
             />
           ) : isLoading ? (
-            <p role="status" className="px-4 py-8 text-center text-body-sm">Cargando notificaciones…</p>
+            <div role="status"><EmptyStateInline loading message="Cargando notificaciones…" className="py-8" /></div>
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">
-              <Bell className="h-6 w-6 text-muted-foreground/60" aria-hidden="true" />
-              <p className="text-body-sm text-muted-foreground">
-                Sin notificaciones por ahora.
-              </p>
-            </div>
+            <EmptyStateInline icon={Bell} message="Sin notificaciones por ahora." className="py-8" />
           ) : (
             <ul className="divide-y">
               {items.map((n) => (

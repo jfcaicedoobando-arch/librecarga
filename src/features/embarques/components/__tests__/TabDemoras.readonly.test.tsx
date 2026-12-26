@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import { TabDemoras } from "../TabDemoras";
@@ -33,4 +33,8 @@ it("conserva fechas de consulta y sólo ofrece calendarios a quien puede editar"
   expect(screen.getByRole("textbox", { name: "Fecha de descarga, contenedor TEST001" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Abrir calendario de descarga, contenedor TEST001" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Abrir calendario de devolución, contenedor TEST001" })).toBeEnabled();
+  fireEvent.change(screen.getByRole("textbox", { name: "Fecha de descarga, contenedor TEST001" }), { target: { value: "12/10/2026" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Fecha de devolución, contenedor TEST001" }), { target: { value: "14/10/2026" } });
+  expect(setDraft).toHaveBeenCalledWith("contenedor-1", { fecha_descarga: "2026-10-12" });
+  expect(setDraft).toHaveBeenCalledWith("contenedor-1", { fecha_devolucion: "2026-10-14" });
 });

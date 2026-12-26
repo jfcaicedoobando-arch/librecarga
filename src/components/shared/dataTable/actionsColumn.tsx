@@ -42,8 +42,8 @@ export function actionsColumn<T extends object>({
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-            <Button variant="ghost" size="sm" className="h-10 w-10 md:h-9 md:w-9 p-0">
-              <MoreHorizontal className="h-4 w-4" aria-hidden />
+            <Button variant="ghost" size="sm" className="h-11 w-11 md:h-9 md:w-9 p-0">
+              <MoreHorizontal className="size-4" aria-hidden />
               <span className="sr-only">Acciones</span>
             </Button>
           </DropdownMenuTrigger>
@@ -53,7 +53,7 @@ export function actionsColumn<T extends object>({
                 key={it.label}
                 disabled={it.disabled?.(row.original)}
                 className={cn(
-                  it.variant === "destructive" && "text-destructive focus:text-destructive",
+                  it.variant === "destructive" && "text-destructive focus:bg-destructive/10 focus:text-destructive",
                 )}
                 onSelect={(e) => {
                   e.preventDefault();

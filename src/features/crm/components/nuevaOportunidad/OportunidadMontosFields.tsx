@@ -2,6 +2,7 @@
  * Campos de monto, moneda, probabilidad y fechas de cierre de la oportunidad.
  * Extraído de `OportunidadFormFields.tsx` (Power of 10 #1: archivos ≤200 líneas).
  */
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
@@ -20,9 +21,15 @@ interface Props {
   form: OportunidadFormState;
   set: <K extends keyof OportunidadFormState>(k: K, v: OportunidadFormState[K]) => void;
   esGanada: boolean;
+  disabled?: boolean;
+  onFechaInvalidaChange?: (invalid: boolean) => void;
 }
 
-export default function OportunidadMontosFields({ form, set, esGanada }: Props) {
+export default function OportunidadMontosFields({ form, set, esGanada, disabled, onFechaInvalidaChange }: Props) {
+  const [inv, setInv] = useState({ est: false, real: false });
+  useEffect(() => {
+    onFechaInvalidaChange?.(inv.est || (esGanada && inv.real));
+  }, [esGanada, inv.est, inv.real, onFechaInvalidaChange]);
   return (
     <>
       <div className="space-y-1">
@@ -61,7 +68,16 @@ export default function OportunidadMontosFields({ form, set, esGanada }: Props) 
       </div>
       <div className="space-y-1">
         <Label htmlFor="op-fecha-cierre-estimada">Fecha estimada de cierre</Label>
-        <DatePickerMx id="op-fecha-cierre-estimada" calendarLabel="Abrir calendario de fecha estimada de cierre" title="Fecha estimada de cierre" value={form.fecha_estimada_cierre} onChange={(v) => set("fecha_estimada_cierre", v)} className="w-full" />
+        <DatePickerMx
+          id="op-fecha-cierre-estimada"
+          calendarLabel="Abrir calendario de fecha estimada de cierre"
+          title="Fecha estimada de cierre"
+          value={form.fecha_estimada_cierre}
+          onChange={(v) => set("fecha_estimada_cierre", v)}
+          onInvalidChange={(est) => setInv((p) => (p.est === est ? p : { ...p, est }))}
+          disabled={disabled}
+          className="w-full"
+        />
       </div>
       {/* B-034: al cerrar en etapa "ganada" exigimos fecha y valor reales;
           sin ellos el Resumen (monto_estimado) y el Leaderboard
@@ -70,7 +86,17 @@ export default function OportunidadMontosFields({ form, set, esGanada }: Props) 
         <>
           <div className="space-y-1">
             <Label htmlFor="op-fecha-cierre-real">Fecha de cierre real *</Label>
-            <DatePickerMx id="op-fecha-cierre-real" calendarLabel="Abrir calendario de fecha de cierre real" title="Fecha de cierre real" aria-required value={form.fecha_cierre_real} onChange={(v) => set("fecha_cierre_real", v)} className="w-full" />
+            <DatePickerMx
+              id="op-fecha-cierre-real"
+              calendarLabel="Abrir calendario de fecha de cierre real"
+              title="Fecha de cierre real"
+              aria-required
+              value={form.fecha_cierre_real}
+              onChange={(v) => set("fecha_cierre_real", v)}
+              onInvalidChange={(real) => setInv((p) => (p.real === real ? p : { ...p, real }))}
+              disabled={disabled}
+              className="w-full"
+            />
           </div>
           <div className="space-y-1">
             <Label htmlFor="op-valor-real">Valor real</Label>

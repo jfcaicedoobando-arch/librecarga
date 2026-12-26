@@ -70,7 +70,7 @@ export function FilaSolicitudPricing({ solicitud, activa, onClick }: {
       onClick={onClick}
       aria-expanded={activa}
       aria-controls={activa ? "detalle-solicitud-pricing" : undefined}
-      className="flex w-full flex-col gap-2 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/50 aria-expanded:border-primary aria-expanded:bg-muted/25 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3"
+      className="flex w-full flex-col gap-2 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring aria-expanded:border-primary aria-expanded:bg-muted/25 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3"
     >
       <div className="flex flex-wrap items-center gap-2 min-w-0">
         <span className="font-mono font-semibold text-body">{folio}</span>

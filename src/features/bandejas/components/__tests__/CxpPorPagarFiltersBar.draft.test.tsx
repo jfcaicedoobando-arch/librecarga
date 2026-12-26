@@ -7,8 +7,20 @@ import { CxpPorPagarFiltersBar } from "../CxpPorPagarFiltersBar";
 const mobile = vi.hoisted(() => ({ value: false }));
 vi.mock("@/hooks/shared", () => ({ useIsMobile: () => mobile.value }));
 vi.mock("@/components/ui/date-picker-mx", () => ({
-  DatePickerMx: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
-    <input aria-label="Fecha" value={value} onChange={(e) => onChange(e.target.value)} />
+  DatePickerMx: ({ value, onChange, onInvalidChange }: {
+    value: string;
+    onChange: (v: string) => void;
+    onInvalidChange?: (invalid: boolean) => void;
+  }) => (
+    <input
+      aria-label="Fecha"
+      value={value}
+      onChange={(e) => {
+        const invalid = e.target.value === "invalida";
+        onInvalidChange?.(invalid);
+        onChange(e.target.value);
+      }}
+    />
   ),
 }));
 const commit = vi.fn();
@@ -141,4 +153,14 @@ it("aplica la fecha final del rango desde el borrador de filtros", () => {
   expect(commit).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Aplicar" }));
   expect(commit).toHaveBeenCalledWith("to", "2026-10-20");
+});
+
+it("ignora fechas inválidas en ambos extremos del rango al aplicar", () => {
+  mount("?page=1");
+  open();
+  const [desde, hasta] = screen.getAllByRole("textbox", { name: "Fecha" });
+  fireEvent.change(desde, { target: { value: "invalida" } });
+  fireEvent.change(hasta, { target: { value: "invalida" } });
+  fireEvent.click(screen.getByRole("button", { name: "Aplicar" }));
+  expect(commit).not.toHaveBeenCalled();
 });

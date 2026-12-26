@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { formatCurrency } from "@/lib/formatters";
@@ -57,11 +58,10 @@ export function MarcarCapturadaDialog({
       size="md"
       footer={(
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pendiente}>
-            Cancelar
-          </Button>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={pendiente} />
           <Button
             disabled={!puedeConfirmar}
+            loading={pendiente}
             onClick={async () => { await onConfirm(facturaId); }}
           >
             {pendiente ? "Guardando…" : "Marcar como capturada"}
@@ -90,7 +90,7 @@ export function MarcarCapturadaDialog({
         {candidatasDisponibles && candidatas.length > 0 && (
           <div className="space-y-2">
             <Label htmlFor="factura-vinculable">Selecciona la factura capturada</Label>
-            <Select value={facturaId} onValueChange={setFacturaId}>
+            <Select value={facturaId} onValueChange={setFacturaId} disabled={pendiente}>
               <SelectTrigger id="factura-vinculable">
                 <SelectValue placeholder="Elige una factura del embarque" />
               </SelectTrigger>

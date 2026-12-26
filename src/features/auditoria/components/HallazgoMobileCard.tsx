@@ -2,6 +2,7 @@ import { CheckCircle2, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Hint } from "@/components/shared/Hint";
 import type { AuditoriaRevision, HallazgoAuditoria } from "@/features/auditoria/types";
 import { HallazgoSeveridadBadge } from "./HallazgoSeveridadBadge";
 import { HallazgoDetalleCell } from "./HallazgoDetalleCell";
@@ -35,13 +36,15 @@ export function HallazgoMobileCard({
             />
           )}
           <div className="min-w-0">
-            <button
-              type="button"
-              className="text-body-sm font-semibold text-primary hover:underline tabular-nums"
-              onClick={(e) => { e.stopPropagation(); onAbrirEmbarque(h); }}
-            >
-              {h.expediente}
-            </button>
+            <Hint label={`Abrir embarque ${h.expediente}`}>
+              <button
+                type="button"
+                className="rounded-sm text-body-sm font-semibold text-primary hover:underline tabular-nums focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={(e) => { e.stopPropagation(); onAbrirEmbarque(h); }}
+              >
+                {h.expediente}
+              </button>
+            </Hint>
             <p className="text-label text-muted-foreground truncate">{reglaLabel[h.regla]}</p>
           </div>
         </div>

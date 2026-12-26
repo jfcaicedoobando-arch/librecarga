@@ -24,20 +24,22 @@ interface CsfDropZoneProps {
 /** Drop-zone real (no sólo botón) para subir la CSF en PDF. */
 export function CsfDropZone({ parsingCsf, fileName, onFile }: CsfDropZoneProps) {
   return (
-    <label
+    <Label
+      htmlFor="nuevo-cliente-csf"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
         onFile(e.dataTransfer.files?.[0] ?? null);
       }}
       className={cn(
-        "block rounded-lg border-2 border-dashed px-4 py-5 text-center cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+        "block rounded-lg border-2 border-dashed px-4 py-5 text-center font-normal cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
         fileName
           ? "border-primary/40 bg-primary/5"
           : "border-muted-foreground/25 hover:border-muted-foreground/50",
       )}
     >
       <input
+        id="nuevo-cliente-csf"
         type="file"
         accept="application/pdf"
         className="sr-only"
@@ -54,9 +56,9 @@ export function CsfDropZone({ parsingCsf, fileName, onFile }: CsfDropZoneProps) 
         </SkeletonGroup>
       ) : fileName ? (
         <div className="flex min-w-0 items-center justify-center gap-2 text-body">
-          <FileText className="h-4 w-4 shrink-0 text-primary" />
+          <FileText className="size-4 shrink-0 text-primary" />
           <span className="min-w-0 break-all text-left font-medium">{fileName}</span>
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
+          <CheckCircle2 className="size-4 shrink-0 text-success" />
         </div>
       ) : (
         <div className="flex flex-col items-center gap-1 text-body-sm text-muted-foreground">
@@ -65,7 +67,7 @@ export function CsfDropZone({ parsingCsf, fileName, onFile }: CsfDropZoneProps) 
           <span className="text-label">Pre-llenará Nombre, RFC, CP, dirección y régimen</span>
         </div>
       )}
-    </label>
+    </Label>
   );
 }
 

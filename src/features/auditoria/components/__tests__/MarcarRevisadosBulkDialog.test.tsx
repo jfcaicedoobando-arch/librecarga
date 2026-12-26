@@ -4,7 +4,18 @@ import { MarcarRevisadosBulkDialog } from "../MarcarRevisadosBulkDialog";
 import { revisionKey } from "../../hooks/revisiones/hash";
 import type { HallazgoAuditoria } from "../../types";
 
-const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), reset: vi.fn() }));
+const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), reset: vi.fn(), forceNullClose: false }));
+
+vi.mock("@/components/shared/formDialogCloseContext", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/shared/formDialogCloseContext")>();
+  return {
+    ...actual,
+    useFormDialogCerrar: () => {
+      const real = actual.useFormDialogCerrar();
+      return mocks.forceNullClose ? null : real;
+    },
+  };
+});
 
 vi.mock("@/features/auditoria/hooks/useMarcarRevisadosBulk", () => ({
   useMarcarRevisadosBulk: () => ({ ...mocks, isPending: false }),
@@ -45,4 +56,13 @@ it("reintenta solo el hallazgo fallido, incluso cuando comparte expediente", asy
     hallazgos: [pendiente], accionTomada: "Verificado",
   });
   await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+});
+
+it("cierra el diálogo al presionar Cancelar", () => {
+  mocks.forceNullClose = true;
+  const onOpenChange = vi.fn();
+  render(<MarcarRevisadosBulkDialog open hallazgos={[]} onOpenChange={onOpenChange} onSuccess={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+  mocks.forceNullClose = false;
 });

@@ -118,6 +118,8 @@ export function CxpFiltrosSheetFields(props: Props) {
             id="cxp-sheet-desde"
             value={props.fechaDesde}
             onChange={props.onFechaDesdeChange}
+            max={props.fechaHasta || undefined}
+            calendarMax={props.fechaHasta || undefined}
             className="w-full"
           />
         </div>
@@ -127,6 +129,8 @@ export function CxpFiltrosSheetFields(props: Props) {
             id="cxp-sheet-hasta"
             value={props.fechaHasta}
             onChange={props.onFechaHastaChange}
+            min={props.fechaDesde || undefined}
+            calendarMin={props.fechaDesde || undefined}
             className="w-full"
           />
         </div>

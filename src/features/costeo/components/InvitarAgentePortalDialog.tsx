@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Send } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { InvitarAgenteCredencialesView } from "./InvitarAgenteCredencialesView";
@@ -87,6 +88,7 @@ export function InvitarAgentePortalDialog({ agente, onOpenChange }: Props) {
     <FormDialogShell
       open={!!agente}
       onOpenChange={handleClose}
+      busy={pending}
       isDirty={!credencialesCreadas && (email.trim().length > 0 || password.length > 0)}
       icon={Send}
       title="Invitar agente al Portal"
@@ -98,7 +100,7 @@ export function InvitarAgentePortalDialog({ agente, onOpenChange }: Props) {
       size="md"
       footer={
         <>
-          <Button variant="outline" onClick={() => handleClose(false)}>Cancelar</Button>
+          <FormDialogCancelarBoton onCancelar={() => handleClose(false)} disabled={pending} />
           <Button
             onClick={handleInvite}
             disabled={!email || pending || (mode === "password" && password.length < 8)} loading={pending}>
@@ -121,6 +123,7 @@ export function InvitarAgentePortalDialog({ agente, onOpenChange }: Props) {
               type="email"
               placeholder="contacto@agente.com"
               value={email}
+              disabled={pending}
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>

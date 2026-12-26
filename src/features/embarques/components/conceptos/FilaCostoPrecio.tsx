@@ -48,7 +48,7 @@ function SelectProveedorCosto({
   // avance; se marca para que se asigne en el expediente.
   const sinProveedor = !costo.proveedorId && heredado === '';
   return (
-    <Select value={costo.proveedorId} disabled={bloqueado} onValueChange={onChange}>
+    <Select value={costo.proveedorId || undefined} disabled={bloqueado} onValueChange={onChange}>
       <SelectTrigger
         className={`text-body ${sinCatalogo || sinProveedor ? 'border-warning/60' : ''}`}
         aria-label={nombreCatalogo || heredado || 'Proveedor · falta asignar'}

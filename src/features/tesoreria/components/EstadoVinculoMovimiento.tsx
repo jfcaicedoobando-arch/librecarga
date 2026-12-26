@@ -26,7 +26,7 @@ export function EstadoVinculoMovimiento({ movimiento, vinculo, cerrar }: {
 
 export function EstadoPagoBancario({ movimiento, cerrar }: { movimiento: MovimientoConciliado; cerrar?: () => void }) {
   const consulta = useVinculosPdfPorMovimiento([movimiento.id]);
-  if (consulta.isFetching) return <span role="status" className="text-body-sm">Consultando evidencia…</span>;
-  if (consulta.isError) return <span role="alert" className="text-body-sm">Evidencia bancaria no disponible</span>;
+  if (consulta.isFetching) return <span role="status" className="text-body-sm text-muted-foreground">Consultando evidencia…</span>;
+  if (consulta.isError) return <span role="alert" className="text-body-sm text-destructive">Evidencia bancaria no disponible</span>;
   return <EstadoVinculoMovimiento movimiento={movimiento} cerrar={cerrar} vinculo={consulta.data?.get(movimiento.id)} />;
 }

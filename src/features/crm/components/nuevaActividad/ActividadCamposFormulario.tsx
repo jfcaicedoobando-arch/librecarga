@@ -17,6 +17,8 @@ interface Props {
   onTipo: (t: CrmActividadTipo) => void;
   fecha: string;
   onFecha: (v: string) => void;
+  onFechaInvalidaChange?: (invalid: boolean) => void;
+  disabled?: boolean;
   asunto: string;
   onAsunto: (v: string) => void;
   errorAsunto: boolean;
@@ -25,7 +27,7 @@ interface Props {
 }
 
 export default function ActividadCamposFormulario({
-  tipo, onTipo, fecha, onFecha, asunto, onAsunto, errorAsunto, desc, onDesc,
+  tipo, onTipo, fecha, onFecha, onFechaInvalidaChange, disabled, asunto, onAsunto, errorAsunto, desc, onDesc,
 }: Props) {
   const fechaId = `nueva-actividad-fecha-${useId()}`;
   return (
@@ -42,7 +44,13 @@ export default function ActividadCamposFormulario({
         </div>
         <div className="space-y-1">
           <Label htmlFor={fechaId}>Fecha programada</Label>
-          <DateTimePickerMx id={fechaId} value={fecha} onChange={onFecha} />
+          <DateTimePickerMx
+            id={fechaId}
+            value={fecha}
+            onChange={onFecha}
+            onInvalidChange={onFechaInvalidaChange}
+            disabled={disabled}
+          />
         </div>
       </div>
       <div className="space-y-1">

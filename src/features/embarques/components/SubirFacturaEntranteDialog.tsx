@@ -14,6 +14,7 @@ import { Inbox } from "lucide-react";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { Button } from "@/components/ui/button";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { useSubirFacturaEntrante, useSubirEntranteForm } from "@/features/cxp/hooks";
 import {
   useConceptosProveedorEmbarque,
@@ -108,7 +109,7 @@ export function SubirFacturaEntranteDialog({ open, onOpenChange, embarqueId, org
       description="Los proveedores mexicanos envían PDF y XML: adjunta ambos en un solo documento. Contabilidad lo capturará como factura de proveedor."
       footer={(
         <>
-          <Button variant="outline" onClick={cerrar} disabled={subir.isPending}>Cancelar</Button>
+          <FormDialogCancelarBoton onCancelar={cerrar} disabled={subir.isPending} />
           <Button onClick={onSubmit} disabled={subir.isPending || !form.listo} aria-busy={subir.isPending}>
             {subir.isPending ? "Subiendo…" : "Enviar al buzón"}
           </Button>

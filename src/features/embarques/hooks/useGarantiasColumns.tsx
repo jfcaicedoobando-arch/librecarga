@@ -108,7 +108,7 @@ export function useGarantiasColumns({ embarqueId, canEdit, fechaLlegadaReal }: P
     ...editableColumns,
     { id: 'estado', header: 'Estado', cell: ({ row }) => canEdit ? (
       <Select value={row.original.estado} onValueChange={(v) => handleChangeEstado(row.original.id, v as EstadoGarantia)}>
-        <SelectTrigger className="h-8 w-[130px]"><SelectValue /></SelectTrigger>
+        <SelectTrigger className="h-8 w-[130px]" aria-label={`Estado de la garantía, contenedor ${row.original.numero_contenedor}`}><SelectValue /></SelectTrigger>
         <SelectContent>
           {ESTADOS.map(e => <SelectItem key={e} value={e}>{ESTADO_GARANTIA_LABEL[e]}</SelectItem>)}
         </SelectContent>

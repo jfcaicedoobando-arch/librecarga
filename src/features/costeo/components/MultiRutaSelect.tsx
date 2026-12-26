@@ -107,7 +107,7 @@ export function MultiRutaSelect({ rutas, value, onChange, invalid, id }: Props) 
             <div className="flex items-center justify-between border-b px-2 py-1 text-body-sm text-muted-foreground">
               <button
                 type="button"
-                className="hover:text-foreground"
+                className="rounded-sm hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={seleccionarVisibles}
                 disabled={visiblesFiltradas.length === 0}
               >
@@ -115,7 +115,7 @@ export function MultiRutaSelect({ rutas, value, onChange, invalid, id }: Props) 
               </button>
               <button
                 type="button"
-                className="hover:text-foreground disabled:opacity-50"
+                className="rounded-sm hover:text-foreground disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={limpiar}
                 disabled={value.length === 0}
               >
@@ -152,7 +152,7 @@ export function MultiRutaSelect({ rutas, value, onChange, invalid, id }: Props) 
               <button
                 type="button"
                 aria-label={`Quitar ${labelRuta(r)}`}
-                className="rounded-sm hover:bg-muted-foreground/20"
+                className="rounded-sm hover:bg-muted-foreground/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => toggle(r.id)}
               >
                 <X className="h-3 w-3" />

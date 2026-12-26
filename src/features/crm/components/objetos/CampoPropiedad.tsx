@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { idVigente, type PropiedadCrm } from "@/features/crm/services/propiedadesCrm";
 import type { ValorCrm, ValorEntrada } from "@/features/crm/services/valoresCrm";
@@ -64,11 +65,11 @@ export function CampoPropiedad(props: Props) {
       <>
       <div className="flex flex-wrap gap-3" role="group" aria-label={prop.etiqueta} aria-describedby={descripcionId}>
         {activas.map((o) => (
-          <label key={o.id} className="flex items-center gap-1.5 text-body-sm">
+          <Label key={o.id} size="sm" className="flex items-center gap-1.5 font-normal">
             <Checkbox checked={seleccionados.includes(o.id)} disabled={disabled}
               onCheckedChange={(c) => alternar(o.id, c === true)} />
             {o.etiqueta}
-          </label>
+          </Label>
         ))}
       </div>
       {renderEstado?.(seleccionados)}
@@ -81,11 +82,18 @@ export function CampoPropiedad(props: Props) {
 
 function CampoCaptura({ prop, valor, disabled, conflicto, consultando, onGuardar, capturaLocal, onEditar, descripcionId, renderEstado }: Props) {
   const [borrador, setBorrador] = useState<{ texto: string; version: string | null } | null>(null);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const borradorRef = useRef<{ texto: string; version: string | null } | null>(null);
+  const fechaInvalidaRef = useRef(false);
   const actual = inicialTexto(prop, valor);
   const version = valor?.updated_at ?? null;
   const texto = capturaLocal ?? borrador?.texto ?? actual;
   const hayConflicto = borrador !== null && (borrador.version !== version || conflicto);
+
+  function manejarFechaInvalida(invalida: boolean) {
+    fechaInvalidaRef.current = invalida;
+    setFechaInvalida(invalida);
+  }
 
   function editar(textoNuevo: string) {
     if (capturaLocal !== undefined) {
@@ -101,7 +109,7 @@ function CampoCaptura({ prop, valor, disabled, conflicto, consultando, onGuardar
 
   async function guardar(versionObservada: string | null) {
     const draft = borradorRef.current ?? borrador;
-    if (!draft || disabled) return;
+    if (!draft || disabled || (prop.tipo === "fecha" && fechaInvalidaRef.current)) return;
     const confirmado = await onGuardar(draft.texto || null, versionObservada);
     if (confirmado !== false) {
       if (borradorRef.current === draft) borradorRef.current = null;
@@ -116,7 +124,12 @@ function CampoCaptura({ prop, valor, disabled, conflicto, consultando, onGuardar
       <div
         onBlur={(e) => {
           if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+          if (fechaInvalidaRef.current) return;
           const draft = borradorRef.current;
+          // `onInvalidChange` se dispara en efecto; en el mismo tick de blur
+          // un texto no vacío purgado a "" indica captura inválida, no borrado.
+          const textoCapturado = e.target instanceof HTMLInputElement ? e.target.value.trim() : "";
+          if (draft && draft.texto === "" && textoCapturado !== "") return;
           if (draft && !hayConflicto) void guardar(draft.version);
         }}
       >
@@ -128,6 +141,7 @@ function CampoCaptura({ prop, valor, disabled, conflicto, consultando, onGuardar
           calendarLabel={`Abrir calendario de ${prop.etiqueta}`}
           aria-describedby={descripcionId}
           onChange={editar}
+          onInvalidChange={manejarFechaInvalida}
           className="w-full"
         />
       </div>
@@ -147,7 +161,7 @@ function CampoCaptura({ prop, valor, disabled, conflicto, consultando, onGuardar
           <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => editar(actual)}>
             Usar valor actual
           </Button>
-          <Button type="button" size="sm" disabled={disabled || consultando} onClick={() => { void guardar(version); }}>
+          <Button type="button" size="sm" disabled={disabled || consultando || fechaInvalida} onClick={() => { void guardar(version); }}>
             Guardar mi cambio
           </Button>
         </div>

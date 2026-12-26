@@ -24,6 +24,7 @@ export function AccionTab({ ctrl, revisionExistente }: Props) {
         onChange={(e) => ctrl.setAccion(e.target.value)}
         rows={4}
         maxLength={1000}
+        disabled={ctrl.cargando || ctrl.agregandoComentario}
         className="text-body"
       />
       <div className="text-label text-muted-foreground text-right tabular-nums">
@@ -51,7 +52,7 @@ export function AccionTab({ ctrl, revisionExistente }: Props) {
 // Botón "Guardar" del footer: re-exporta el handler para mantener acoplamiento bajo.
 export function AccionButton({ ctrl }: { ctrl: ReturnType<typeof useMarcarRevisadoController> }) {
   return (
-    <Button size="sm" onClick={ctrl.handleGuardar} disabled={ctrl.cargando || !ctrl.accion.trim()}>
+    <Button size="sm" onClick={ctrl.handleGuardar} loading={ctrl.marcando} disabled={ctrl.cargando || ctrl.agregandoComentario || !ctrl.accion.trim()}>
       {ctrl.marcando ? "Guardando…" : ctrl.yaRevisado ? "Actualizar" : "Marcar como revisado"}
     </Button>
   );

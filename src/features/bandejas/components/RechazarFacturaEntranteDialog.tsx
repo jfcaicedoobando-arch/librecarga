@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 
 interface Props {
@@ -53,9 +54,10 @@ export function RechazarFacturaEntranteDialog({ open, onOpenChange, pendiente, n
       size="md"
       footer={(
         <>
-          <Button variant="outline" onClick={cerrar} disabled={pendiente}>Cancelar</Button>
+          <FormDialogCancelarBoton onCancelar={cerrar} disabled={pendiente} />
           <Button
             variant="destructive"
+            loading={pendiente}
             disabled={pendiente || !valido}
             onClick={() => void rechazar()}
           >
@@ -75,6 +77,7 @@ export function RechazarFacturaEntranteDialog({ open, onOpenChange, pendiente, n
             id="motivo-rechazo-entrante"
             rows={4}
             value={motivo}
+            disabled={pendiente}
             onChange={(e) => setMotivo(e.target.value)}
             placeholder="Ej. El PDF está incompleto: falta la página con el desglose de cargos."
           />

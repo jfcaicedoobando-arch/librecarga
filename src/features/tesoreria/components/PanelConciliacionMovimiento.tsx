@@ -5,6 +5,8 @@ import { KpiCard } from "@/components/shared/KpiCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { useSugerirCandidatos, useConciliarPago, useIgnorarMovimiento, useDesconciliar, useEliminarMovimientoManual } from "@/features/tesoreria/hooks";
 import { esMovimientoManual } from "@/features/tesoreria/services";
@@ -139,47 +141,44 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, moneda = "MXN
 
       <FormDialogShell
         open={openIgnorar}
-        onOpenChange={setOpenIgnorar}
+        onOpenChange={(o) => { if (!ignorar.isPending) setOpenIgnorar(o); }}
+        isDirty={Boolean(motivo.trim())}
+        busy={ignorar.isPending}
         icon={EyeOff}
         title="Ignorar movimiento"
         description="Confirma que el movimiento será ignorado en la conciliación."
         size="md"
         footer={
           <>
-            <Button variant="outline" onClick={() => setOpenIgnorar(false)}>Cancelar</Button>
-            <Button onClick={onIgnorar}>Ignorar</Button>
+            <FormDialogCancelarBoton onCancelar={() => setOpenIgnorar(false)} disabled={ignorar.isPending} />
+            <Button onClick={onIgnorar} loading={ignorar.isPending} disabled={ignorar.isPending || !motivo.trim()}>Ignorar</Button>
           </>
         }
       >
         <div className="space-y-2">
           <Label htmlFor="conciliacion-motivo-ignorar">Motivo</Label>
-          <Input id="conciliacion-motivo-ignorar" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Comisión bancaria, traspaso interno…" />
+          <Input id="conciliacion-motivo-ignorar" value={motivo} disabled={ignorar.isPending} onChange={(e) => setMotivo(e.target.value)} placeholder="Comisión bancaria, traspaso interno…" />
         </div>
       </FormDialogShell>
 
-      <FormDialogShell
+      <ConfirmActionDialog
         open={openEliminar}
-        onOpenChange={setOpenEliminar}
-        icon={Trash2}
+        onOpenChange={(o) => { if (!eliminar.isPending) setOpenEliminar(o); }}
         title="Eliminar movimiento manual"
-        description="El movimiento dejará de aparecer en la conciliación y en los totales de la cuenta. Sólo aplica a movimientos capturados a mano y no conciliados."
-        size="md"
-        footer={
+        description={
           <>
-            <Button variant="outline" onClick={() => setOpenEliminar(false)}>Cancelar</Button>
-            <Button variant="destructive" onClick={onEliminar} disabled={eliminar.isPending}>
-              Eliminar
-            </Button>
+            <p className="mb-2">El movimiento dejará de aparecer en la conciliación y en los totales de la cuenta. Sólo aplica a movimientos capturados a mano y no conciliados.</p>
+            <p className="font-medium text-foreground">{movimiento.concepto}</p>
+            <p className="tabular-nums text-muted-foreground">
+              {formatDate(movimiento.fecha)} · {esCargo ? "Cargo" : "Abono"} de {formatCurrency(monto, moneda)}
+            </p>
           </>
         }
-      >
-        <div className="rounded-md border border-destructive/20 bg-destructive/5 p-3 text-body space-y-1">
-          <p className="font-medium">{movimiento.concepto}</p>
-          <p className="text-muted-foreground">
-            {formatDate(movimiento.fecha)} · {esCargo ? "Cargo" : "Abono"} de {formatCurrency(monto, moneda)}
-          </p>
-        </div>
-      </FormDialogShell>
+        confirmLabel="Eliminar"
+        variant="destructive"
+        isPending={eliminar.isPending}
+        onConfirm={onEliminar}
+      />
     </Card>
   );
 }

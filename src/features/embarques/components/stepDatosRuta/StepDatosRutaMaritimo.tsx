@@ -112,7 +112,7 @@ export function StepDatosRutaMaritimo({ errors, cotizacionAgenteId, cotizacionNa
       <div className="space-y-2"><Label htmlFor="emb-bl-house"># BL House</Label><Input id="emb-bl-house" {...register('blHouse')} /></div>
       <Controller name="tipoServicio" render={({ field }) => (
         <FormField label="Tipo de servicio" required error={errors.tipoServicio}>
-          <Select value={field.value} onValueChange={handleTipoServicioChange}>
+          <Select value={field.value || undefined} onValueChange={handleTipoServicioChange}>
             <SelectTrigger
               aria-required
               className={cn(errors.tipoServicio && 'border-destructive')}

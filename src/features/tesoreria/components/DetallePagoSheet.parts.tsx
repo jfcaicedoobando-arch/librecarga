@@ -73,7 +73,7 @@ export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
           // MNY-P2.3: sin T/C registrado no se muestra "TC 1.0000" ni un
           // equivalente en pesos inventado.
           pago.tipo_cambio && pago.monto_mxn != null ? (
-            <p className="text-body-sm text-muted-foreground">
+            <p className="text-body-sm tabular-nums text-muted-foreground">
               Equivale a {formatCurrency(pago.monto_mxn, "MXN")} (TC {pago.tipo_cambio.toFixed(4)})
             </p>
           ) : (

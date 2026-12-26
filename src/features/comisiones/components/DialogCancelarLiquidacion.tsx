@@ -7,6 +7,7 @@ import { Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { formatCurrency } from "@/lib/formatters";
 import { useCancelarLiquidacion } from "@/features/comisiones/hooks";
@@ -27,6 +28,7 @@ export function DialogCancelarLiquidacion({
   if (!liq) return null;
 
   const handleOpenChange = (o: boolean) => {
+    if (!o && cancelar.isPending) return;
     if (!o) setMotivo("");
     onOpenChange(o);
   };
@@ -46,6 +48,8 @@ export function DialogCancelarLiquidacion({
       title={`Cancelar liquidación · ${liq.periodo}`}
       description="Las comisiones incluidas volverán a quedar como devengadas y podrás generar una liquidación nueva."
       size="md"
+      isDirty={motivo.trim().length > 0}
+      busy={cancelar.isPending}
       headerAside={
         <div className="text-right">
           <div className="text-overline">Total</div>
@@ -56,14 +60,14 @@ export function DialogCancelarLiquidacion({
       }
       footer={
         <>
-          <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={cancelar.isPending}>
+          <FormDialogCancelarBoton onCancelar={() => handleOpenChange(false)} disabled={cancelar.isPending}>
             Regresar
-          </Button>
+          </FormDialogCancelarBoton>
           <Button
             variant="destructive"
             onClick={submit}
             loading={cancelar.isPending}
-            disabled={motivo.trim().length < 5}
+            disabled={cancelar.isPending || motivo.trim().length < 5}
           >
             Cancelar liquidación
           </Button>
@@ -78,6 +82,7 @@ export function DialogCancelarLiquidacion({
           onChange={(e) => setMotivo(e.target.value)}
           placeholder="Ej. se generó con el periodo equivocado"
           rows={3}
+          disabled={cancelar.isPending}
         />
         <p className="text-body-sm text-muted-foreground">Mínimo 5 caracteres; queda en la bitácora.</p>
       </div>

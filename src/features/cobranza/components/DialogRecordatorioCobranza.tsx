@@ -50,7 +50,7 @@ export function DialogRecordatorioCobranza({ open, onOpenChange, factura }: Prop
       <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
         Cancelar
       </Button>
-      <Button onClick={handleEnviar} disabled={!puedeEnviar} loading={isPending}>
+      <Button onClick={handleEnviar} disabled={!puedeEnviar || isPending} loading={isPending}>
           {isPending ? "Enviando…" : (
           "Enviar recordatorio"
         )}
@@ -89,6 +89,7 @@ export function DialogRecordatorioCobranza({ open, onOpenChange, factura }: Prop
             onChange={(e) => setNota(e.target.value)}
             rows={4}
             maxLength={2000}
+            disabled={isPending}
           />
         </div>
       </div>

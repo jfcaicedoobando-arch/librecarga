@@ -5,7 +5,7 @@
  */
 import { Info } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Hint } from "@/components/shared/Hint";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import type { FacturaCxP } from "@/features/cxp/services";
 
@@ -70,18 +70,15 @@ export function buildSelectionColumn({
               // Un checkbox deshabilitado no dispara el Tooltip (pointer-events),
               // así que el motivo vive en un botón enfocable + texto para
               // lectores de pantalla: nunca un checkbox mudo.
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={`Por qué no se puede aprobar: ${motivo}`}
-                    className="text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden rounded-sm"
-                  >
-                    <Info className="h-3.5 w-3.5" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs">{motivo}</TooltipContent>
-              </Tooltip>
+              <Hint label={motivo} className="max-w-xs">
+                <button
+                  type="button"
+                  aria-label={`Por qué no se puede aprobar: ${motivo}`}
+                  className="text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden rounded-sm"
+                >
+                  <Info className="h-3.5 w-3.5" />
+                </button>
+              </Hint>
             )}
             {bloqueada && <span className="sr-only">{motivo}</span>}
           </div>

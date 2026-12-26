@@ -34,7 +34,7 @@ export function DatePickerMxCalendarTrigger({
           tabIndex={-1}
           disabled={disabled}
           aria-label={ariaLabel}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
         >
           <CalendarIcon className={pickerIconClass} aria-hidden="true" />
         </button>
@@ -53,11 +53,13 @@ interface ContentProps {
   onClear: () => void;
   /** Se invoca al cerrar por selección o Escape para devolver foco al input. */
   onCerrar?: () => void;
+  /** Garantiza el retorno de foco al input al cerrarse el popover. */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 /** Contenido del popover con Calendar embebido, extraído para respetar Power-of-10. */
 export function DatePickerMxCalendarContent({
-  value, min, max, marcarInhabiles, onPick, onClear, onCerrar,
+  value, min, max, marcarInhabiles, onPick, onClear, onCerrar, onCloseAutoFocus,
 }: ContentProps) {
   const selectedDate = isoToDate(value);
   const minDate = min ? isoToDate(min) : undefined;
@@ -71,6 +73,7 @@ export function DatePickerMxCalendarContent({
       className="w-auto p-0 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto"
       align="start"
       onEscapeKeyDown={() => onCerrar?.()}
+      onCloseAutoFocus={onCloseAutoFocus}
     >
       <Calendar
         mode="single"

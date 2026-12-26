@@ -28,6 +28,7 @@ export function ConceptoRow({
       <Checkbox
         checked={isSelected}
         onCheckedChange={() => onToggle(c.id)}
+        aria-label={`Seleccionar ${c.descripcion}`}
         className="mt-1"
       />
       <div className="flex-1 min-w-0">
@@ -41,7 +42,7 @@ export function ConceptoRow({
             <Badge variant="outline" className="text-body-sm text-muted-foreground">General</Badge>
           )}
         </div>
-        <div className="text-body-sm text-muted-foreground mt-0.5">
+        <div className="text-body-sm text-muted-foreground mt-0.5 tabular-nums">
           {c.cantidad} × {formatCurrency(Number(c.precio_unitario), c.moneda)} = {formatCurrency(sub, c.moneda)}
         </div>
       </div>
@@ -65,7 +66,7 @@ export function TotalesProformaBox({ totales, tasaIva, seleccionadosVisibles, et
     <div className="rounded-md border-2 border-primary/30 bg-primary/5 p-4 space-y-2">
       <SectionHeading as="h3" variant="subsection" className="mb-2">Totales de la proforma</SectionHeading>
       {totales.subtotal_usd > 0 && (
-        <div className="space-y-1 text-body">
+        <div className="space-y-1 text-body tabular-nums">
           <div className="flex justify-between"><span>Subtotal USD:</span><span>{formatCurrency(totales.subtotal_usd, "USD")}</span></div>
           {totales.iva_usd > 0 && (
             <div className="flex justify-between text-muted-foreground"><span>IVA USD:</span><span>{formatCurrency(totales.iva_usd, "USD")}</span></div>
@@ -74,7 +75,7 @@ export function TotalesProformaBox({ totales, tasaIva, seleccionadosVisibles, et
         </div>
       )}
       {totales.subtotal_mxn > 0 && (
-        <div className={`space-y-1 text-body ${totales.subtotal_usd > 0 ? "mt-3 pt-3 border-t" : ""}`}>
+        <div className={`space-y-1 text-body tabular-nums ${totales.subtotal_usd > 0 ? "mt-3 pt-3 border-t" : ""}`}>
           <div className="flex justify-between"><span>Subtotal MXN:</span><span>{formatCurrency(totales.subtotal_mxn, "MXN")}</span></div>
           <div className="flex justify-between text-muted-foreground"><span>IVA ({etiquetaIvaMxn ?? `${(tasaIva * 100).toFixed(0)}%`}) MXN:</span><span>{formatCurrency(totales.iva_mxn, "MXN")}</span></div>
           <div className="flex justify-between font-bold text-base pt-1 border-t"><span>Total MXN:</span><span>{formatCurrency(totales.total_mxn, "MXN")}</span></div>

@@ -30,7 +30,7 @@ export function DateTimePickerMxTrigger({
           tabIndex={-1}
           disabled={disabled}
           aria-label="Abrir calendario"
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
         >
           <CalendarIcon className={pickerIconClass} aria-hidden="true" />
         </button>
@@ -49,11 +49,12 @@ interface Props {
   onSelectDate: (iso: string) => void;
   onChangeHora: (hora: string) => void;
   onDone: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 /** Contenido del popover de `DateTimePickerMx` (extraído por Power of 10). */
 export function DateTimePickerMxPopoverContent({
-  horaId, iso, hora, min, max, avisarInhabil, onSelectDate, onChangeHora, onDone,
+  horaId, iso, hora, min, max, avisarInhabil, onSelectDate, onChangeHora, onDone, onCloseAutoFocus,
 }: Props) {
   const minDate = min ? isoToDate(min) : undefined;
   const maxDate = max ? isoToDate(max) : undefined;
@@ -66,6 +67,7 @@ export function DateTimePickerMxPopoverContent({
       className="flex max-h-[var(--radix-popover-content-available-height)] w-auto flex-col overflow-hidden p-0 pointer-events-auto"
       align="start"
       onEscapeKeyDown={() => onDone()}
+      onCloseAutoFocus={onCloseAutoFocus}
     >
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <Calendar

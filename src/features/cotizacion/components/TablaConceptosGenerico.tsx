@@ -111,10 +111,10 @@ export default function TablaConceptosGenerico({ moneda, conceptos, subtotal, iv
               pase subtotal/iva (el portal también desglosa el USD con IVA);
               los call-sites internos no pasan desglose USD → no cambian. */}
           {subtotal !== undefined && (
-            <span className="text-body">Subtotal {moneda}: {formatCurrency(subtotal, moneda)}</span>
+            <span className="text-body tabular-nums">Subtotal {moneda}: {formatCurrency(subtotal, moneda)}</span>
           )}
           {iva !== undefined && hayIva && (
-            <span className="text-body">{esMXN ? ivaLabel : "IVA"}: {formatCurrency(iva, moneda)}</span>
+            <span className="text-body tabular-nums">{esMXN ? ivaLabel : "IVA"}: {formatCurrency(iva, moneda)}</span>
           )}
           {iva !== undefined && !hayIva && <AvisoSinIva pendientes={hayPendientes} />}
           <TotalConceptos mostrar={showTotal} moneda={moneda} total={total} />

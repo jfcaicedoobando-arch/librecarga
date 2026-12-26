@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import { Button } from "@/components/ui/button";
+import { Trash2 } from "lucide-react";
+import { formatDate } from "@/lib/formatters";
+import { UNRESOLVED_EMAIL } from "@/features/admin/services/usuario";
 import DoubleConfirmDeleteDialog from "@/components/shared/DoubleConfirmDeleteDialog";
 import {
   useUsuariosPortalCliente,
@@ -76,7 +80,7 @@ export function PortalUsuariosTab({ tipo }: Props) {
       <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar por correo o nombre…" />
 
       <div className="rounded-md border">
-        <DataTable
+        <ResponsiveDataTable
           columns={columns}
           data={visibles}
           isLoading={query.isLoading}
@@ -96,6 +100,22 @@ export function PortalUsuariosTab({ tipo }: Props) {
           rowKey={(u) => u.id}
           density={TABLE_DENSITY.listado}
           tableClassName="w-full"
+          mobileCard={(u) => {
+            const entidad = "cliente_nombre" in u ? u.cliente_nombre : u.agente_nombre;
+            return (
+              <div className="flex items-start justify-between gap-2 text-body-sm">
+                <div className="min-w-0 space-y-0.5">
+                  <p className={u.email === UNRESOLVED_EMAIL ? "italic text-muted-foreground truncate" : "font-medium truncate"}>{u.email}</p>
+                  <p className="text-muted-foreground truncate">{entidad}</p>
+                  <p className="text-label text-muted-foreground tabular-nums">{formatDate(u.created_at)}</p>
+                </div>
+                <Button variant="ghost" size="icon" className="min-h-11 min-w-11 shrink-0 text-muted-foreground hover:text-destructive"
+                  onClick={(e) => { e.stopPropagation(); setDeleteTarget(u); }} aria-label={`Eliminar usuario ${u.email}`}>
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+            );
+          }}
         />
       </div>
 

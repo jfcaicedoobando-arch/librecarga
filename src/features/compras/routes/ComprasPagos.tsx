@@ -7,7 +7,7 @@
  *
  * P1-B: datos/estado/exportación viven en `useComprasPagosController`.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Landmark, Download, Banknote, Coins, Euro, ListFilter, SearchX, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
@@ -43,6 +43,9 @@ export default function ComprasPagos() {
     metodosDisponibles, totalMxn, totalUsd, totalEur, handleExport,
   } = useComprasPagosController();
 
+  const [desdeInvalida, setDesdeInvalida] = useState(false);
+  const [hastaInvalida, setHastaInvalida] = useState(false);
+  const fechaInvalida = desdeInvalida || hastaInvalida;
   const columns = useMemo(() => buildPagosColumns(), []);
   const valorKpi = (valor: number | string) => isError ? "No disponible" : valor;
   const filtrosActivos = moneda !== "todas" || metodoPago !== "todos" || Boolean(search.trim());
@@ -55,7 +58,7 @@ export default function ComprasPagos() {
         title="Pagos a proveedor"
         description="El total pagado excluye ajustes y aplicaciones de anticipos."
         actions={
-          <Button variant="outline" size="sm" onClick={handleExport} disabled={!!errorRango || rows.length === 0}>
+          <Button variant="outline" size="sm" onClick={handleExport} disabled={!!errorRango || fechaInvalida || rows.length === 0}>
             <Download className="size-4 mr-1.5" /> Exportar CSV
           </Button>
         }
@@ -81,11 +84,11 @@ export default function ComprasPagos() {
         <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="space-y-1">
             <Label htmlFor="p-desde">{RANGO_DESDE_LABEL}</Label>
-            <DatePickerMx id="p-desde" value={desde} onChange={setDesde} />
+            <DatePickerMx id="p-desde" value={desde} onChange={setDesde} calendarMax={hasta || undefined} onInvalidChange={setDesdeInvalida} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="p-hasta">{RANGO_HASTA_LABEL}</Label>
-            <DatePickerMx id="p-hasta" value={hasta} onChange={setHasta} errorText={errorRango} />
+            <DatePickerMx id="p-hasta" value={hasta} onChange={setHasta} calendarMin={desde || undefined} onInvalidChange={setHastaInvalida} errorText={errorRango} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="p-moneda">Moneda</Label>

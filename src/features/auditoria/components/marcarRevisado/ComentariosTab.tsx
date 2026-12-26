@@ -56,15 +56,16 @@ export function ComentariosTab({ ctrl, revisionExistente }: Props) {
               onChange={(e) => ctrl.setComentario(e.target.value)}
               rows={2}
               maxLength={500}
+              disabled={ctrl.agregandoComentario || ctrl.cargando}
               className="text-body"
             />
             <Button
               size="sm"
               onClick={ctrl.handleAgregarComentario}
-              disabled={!ctrl.comentario.trim() || ctrl.agregandoComentario}
+              disabled={!ctrl.comentario.trim() || ctrl.agregandoComentario || ctrl.cargando}
               loading={ctrl.agregandoComentario}
             >
-              {ctrl.agregandoComentario ? null : "Agregar comentario"}
+              {ctrl.agregandoComentario ? "Agregando…" : "Agregar comentario"}
             </Button>
           </div>
         </>

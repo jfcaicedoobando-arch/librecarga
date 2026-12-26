@@ -30,10 +30,10 @@ interface Props {
 }
 
 function DemoraVigenciaFields({
-  form, setForm, vigenciaInvalida, onDesdeInvalida, onHastaInvalida,
+  form, setForm, vigenciaInvalida, disabled, onDesdeInvalida, onHastaInvalida,
 }: {
   form: DemoraVentaTarifaInput; setForm: (f: DemoraVentaTarifaInput) => void;
-  vigenciaInvalida: "desde" | "hasta" | null;
+  vigenciaInvalida: "desde" | "hasta" | null; disabled: boolean;
   onDesdeInvalida: (inv: boolean) => void; onHastaInvalida: (inv: boolean) => void;
 }) {
   return (
@@ -41,7 +41,7 @@ function DemoraVigenciaFields({
       <div>
         <Label htmlFor="dem-vig-desde">{rangoLabel("Vigencia", "desde")} *</Label>
         <DatePickerMx
-          id="dem-vig-desde" value={form.vigente_desde}
+          id="dem-vig-desde" value={form.vigente_desde} disabled={disabled}
           calendarMax={form.vigente_hasta ?? undefined}
           onChange={(v) => setForm({ ...form, vigente_desde: v })}
           onInvalidChange={onDesdeInvalida}
@@ -52,7 +52,7 @@ function DemoraVigenciaFields({
       <div>
         <Label htmlFor="dem-vig-hasta">{rangoLabel("Vigencia", "hasta")}</Label>
         <DatePickerMx
-          id="dem-vig-hasta" value={form.vigente_hasta ?? ""}
+          id="dem-vig-hasta" value={form.vigente_hasta ?? ""} disabled={disabled}
           calendarMin={form.vigente_desde || undefined}
           onChange={(v) => setForm({ ...form, vigente_hasta: v || null })}
           onInvalidChange={onHastaInvalida}
@@ -96,7 +96,7 @@ export function NuevaTarifaDemoraDialog({
       <div className="space-y-3">
         <div>
           <Label htmlFor="dem-tipo">Tipo de contenedor *</Label>
-          <Select value={form.tipo_contenedor_id} onValueChange={(v) => setForm({ ...form, tipo_contenedor_id: v })}>
+          <Select value={form.tipo_contenedor_id || undefined} onValueChange={(v) => setForm({ ...form, tipo_contenedor_id: v })}>
             <SelectTrigger id="dem-tipo" aria-required="true" aria-invalid={tipoInvalido || undefined}
               aria-describedby={!form.tipo_contenedor_id ? "dem-tipo-hint" : undefined}
               className={tipoInvalido ? "border-destructive" : undefined}>
@@ -134,7 +134,7 @@ export function NuevaTarifaDemoraDialog({
             Captura la tarifa diaria. $0.00 significa que ese tramo no genera cargo.
           </p>
         </div>
-        <DemoraVigenciaFields form={form} setForm={setForm} vigenciaInvalida={vigenciaInvalida}
+        <DemoraVigenciaFields form={form} setForm={setForm} vigenciaInvalida={vigenciaInvalida} disabled={isPending}
           onDesdeInvalida={setDesdeInvalida} onHastaInvalida={setHastaInvalida} />
       </div>
     </FormDialogShell>

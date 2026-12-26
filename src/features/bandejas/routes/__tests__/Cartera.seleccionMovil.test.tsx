@@ -88,3 +88,20 @@ it("RF-003 ofrece al ejecutivo el acceso individual sin selección de lote", () 
   expect(screen.getByRole("link", { name: "Ver factura F-1" })).toBeVisible();
   expect(screen.getByText(/Tu rol permite cobros individuales/)).toBeVisible();
 });
+
+it("actualiza el rango de vencimiento desde los filtros secundarios", () => {
+  estado.canRegistrarCobro = false;
+  estado.canRegistrarCobroLote = false;
+  montar();
+  fireEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
+  const desde = screen.getByLabelText(/Vencimiento desde/i);
+  const hasta = screen.getByLabelText(/Vencimiento hasta/i);
+  fireEvent.focus(desde);
+  fireEvent.change(desde, { target: { value: "01/10/2026" } });
+  fireEvent.blur(desde);
+  fireEvent.focus(hasta);
+  fireEvent.change(hasta, { target: { value: "15/10/2026" } });
+  fireEvent.blur(hasta);
+  expect(desde).toHaveValue("01/10/2026");
+  expect(hasta).toHaveValue("15/10/2026");
+});

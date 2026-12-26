@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/picker-mx-shell";
 import { PATRON_FECHA_HORA } from "./date-picker-mx-segmentos";
 import { manejarAtajosSegmento } from "./date-picker-mx-teclado";
+import { usePopoverCloseAutoFocus } from "./picker-mx-focus";
 import {
   DateTimePickerMxPopoverContent, DateTimePickerMxTrigger,
 } from "./date-time-picker-mx-popover";
@@ -71,6 +72,7 @@ export function DateTimePickerMx({
   const describedBy = [showError ? errorId : null, aviso ? avisoId : null, ariaDescribedBy]
     .filter(Boolean).join(" ") || undefined;
   const isOpen = open && !bloqueado;
+  const onCloseAutoFocus = usePopoverCloseAutoFocus(isOpen, inputRef);
 
   const emitirFecha = (nuevoIso: string, nuevaHora = hora) => {
     if (!nuevoIso) return;
@@ -175,10 +177,8 @@ export function DateTimePickerMx({
           avisarInhabil={avisarInhabil}
           onSelectDate={(nuevoIso) => emitirFecha(nuevoIso)}
           onChangeHora={cambiarHora}
-          onDone={() => {
-            setOpen(false);
-            inputRef.current?.focus();
-          }}
+          onDone={() => { setOpen(false); inputRef.current?.focus(); }}
+          onCloseAutoFocus={onCloseAutoFocus}
         />
       </Popover>
 

@@ -147,7 +147,7 @@ export function AgregarConceptoInline({
                   type="button"
                   onClick={() => setMoneda(m)}
                   className={
-                    "px-3 py-1 text-body-sm rounded " +
+                    "px-3 py-1 text-body-sm rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring " +
                     (moneda === m
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-muted")

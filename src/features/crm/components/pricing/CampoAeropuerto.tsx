@@ -54,7 +54,7 @@ export function CampoAeropuerto({ id, label, value, disabled, required, descripc
           </PopoverTrigger>
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <Command shouldFilter={false}>
-              <CommandInput placeholder="Código IATA, ciudad o nombre" value={texto} onValueChange={setTexto} />
+              <CommandInput aria-label={`Buscar ${label.toLowerCase()}`} placeholder="Código IATA, ciudad o nombre" value={texto} onValueChange={setTexto} />
               <CommandList>
                 {!errorActual && <CommandEmpty>{mensajeVacio}</CommandEmpty>}
                 {resultados.map((a) => {

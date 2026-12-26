@@ -104,13 +104,20 @@ export function ajustarFechaIso(iso: string, tipo: SegmentoTipo, delta: number):
   }
   if (tipo === "dia") {
     const d = new Date(Date.UTC(anio, mes - 1, dia + delta, 12));
+    if (d.getUTCFullYear() < MIN_YEAR || d.getUTCFullYear() > MAX_YEAR) return iso;
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}${sufijo}`;
   }
   if (tipo === "mes") {
     const total = (anio * 12 + (mes - 1)) + delta;
-    return `${armar(Math.floor(total / 12), (total % 12) + 1, dia)}${sufijo}`;
+    const targetAnio = Math.floor(total / 12);
+    if (targetAnio < MIN_YEAR || targetAnio > MAX_YEAR) return iso;
+    return `${armar(targetAnio, (total % 12) + 1, dia)}${sufijo}`;
   }
-  if (tipo === "anio") return `${armar(anio + delta, mes, dia)}${sufijo}`;
+  if (tipo === "anio") {
+    const targetAnio = anio + delta;
+    if (targetAnio < MIN_YEAR || targetAnio > MAX_YEAR) return iso;
+    return `${armar(targetAnio, mes, dia)}${sufijo}`;
+  }
   return head;
 }
 
@@ -118,9 +125,15 @@ export function ajustarFechaIso(iso: string, tipo: SegmentoTipo, delta: number):
 export function ajustarPeriodo(ym: string, tipo: SegmentoTipo, delta: number): string {
   if (!/^\d{4}-\d{2}$/.test(ym)) return ym;
   const [anio, mes] = ym.split("-").map(Number);
-  if (tipo === "anio") return `${String(anio + delta).padStart(4, "0")}-${String(mes).padStart(2, "0")}`;
+  if (tipo === "anio") {
+    const targetAnio = anio + delta;
+    if (targetAnio < MIN_YEAR || targetAnio > MAX_YEAR) return ym;
+    return `${String(targetAnio).padStart(4, "0")}-${String(mes).padStart(2, "0")}`;
+  }
   const total = (anio * 12 + (mes - 1)) + delta;
-  return `${String(Math.floor(total / 12)).padStart(4, "0")}-${String((total % 12) + 1).padStart(2, "0")}`;
+  const targetAnio = Math.floor(total / 12);
+  if (targetAnio < MIN_YEAR || targetAnio > MAX_YEAR) return ym;
+  return `${String(targetAnio).padStart(4, "0")}-${String((total % 12) + 1).padStart(2, "0")}`;
 }
 
 /** Recorta un ISO al rango permitido (normalizando hora cuando aplica). */

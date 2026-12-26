@@ -32,7 +32,7 @@ export function DocumentoStatusStepper({ resumen, className, multilinea }: Props
     // v13.823.70: las píldoras no se encogen ni parten su etiqueta ("Por
     // timbrar" quedaba en dos líneas); el riel se desplaza en horizontal sólo
     // cuando de plano no cabe.
-    <div className={cn("flex max-w-full items-center gap-2 overflow-x-auto", className)}>
+    <div className={cn("flex max-w-full items-center gap-2 overflow-x-auto", multilinea && "flex-wrap", className)}>
       <ol className={cn("flex min-w-0 items-center gap-1", multilinea ? "flex-wrap" : "flex-nowrap")} aria-label="Ciclo de vida del documento">
 
       {resumen.pasos.map((paso, i) => {

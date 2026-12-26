@@ -84,22 +84,13 @@ export default function OportunidadCard({ op, onClick, proxima, estadoProximas =
     <Card
       ref={setNodeRef}
       style={style}
-      role="button"
-      tabIndex={0}
       onPointerDown={arrastrable ? (event) => listeners?.onPointerDown?.(event) : undefined}
-      onKeyDown={(event) => {
-        if (event.target !== event.currentTarget) return;
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          if (!isDragging) onClick();
-        }
-      }}
       onClick={(e) => {
         if (isDragging) return;
         e.stopPropagation();
         onClick();
       }}
-      className="relative bg-card border border-border hover:border-primary/50 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className="relative bg-card border border-border hover:border-primary/50 transition-colors"
     >
       {arrastrable && (
         <button
@@ -109,7 +100,7 @@ export default function OportunidadCard({ op, onClick, proxima, estadoProximas =
           onKeyDown={(event) => listeners?.onKeyDown?.(event)}
           onClick={(event) => event.stopPropagation()}
           aria-label={`Mover ${op.nombre} de etapa`}
-          className="absolute right-1 top-1 z-10 flex size-9 touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted cursor-grab active:cursor-grabbing focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute right-1 top-1 z-10 flex min-h-11 min-w-11 md:min-h-0 md:min-w-0 md:h-9 md:w-9 touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted cursor-grab active:cursor-grabbing focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           <GripVertical className="size-4" aria-hidden />
         </button>

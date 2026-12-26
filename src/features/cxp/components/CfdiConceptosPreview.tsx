@@ -86,8 +86,7 @@ export function CfdiConceptosPreview({
         <p className="text-body-sm text-muted-foreground">{AVISO_CFDI_SOLO_IMPORTES}</p>
       )}
       <div className="rounded-md border overflow-hidden">
-        <div className="max-h-80 overflow-y-auto">
-          <Table className="w-full min-w-[540px] text-body-sm tabular-nums">
+        <Table wrapperClassName="max-h-80" className="w-full min-w-[540px] text-body-sm tabular-nums">
             <TableHeader className="bg-muted/50 text-muted-foreground uppercase tracking-wide text-label sticky top-0">
               <TableRow>
                 <DetailTableHead>#</DetailTableHead>
@@ -159,7 +158,6 @@ export function CfdiConceptosPreview({
               </TableRow>
             </TableFooter>
           </Table>
-        </div>
       </div>
       {conceptos.length > visibles && (
         <div className="flex flex-wrap items-center gap-2">

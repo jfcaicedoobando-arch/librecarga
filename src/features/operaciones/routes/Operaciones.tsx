@@ -143,15 +143,15 @@ export default function Operaciones() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
             <div className="rounded-lg bg-kpi-info-soft p-3 text-center">
               <p className="text-label text-kpi-info font-medium">ETD este mes</p>
-              <p className="text-kpi text-kpi-info">{creadasEsteMes}</p>
+              <p className="text-kpi text-kpi-info tabular-nums">{creadasEsteMes}</p>
             </div>
             <div className="rounded-lg bg-kpi-success-soft p-3 text-center">
               <p className="text-label text-kpi-success font-medium">Llegadas este mes</p>
-              <p className="text-kpi text-kpi-success">{llegadasEsteMes}</p>
+              <p className="text-kpi text-kpi-success tabular-nums">{llegadasEsteMes}</p>
             </div>
             <div className="rounded-lg bg-kpi-accent p-3 text-center">
               <p className="text-label text-primary-foreground/80 font-medium">Activas hoy · toda la organización</p>
-              <p className="text-kpi text-primary-foreground">{global.activasHoy}</p>
+              <p className="text-kpi text-primary-foreground tabular-nums">{global.activasHoy}</p>
             </div>
           </div>
 
@@ -177,7 +177,7 @@ function BalanceCargas({ balancePct }: { balancePct: number | null }) {
         <>
           <Progress aria-label="Balance ETD/llegadas" aria-valuenow={valorVisual} aria-valuetext={`${balancePct}%`} value={valorVisual}
             className={`h-2 min-w-[140px] flex-1 ${balancePct >= 100 ? "[&>div]:bg-success" : "[&>div]:bg-warning"}`} />
-          <span className="text-label font-medium">{balancePct}%</span>
+          <span className="text-label font-medium tabular-nums">{balancePct}%</span>
         </>
       )}
     </div>

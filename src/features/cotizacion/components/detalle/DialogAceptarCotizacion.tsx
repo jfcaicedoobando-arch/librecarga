@@ -29,7 +29,7 @@ export function DialogAceptarCotizacion({
   tieneOportunidad, hayChoqueMoneda, monedaCotizacion, monedaOportunidad,
 }: DialogAceptarCotizacionProps) {
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog open={open} onOpenChange={(v) => { if (!enviando) onOpenChange(v); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>¿Aceptar esta cotización?</AlertDialogTitle>
@@ -45,7 +45,7 @@ export function DialogAceptarCotizacion({
         {monedaNoVerificada && (
           <div role="alert" className="space-y-2 text-body-sm">
             <p>No pudimos comprobar la moneda de la oportunidad.</p>
-            <Button type="button" size="sm" variant="outline" onClick={onReintentarMoneda}>Reintentar</Button>
+            <Button type="button" size="sm" variant="outline" disabled={enviando || cargandoMoneda} onClick={onReintentarMoneda}>Reintentar</Button>
           </div>
         )}
         {hayChoqueMoneda && (

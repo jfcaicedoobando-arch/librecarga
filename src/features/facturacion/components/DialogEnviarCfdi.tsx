@@ -8,6 +8,7 @@ import { Mail, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { useQueryClient } from "@tanstack/react-query";
 import { enviarCfdiFactura, enviarCfdiRep, enviarCfdiNotaCredito } from "@/features/facturacion/services/enviarCfdiEmail";
@@ -31,6 +32,15 @@ interface Props {
 
 function esValido(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+function evaluarEmail(email: string, tocado: boolean, emailDefault?: string | null, emailSugerido?: string | null) {
+  const valido = esValido(email);
+  const sugerido = emailSugerido ?? null;
+  const limpio = email.trim();
+  const isDirty = tocado && limpio !== (emailDefault ?? sugerido ?? "").trim();
+  const esOverride = valido && sugerido !== null && limpio.toLowerCase() !== sugerido.toLowerCase();
+  return { valido, isDirty, esOverride };
 }
 
 async function enviarCfdiPor(args: {
@@ -68,9 +78,7 @@ export function DialogEnviarCfdi({
     }
   }, [open, emailDefault]);
 
-  const valido = esValido(email);
-  const emailSugerido = datosCliente?.emailSugerido ?? null;
-  const esOverride = valido && emailSugerido !== null && email.trim().toLowerCase() !== emailSugerido.toLowerCase();
+  const { valido, isDirty, esOverride } = evaluarEmail(email, tocado, emailDefault, datosCliente?.emailSugerido);
 
   const pickEmail = (nuevo: string) => { setEmail(nuevo); setTocado(true); };
 
@@ -97,10 +105,8 @@ export function DialogEnviarCfdi({
 
   const footer = (
     <>
-      <Button variant="outline" onClick={() => onOpenChange(false)} disabled={enviando}>
-        Cancelar
-      </Button>
-      <Button onClick={onSubmit} disabled={!valido || enviando}>
+      <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={enviando} />
+      <Button onClick={onSubmit} disabled={!valido || enviando} loading={enviando}>
         {enviando ? "Enviando…" : "Enviar CFDI"}
       </Button>
     </>
@@ -114,6 +120,8 @@ export function DialogEnviarCfdi({
       title={titulo ?? "Confirmar envío de CFDI"}
       description={descripcion ?? "Revisa el destinatario antes de mandar. FacturApi adjunta el PDF y XML."}
       size="md"
+      isDirty={isDirty}
+      busy={enviando}
       footer={footer}
     >
       <div className="space-y-4">
@@ -127,11 +135,12 @@ export function DialogEnviarCfdi({
             onChange={(e) => pickEmail(e.target.value)}
             placeholder="cliente@ejemplo.com"
             autoFocus
+            disabled={enviando}
             aria-invalid={!valido && email.length > 0}
           />
           {esOverride && (
-            <p className="text-body-sm text-warning flex items-center gap-1">
-              <AlertTriangle className="h-3.5 w-3.5" />
+            <p role="alert" className="text-body-sm text-warning flex items-center gap-1">
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
               Estás usando un email distinto al sugerido para este cliente.
             </p>
           )}
@@ -139,7 +148,7 @@ export function DialogEnviarCfdi({
 
         {clienteId && (
           <div className="space-y-2">
-            <Label size="sm" className="uppercase tracking-wide text-muted-foreground">
+            <Label size="sm" className="text-overline text-muted-foreground">
               Contactos del cliente
             </Label>
             <ContactosClienteList

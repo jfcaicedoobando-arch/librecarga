@@ -97,7 +97,7 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
         <DatePickerMx
           value={(valorActual(row.original, "fecha_descarga") as string | null) ?? ""}
           calendarMax={(valorActual(row.original, "fecha_devolucion") as string | null) ?? undefined}
-          onChange={(v) => setDraft(row.original.id, { fecha_descarga: v || null })}
+          disabled={Boolean(savingId)} onChange={(v) => setDraft(row.original.id, { fecha_descarga: v || null })}
           aria-label={`Fecha de descarga, contenedor ${etiquetaContenedor(row.original)}`}
           calendarLabel={`Abrir calendario de descarga, contenedor ${etiquetaContenedor(row.original)}`}
           className="w-full sm:w-48 md:w-44"
@@ -111,7 +111,7 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
         <DatePickerMx
           value={(valorActual(row.original, "fecha_devolucion") as string | null) ?? ""}
           calendarMin={(valorActual(row.original, "fecha_descarga") as string | null) ?? undefined}
-          onChange={(v) => setDraft(row.original.id, { fecha_devolucion: v || null })}
+          disabled={Boolean(savingId)} onChange={(v) => setDraft(row.original.id, { fecha_devolucion: v || null })}
           aria-label={`Fecha de devolución, contenedor ${etiquetaContenedor(row.original)}`}
           calendarLabel={`Abrir calendario de devolución, contenedor ${etiquetaContenedor(row.original)}`}
           className="w-full sm:w-48 md:w-44"

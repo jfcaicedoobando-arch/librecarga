@@ -48,7 +48,7 @@ export function BloqueClienteContactos({ clientes, clienteNombre, contactos, err
         <div className="space-y-2">
           <LabelHeredable field="modo" getter={(c) => c.modo} htmlFor={`${id}-modo`}>Modo de Transporte *</LabelHeredable>
           <Controller name="modo" render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
+            <Select value={field.value || undefined} onValueChange={field.onChange}>
               <SelectTrigger
                 id={`${id}-modo`}
                 aria-invalid={errors.modo ? true : undefined}
@@ -65,7 +65,7 @@ export function BloqueClienteContactos({ clientes, clienteNombre, contactos, err
         <div className="space-y-2">
           <LabelHeredable field="tipo" getter={(c) => c.tipo} htmlFor={`${id}-tipo`}>Tipo de Operación *</LabelHeredable>
           <Controller name="tipo" render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
+            <Select value={field.value || undefined} onValueChange={field.onChange}>
               <SelectTrigger
                 id={`${id}-tipo`}
                 aria-invalid={errors.tipo ? true : undefined}
@@ -82,7 +82,7 @@ export function BloqueClienteContactos({ clientes, clienteNombre, contactos, err
         <div className="space-y-2">
           <LabelHeredable field="clienteId" getter={(c) => c.cliente_id} htmlFor={`${id}-cliente`}>Cliente *</LabelHeredable>
           <Controller name="clienteId" render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
+            <Select value={field.value || undefined} onValueChange={field.onChange}>
               <SelectTrigger
                 id={`${id}-cliente`}
                 aria-invalid={errors.clienteId ? true : undefined}
@@ -99,7 +99,7 @@ export function BloqueClienteContactos({ clientes, clienteNombre, contactos, err
         <div className="space-y-2">
           <LabelHeredable field="incoterm" getter={(c) => c.incoterm} htmlFor={`${id}-incoterm`}>Incoterm *</LabelHeredable>
           <Controller name="incoterm" render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
+            <Select value={field.value || undefined} onValueChange={field.onChange}>
               <SelectTrigger
                 id={`${id}-incoterm`}
                 aria-invalid={errors.incoterm ? true : undefined}
@@ -122,7 +122,7 @@ export function BloqueClienteContactos({ clientes, clienteNombre, contactos, err
         </p>
         <Label htmlFor="emb-shipper">Shipper (Exportador){indicadorRequerido}</Label>
         <Controller name="shipper" render={({ field }) => (
-          <Select value={field.value} onValueChange={(v) => { field.onChange(v); if (v !== '__otro__') setValue('shipperManual', ''); }}>
+          <Select value={field.value || undefined} onValueChange={(v) => { field.onChange(v); if (v !== '__otro__') setValue('shipperManual', ''); }}>
             <SelectTrigger
               id="emb-shipper"
               aria-describedby={requisitoContactosId}
@@ -147,7 +147,7 @@ export function BloqueClienteContactos({ clientes, clienteNombre, contactos, err
       <div className="space-y-2">
         <Label htmlFor="emb-consignatario">Consignatario{indicadorRequerido}</Label>
         <Controller name="consignatario" render={({ field }) => (
-          <Select value={field.value} onValueChange={(v) => { field.onChange(v); if (v !== '__otro__') setValue('consignatarioManual', ''); }}>
+          <Select value={field.value || undefined} onValueChange={(v) => { field.onChange(v); if (v !== '__otro__') setValue('consignatarioManual', ''); }}>
             <SelectTrigger
               id="emb-consignatario"
               aria-describedby={requisitoContactosId}

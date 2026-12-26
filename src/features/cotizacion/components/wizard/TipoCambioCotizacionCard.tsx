@@ -51,6 +51,7 @@ export function TipoCambioCotizacionCard({ value, onChange, monedaCanonica }: Pr
           <CardTitle>Tipo de cambio de la cotización</CardTitle>
           {dof?.usdMxn ? (
             <Button
+              type="button"
               variant="outline"
               size="sm"
               onClick={() => onChange(dof.usdMxn)}

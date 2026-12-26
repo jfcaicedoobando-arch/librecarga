@@ -174,7 +174,7 @@ it("revierte sólo el vínculo elegido", async () => {
   expect(screen.getByRole("button", { name: "Confirmar reversión" })).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Motivo de la reversión"), { target: { value: " Orden " } });
   expect(screen.getByRole("button", { name: "Confirmar reversión" })).toBeDisabled();
-  click(/Cancelar/);
+  click(/Cancelar/); click(/Descartar/);
   expect(rpc).toHaveBeenCalledTimes(1);
   click(/Revertir vínculo/);
   fireEvent.change(screen.getByLabelText("Motivo de la reversión"), { target: { value: "Folio duplicado" } });

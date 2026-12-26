@@ -71,7 +71,7 @@ export default function BrokerLayout() {
           >
             <BrandLockup variant="horizontal" size="sm" subtitle="Portal de Brokers" />
           </Link>
-          <nav className="col-span-2 row-start-2 flex flex-wrap items-center gap-1 lg:flex-nowrap" aria-label="Portal de Brokers">
+          <nav className="col-span-2 row-start-2 flex flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap" aria-label="Portal de Brokers">
             {BROKER_NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
@@ -105,7 +105,7 @@ export default function BrokerLayout() {
       <div className="hidden sm:block">
         <PortalBreadcrumbsBar breadcrumbs={breadcrumbs} />
       </div>
-      <main id="broker-main" tabIndex={-1} className="flex-1">
+      <main id="broker-main" tabIndex={-1} className="flex-1 focus:outline-hidden">
         <PageContainer noSpacing>
           <ErrorBoundary resetKey={pathname}>
             <Outlet />

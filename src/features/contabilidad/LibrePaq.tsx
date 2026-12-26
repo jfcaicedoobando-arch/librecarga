@@ -11,6 +11,7 @@ import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
+import PaginationControls from "@/components/shared/PaginationControls";
 import { Button } from "@/components/ui/button";
 import { BridgeError, Navigation } from "./BridgeNavigation";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
@@ -181,14 +182,15 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
           <Reconciliation org={org} cutoff={link?.cutoff} />
         </TabsContent>
       </Tabs>
-      {["Movimientos", "Historial"].includes(tab) && total > 50 && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Anterior</Button>
-          Página {page + 1} de {Math.ceil(total / 50)}
-          <Button variant="outline" disabled={(page + 1) * 50 >= total} onClick={() => setPage(page + 1)}>
-            Siguiente
-          </Button>
-        </div>
+      {["Movimientos", "Historial"].includes(tab) && (
+        <PaginationControls
+          page={page}
+          totalPages={Math.ceil(total / 50)}
+          total={total}
+          pageSize={50}
+          onPageChange={setPage}
+          hideWhenSinglePage
+        />
       )}
     </BridgeReviewScope>
   );

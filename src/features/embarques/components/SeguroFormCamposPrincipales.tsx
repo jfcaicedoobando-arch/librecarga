@@ -14,9 +14,14 @@ type FormState = Omit<SeguroEmbarqueInput, "embarque_id">;
 interface Props {
   form: FormState;
   setField: <K extends keyof FormState>(k: K, v: FormState[K]) => void;
+  disabled?: boolean;
+  onDesdeInvalidChange?: (invalid: boolean) => void;
+  onHastaInvalidChange?: (invalid: boolean) => void;
 }
 
-export function SeguroFormCamposPrincipales({ form, setField }: Props) {
+export function SeguroFormCamposPrincipales({
+  form, setField, disabled = false, onDesdeInvalidChange, onHastaInvalidChange,
+}: Props) {
   return (
     <>
       <div>
@@ -35,6 +40,8 @@ export function SeguroFormCamposPrincipales({ form, setField }: Props) {
           aria-required
           value={form.vigencia_desde}
           calendarMax={form.vigencia_hasta || undefined}
+          disabled={disabled}
+          onInvalidChange={onDesdeInvalidChange}
           onChange={(v) => setField("vigencia_desde", v)}
           className="w-full"
         />
@@ -46,6 +53,8 @@ export function SeguroFormCamposPrincipales({ form, setField }: Props) {
           aria-required
           value={form.vigencia_hasta}
           calendarMin={form.vigencia_desde || undefined}
+          disabled={disabled}
+          onInvalidChange={onHastaInvalidChange}
           onChange={(v) => setField("vigencia_hasta", v)}
           errorText={
             form.vigencia_desde && form.vigencia_hasta && form.vigencia_hasta < form.vigencia_desde

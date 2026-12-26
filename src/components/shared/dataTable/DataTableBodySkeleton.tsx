@@ -56,8 +56,8 @@ export function DataTableBodySkeleton<T extends object>({
                 key={col.id}
                 className={cn(
                   meta.width, cellPad, ALIGN_CLASS[align], borderCell, meta.className,
-                  meta.sticky && "sticky left-0 z-sticky bg-background [tr:nth-child(even)_&]:bg-muted shadow-[4px_0_4px_-2px_hsl(var(--border)/0.3)]",
-                  meta.stickyRight && "sticky right-0 z-sticky bg-background [tr:nth-child(even)_&]:bg-muted shadow-[-4px_0_4px_-2px_hsl(var(--border)/0.3)]",
+                  meta.sticky && "sticky left-0 z-sticky bg-card [tr:nth-child(even)_&]:bg-muted shadow-[4px_0_4px_-2px_hsl(var(--border)/0.3)]",
+                  meta.stickyRight && "sticky right-0 z-sticky bg-card [tr:nth-child(even)_&]:bg-muted shadow-[-4px_0_4px_-2px_hsl(var(--border)/0.3)]",
                 )}
               >
                 <div className={cn("flex items-center", wrapJustify)}>

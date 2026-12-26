@@ -67,7 +67,7 @@ function ConciliacionPagoBancarioCell({
       <PopoverTrigger asChild>
         <Button
           variant="outline" size="sm"
-          className="h-7 px-2 text-label border-warning/40 text-warning hover:bg-warning/10 hover:text-warning"
+          className="min-h-11 md:min-h-0 md:h-7 px-2 text-label border-warning/40 text-warning hover:bg-warning/10 hover:text-warning"
           disabled={disabled}
         >
           <Link2 className="h-3 w-3 mr-1" /> Vincular banco
@@ -110,7 +110,7 @@ function ConciliacionPagoBancarioCell({
                     </div>
                     <Button
                       size="sm"
-                      className="h-7 px-2 text-label"
+                      className="min-h-11 md:min-h-0 md:h-7 px-2 text-label"
                       onClick={() => vincular.mutate(m.id)}
                       disabled={vincular.isPending}
                       loading={vincular.isPending}

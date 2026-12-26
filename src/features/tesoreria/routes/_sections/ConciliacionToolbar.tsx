@@ -48,6 +48,7 @@ interface Props {
 
 const permiteImportar = (piloto: boolean | null, revisar: boolean) =>
   piloto === false || (piloto === true && revisar);
+const sinVacio = (id: string) => id || undefined;
 
 export function ConciliacionToolbar({
   cuentas, cuentaId, cuentasLoading, cuentasError, reintentandoCuentas, onRetryCuentas,
@@ -58,7 +59,7 @@ export function ConciliacionToolbar({
   return (
     <Card>
       <CardContent density="compact" className="flex flex-wrap gap-3 items-center">
-        <Select value={cuentaId} onValueChange={onCuentaChange} disabled={cuentasLoading || cuentasError || cuentas.length === 0}>
+        <Select value={sinVacio(cuentaId)} onValueChange={onCuentaChange} disabled={cuentasLoading || cuentasError || cuentas.length === 0}>
           <SelectTrigger aria-label="Cuenta bancaria" className="w-full sm:w-[260px]">
             <SelectValue placeholder={textoSelectorCuenta(cuentasLoading, cuentasError, cuentas.length)} />
           </SelectTrigger>

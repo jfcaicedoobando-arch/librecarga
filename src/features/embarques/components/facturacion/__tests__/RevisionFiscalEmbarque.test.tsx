@@ -27,6 +27,10 @@ describe("revisión fiscal del embarque", () => {
     fireEvent.change(screen.getByLabelText(/Motivo de la revisión/), { target: { value: "  Cambio de cliente aprobado  " } });
     fireEvent.click(autorizar);
     expect(responder).toHaveBeenCalledExactlyOnceWith("Cambio de cliente aprobado");
+    responder.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
+    expect(responder).toHaveBeenCalledExactlyOnceWith(null);
   });
 
   it("muestra cómo proceder a los operadores sin permiso de autorización", () => {

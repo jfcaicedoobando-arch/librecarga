@@ -37,6 +37,18 @@ vi.mock("@/components/shared/emails/DestinatariosPicker", () => ({
   DestinatariosPicker: () => <div data-testid="destinatarios-picker" />,
 }));
 
+const cerrarState = vi.hoisted(() => ({ sinContexto: false }));
+vi.mock("@/components/shared/formDialogCloseContext", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/shared/formDialogCloseContext")>();
+  return {
+    ...actual,
+    useFormDialogCerrar: () => {
+      const real = actual.useFormDialogCerrar();
+      return cerrarState.sinContexto ? null : real;
+    },
+  };
+});
+
 import { EnviarDocumentoDialog } from "../EnviarDocumentoDialog";
 
 describe("EnviarDocumentoDialog", () => {
@@ -73,6 +85,18 @@ describe("EnviarDocumentoDialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("ejecuta el fallback onCancelar cuando no hay cierre guardado del shell", () => {
+    const onOpenChange = vi.fn();
+    cerrarState.sinContexto = true;
+    try {
+      render(<EnviarDocumentoDialog {...baseProps} onOpenChange={onOpenChange} />);
+      fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    } finally {
+      cerrarState.sinContexto = false;
+    }
+  });
+
   it("reinicia el borrador montado cuando cambia el ámbito de sesión", async () => {
     const { rerender } = render(<EnviarDocumentoDialog {...baseProps} />);
     const mensaje = screen.getByLabelText("Mensaje (opcional)");
@@ -88,8 +112,12 @@ describe("EnviarDocumentoDialog", () => {
   });
 
   it("muestra toggle 'marcar como enviada' cuando mostrarMarcarEnviada", () => {
+    const setMarcarEnviada = vi.fn();
+    vi.mocked(useEnvioDocumentoForm).mockReturnValueOnce({ ...formState, setMarcarEnviada });
     render(<EnviarDocumentoDialog {...baseProps} mostrarMarcarEnviada />);
     expect(screen.getByText(/Marcar el documento/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(setMarcarEnviada).toHaveBeenCalledWith(true);
   });
 
   it("protege el envío a contactos registrados durante la consulta y al reintentar", () => {

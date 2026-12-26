@@ -35,7 +35,7 @@ export function EmbarqueBadgeAdmin({ embarqueId, estado, onIrACierre }: Props) {
             type="button"
             onClick={onIrACierre}
             aria-label="Sin pendientes en el resumen. Revisar cierre"
-            className="inline-flex"
+            className="inline-flex rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Badge variant="success" className="gap-1 cursor-pointer">
               <CheckCircle2 className="h-3 w-3" />
@@ -61,7 +61,7 @@ export function EmbarqueBadgeAdmin({ embarqueId, estado, onIrACierre }: Props) {
           type="button"
           onClick={onIrACierre}
           aria-label={`Admin pendiente, ${data.pendientes} elemento(s). Ir a la pestaña de cierre`}
-          className="inline-flex"
+          className="inline-flex rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Badge variant="warning" className="gap-1 cursor-pointer">
             <CircleAlert className="h-3 w-3" />

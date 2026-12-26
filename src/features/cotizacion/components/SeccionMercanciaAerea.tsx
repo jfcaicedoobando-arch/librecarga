@@ -1,6 +1,7 @@
 import { useFormContext } from "react-hook-form";
 import { Label } from "@/components/ui/label";
 import { resumenDimensionesAereas } from "@/features/cotizacion/domain/medidasAereas";
+import { formatNumber } from "@/lib/formatters";
 import { NumericInput } from "@/components/shared/NumericInput";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -112,10 +113,10 @@ export default function SeccionMercanciaAerea({ msdsFile, setMsdsFile }: Props) 
               </TableBody>
             </Table>
           </div>
-          <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 mt-2 text-body font-semibold">
-            <span>Total piezas: {medidas.piezas}</span>
-            <span>Peso volumétrico total: {medidas.pesoVolumetricoKg.toFixed(2)} kg</span>
-            <span>Volumen total: {medidas.volumenM3.toFixed(2)} m³</span>
+          <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 mt-2 text-body font-semibold tabular-nums">
+            <span>Total piezas: {formatNumber(medidas.piezas)}</span>
+            <span>Peso volumétrico total: {formatNumber(medidas.pesoVolumetricoKg, { decimals: 2 })} kg</span>
+            <span>Volumen total: {formatNumber(medidas.volumenM3, { decimals: 2 })} m³</span>
           </div>
         </CardContent>
       </Card>

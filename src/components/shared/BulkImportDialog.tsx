@@ -86,6 +86,8 @@ export function BulkImportDialog<T>({
       title={title}
       description={description}
       size="2xl"
+      busy={step === "committing"}
+      isDirty={step === "preview"}
       stepper={{ step: stepToIndex(step), totalSteps: 3, labels: STEP_LABELS }}
       footer={
         <BulkImportFooter

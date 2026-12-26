@@ -128,7 +128,7 @@ function CxcAgingDrillDownBody({
             exportCount={listIsError ? 0 : filtradas.length}
           />
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto overscroll-contain">
             {listIsError && (
               <FinancialQueryError
                 title="No se pudieron cargar las facturas con saldo"

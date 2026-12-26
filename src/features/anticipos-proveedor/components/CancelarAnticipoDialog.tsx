@@ -4,6 +4,7 @@ import { Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { useCancelarAnticipo } from "@/features/anticipos-proveedor/hooks/useAnticipoProveedorMutations";
 import { formatCurrencySafe, formatFechaDia } from "@/lib/formatters";
@@ -52,6 +53,7 @@ export function CancelarAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
     <FormDialogShell
       open={open}
       onOpenChange={handleOpenChange}
+      isDirty={motivo.trim().length > 0}
       busy={cancelar.isPending}
       icon={Ban}
       title="¿Anular el registro de este anticipo?"
@@ -68,13 +70,14 @@ export function CancelarAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
       size="md"
       footer={
         <>
-          <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={cancelar.isPending}>
+          <FormDialogCancelarBoton onCancelar={() => handleOpenChange(false)} disabled={cancelar.isPending}>
             Volver
-          </Button>
+          </FormDialogCancelarBoton>
           <Button
             variant="destructive"
             onClick={() => void handleConfirm()}
-            disabled={cancelar.isPending}
+            disabled={cancelar.isPending || motivo.trim().length < 3}
+            loading={cancelar.isPending}
           >
             {cancelar.isPending ? "Anulando…" : "Anular registro"}
           </Button>
@@ -88,6 +91,7 @@ export function CancelarAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
           rows={3}
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
+          disabled={cancelar.isPending}
           placeholder="Ej. Registrado por error, duplicado…"
         />
       </div>

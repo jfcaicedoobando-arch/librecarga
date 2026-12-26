@@ -144,7 +144,7 @@ export function ReconciliacionTresColumnas({ embarqueId }: Props) {
             />
             <Label htmlFor="solo-varianza">Sólo con varianza</Label>
             <Tooltip>
-              <TooltipTrigger className="text-body-sm text-muted-foreground ml-2">¿qué significan las columnas?</TooltipTrigger>
+              <TooltipTrigger className="ml-2 rounded-sm text-body-sm text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">¿qué significan las columnas?</TooltipTrigger>
               <TooltipContent>
                 Cotizado: versión aceptada. Refrescado: al crear el embarque. Real: importes de facturas
                 de proveedor vigentes vinculadas.

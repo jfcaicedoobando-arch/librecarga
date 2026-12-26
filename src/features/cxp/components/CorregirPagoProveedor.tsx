@@ -62,9 +62,9 @@ function Resumen({ propuesta: p, origen, destino, fecha, cambiaCuenta }: {
     <p><strong>Cargo del PDF verificado</strong> · {formatDate(fecha)} · {p.concepto} · {p.referencia}</p>
     {cambiaCuenta ? <>
       <p className="font-medium">Saldos actuales antes y después</p>
-      <p>{origen} · {moneda(p.saldoOrigen)} → {moneda(p.saldoOrigen + p.importe)}</p>
-      <p>{destino} · {moneda(p.saldoDestino)} → {moneda(p.saldoDestino - p.importe)}</p>
-    </> : <p>El saldo actual se mantiene en {moneda(p.saldoOrigen)}. Cambian los cortes entre las dos fechas.</p>}
+      <p className="tabular-nums">{origen} · {moneda(p.saldoOrigen)} → {moneda(p.saldoOrigen + p.importe)}</p>
+      <p className="tabular-nums">{destino} · {moneda(p.saldoDestino)} → {moneda(p.saldoDestino - p.importe)}</p>
+    </> : <p className="tabular-nums">El saldo actual se mantiene en {moneda(p.saldoOrigen)}. Cambian los cortes entre las dos fechas.</p>}
     <p>Comprueba el beneficiario, la factura y el rastreo. Después de corregir el pago podrás vincular el cargo del PDF.</p>
   </div>;
 }
@@ -132,7 +132,7 @@ function Editor({ pago, factura, cerrar }: Props) {
     description="Revisa la cuenta o la fecha con el PDF verificado. Conserva el pago y el cargo originales."
     isDirty={bancos.cambio} busy={ocupado} footer={footer}>
     <div className="space-y-3 text-body-sm">
-      <p>{factura.proveedor_nombre} · {factura.folio_proveedor || factura.folio_interno} · {formatCurrency(pago.monto, pago.moneda)}</p>
+      <p className="tabular-nums">{factura.proveedor_nombre} · {factura.folio_proveedor || factura.folio_interno} · {formatCurrency(pago.monto, pago.moneda)}</p>
       <p>Pago registrado · {formatDate(pago.fecha_pago)} · {cuentaOrigen}</p>
       {!propuesta && <p>Para revisar el cambio, el cargo del PDF debe estar clasificado como costo, gasto o activo,
         con soporte identificado y sus aclaraciones resueltas.</p>}
@@ -179,7 +179,7 @@ function PagoCorregido({ cerrar, pago, fecha, cuentaDestino, estadoUrl, referenc
       <Button variant="outline" onClick={cerrar}>Cerrar</Button>
       <Button asChild><Link to={estadoUrl}>Abrir estado bancario</Link></Button>
     </>}>
-    <p role="status" className="text-body">
+    <p role="status" className="text-body tabular-nums">
       {cuentaDestino} · {formatDate(fecha)} · {formatCurrency(pago.monto, pago.moneda)}
       {referencia && <> · Referencia {referencia}</>}
     </p>

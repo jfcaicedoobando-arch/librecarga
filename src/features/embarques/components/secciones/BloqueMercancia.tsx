@@ -45,7 +45,7 @@ export function BloqueMercancia({ errors, onMsdsUpload }: Props) {
         <Controller
           name="tipoCarga"
           render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
+            <Select value={field.value || undefined} onValueChange={field.onChange}>
               <SelectTrigger id="emb-tipo-carga" {...fieldErrorProps(errors.tipoCarga)}>
                 <SelectValue placeholder="Seleccionar tipo de carga" />
               </SelectTrigger>

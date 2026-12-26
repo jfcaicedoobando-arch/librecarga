@@ -8,6 +8,7 @@
 import { Columns3, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export interface ColumnOption {
@@ -45,9 +46,10 @@ export function ColumnVisibilityMenu({ options, visibility, onToggle, onReset, i
           </span>
           {isCustom && (
             <Button
+              type="button"
               variant="ghost"
               size="sm"
-              className="h-6 px-1.5 text-body-sm"
+              className="min-h-11 md:min-h-0 md:h-6 px-1.5 text-body-sm"
               onClick={onReset}
               aria-label="Restablecer columnas a valores por defecto"
             >
@@ -60,19 +62,23 @@ export function ColumnVisibilityMenu({ options, visibility, onToggle, onReset, i
           {options.map((opt) => {
             const checked = visibility[opt.id] !== false;
             const disabled = !!opt.required;
+            const checkId = `col-vis-${opt.id}`;
             return (
-              <label
+              <div
                 key={opt.id}
                 className={`flex items-center gap-2 px-1.5 py-1 rounded-sm text-body ${disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer hover:bg-muted/50"}`}
               >
                 <Checkbox
+                  id={checkId}
                   checked={checked}
                   disabled={disabled}
                   onCheckedChange={() => !disabled && onToggle(opt.id)}
                   aria-label={`Mostrar columna ${opt.label}`}
                 />
-                <span className="flex-1">{opt.label}</span>
-              </label>
+                <Label htmlFor={checkId} className={`flex-1 font-normal ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}>
+                  {opt.label}
+                </Label>
+              </div>
             );
           })}
         </div>

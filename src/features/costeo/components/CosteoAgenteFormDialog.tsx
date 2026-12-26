@@ -11,6 +11,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { AltaRapidaProveedorAgente } from "./AltaRapidaProveedorAgente";
 import type { CosteoAgenteInput } from "@/features/costeo/services/agentes";
@@ -63,7 +64,7 @@ function AgenteIdentidadFields({ editando, form, setForm, proveedores, proveedor
           )}
         </div>
         <Select
-          value={form.proveedor_id}
+          value={form.proveedor_id || undefined}
           onValueChange={(v) => {
             const p = proveedores.find((x) => x.id === v);
             setForm({
@@ -143,9 +144,7 @@ export function CosteoAgenteFormDialog({
       size="xl"
       footer={
         <>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-            Cancelar
-          </Button>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={isPending} />
           <Button type="submit" form="agente-form" disabled={isPending} loading={isPending}>
             {editando ? "Actualizar" : "Guardar"}
           </Button>

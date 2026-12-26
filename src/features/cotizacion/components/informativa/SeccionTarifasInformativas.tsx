@@ -70,7 +70,7 @@ export default function SeccionTarifasInformativas({ tarifas, onChange, validar 
                 {esTerrestre && (
                   <div className="col-span-12 md:col-span-3">
                     <Label htmlFor={`tarifa-${t.id}-modalidad`} size="sm" className="text-muted-foreground">Modalidad</Label>
-                    <Select value={t.modalidad_equipo || ""} onValueChange={(v) => update(idx, { modalidad_equipo: v })}>
+                    <Select value={t.modalidad_equipo || undefined} onValueChange={(v) => update(idx, { modalidad_equipo: v })}>
                       <SelectTrigger id={`tarifa-${t.id}-modalidad`} aria-label={`Modalidad de la tarifa ${idx + 1}`}><SelectValue placeholder="Seleccionar…" /></SelectTrigger>
                       <SelectContent>
                         {MODALIDADES_EQUIPO_TERRESTRE.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}

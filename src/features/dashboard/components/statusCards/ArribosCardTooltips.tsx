@@ -133,7 +133,7 @@ export function CoberturaTooltipContent({
         </p>
       ) : (
         <p className="text-label text-muted-foreground border-t pt-1.5">
-          Faltan <span className="font-semibold text-foreground">{formatCurrency(faltante, "MXN")}</span> de utilidad para cubrir tus gastos fijos.
+          Faltan <span className="font-semibold text-foreground tabular-nums">{formatCurrency(faltante, "MXN")}</span> de utilidad para cubrir tus gastos fijos.
         </p>
       )}
       <p className="text-label text-muted-foreground italic">

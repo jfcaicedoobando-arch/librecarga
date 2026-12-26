@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import PaginationControls from "@/components/shared/PaginationControls";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { Badge } from "@/components/ui/badge";
@@ -145,10 +146,14 @@ export function Exceptions({ org, assignedOnly = false }: { org: string; assigne
 }
 
 function Pager({ page, total, size, change }: { page: number; total: number; size: number; change: (p: number) => void }) {
-  if (!page && total <= size) return null;
-  return <div className="flex items-center gap-3">
-    <Button variant="outline" disabled={!page} onClick={() => change(page-1)}>Anterior</Button>
-    <span aria-live="polite" className="tabular-nums">Página {page+1}</span>
-    <Button variant="outline" disabled={(page+1)*size >= total} onClick={() => change(page+1)}>Siguiente</Button>
-  </div>;
+  return (
+    <PaginationControls
+      page={page}
+      totalPages={Math.ceil(total / size)}
+      total={total}
+      pageSize={size}
+      onPageChange={change}
+      hideWhenSinglePage
+    />
+  );
 }

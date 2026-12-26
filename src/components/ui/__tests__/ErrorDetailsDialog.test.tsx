@@ -46,7 +46,7 @@ describe("ErrorDetailsDialog", () => {
     act(() => { rememberErrorReport(next); offerErrorRecovery(next); });
     // El recuperador permanece en top-3 (centrado) por debajo de los modales z-50
     // para no tapar footers ni controles laterales.
-    expect(screen.getByRole("button", { name: "Ver último diagnóstico" })).toHaveClass("top-3", "left-1/2", "z-40");
+    expect(screen.getByRole("button", { name: "Ver último diagnóstico" })).toHaveClass("top-16", "left-1/2", "z-sentry");
     fireEvent.click(screen.getByRole("button", { name: "Ver último diagnóstico" }));
     expect(screen.getByRole("dialog")).toBeVisible();
     act(() => setAuthSnapshot({ userId: "nuevo", email: null, organizationId: "otra", organizationName: null, role: null, effectiveRole: null }));

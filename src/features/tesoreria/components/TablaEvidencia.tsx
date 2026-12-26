@@ -1,4 +1,5 @@
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -54,7 +55,10 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
     ? "Incluido en apertura"
     : formatoImporteRevision(fila.pendiente / 100, moneda);
 
-  return <div ref={medir} className="min-w-0">{(mobile || estrecho) && filas.length > 0 ? (
+  return <div ref={medir} className="min-w-0">{(mobile || estrecho) ? (
+    filas.length === 0 ? (
+      <EmptyStateInline message="Sin líneas en este periodo." />
+    ) : (
     <ul className="max-h-96 divide-y overflow-y-auto rounded-md border text-body-sm" aria-label="Líneas del estado bancario">
       {filas.map((fila) => (
         <li key={fila.linea.id} className="space-y-2 px-3 py-2.5">
@@ -75,6 +79,7 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
         </li>
       ))}
     </ul>
+    )
   ) : (
     <div className="max-h-72 overflow-auto">
       <DataTable

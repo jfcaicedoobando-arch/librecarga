@@ -12,7 +12,7 @@ import { cambiosInformativos as extraerCambios, type CambioTarifa as DeltaConcep
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { GitBranch } from "lucide-react";
-import { formatDate } from "@/lib/formatters";
+import { formatCurrency, formatDate } from "@/lib/formatters";
 import { useTarifasResumen } from "@/features/costeo/hooks/useTarifasResumen";
 import type { TarifaResumen } from "@/features/costeo/services/tarifas";
 import { destinoDe, etiquetaRutaCompleta, origenDe } from "@/features/costeo";
@@ -40,6 +40,11 @@ interface Props {
 }
 
 
+function fmtDeltaMonto(valor: number | null | undefined, moneda?: string): string {
+  if (valor == null) return "—";
+  return moneda ? formatCurrency(valor, moneda) : String(valor);
+}
+
 function DeltaTable({ cambios }: { cambios: DeltaConcepto[] }) {
   const sufijo = cambios.length === 1 ? "" : "s";
   return (
@@ -47,7 +52,7 @@ function DeltaTable({ cambios }: { cambios: DeltaConcepto[] }) {
       <p className="px-3 py-1.5 text-overline bg-muted/50 text-muted-foreground">
         Snapshot del delta al convertir ({cambios.length} concepto{sufijo})
       </p>
-      <Table className="w-full text-body-sm">
+      <Table className="w-full min-w-[540px] text-body-sm">
         <TableHeader className="bg-muted/30">
           <TableRow className="text-left">
             <DetailTableHead>Concepto</DetailTableHead>
@@ -60,8 +65,8 @@ function DeltaTable({ cambios }: { cambios: DeltaConcepto[] }) {
           {cambios.map((c, i) => (
             <TableRow key={`${c.concepto ?? "x"}-${i}`} className="border-t">
               <TableCell>{c.concepto ?? "—"}</TableCell>
-              <TableCell className="text-right tabular-nums">{c.monto_anterior ?? "—"}</TableCell>
-              <TableCell className="text-right tabular-nums">{c.monto_actual ?? "—"}</TableCell>
+              <TableCell className="text-right tabular-nums">{fmtDeltaMonto(c.monto_anterior, c.moneda)}</TableCell>
+              <TableCell className="text-right tabular-nums">{fmtDeltaMonto(c.monto_actual, c.moneda)}</TableCell>
               <TableCell className="text-right tabular-nums">
                 {c.delta_pct == null ? "—" : `${c.delta_pct}%`}
               </TableCell>
