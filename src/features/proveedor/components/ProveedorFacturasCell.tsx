@@ -24,11 +24,11 @@ export function ProveedorFacturasCell({ partida }: Props) {
           key={f.factura_id}
           to={`/compras/facturas/${f.factura_id}`}
           onClick={(e) => e.stopPropagation()}
-          className="text-body-sm text-accent underline-offset-2 hover:underline"
+          className="font-mono text-body-sm text-accent underline-offset-2 hover:underline"
         >
           {f.folio_interno ?? f.folio_proveedor ?? "Ver factura"}
           {f.folio_interno && f.folio_proveedor && f.folio_proveedor !== f.folio_interno && (
-            <span className="block break-words text-label text-muted-foreground">
+            <span className="block break-words font-mono text-label text-muted-foreground">
               Folio proveedor: {f.folio_proveedor}
             </span>
           )}

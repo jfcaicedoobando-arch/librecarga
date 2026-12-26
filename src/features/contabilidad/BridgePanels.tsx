@@ -7,6 +7,7 @@ import { useBridgeField, usePilotBankStart } from "./useBridgeView";
 import { Link } from "react-router";
 import { OpeningReview, ReviewAdvice } from "./BridgeReview";
 import { esUuid } from "@/lib/esUuid";
+import { formatDate } from "@/lib/formatters";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { bridge, type Detail, label, money, movementLabel, type Operation, polizaDelAcuse } from "./bridge";
@@ -23,7 +24,7 @@ export function MovementSource({ org, id, connected, company }: { org: string; i
 
 function SourceLinks({ data }: { data: Detail }) {
   const { source, support, kind } = data;
-  const linkStyle = "text-primary underline";
+  const linkStyle = "inline-flex min-h-11 items-center text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0";
   return (
     <>
       {kind === "sale" && esUuid(source) && <Link className={linkStyle} to={`/facturacion/${source}`}>Abrir factura de venta</Link>}
@@ -31,7 +32,7 @@ function SourceLinks({ data }: { data: Detail }) {
       {data.originalAmount != null && data.coveredAmount != null && (
         <p className="tabular-nums">
           Original {money(data.originalAmount, data.currency)} · Facturado {money(data.coveredAmount, data.currency)}
-          {data.coveredOn && <> al {data.coveredOn}</>}
+          {data.coveredOn && <> al {formatDate(data.coveredOn)}</>}
         </p>
       )}
       {data.allocations?.map((part, index) => (
@@ -54,7 +55,7 @@ function SourceLinks({ data }: { data: Detail }) {
         <p key={item.source}>
           {esUuid(item.source)
             ? <Link className={linkStyle} to={`/comisiones?origen=${item.source}`}>Revisar comisión</Link>
-            : "Comisión de broker"} · {money(item.amount, "MXN")}
+            : "Comisión de broker"} · <span className="tabular-nums">{money(item.amount, "MXN")}</span>
         </p>
       ))}
     </>
@@ -68,7 +69,7 @@ function SourceHeading({ data }: { data: Detail }) {
       {data.kind && <strong>{movementLabel(data.kind, data.source, pilotStart)}{data.status && " · " + label(data.status)}</strong>}
       {data.polizaId && (
         <div>
-          <p>{polizaDelAcuse(data.polizaId, data.state === "cancelled")}</p>
+          <p className="font-mono">{polizaDelAcuse(data.polizaId, data.state === "cancelled")}</p>
           <p>El acuse conserva la referencia del envío. Confirma en LibrePaq qué pólizas están vigentes en el ejercicio.</p>
         </div>
       )}
@@ -95,9 +96,9 @@ export function EventDetail({ org, id, company }: { org: string; id: string; com
     <div className="grid min-w-0 gap-1 rounded-md bg-muted p-3 text-body-sm [overflow-wrap:anywhere]">
       <SourceHeading data={data} />
       <Amount data={data} />
-      {data.state === "cancelled" && <p>Baja · {data.cancelledOn || "Fecha por confirmar"}</p>}
-      {data.paymentOn && data.paymentOn !== data.date && <p>Fecha del pago · {data.paymentOn}</p>}
-      {data.reclassifiedOn && <p>Desvinculación · {data.reclassifiedOn}</p>}
+      {data.state === "cancelled" && <p>Baja · {data.cancelledOn ? formatDate(data.cancelledOn) : "Fecha por confirmar"}</p>}
+      {data.paymentOn && data.paymentOn !== data.date && <p>Fecha del pago · {formatDate(data.paymentOn)}</p>}
+      {data.reclassifiedOn && <p>Desvinculación · {formatDate(data.reclassifiedOn)}</p>}
       <OpeningReview data={data} />
       <ReviewAdvice data={data} />
       <SourceLinks data={data} />
@@ -149,14 +150,14 @@ export function Movements(
             <button
               type="button"
               disabled={!connected}
-              className="min-h-10 min-w-0 basis-full text-left text-primary underline [overflow-wrap:anywhere] focus-visible:outline-2 sm:flex-1"
+              className="min-h-11 min-w-0 basis-full text-left text-primary underline [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 sm:flex-1"
               aria-expanded={connected && selected === event.id}
               onClick={() => setSelected(selected === event.id ? "" : event.id)}
             >
               {movementLabel(event.kind, event.source, pilotStart)}
               {" · " + eventReference(event)}
-              {event.kind === "rep" && event.origin_state === "active" && <> · Alta · {event.origin_day}</>}
-              {event.origin_state === "cancelled" && <> · Baja {event.cancelled_on || "sin fecha confirmada"}</>}
+              {event.kind === "rep" && event.origin_state === "active" && event.origin_day && <> · Alta · {formatDate(event.origin_day)}</>}
+              {event.origin_state === "cancelled" && <> · Baja {event.cancelled_on ? formatDate(event.cancelled_on) : "sin fecha confirmada"}</>}
               {event.version != null && <span className="sr-only"> · versión {event.version}</span>}
             </button>
             {event.amount != null && <span className="tabular-nums">{money(Number(event.amount), event.currency)}</span>}
@@ -181,7 +182,7 @@ export function Movements(
             </p>
           )}
           {event.poliza_id && (
-            <p className="break-all text-body-sm">
+            <p className="break-all font-mono text-body-sm">
               {polizaDelAcuse(event.poliza_id, event.origin_state === "cancelled")}
             </p>
           )}

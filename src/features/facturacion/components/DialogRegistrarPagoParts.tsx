@@ -2,7 +2,7 @@
  *  Extraídos para que `DialogRegistrarPago` cumpla el límite de complejidad. */
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatTipoCambio } from "@/lib/formatters";
 import { useFormDialogCerrar } from "@/components/shared/formDialogCloseContext";
 
 export function ResumenSaldo({
@@ -83,7 +83,7 @@ export function NotasPago({
       )}
       {mostrarConversion && !tcBloqueado && (
         <p className="text-body-sm text-muted-foreground tabular-nums">
-          Equivalente: {formatCurrency(montoAplicado, monedaFactura)} (TC: {tipoCambio.toFixed(4)})
+          Equivalente: {formatCurrency(montoAplicado, monedaFactura)} (TC: {formatTipoCambio(tipoCambio)})
         </p>
       )}
       {montoNum > 0 && tcBloqueado && (

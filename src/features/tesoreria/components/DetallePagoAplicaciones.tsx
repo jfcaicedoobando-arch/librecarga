@@ -51,14 +51,14 @@ export function BloqueAplicaciones({ aplicaciones }: { aplicaciones: AplicacionP
                 <TableCell className="align-top">
                   <Link
                     to={rutaAplicacion(a) + (a.documento_tipo === "proveedor" ? "?tab=pagos" : "")}
-                    className={`inline-flex min-h-11 items-center text-body font-medium text-primary hover:underline${a.folio ? " font-mono" : ""}`}
+                    className={`inline-flex min-h-11 items-center text-body font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0${a.folio ? " font-mono" : ""}`}
                   >
                     {a.folio ?? "Sin folio"}
                   </Link>
                   {a.embarque_id ? (
                     <Link
                       to={`/embarques/${a.embarque_id}`}
-                      className="block text-label text-muted-foreground hover:underline"
+                      className="inline-flex min-h-11 items-center text-label text-muted-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0"
                     >
                       Ver embarque
                     </Link>

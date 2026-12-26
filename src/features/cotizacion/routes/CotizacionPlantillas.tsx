@@ -24,12 +24,14 @@ import { EditarPlantillaDialog } from "@/features/cotizacion/components/plantill
 import { PlantillasTabla } from "@/features/cotizacion/components/plantillas/PlantillasTabla";
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
+import { useDocumentTitle } from "@/hooks/shared";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import EmptyState from "@/components/empty/EmptyState";
 
 type FiltroVis = "todos" | PlantillaVisibilidad;
 
 export default function CotizacionPlantillas() {
+  useDocumentTitle("Plantillas de cotización");
   const navigate = useNavigate();
   const { organizationId } = useOrgActiva();
   const { data: plantillas = [], isLoading, isError, refetch } = useCotizacionPlantillas(organizationId);
@@ -135,6 +137,7 @@ export default function CotizacionPlantillas() {
             />
           ) : (
             <PlantillasTabla
+              key={`${busqueda}|${filtroVis}`}
               plantillas={filtradas}
               onEditar={setEditando}
               onEliminar={setAEliminar}

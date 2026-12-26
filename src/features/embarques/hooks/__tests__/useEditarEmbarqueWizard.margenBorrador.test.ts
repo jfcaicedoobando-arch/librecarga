@@ -86,7 +86,7 @@ describe('OPE-10 autorización de margen operativo', () => {
     input.puedeAutorizarMargen = true;
     input.confirmar = vi.fn(() => true);
     await ejecutarGuardarEmbarque(input);
-    expect(input.confirmar).toHaveBeenCalledWith(expect.stringContaining('3.62%'));
+    expect(input.confirmar).toHaveBeenCalledWith(expect.stringContaining('3.62 %'));
     expect(m.update).toHaveBeenCalledOnce();
   });
 });

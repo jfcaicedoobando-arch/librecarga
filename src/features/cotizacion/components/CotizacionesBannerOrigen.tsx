@@ -52,7 +52,7 @@ export function CotizacionesBannerOrigen({ hayAceptadas = true, onNuevaCotizacio
         type="button"
         variant="ghost"
         size="sm"
-        className="h-6 w-6 p-0 shrink-0"
+        className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0 p-0 shrink-0"
         aria-label="Cerrar aviso"
         onClick={() => setCerrado(true)}
       >

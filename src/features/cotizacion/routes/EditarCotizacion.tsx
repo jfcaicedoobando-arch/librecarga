@@ -7,7 +7,7 @@ import { useCotizacion, useUpdateCotizacion, useCreateCotizacion } from "@/featu
 import { useCotizacionCostos, useUpsertCotizacionCostos } from "@/features/cotizacion/hooks";
 import { useRegistrarActividad } from "@/features/auditoria";
 import { useAuth } from "@/lib/contexts/AuthContext";
-import { usePermissions } from "@/hooks/shared";
+import { usePermissions, useDocumentTitle } from "@/hooks/shared";
 import { useCotizacionWizardForm } from "@/features/cotizacion/hooks";
 import CotizacionWizardLayout from "@/features/cotizacion/components/CotizacionWizardLayout";
 import type { EstadoCatalogoClientes } from "@/features/cotizacion/components/seccionDestinatario/EstadoConsultaClientes";
@@ -32,6 +32,7 @@ export default function EditarCotizacion() {
   const { canWriteCotizaciones } = usePermissions();
   const catalogoClientes = useClientesForSelect();
   const { data: cotizacion, isLoading, isError, refetch } = useCotizacion(id);
+  useDocumentTitle(cotizacion?.folio ? `Editar cotización ${cotizacion.folio}` : "Editar cotización");
   useRegisterBreadcrumbLabel(id, cotizacion?.folio);
   const {
     data: costos, isLoading: costosLoading, isRefetchError: costosError,

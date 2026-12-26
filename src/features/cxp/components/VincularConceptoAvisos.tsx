@@ -4,7 +4,7 @@
  * dentro del límite del proyecto.
  */
 import { AlertTriangle } from "lucide-react";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatTipoCambio } from "@/lib/formatters";
 
 interface Props {
   sinTc: boolean;
@@ -16,8 +16,6 @@ interface Props {
   implicito: number | null;
   desviado: boolean;
 }
-
-const fmtTc = (n: number) => n.toFixed(4);
 
 export function VincularConceptoAvisos({
   sinTc, monedaCosto, facturaMoneda, mismaMoneda, excede, cotizadoEnFactura, implicito, desviado,
@@ -48,7 +46,7 @@ export function VincularConceptoAvisos({
       )}
       {implicito !== null && (
         <p className={`mt-0.5 text-label tabular-nums ${desviado ? "text-warning" : "text-muted-foreground"}`}>
-          T/C aplicado: {fmtTc(implicito)}
+          T/C aplicado: {formatTipoCambio(implicito)}
           {desviado && " · se desvía más de 2% del DOF, verifica el importe"}
         </p>
       )}

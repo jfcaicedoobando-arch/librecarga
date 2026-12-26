@@ -52,7 +52,7 @@ export function movimientosProveedorColumns<T extends MovimientoConSaldo>(): Col
       header: "Folio",
       accessorFn: (m) => m.folio,
       enableSorting: true,
-      meta: { width: COL_W.short, className: "font-medium" },
+      meta: { width: COL_W.short, className: "font-mono font-medium" },
       cell: ({ row }) => <span>{row.original.folio}</span>,
     },
     {
@@ -62,7 +62,7 @@ export function movimientosProveedorColumns<T extends MovimientoConSaldo>(): Col
       enableSorting: true,
       meta: {
         width: COL_W.short,
-        className: "hidden md:table-cell",
+        className: "hidden md:table-cell font-mono",
         headerClassName: "hidden md:table-cell",
       },
       cell: ({ row }) => <span>{row.original.expediente || "—"}</span>,

@@ -42,4 +42,17 @@ describe("SeccionCondicionesComerciales", () => {
     fireEvent.change(input, { target: { value: "" } });
     expect(screen.getByTestId("validez")).toHaveTextContent("none");
   });
+
+  it("SeccionCondicionesComerciales muestra y limpia error cuando la validez es inválida", () => {
+    render(<Harness />);
+    const input = screen.getByRole("textbox", { name: /Validez de la propuesta/i });
+
+    fireEvent.change(input, { target: { value: "99/99/9999" } });
+    fireEvent.blur(input);
+    expect(screen.getByText("Fecha inválida. Usa DD/MM/AAAA.")).toBeVisible();
+
+    fireEvent.change(input, { target: { value: "15/06/2099" } });
+    fireEvent.blur(input);
+    expect(screen.queryByText("Fecha inválida. Usa DD/MM/AAAA.")).not.toBeInTheDocument();
+  });
 });

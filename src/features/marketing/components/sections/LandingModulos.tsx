@@ -18,7 +18,7 @@ export function LandingModulos() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-accent">
+          <p className="mb-3 text-body font-semibold uppercase tracking-wider text-accent">
             Todo en uno
           </p>
           <h2
@@ -27,7 +27,7 @@ export function LandingModulos() {
           >
             Seis módulos diseñados para operar una agencia de carga
           </h2>
-          <p className="mt-4 text-lg text-muted-foreground">
+          <p className="mt-4 text-section font-normal text-muted-foreground">
             Desde la primera cotización hasta el cobro de la última factura. Sin
             cambiar de pestaña, sin pegar datos entre apps.
           </p>
@@ -46,15 +46,15 @@ export function LandingModulos() {
                   <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
                     <Icon className="h-6 w-6" />
                   </div>
-                  <h3 className="mb-2 text-2xl font-semibold tracking-tight text-foreground">
+                  <h3 className="mb-2 text-display font-semibold tracking-tight text-foreground">
                     {m.title}
                   </h3>
-                  <p className="mb-5 text-base leading-relaxed text-muted-foreground">
+                  <p className="mb-5 leading-relaxed text-muted-foreground">
                     {m.desc}
                   </p>
                   <ul className="space-y-1.5">
                     {m.bullets.map((b) => (
-                      <li key={b} className="flex items-center gap-2 text-sm text-foreground/85">
+                      <li key={b} className="flex items-center gap-2 text-body text-foreground/85">
                         <span className="h-1 w-1 rounded-full bg-accent" />
                         {b}
                       </li>
@@ -77,10 +77,10 @@ export function LandingModulos() {
                 <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="mb-1.5 text-base font-semibold tracking-tight text-foreground">
+                <h3 className="mb-1.5 text-section tracking-tight text-foreground">
                   {m.title}
                 </h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">
+                <p className="text-body leading-relaxed text-muted-foreground">
                   {m.desc}
                 </p>
               </Card>

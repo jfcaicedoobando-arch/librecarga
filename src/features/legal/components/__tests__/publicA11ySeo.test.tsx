@@ -6,6 +6,7 @@ import { AuthCard } from "@/features/auth/components/AuthCard";
 import NotFound from "@/features/auth/routes/NotFound";
 import { AyudaPublicShell } from "@/features/dashboard/components/AyudaPublicShell";
 import Terminos from "@/features/legal/routes/Terminos";
+import Privacidad from "@/features/legal/routes/Privacidad";
 import Seguridad from "@/features/legal/routes/Seguridad";
 
 vi.mock("@/features/dashboard/routes/Ayuda", () => ({
@@ -39,6 +40,11 @@ describe("Superficies públicas — landmarks, h1 visible, SEO y copy legal", ()
     render(<MemoryRouter><Terminos /></MemoryRouter>);
     expect(screen.getByText(/términos y condiciones/i, { selector: "p" })).toBeInTheDocument();
     expect(screen.queryByText(/datos personales/i)).not.toBeInTheDocument();
+  });
+
+  it("Privacidad en revisión oculta fecha de actualización", () => {
+    render(<MemoryRouter><Privacidad /></MemoryRouter>);
+    expect(screen.queryByText(/Actualizado/i)).not.toBeInTheDocument();
   });
 
   it("Seguridad usa tipografía semántica en aviso, tarjeta y CTA", () => {

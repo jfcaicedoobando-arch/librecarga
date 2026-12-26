@@ -23,13 +23,16 @@ export function BotonVerPago({ movimiento, onVerPago }: Props) {
   const conciliado = movimiento.estado_conciliacion === "Conciliado";
   const ref = refPagoDeMovimiento(movimiento);
 
-  if (!conciliado) return <span className="text-2xs text-muted-foreground">—</span>;
+  if (!conciliado) return <span className="text-label text-muted-foreground">—</span>;
 
   if (!ref) {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="inline-flex items-center text-muted-foreground">
+          <span
+            tabIndex={0}
+            className="inline-flex items-center text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <Link2Off className="h-3.5 w-3.5" aria-hidden />
             <span className="sr-only">Registro sin pago vinculado</span>
           </span>

@@ -40,7 +40,7 @@ export function MenuMasAccionesEmbarque(props: {
         <>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" aria-label="Más acciones" className="h-9 w-9 p-0">
+            <Button variant="ghost" size="sm" aria-label="Más acciones" className="min-h-11 min-w-11 p-0 md:h-9 md:w-9 md:min-h-0 md:min-w-0">
               <MoreHorizontal className="size-4" />
             </Button>
           </DropdownMenuTrigger>

@@ -33,11 +33,11 @@ function ContactoItem({ contacto: c, seleccionado, onPick }: ContactoItemProps) 
           <User className="h-3 w-3 text-muted-foreground" />
           {c.nombre ?? "(Sin nombre)"}
           {c.esFacturacion && (
-            <Badge variant="secondary" className="h-4 px-1 text-2xs">Facturación</Badge>
+            <Badge variant="secondary" className="h-4 px-1 text-label">Facturación</Badge>
           )}
         </div>
         {c.tipo && !c.esFacturacion && (
-          <span className="text-2xs text-muted-foreground">{c.tipo}</span>
+          <span className="text-label text-muted-foreground">{c.tipo}</span>
         )}
       </div>
       <div className="text-muted-foreground mt-0.5 truncate">{c.email}</div>
@@ -103,7 +103,7 @@ export function ContactosClienteList({
   return (
     <>
       {aviso}
-      <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto">
+      <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto overscroll-contain">
         {contactos.map((c) => (
           <ContactoItem
             key={c.id}

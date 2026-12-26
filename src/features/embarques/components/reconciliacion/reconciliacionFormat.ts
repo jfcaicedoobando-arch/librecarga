@@ -2,13 +2,13 @@
  * Helpers de formato compartidos por la tabla de reconciliación a 3 columnas.
  */
 import type { ClasificacionVarianza } from "@/lib/domain/versionadoCotizacion";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatPercent } from "@/lib/formatters";
 
 /** DRY: wrapper sobre `formatCurrency`. */
 export const fmt = (n: number, moneda: string): string =>
   formatCurrency(n, moneda || "USD");
 
-export const pct = (n: number): string => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
+export const pct = (n: number): string => `${n >= 0 ? "+" : ""}${formatPercent(n, 1)}`;
 
 /**
  * REC-01: un renglón sin factura de proveedor tiene Real = 0 por falta de

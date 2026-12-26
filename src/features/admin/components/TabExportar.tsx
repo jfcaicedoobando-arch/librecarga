@@ -80,7 +80,7 @@ export default function TabExportar() {
 
         {progress && (
           <div className="space-y-2">
-            <div id="etapa-exportacion-configuracion" className="flex items-center justify-between text-body-sm text-muted-foreground">
+            <div id="etapa-exportacion-configuracion" className="flex items-center justify-between text-body-sm text-muted-foreground tabular-nums">
               <span>
                 {progress.step} / {progress.total} · <span className="font-mono">{progress.current}</span>
                 {progress.rows > 0 ? ` (${progress.rows} filas)` : ""}

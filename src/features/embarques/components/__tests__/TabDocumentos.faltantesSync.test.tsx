@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { TabDocumentos } from "../TabDocumentos";
@@ -36,6 +36,7 @@ describe("TabDocumentos y Cierre — sincronización de documentos faltantes", (
     expect(checklist).toHaveTextContent("Bill of Lading (BL)");
     expect(checklist).toHaveTextContent("Factura Comercial");
     expect(screen.queryByText(/Sin documentos registrados/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Agregar documento/i }));
   });
 
   it("sincroniza el check documental de Cierre con embarque_docs_faltantes sin marcarlo como no aplica", () => {

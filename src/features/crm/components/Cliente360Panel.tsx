@@ -46,11 +46,11 @@ export default function Cliente360Panel({ clienteId }: Props) {
   const columns: ColumnDef<Cliente360Oportunidad, unknown>[] = defineColumns<Cliente360Oportunidad>([
     { id: "nombre", header: "Nombre", meta: { width: COL_W.texto, className: "font-medium" }, cell: ({ row }) => row.original.nombre },
     {
-      id: "monto", header: "Monto", meta: { width: COL_W.monto, align: "right" },
+      id: "monto", header: "Monto", meta: { width: COL_W.monto, align: "right", className: "tabular-nums" },
       cell: ({ row }) => formatCurrencyCompact(Number(row.original.valor_real ?? row.original.monto_estimado ?? 0), row.original.moneda),
     },
     {
-      id: "probabilidad", header: "Prob.", meta: { width: COL_W.tiny, align: "right" },
+      id: "probabilidad", header: "Prob.", meta: { width: COL_W.tiny, align: "right", className: "tabular-nums" },
       cell: ({ row }) => `${row.original.probabilidad}%`,
     },
     {
@@ -122,10 +122,10 @@ export default function Cliente360Panel({ clienteId }: Props) {
             {d.ultimaCotizacion ? (
               <div className="space-y-1 text-body-sm">
                 <div className="flex justify-between">
-                  <span className="font-medium">{d.ultimaCotizacion.folio}</span>
+                  <span className="font-mono font-medium">{d.ultimaCotizacion.folio}</span>
                   <Badge variant="outline">{d.ultimaCotizacion.estado}</Badge>
                 </div>
-                <div className="text-muted-foreground">{formatCurrencyCompact(Number(d.ultimaCotizacion.subtotal ?? 0), d.ultimaCotizacion.moneda || "MXN")}</div>
+                <div className="text-muted-foreground tabular-nums">{formatCurrencyCompact(Number(d.ultimaCotizacion.subtotal ?? 0), d.ultimaCotizacion.moneda || "MXN")}</div>
                 <Button asChild size="sm" variant="ghost">
                   <Link to={`/cotizaciones/${d.ultimaCotizacion!.id}`}>Ver cotización</Link>
                 </Button>
@@ -142,7 +142,7 @@ export default function Cliente360Panel({ clienteId }: Props) {
             {d.ultimoEmbarque ? (
               <div className="space-y-1 text-body-sm">
                 <div className="flex justify-between">
-                  <span className="font-medium">{d.ultimoEmbarque.expediente}</span>
+                  <span className="font-mono font-medium">{d.ultimoEmbarque.expediente}</span>
                   <Badge variant="outline">{d.ultimoEmbarque.estado}</Badge>
                 </div>
                 <Button asChild size="sm" variant="ghost">

@@ -3,6 +3,8 @@
  * La base exige estos datos al enviar (`crm_enviar_solicitud_pricing`).
  */
 import { useEffect, useState } from "react";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { formatNumber } from "@/lib/formatters";
 import { aNumero } from "@/features/crm/services/pricing/tiposPricing";
 import { CLASES_IMO, faltantesCargaDetalle, normalizarNumeroUN, pesoMedidaWM } from "@/features/crm/services/pricing/modoPricing";
@@ -25,10 +27,13 @@ export function CamposCargaDetalle({ datos, set, disabled }: Props) {
   return (
     <>
       {faltan.length > 0 && (
-        <p role="alert" className="col-span-full rounded-md border border-destructive/40 bg-destructive/10 p-3 text-body-sm text-destructive">
-          {datos.submodalidad === "LCL" && datos.imo === true ? "Carga suelta peligrosa" : datos.imo === true ? "Mercancía peligrosa" : "Carga suelta (LCL)"}:
-          {" "}falta {faltan.join(", ")}. Pricing no aceptará el envío sin estos datos.
-        </p>
+        <Alert variant="destructive" role="alert" className="col-span-full">
+          <AlertCircle className="size-4" aria-hidden />
+          <AlertDescription>
+            {datos.submodalidad === "LCL" && datos.imo === true ? "Carga suelta peligrosa" : datos.imo === true ? "Mercancía peligrosa" : "Carga suelta (LCL)"}:
+            {" "}falta {faltan.join(", ")}. Pricing no aceptará el envío sin estos datos.
+          </AlertDescription>
+        </Alert>
       )}
       {datos.submodalidad === "LCL" && (
         <>

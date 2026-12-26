@@ -43,9 +43,12 @@ export function HeaderWithTooltip({ label, hint }: { label: string; hint: string
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className="inline-flex items-center justify-end gap-1 cursor-help">
+        <span
+          tabIndex={0}
+          className="inline-flex items-center justify-end gap-1 cursor-help rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {label}
-          <Info className="h-3 w-3 text-muted-foreground/70" />
+          <Info className="h-3 w-3 text-muted-foreground/70" aria-hidden />
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" className="max-w-[240px] text-body-sm">

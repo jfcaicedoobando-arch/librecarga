@@ -40,4 +40,16 @@ describe("cn — escala tipográfica vs color de texto", () => {
     expect(cn("text-overline", "text-primary")).toBe("text-overline text-primary");
     expect(cn("text-body", "text-overline")).toBe("text-overline");
   });
+
+  it("cn resuelve conflictos de shadow-* propios sin borrar colores de sombra", () => {
+    expect(cn("shadow-card", "shadow-raised")).toBe("shadow-raised");
+    expect(cn("shadow-overlay", "shadow-none")).toBe("shadow-none");
+    expect(cn("shadow-card", "shadow-black/10")).toBe("shadow-card shadow-black/10");
+  });
+
+  it("cn resuelve conflictos de z-* propios con los utilitarios nativos", () => {
+    expect(cn("z-50", "z-sentry")).toBe("z-sentry");
+    expect(cn("z-overlay", "z-toast")).toBe("z-toast");
+    expect(cn("z-header", "z-sticky")).toBe("z-sticky");
+  });
 });

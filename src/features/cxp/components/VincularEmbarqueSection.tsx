@@ -172,7 +172,7 @@ export function VincularEmbarqueSection({
         total={totalConceptos}
       />
 
-      <div className="space-y-3 max-h-72 overflow-y-auto rounded-lg border p-2 bg-background">
+      <div className="space-y-3 max-h-72 overflow-y-auto overscroll-contain rounded-lg border p-2 bg-background">
         <VincularGruposSplit
           grupos={gruposFiltrados}
           seleccion={seleccion}

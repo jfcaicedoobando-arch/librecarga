@@ -19,7 +19,7 @@ export function ExportFileButton({ label, icon: Icon, tooltip, busy, onClick, di
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span>
+        <span tabIndex={disabled ? 0 : undefined} className="inline-flex rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
           <Button
             variant="outline"
             size="sm"

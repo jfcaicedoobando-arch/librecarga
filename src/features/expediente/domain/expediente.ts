@@ -7,6 +7,7 @@
  * Sin red y sin UI, para que ambas fichas se comporten idéntico.
  */
 import { diaMx, hoyMx, parseLocalMx } from "@/lib/date/mx";
+import { formatNumber } from "@/lib/formatters";
 
 /** Forma mínima de un documento del expediente (misma en cliente y proveedor). */
 export interface DocumentoExpediente {
@@ -124,7 +125,7 @@ export function formatTamano(bytes: number | null | undefined): string {
   if (!bytes || bytes <= 0) return "—";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${formatNumber(bytes / (1024 * 1024), { decimals: 1 })} MB`;
 }
 
 /**

@@ -59,7 +59,9 @@ describe("HallazgoMobileCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Revisar" }));
     expect(onMarcarRevisado).toHaveBeenCalledWith(hallazgo);
 
-    fireEvent.click(screen.getByRole("button", { name: "Abrir embarque EXP-123" }));
+    const abrirBtn = screen.getByRole("button", { name: "Abrir embarque EXP-123" });
+    expect(abrirBtn).toHaveClass("min-h-11", "min-w-11");
+    fireEvent.click(abrirBtn);
     expect(onAbrirEmbarque).toHaveBeenCalledTimes(2);
     expect(parentClick).not.toHaveBeenCalled();
   });

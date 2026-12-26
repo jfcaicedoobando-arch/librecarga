@@ -63,7 +63,7 @@ describe("Vigencia de tarifa de venta de demoras", () => {
     fireEvent.change(hasta, { target: { value: "19/03/2026" } });
 
     expect(hasta).toHaveAttribute("aria-invalid", "true");
-    expect(hasta).toHaveAccessibleDescription("El fin debe ser igual o posterior al inicio de la vigencia.");
+    expect(hasta).toHaveAccessibleDescription(expect.stringContaining("El fin debe ser igual o posterior al inicio de la vigencia."));
     expect(guardar).toBeDisabled();
     fireEvent.submit(hasta.closest("form")!);
     expect(crear).not.toHaveBeenCalled();
@@ -90,7 +90,7 @@ describe("Vigencia de tarifa de venta de demoras", () => {
     const { desde, guardar } = await abrirNuevaTarifa();
     fireEvent.change(desde, { target: { value: "" } });
     expect(desde).toHaveAttribute("aria-invalid", "true");
-    expect(desde).toHaveAccessibleDescription("Captura el inicio de la vigencia.");
+    expect(desde).toHaveAccessibleDescription(expect.stringContaining("Captura el inicio de la vigencia."));
     expect(guardar).toBeDisabled();
     fireEvent.submit(desde.closest("form")!);
     expect(crear).not.toHaveBeenCalled();

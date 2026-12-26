@@ -45,7 +45,7 @@ describe("AgenteTarifas · duplicar", () => {
     render(<MemoryRouter><AgenteTarifas /></MemoryRouter>);
     fireEvent.keyDown(screen.getByRole("button", { name: /Acciones de la tarifa/ }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Duplicar como nueva" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Cargando recargos");
+    expect(screen.getByText(/Cargando recargos/).closest('[role="status"]')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Nueva tarifa" }));
     await act(async () => terminar());

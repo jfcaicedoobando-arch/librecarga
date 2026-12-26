@@ -19,6 +19,7 @@ import { CargoFormDialog } from "./CargoFormDialog";
 import { DescargarTarifarioButton } from "./DescargarTarifarioButton";
 import { OrdenTarifarioMenu } from "./OrdenTarifarioMenu";
 import { useOrdenTarifarioMovil } from "./useOrdenTarifarioMovil";
+import { useLocalPagination } from "@/hooks/shared/useLocalPagination";
 
 interface Props { tipo: TipoCargo; orgId: string | null; puedeEditar: boolean }
 
@@ -96,6 +97,7 @@ export function CargosTab({ tipo, orgId, puedeEditar }: Props) {
     ...(puedeEditar ? [{ id: "acciones", header: "Acciones", cell: ({ row }: { row: { original: CargoTarifario } }) => acciones(row.original) }] : []),
   ]);
   const { movil, tabla, data } = useOrdenTarifarioMovil(filas, columns);
+  const { pageRows, pagination } = useLocalPagination(data, 50);
 
   return (
     <div className="space-y-3">
@@ -112,7 +114,7 @@ export function CargosTab({ tipo, orgId, puedeEditar }: Props) {
           onDownload={descargar} />
         {puedeEditar && orgId && <Button onClick={() => setEditando("nuevo")}><Plus className="mr-1 size-4" /> Nuevo cargo</Button>}
       </div>
-      <ResponsiveDataTable columns={columns} data={data} rowKey={(c) => c.id} isLoading={q.isLoading}
+      <ResponsiveDataTable columns={columns} data={pageRows} pagination={pagination} rowKey={(c) => c.id} isLoading={q.isLoading}
         mobileCard={(cargo) => <CargoTarifarioCard cargo={cargo} entidad={etiqueta} tasaIva={tasaIva} acciones={puedeEditar ? acciones(cargo) : undefined} />}
         density={TABLE_DENSITY.listado}
         isError={q.isError} onRetry={() => { void q.refetch(); }} emptyMessage="Sin cargos capturados." />

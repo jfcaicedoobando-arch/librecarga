@@ -9,7 +9,7 @@ export function LandingComoFunciona() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-accent">
+          <p className="mb-3 text-body font-semibold uppercase tracking-wider text-accent">
             Cómo funciona
           </p>
           <h2
@@ -28,12 +28,12 @@ export function LandingComoFunciona() {
           {PASOS.map((p) => (
             <div key={p.n} className="relative flex flex-col items-center text-center">
               <div className="relative z-10 mb-4 flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-primary text-primary-foreground shadow-raised">
-                <span className="text-2xl font-bold tracking-tight">{p.n}</span>
+                <span className="text-display tracking-tight">{p.n}</span>
               </div>
-              <h3 className="mb-2 text-xl font-semibold tracking-tight text-foreground">
+              <h3 className="mb-2 text-kpi tracking-tight text-foreground">
                 {p.title}
               </h3>
-              <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+              <p className="max-w-xs text-body leading-relaxed text-muted-foreground">
                 {p.desc}
               </p>
             </div>

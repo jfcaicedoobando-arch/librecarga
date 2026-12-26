@@ -24,10 +24,12 @@ import { RutaFormDialog } from "@/features/costeo/components/RutaFormDialog";
 import { CosteoRutasTable } from "@/features/costeo/components/CosteoRutasTable";
 import { computeRutaEstado, type RutaEstadoMeta } from "@/features/costeo/utils/rutaEstado";
 import { ErrorState } from "@/components/shared/states/ErrorState";
+import { useDocumentTitle } from "@/hooks/shared";
 
 type FiltroEstado = "todas" | RutaEstadoMeta["key"];
 
 export default function CosteoRutas() {
+  useDocumentTitle("Rutas marítimas");
   const { data: rutas = [], isLoading, isError, refetch } = useCosteoRutas();
   const { crear, eliminar } = useCosteoRutaMutations();
   const [open, setOpen] = useState(false);
@@ -109,6 +111,7 @@ export default function CosteoRutas() {
           <ErrorState onRetry={() => void refetch()} />
         ) : (
         <CosteoRutasTable
+          key={filtro}
           rutasOrdenadas={rutasOrdenadas}
           isLoading={isLoading}
           totalRutas={rutas.length}

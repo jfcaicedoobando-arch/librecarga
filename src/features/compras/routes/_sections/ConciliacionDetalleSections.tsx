@@ -35,7 +35,7 @@ export function HeaderPanel({
   onOpenEmbarque: () => void;
 }) {
   return (
-    <SheetHeader className="space-y-2 pr-8">
+    <SheetHeader className="space-y-2">
       <div className="flex items-center gap-2 flex-wrap">
         <SheetTitle className="font-mono text-card-title tracking-normal">{embarque.expediente}</SheetTitle>
         <EstadoConciliacionBadge estado={embarque.estado_conciliacion} />
@@ -49,7 +49,7 @@ export function HeaderPanel({
       </SheetDescription>
       <div className="pt-1">
         <Button size="sm" variant="outline" onClick={onOpenEmbarque}>
-          <ExternalLink className="mr-1 h-3.5 w-3.5" /> Abrir embarque
+          <ExternalLink className="mr-1 h-3.5 w-3.5" aria-hidden /> Abrir embarque
         </Button>
       </div>
     </SheetHeader>
@@ -111,7 +111,7 @@ export function ResumenGrid({
         </div>
         <div className="mt-2 pt-2 border-t text-label text-muted-foreground flex justify-between">
           <span>Partidas sin vínculo válido</span>
-          <span className={(huerfanas ?? 0) > 0 ? "text-destructive font-semibold" : "font-semibold"}>
+          <span className={(huerfanas ?? 0) > 0 ? "tabular-nums text-destructive font-semibold" : "tabular-nums font-semibold"}>
             {huerfanasCargando ? "Cargando…" : huerfanas ?? "No disponible"}
           </span>
         </div>

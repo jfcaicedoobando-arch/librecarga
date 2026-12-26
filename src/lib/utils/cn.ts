@@ -31,6 +31,8 @@ const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
       "font-size": [{ text: [...FONT_SIZES] }],
+      shadow: [{ shadow: ["card", "raised", "overlay", "sticky-top"] }],
+      z: [{ z: ["sticky", "header", "overlay", "toast", "sentry"] }],
     },
   },
 });

@@ -38,7 +38,9 @@ const CommandDialog = ({ children, shouldFilter, loop, inputLabel, title = "Bús
         className={`overflow-hidden p-0 shadow-overlay animate-none duration-0 data-[state=open]:animate-none data-[state=closed]:animate-none ${dialogSize["2xl"]} top-[5%] sm:top-[12%] translate-y-0 data-[state=open]:top-[5%] sm:data-[state=open]:top-[12%]`}
       >
         <DialogTitle className="sr-only">{title}</DialogTitle>
-        <DialogDescription className="sr-only">Busca embarques, clientes, proveedores y facturas</DialogDescription>
+        <DialogDescription className="sr-only">
+          {title === "Búsqueda global" ? "Busca embarques, clientes, proveedores y facturas" : title}
+        </DialogDescription>
         <Command shouldFilter={shouldFilter} loop={loop} label={inputLabel} className="[&_[cmdk-input-wrapper]]:pr-14 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
 
           {children}
@@ -76,7 +78,9 @@ const CommandList = ({ ref, className, ...props }: React.ComponentPropsWithoutRe
 
 CommandList.displayName = CommandPrimitive.List.displayName;
 
-const CommandEmpty = ({ ref, ...props }: React.ComponentPropsWithoutRef<typeof CommandPrimitive.Empty> & { ref?: React.Ref<React.ElementRef<typeof CommandPrimitive.Empty>> }) => <CommandPrimitive.Empty ref={ref} className="py-6 text-center text-body" {...props} />;
+const CommandEmpty = ({ ref, className, ...props }: React.ComponentPropsWithoutRef<typeof CommandPrimitive.Empty> & { ref?: React.Ref<React.ElementRef<typeof CommandPrimitive.Empty>> }) => (
+  <CommandPrimitive.Empty ref={ref} className={cn("py-6 text-center text-body", className)} {...props} />
+);
 
 CommandEmpty.displayName = CommandPrimitive.Empty.displayName;
 

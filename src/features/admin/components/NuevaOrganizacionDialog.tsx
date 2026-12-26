@@ -6,6 +6,7 @@ import SearchInput from "@/components/shared/SearchInput";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormField } from "@/components/shared/FormField";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { useNuevaOrganizacionUsuarios } from "@/features/admin/hooks/useNuevaOrganizacionUsuarios";
@@ -55,8 +56,8 @@ export function NuevaOrganizacionDialog({
       size="md"
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>Cancelar</Button>
-          <Button onClick={onCreate} disabled={!canSubmit} loading={isPending}>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={isPending} />
+          <Button type="button" onClick={onCreate} disabled={!canSubmit} loading={isPending}>
             {isPending ? "Creando organización…" : "Crear"}
           </Button>
         </>
@@ -73,6 +74,9 @@ export function NuevaOrganizacionDialog({
         </FormField>
         <FormField label="RFC" hint="opcional">
           <Input
+            name="rfc"
+            autoComplete="off"
+            spellCheck={false}
             value={rfc}
             onChange={(e) => onRfcChange(e.target.value)}
             placeholder="RFC (opcional)"

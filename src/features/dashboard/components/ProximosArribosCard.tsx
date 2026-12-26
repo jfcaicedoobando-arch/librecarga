@@ -56,7 +56,7 @@ export const ProximosArribosCard = memo(function ProximosArribosCard({
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-body font-medium truncate">
-            {e.expediente} — {toTitleCase(e.cliente_nombre)}
+            <span className="font-mono">{e.expediente}</span> — {toTitleCase(e.cliente_nombre)}
           </p>
           <p className="text-body-sm text-muted-foreground flex items-center gap-1.5">
             <ModoIcon modo={e.modo} size={12} />

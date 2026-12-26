@@ -32,19 +32,19 @@ export function ContenedorCell({ embarque: e, info }: ContenedorCellProps) {
       </Hint>
       {mostrarLcl && (
         <Hint label="LCL · sin contenedor asignado">
-          <Badge variant="secondary" className="text-2xs px-1.5 py-0 h-4">LCL</Badge>
+          <Badge variant="secondary" className="text-label px-1.5 py-0 h-4">LCL</Badge>
         </Hint>
       )}
       {count > 1 && (
         <Hint label={`${count} contenedores en este embarque`}>
-          <Badge variant="secondary" className="text-2xs px-1.5 py-0 h-4">+{count - 1}</Badge>
+          <Badge variant="secondary" className="text-label px-1.5 py-0 h-4">+{count - 1}</Badge>
         </Hint>
       )}
       {pendientes && (
         <TooltipProvider delayDuration={200}>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Badge variant="outline" className="text-2xs px-1.5 py-0 h-4 border-warning text-warning">Datos pendientes</Badge>
+              <Badge tabIndex={0} variant="outline" className="text-label px-1.5 py-0 h-4 border-warning text-warning focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">Datos pendientes</Badge>
             </TooltipTrigger>
             <TooltipContent>
               <p className="text-body-sm">{pendientesTitle}</p>

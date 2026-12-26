@@ -51,7 +51,7 @@ function ScrollArrow({ dir, onClick }: { dir: "left" | "right"; onClick: () => v
       size="icon"
       aria-label={dir === "left" ? "Desplazar pestañas hacia la izquierda" : "Desplazar pestañas hacia la derecha"}
       onClick={onClick}
-      className="h-7 w-7 shrink-0 rounded-full shadow-raised lg:hidden"
+      className="min-h-11 min-w-11 shrink-0 rounded-full shadow-raised md:h-7 md:w-7 md:min-h-0 md:min-w-0 lg:hidden"
     >
       <Icon className="size-4" />
     </Button>

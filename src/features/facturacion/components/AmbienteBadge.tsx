@@ -17,13 +17,14 @@ interface Props {
 
 export function AmbienteBadge({ ambiente, size = "sm", className }: Props) {
   if (ambiente !== "sandbox") return null;
-  const sizeCls = size === "md" ? "text-body-sm px-2 py-0.5" : "text-2xs px-1.5 py-0";
+  const sizeCls = size === "md" ? "text-body-sm px-2 py-0.5" : "text-label px-1.5 py-0";
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Badge
+          tabIndex={0}
           variant="outline"
-          className={`bg-warning/15 text-warning border-warning/40 font-semibold uppercase tracking-wide ${sizeCls} ${className ?? ""}`}
+          className={`bg-warning/15 text-warning border-warning/40 font-semibold uppercase tracking-wide focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${sizeCls} ${className ?? ""}`}
           aria-label="Documento timbrado en ambiente sandbox — no válido ante el SAT"
         >
           <AlertTriangle className="h-3 w-3 mr-1" />

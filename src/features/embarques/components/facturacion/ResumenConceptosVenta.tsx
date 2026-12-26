@@ -86,7 +86,7 @@ export function ResumenConceptosVenta({
         <CardTitle className="flex items-center gap-2">
           <Receipt className="h-4 w-4" /> Conceptos de Venta
           {multiContenedor && (
-            <Badge variant="outline" className="ml-1 text-2xs">
+            <Badge variant="outline" className="ml-1 text-label">
               {contenedoresActivos.length} contenedores
             </Badge>
           )}

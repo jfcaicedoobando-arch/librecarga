@@ -16,10 +16,11 @@ import type { AdjuntoPricing } from "@/features/crm/services/pricing/adjuntosPri
 import { SelectorAdjuntos } from "./SelectorAdjuntos";
 import { SelectorMsdsPricing } from "./SelectorMsdsPricing";
 import { esMsdsPricing, faltaMsdsPricing } from "@/features/crm/services/pricing/msdsPricing";
+import { formatNumber } from "@/lib/formatters";
 
 interface Props { organizationId: string; solicitudId: string; puedeAdjuntar: boolean; peligrosa?: boolean }
 
-const kb = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const kb = (b: number) => (b >= 1024 * 1024 ? `${formatNumber(b / 1024 / 1024, { decimals: 1 })} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
 const ESTILO_ADJUNTO = "flex w-36 flex-col gap-1 rounded-md border border-border p-2 text-label";
 
@@ -49,7 +50,7 @@ function Miniatura({ a }: { a: AdjuntoPricing }) {
       <a href={url} target="_blank" rel="noreferrer" aria-label={a.nombre}
         className={`${ESTILO_ADJUNTO} hover:bg-muted`}>
         {a.esImagen
-          ? <img src={url} alt={a.nombre} className="h-24 w-full rounded object-cover" loading="lazy" />
+          ? <img src={url} alt={a.nombre} width={144} height={96} decoding="async" className="h-24 w-full rounded object-cover" loading="lazy" />
           : <div className="relative flex h-24 items-center justify-center rounded bg-muted">
               <FileText className="h-8 w-8 text-muted-foreground" />
               {esMsds && <Badge variant="info" className="absolute top-1.5 right-1.5">MSDS</Badge>}

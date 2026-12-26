@@ -2,6 +2,7 @@ import { useId } from "react";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
 import { formatDateOnlyLocal, parseDateOnlyLocal } from "@/lib/date/dateOnly";
+import { hoyMx } from "@/lib/date/mx";
 
 interface Props {
   fechaLimite: Date | undefined;
@@ -19,6 +20,8 @@ export function FechaLimitePicker({ fechaLimite, onChange, disabled, onInvalidCh
       <DatePickerMx
         id={fechaId}
         value={value}
+        min={hoyMx()}
+        calendarMin={hoyMx()}
         disabled={disabled}
         onInvalidChange={onInvalidChange}
         onChange={(iso) => onChange(iso ? parseDateOnlyLocal(iso) : undefined)}

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatDate } from "@/lib/formatters";
 import { SubirEstadoPdf } from "./SubirEstadoPdf";
 import { RetirarEstadoPdf } from "./RetirarEstadoPdf";
@@ -88,7 +89,7 @@ function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
   return (
     <section className="space-y-3 rounded-md border bg-card p-3 text-body-sm" aria-label="PDF del estado bancario">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-medium">{cuenta.banco} · terminación {terminacionPdf(cuenta)} · {cuenta.moneda} · {mes}</h3>
+        <SectionHeading as="h3" variant="subsection">{cuenta.banco} · terminación {terminacionPdf(cuenta)} · {cuenta.moneda} · {mes}</SectionHeading>
         <Button type="button" variant="ghost" size="sm" disabled={ocupado || consulta.isFetching}
           onClick={() => void consulta.refetch()}>Actualizar lista</Button>
       </div>

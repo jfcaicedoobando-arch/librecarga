@@ -105,4 +105,40 @@ describe("Notas de crédito recientes", () => {
       expect(screen.getByTestId("ruta")).toHaveTextContent("/facturacion/f3");
     },
   );
+
+  it("NotasCreditoRecientes pagina 50 por página, etiqueta selects y reinicia página al filtrar", async () => {
+    const base = { motivo: "Ajuste", estado: "Timbrada", fecha_emision: "2026-11-04", moneda: "MXN", monto: 100 };
+    const todas = Array.from({ length: 55 }, (_, i) => ({
+      ...base,
+      id: `n-${i + 1}`,
+      folio: `NC-${String(i + 1).padStart(2, "0")}`,
+      factura_id: `f-${i + 1}`,
+      factura_numero: `F-${i + 1}`,
+      cliente_id: i < 5 ? "c-dos" : "c-uno",
+      cliente_nombre: i < 5 ? "Cliente Dos" : "Cliente Uno",
+    }));
+    query.mockReturnValue({ data: todas, isLoading: false, isError: false });
+    render(<MemoryRouter><NotasCreditoRecientes /></MemoryRouter>);
+    abrirNotas();
+
+    const filtroEstado = screen.getByRole("combobox", { name: "Filtrar notas por estado" });
+    const filtroCliente = screen.getByRole("combobox", { name: "Filtrar notas por cliente" });
+    expect(filtroEstado).toHaveClass("h-11", "md:h-8");
+    expect(filtroCliente).toHaveClass("h-11", "md:h-8");
+    expect(screen.getByText("NC-01")).toBeInTheDocument();
+    expect(screen.queryByText("NC-55")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /siguiente/i }));
+    expect(screen.getByText("NC-55")).toBeInTheDocument();
+    expect(screen.queryByText("NC-01")).not.toBeInTheDocument();
+
+    fireEvent.keyDown(filtroCliente, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: /Cliente Dos/i }));
+    expect(screen.getByText("NC-01")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /siguiente/i })).not.toBeInTheDocument();
+
+    fireEvent.keyDown(filtroEstado, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: "Borrador" }));
+    expect(query).toHaveBeenLastCalledWith({ estado: "Borrador", limit: 200 });
+  });
 });

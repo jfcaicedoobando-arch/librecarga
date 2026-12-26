@@ -118,7 +118,7 @@ function AccionesPago(props: Props) {
               onClick={() => onEliminar(p.id)}
               aria-label={esAnticipo ? "Revertir aplicación de anticipo" : "Eliminar pago"}
             >
-              {esAnticipo ? <Undo2 className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
+              {esAnticipo ? <Undo2 className="h-3.5 w-3.5" aria-hidden /> : <Trash2 className="h-3.5 w-3.5" aria-hidden />}
             </Button>
           </Hint>
       </div>

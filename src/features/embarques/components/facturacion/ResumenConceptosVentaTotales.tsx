@@ -52,7 +52,7 @@ function ColumnaTotal({ titulo, count, total, cardClass, badgeClass, icon, empty
         {icon}
         <div>
           <div className="text-body font-semibold">{titulo}</div>
-          <div className="text-2xs text-muted-foreground">
+          <div className="text-label text-muted-foreground">
             {ocultarImportes ? "Conceptos vinculados" : alcance ?? (incluyeIva ? "Total · IVA incluido" : "Total")}
           </div>
         </div>

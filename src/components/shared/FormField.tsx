@@ -28,6 +28,8 @@ interface FormFieldProps {
   span?: 1 | 2 | "full";
   /** Id explícito del control; si se omite se genera uno automáticamente. */
   htmlFor?: string;
+  /** Id de un `<input>` anidado dentro de un wrapper (p. ej. `div.relative`). */
+  inputId?: string;
   className?: string;
   children: ReactNode;
 }
@@ -41,6 +43,7 @@ export function FormField({
   error,
   span,
   htmlFor,
+  inputId,
   className,
   children,
 }: FormFieldProps) {
@@ -52,7 +55,7 @@ export function FormField({
   const idHijo =
     isValidElement<ControlProps>(selectTrigger) ? selectTrigger.props.id
     : isValidElement<ControlProps>(primero) ? primero.props.id : undefined;
-  const controlId = htmlFor ?? idHijo ?? `field-${autoId}`;
+  const controlId = htmlFor ?? inputId ?? idHijo ?? `field-${autoId}`;
   const errorId = `${controlId}-error`;
   const hintId = label && hint ? `${controlId}-ayuda` : undefined;
 
@@ -70,6 +73,7 @@ export function FormField({
   // Radix Select.Root no es un nodo DOM: ligar el label al trigger real.
   const control = Children.map(children, (child, index) => {
     if (index > 0 || !isValidElement<ControlProps>(child)) return child;
+    if (inputId) return child;
     if (child.type === Select) {
       return cloneElement(child, {
         children: Children.map(child.props.children, (selectChild) =>

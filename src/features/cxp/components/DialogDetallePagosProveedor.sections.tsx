@@ -108,7 +108,7 @@ function PagosList({ pagos, canEdit, pilotoBancario, onEliminarPago, onEditarPag
               </DetailTableHead>
             </>}
             <DetailTableHead>Banco</DetailTableHead>
-            <DetailTableHead className="w-12" />
+            <DetailTableHead className="w-12"><span className="sr-only">Acciones</span></DetailTableHead>
           </TableRow>
         </TableHeader>
         <TableBody className="divide-y divide-border">

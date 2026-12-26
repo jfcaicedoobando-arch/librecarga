@@ -50,12 +50,12 @@ function Calendar({
         weekday: cn("text-muted-foreground rounded-md font-normal text-label", DAY_WIDTH),
         week: "flex w-full mt-2",
         day: cn(
-          "h-11 md:h-9 text-center text-body p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+          "h-11 md:h-9 text-center text-body p-0 relative focus-within:relative focus-within:z-20",
           DAY_WIDTH,
         ),
         day_button: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-11 md:h-9 p-0 font-normal aria-selected:opacity-100 hover:bg-muted hover:text-foreground",
+          "h-11 md:h-9 p-0 font-normal hover:bg-muted hover:text-foreground",
           DAY_WIDTH,
         ),
         range_end: "day-range-end",

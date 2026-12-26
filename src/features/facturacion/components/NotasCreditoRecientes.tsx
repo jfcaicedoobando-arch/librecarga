@@ -22,6 +22,7 @@ import { NotasCreditoRecientesListado } from "./NotasCreditoRecientesListado";
 import { NotasCreditoZipButton } from "./NotasCreditoZipButton";
 import { ESTADOS_NC_CON_CFDI } from "./notasCreditoZip.constants";
 const LIMITE_NOTAS_RECIENTES = 200;
+const NOTAS_PAGE_SIZE = 50;
 const ESTADOS: Array<EstadoNotaCredito | "todos"> = ["todos", "Borrador", "Aprobada", "Timbrada", "Aplicada", "Cancelada"];
 
 function NotasCreditoRecientesDescargas({ notas, seleccion, onChange }: {
@@ -58,6 +59,7 @@ export function NotasCreditoRecientes() {
   const [open, setOpen] = useState(false);
   const [estado, setEstado] = useState<EstadoNotaCredito | "todos">("todos");
   const [cliente, setCliente] = useState<string>("todos");
+  const [page, setPage] = useState(0);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const toggle = (id: string) => setSel((prev) => {
     const next = new Set(prev);
@@ -78,6 +80,12 @@ export function NotasCreditoRecientes() {
   const filtradas = useMemo(
     () => (cliente === "todos" ? data : data.filter((n) => n.cliente_id === cliente)),
     [data, cliente],
+  );
+  const totalPages = Math.max(1, Math.ceil(filtradas.length / NOTAS_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const notasPagina = useMemo(
+    () => filtradas.slice(safePage * NOTAS_PAGE_SIZE, (safePage + 1) * NOTAS_PAGE_SIZE),
+    [filtradas, safePage],
   );
 
   const totales = useMemo(() => {
@@ -122,18 +130,20 @@ export function NotasCreditoRecientes() {
               </p>
               <Select value={estado} onValueChange={(v) => {
                 setEstado(v as EstadoNotaCredito | "todos");
+                setPage(0);
                 setSel(new Set());
               }}>
-                <SelectTrigger className="w-[150px] h-8 text-body-sm"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Filtrar notas por estado" className="w-[150px] h-11 md:h-8 text-body-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {ESTADOS.map((e) => <SelectItem key={e} value={e}>{e === "todos" ? "Todos los estados" : e}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={cliente} onValueChange={(v) => {
                 setCliente(v);
+                setPage(0);
                 setSel(new Set());
               }}>
-                <SelectTrigger className="w-[220px] h-8 text-body-sm"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Filtrar notas por cliente" className="w-[220px] h-11 md:h-8 text-body-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="todos">Todos los clientes</SelectItem>
                   {clientes.map((c) => <SelectItem key={c.id} value={c.id}>{toTitleCase(c.nombre)}</SelectItem>)}
@@ -156,7 +166,19 @@ export function NotasCreditoRecientes() {
             ) : filtradas.length === 0 ? (
               <EmptyStateInline icon={Receipt} message="No hay notas de crédito que coincidan." className="py-4" />
             ) : (
-              <NotasCreditoRecientesListado notas={filtradas} seleccion={sel} onToggle={toggle} />
+              <NotasCreditoRecientesListado
+                notas={notasPagina}
+                seleccion={sel}
+                onToggle={toggle}
+                pagination={{
+                  page: safePage,
+                  totalPages,
+                  total: filtradas.length,
+                  pageSize: NOTAS_PAGE_SIZE,
+                  onPageChange: setPage,
+                  hideWhenSinglePage: true,
+                }}
+              />
             )}
           </div>
         )}

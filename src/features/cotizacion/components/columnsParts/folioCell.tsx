@@ -23,7 +23,7 @@ export function FolioCotizacionCell({ cotizacion }: { cotizacion: CotizacionList
   return (
     <Tooltip delayDuration={300}>
       <TooltipTrigger asChild>
-        <span className="block truncate">{cotizacion.folio}</span>
+        <span tabIndex={0} className="block truncate font-mono focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs">{cotizacion.folio}</span>
       </TooltipTrigger>
       <TooltipContent side="right" className="text-body-sm max-w-[320px] break-words">
         {detalle}

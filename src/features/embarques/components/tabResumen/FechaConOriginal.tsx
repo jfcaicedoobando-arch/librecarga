@@ -20,7 +20,7 @@ export function FechaConOriginal({ actual, original }: { actual: string | null; 
       <span>{actualLabel}</span>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Badge variant="outline" className={`text-2xs font-normal ${tono}`}>
+          <Badge tabIndex={0} variant="outline" className={`text-label font-normal focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${tono}`}>
             Original: {formatDate(original)} ({signo})
           </Badge>
         </TooltipTrigger>

@@ -42,9 +42,9 @@ describe("VsRealMobileList", () => {
 
     render(<VsRealMobileList filas={[base, exceso, sinPresup]} soloExcesos={false} />);
     expect(screen.getByText("Nómina")).toBeInTheDocument();
-    expect(screen.getByText("80.0%")).toBeInTheDocument();
+    expect(screen.getByText("80.0 %")).toBeInTheDocument();
     expect(screen.getByText("Marketing")).toBeInTheDocument();
-    expect(screen.getByText("125.0%")).toBeInTheDocument();
+    expect(screen.getByText("125.0 %")).toBeInTheDocument();
     expect(screen.getByText("Excede")).toBeInTheDocument();
     expect(screen.getByText("Contingencias")).toBeInTheDocument();
     expect(screen.getByText("—")).toBeInTheDocument();

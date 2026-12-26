@@ -50,7 +50,7 @@ function HallazgoDescripcion({ hallazgo }: { hallazgo: HallazgoAuditoria }) {
     <span className="block space-y-1">
       <span className="block">
         <span className="font-medium text-foreground">Expediente:</span>{" "}
-        <span className="tabular-nums">{hallazgo.expediente}</span>
+        <span className="font-mono tabular-nums">{hallazgo.expediente}</span>
       </span>
       <span className="block">
         <span className="font-medium text-foreground">Cliente:</span>{" "}
@@ -132,7 +132,7 @@ export function AsignarResponsableDialog({
             onValueChange={ctrl.setResponsableId}
             disabled={ctrl.loadingUsers || ctrl.errorUsers}
           >
-            <SelectTrigger id={responsableId} className="h-9 text-body">
+            <SelectTrigger id={responsableId} className="min-h-11 md:h-9 md:min-h-0 text-body">
               <SelectValue
                 placeholder={ctrl.loadingUsers ? "Cargando…" : "Selecciona un responsable"}
               />

@@ -1,9 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { FechaLimitePicker } from "../FechaLimitePicker";
 
 describe("FechaLimitePicker", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("muestra la fecha formateada, actualiza a Date local y limpia a undefined", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-13T12:00:00-06:00"));
     const onChange = vi.fn();
     const { rerender } = render(
       <FechaLimitePicker fechaLimite={new Date(2026, 9, 15)} onChange={onChange} />,

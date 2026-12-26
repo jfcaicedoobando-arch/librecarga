@@ -53,4 +53,17 @@ describe("Cotización informativa", () => {
     expect(screen.getByText("Cliente requerido.")).toBeVisible();
     expect(within(tarifa).getByText("Tarifa 1: origen requerido.")).toBeVisible();
   });
+
+  it("WizardInformativa bloquea guardar cuando vigencia desde o hasta tiene fecha inválida", () => {
+    abrir();
+    const desde = screen.getByLabelText(/Vigencia desde/);
+    const hasta = screen.getByLabelText(/Vigencia hasta/);
+    fireEvent.change(desde, { target: { value: "99/99/9999" } });
+    fireEvent.blur(desde);
+    fireEvent.change(hasta, { target: { value: "88/88/8888" } });
+    fireEvent.blur(hasta);
+    expect(screen.getAllByText("Fecha inválida. Usa DD/MM/AAAA.")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Guardar tarifario" }));
+    expect(screen.queryByText("Cliente requerido.")).not.toBeInTheDocument();
+  });
 });

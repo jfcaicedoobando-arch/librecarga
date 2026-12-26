@@ -13,7 +13,7 @@ describe("Etiquetas de captura financiera", () => {
       total="100" onTotal={vi.fn()} saldoTotal={100} tcDof={null} formaPago="03" onFormaPago={vi.fn()}
       cuentaId="" onCuentaId={vi.fn()} cuentasMoneda={[]} referencia="" onReferencia={vi.fn()} />);
     const fecha = screen.getByRole("textbox", { name: "Fecha del cobro" });
-    expect(fecha).toHaveAccessibleDescription("Formato DD/MM/AAAA.");
+    expect(fecha).toHaveAccessibleDescription(/Formato DD\/MM\/AAAA\./);
     expect(screen.getByLabelText("Forma de pago")).toHaveAccessibleDescription("Catálogo SAT");
     expect(screen.getByLabelText("Cuenta bancaria")).toHaveAccessibleDescription("Opcional");
     fireEvent.change(fecha, { target: { value: "04/11/2026" } });
@@ -42,7 +42,7 @@ describe("Etiquetas de captura financiera", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reintentar tipo de cambio" }));
     expect(refetch).toHaveBeenCalledOnce();
     view.rerender(<DialogCobroLoteDatos {...props} tcDof={{ ...props.tcDof, eurMxn: 22 }} />);
-    expect(screen.getByText(/TC DOF EUR 22 .*2026-10-30/)).toBeVisible();
+    expect(screen.getByText(/TC DOF EUR 22 .*30\/10\/2026/)).toBeVisible();
     expect(screen.getByLabelText("Referencia bancaria")).toHaveValue("EUR-100");
   });
 

@@ -17,7 +17,7 @@ export function LandingDemo() {
     >
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-accent">
+          <p className="mb-3 text-body font-semibold uppercase tracking-wider text-accent">
             Demo · 60 segundos
           </p>
           <h2
@@ -26,7 +26,7 @@ export function LandingDemo() {
           >
             Mira Libre Carga en 60 segundos
           </h2>
-          <p className="mt-4 text-lg text-muted-foreground">
+          <p className="mt-4 text-section font-normal text-muted-foreground">
             Recorrido rápido: cotizar, convertir a embarque, dar tracking al cliente y facturar.
           </p>
         </div>
@@ -36,11 +36,11 @@ export function LandingDemo() {
             <span className="flex h-20 w-20 items-center justify-center rounded-full bg-accent/20 ring-1 ring-accent/40">
               <PlayCircle className="h-10 w-10 text-accent" />
             </span>
-            <p className="text-lg font-semibold">Conoce Libre Carga</p>
-            <p className="max-w-md text-center text-sm text-primary-foreground/75">
+            <p className="text-section">Conoce Libre Carga</p>
+            <p className="max-w-md text-center text-body text-primary-foreground/75">
               Estamos grabando el recorrido oficial. Mientras tanto, podemos darte una demo guiada en vivo.
             </p>
-            <span className="rounded-full bg-primary-foreground/10 px-3 py-1 text-xs font-semibold text-primary-foreground/85">
+            <span className="rounded-full bg-primary-foreground/10 px-3 py-1 text-label font-semibold text-primary-foreground/85">
               1:00
             </span>
           </div>

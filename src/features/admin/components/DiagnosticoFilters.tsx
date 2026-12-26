@@ -2,6 +2,7 @@
  * DiagnosticoFilters — Controles de filtrado para `/admin/diagnostico`.
  * Sin lógica de datos: sólo recibe valores y callbacks.
  */
+import { useState } from "react";
 import SearchInput from "@/components/shared/SearchInput";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { FormField } from "@/components/shared/FormField";
@@ -46,6 +47,7 @@ export function DiagnosticoFilters({
   onToChange,
   onReset,
 }: Props) {
+  const [inv, setInv] = useState({ d: false, h: false });
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border bg-card p-4 md:grid-cols-3">
       <FormField label="Buscar en mensaje" htmlFor="diag-search">
@@ -80,8 +82,11 @@ export function DiagnosticoFilters({
       <FormField label={RANGO_DESDE_LABEL} htmlFor="diag-from">
         <DatePickerMx
           calendarLabel="Abrir calendario de fecha inicial"
+          max={to || undefined}
           calendarMax={to || undefined}
           value={from ?? ""}
+          onInvalidChange={(d) => setInv((p) => ({ ...p, d }))}
+          aria-invalid={inv.d || undefined}
           onChange={(v) => onFromChange(v || null)}
           className="w-full"
         />
@@ -89,8 +94,11 @@ export function DiagnosticoFilters({
       <FormField label={RANGO_HASTA_LABEL} htmlFor="diag-to">
         <DatePickerMx
           calendarLabel="Abrir calendario de fecha final"
+          min={from || undefined}
           calendarMin={from || undefined}
           value={to ?? ""}
+          onInvalidChange={(h) => setInv((p) => ({ ...p, h }))}
+          aria-invalid={inv.h || undefined}
           onChange={(v) => onToChange(v || null)}
           className="w-full"
         />

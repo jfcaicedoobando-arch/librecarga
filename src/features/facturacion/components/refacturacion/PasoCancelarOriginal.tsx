@@ -3,6 +3,7 @@
  * nueva factura se emitió sin relación).
  */
 import { Ban, CheckCircle2, Clock, TriangleAlert } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
@@ -56,28 +57,30 @@ export function PasoCancelarOriginal(props: Props) {
       </div>
 
       {cancelada ? (
-        <div className="rounded-md border border-success/30 bg-success/5 p-3 text-body flex items-start gap-2">
-          <CheckCircle2 className="h-4 w-4 text-success mt-0.5" />
-          <span>La factura original ya está fuera de circulación. Puedes continuar.</span>
-        </div>
+        <Alert variant="success" role="status">
+          <CheckCircle2 className="h-4 w-4" aria-hidden />
+          <AlertDescription>
+            La factura original ya está fuera de circulación. Puedes continuar.
+          </AlertDescription>
+        </Alert>
       ) : enTramite ? (
         <div className="space-y-3">
-          <div className="rounded-md border border-warning/30 bg-warning/5 p-3 text-body flex items-start gap-2">
-            <Clock className="h-4 w-4 text-warning mt-0.5" />
-            <span>{AVISO_ORIGINAL_EN_VERIFICACION}</span>
-          </div>
+          <Alert variant="warning" role="status">
+            <Clock className="h-4 w-4" aria-hidden />
+            <AlertDescription>{AVISO_ORIGINAL_EN_VERIFICACION}</AlertDescription>
+          </Alert>
           <Button variant="outline" onClick={props.onRefrescar}>Actualizar estado</Button>
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="rounded-md border border-warning/30 bg-warning/5 p-3 text-body-sm flex items-start gap-2">
-            <TriangleAlert className="h-4 w-4 text-warning mt-0.5 shrink-0" />
-            <span>
+          <Alert variant="warning">
+            <TriangleAlert className="h-4 w-4" aria-hidden />
+            <AlertDescription className="text-body-sm">
               {rechazada
                 ? "El SAT no aceptó la cancelación del CFDI original: vuelve a solicitarla para continuar."
                 : "Si el CFDI supera $1,000 MXN, el SAT puede tardar hasta 72 h en aceptar la cancelación (regla 2.7.1.34). El sistema da seguimiento automático y podrás continuar en cuanto la solicitud quede registrada."}
-            </span>
-          </div>
+            </AlertDescription>
+          </Alert>
           <div className="flex flex-wrap gap-2">
             <Button
               variant="destructive"

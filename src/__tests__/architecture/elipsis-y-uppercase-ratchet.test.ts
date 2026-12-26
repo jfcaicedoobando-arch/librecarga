@@ -17,8 +17,11 @@ const ARCHIVOS_UI = () =>
     ignore: ["**/__tests__/**", "**/*.test.tsx", "src/test/**"],
   });
 
-/** Literal de texto entre comillas dobles o template literal que termina en "..." (no rutas ni comentarios). */
-const ELIPSIS_ASCII = /(["`])([^"\n`{}<>/\\$]*[A-Za-zÁÉÍÓÚáéíóúñ][^"\n`{}<>/\\$]*)\.\.\.\1/g;
+/** Literal entre comillas dobles, simples o template literal que termina en "..." (no rutas ni comentarios). */
+const ELIPSIS_ASCII = /(["'`])([^"'`\n{}<>/\\$]*[A-Za-zÁÉÍÓÚáéíóúñ][^"'`\n{}<>/\\$]*)\.\.\.\1/g;
+
+/** Texto JSX visible que termina en "..." antes de una etiqueta de cierre. */
+const ELIPSIS_JSX = />([^<>\n{}]*[A-Za-zÁÉÍÓÚáéíóúñ][^<>\n{}]*)\.\.\.\s*</g;
 
 function sinComentarios(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/[^\n]*/gm, "");
@@ -27,7 +30,8 @@ function sinComentarios(src: string): string {
 function archivosConElipsisAscii(): Record<string, number> {
   const resultado: Record<string, number> = {};
   for (const archivo of ARCHIVOS_UI()) {
-    const ocurrencias = sinComentarios(readFileSync(archivo, "utf8")).match(ELIPSIS_ASCII)?.length ?? 0;
+    const limpio = sinComentarios(readFileSync(archivo, "utf8"));
+    const ocurrencias = (limpio.match(ELIPSIS_ASCII)?.length ?? 0) + (limpio.match(ELIPSIS_JSX)?.length ?? 0);
     if (ocurrencias > 0) resultado[archivo] = ocurrencias;
   }
   return resultado;
@@ -50,11 +54,11 @@ function contarUppercase(): number {
  * Ola 3 · O3.5 — la deuda bajó de 146 a 131 al adoptar `text-overline` en
  * las micro-etiquetas manuales de CxP, admin, costeo, cotización y
  * anticipos.
- * Ola ERP Design-System — bajó de 131 a 85 (R1), 67 (R2) y 66 (R6) al
+ * Ola ERP Design-System — bajó de 131 a 85 (R1), 67 (R2), 66 (R6) y 65 (R7) al
  * completar la migración de micro-etiquetas a `text-overline`. Mantén este
  * número igual al conteo real al migrar más.
  */
-const DEUDA_CONGELADA = 66;
+const DEUDA_CONGELADA = 65;
 const HOLGURA = 10;
 const MAX_UPPERCASE = DEUDA_CONGELADA + HOLGURA;
 
@@ -69,5 +73,12 @@ describe("arquitectura · micro-tipografía", () => {
 
   it(`no supera ${MAX_UPPERCASE} usos de "uppercase" (labels de KPI van sin mayúsculas)`, () => {
     expect(contarUppercase()).toBeLessThanOrEqual(MAX_UPPERCASE);
+  });
+
+  it("mantiene el tope de uppercase sincronizado (si migraste archivos, baja el tope)", () => {
+    expect(
+      DEUDA_CONGELADA - contarUppercase(),
+      "Hay margen de sobra en el ratchet de uppercase: ajusta DEUDA_CONGELADA al conteo real.",
+    ).toBeLessThanOrEqual(HOLGURA);
   });
 });

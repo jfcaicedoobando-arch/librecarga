@@ -1,5 +1,6 @@
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
+import { useDocumentTitle } from "@/hooks/shared";
 import CotizacionWizardLayout from "@/features/cotizacion/components/CotizacionWizardLayout";
 import { ConflictoPestanaAlert } from "@/features/cotizacion/components/wizard/ConflictoPestanaAlert";
 import { ConflictoSelloAlert } from "@/features/cotizacion/components/wizard/ConflictoSelloAlert";
@@ -13,6 +14,7 @@ import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { useNuevaCotizacionPageController } from "./useNuevaCotizacionPageController";
 
 export default function NuevaCotizacion() {
+  useDocumentTitle("Nueva cotización");
   const { user } = useAuth();
   const { organizationId } = useOrgActiva();
   // Cambiar de usuario/tenant descarta la memoria React anterior antes de leer/escribir.

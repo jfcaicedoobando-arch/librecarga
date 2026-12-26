@@ -53,7 +53,7 @@ export function proveedorContactosColumns(
       id: "email",
       header: "Correo",
       accessorFn: (c) => c.email,
-      cell: ({ row }) => <span className="text-body-sm">{row.original.email || "—"}</span>,
+      cell: ({ row }) => <span className={row.original.email ? "font-mono text-body-sm" : "text-body-sm"}>{row.original.email || "—"}</span>,
     },
     {
       id: "telefono",

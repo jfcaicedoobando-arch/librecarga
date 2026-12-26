@@ -98,6 +98,8 @@ export default function EditarProveedorIdentidadFields({ c }: Props) {
           <Label htmlFor="editar-proveedor-rfc">{c.rfcLabel} *</Label>
           <Input
             id="editar-proveedor-rfc"
+            name="rfc"
+            autoComplete="off"
             spellCheck={false}
             value={c.form.rfc}
             onChange={(e) => c.setField("rfc", e.target.value)}

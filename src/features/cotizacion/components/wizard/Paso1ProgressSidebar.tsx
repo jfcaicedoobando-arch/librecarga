@@ -101,7 +101,7 @@ export default function Paso1ProgressSidebar({ esMaritimo }: Props) {
           <p className="text-body-sm text-muted-foreground">
             {completas} de {total} secciones completas{modoLabel}
           </p>
-          <Progress value={pct} className="h-1.5" />
+          <Progress value={pct} aria-label="Avance de las secciones del Paso 1" className="h-1.5" />
           {faltantes.length > 0 && (
             <p className="text-body-sm text-muted-foreground">
               Falta: {faltantes.map((s) => s.label).join(", ")}

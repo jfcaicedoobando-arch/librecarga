@@ -107,7 +107,7 @@ export function CierreCheckItem({
             <p className={`text-body font-medium ${noAplica ? "text-muted-foreground" : ""}`}>
               {meta.label}
             </p>
-            <Badge variant="outline" className="text-2xs font-normal">
+            <Badge variant="outline" className="text-label font-normal">
               {meta.responsable}
             </Badge>
           </div>

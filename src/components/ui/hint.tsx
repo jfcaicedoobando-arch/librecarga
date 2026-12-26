@@ -1,4 +1,7 @@
-import { useState, type ReactElement, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useState, type ReactElement, type ReactNode } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Tooltip,
   TooltipContent,
@@ -16,6 +19,45 @@ interface HintProps {
   className?: string;
   /** Mantiene cerrado el tooltip sin desmontar el hijo ni perder foco/refs. */
   suppressed?: boolean;
+}
+
+const NON_FOCUSABLE_TAGS = new Set(["span", "div", "p", "svg"]);
+const FOCUSABLE_TAGS = new Set(["button", "a", "input", "select", "textarea"]);
+
+function hasFocusableDescendant(node: ReactNode): boolean {
+  for (const item of Children.toArray(node)) {
+    if (!isValidElement<{ children?: ReactNode; disabled?: boolean; tabIndex?: number }>(item)) continue;
+    if (item.props.disabled) continue;
+    const isInteractive =
+      (typeof item.type === "string" && FOCUSABLE_TAGS.has(item.type))
+      || item.type === Button
+      || (typeof item.props.tabIndex === "number" && item.props.tabIndex >= 0);
+    if (isInteractive || hasFocusableDescendant(item.props.children)) return true;
+  }
+  return false;
+}
+
+function makeKeyboardFocusable(child: ReactElement): ReactElement {
+  if (!isValidElement<{ tabIndex?: number; disabled?: boolean; className?: string; children?: ReactNode }>(child)) {
+    return child;
+  }
+  const isNonFocusable =
+    (typeof child.type === "string" && NON_FOCUSABLE_TAGS.has(child.type)) || child.type === Badge;
+  if (
+    !isNonFocusable
+    || child.props.tabIndex !== undefined
+    || child.props.disabled
+    || hasFocusableDescendant(child.props.children)
+  ) {
+    return child;
+  }
+  return cloneElement(child, {
+    tabIndex: 0,
+    className: cn(
+      child.props.className,
+      "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs",
+    ),
+  });
 }
 
 /**
@@ -38,6 +80,7 @@ export function Hint({
   const [open, setOpen] = useState(false);
   if (label === undefined || label === null || label === "") return children;
   const visible = open && !suppressed;
+  const trigger = makeKeyboardFocusable(children);
   return (
     <Tooltip
       delayDuration={delayDuration}
@@ -46,7 +89,7 @@ export function Hint({
         setOpen(suppressed ? false : next);
       }}
     >
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipTrigger asChild>{trigger}</TooltipTrigger>
       <TooltipContent side={side} className={className}>
         {label}
       </TooltipContent>

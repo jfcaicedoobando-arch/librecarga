@@ -10,6 +10,7 @@ import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { GLOSARIO, MODULOS } from "./ayudaContent";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { GuiaPrimerosPasos } from "@/features/dashboard/components/primeros-pasos/GuiaPrimerosPasos";
+import { useDocumentTitle } from "@/hooks/shared";
 
 import { normalizarBusqueda } from "./ayudaBusqueda";
 import { AyudaPreguntas } from "./AyudaPreguntas";
@@ -20,6 +21,7 @@ import { AyudaPreguntas } from "./AyudaPreguntas";
  * v13.118.1 — Glosario expandido y 12 módulos por rol con índice clickeable.
  */
 export default function Ayuda() {
+  useDocumentTitle("Centro de ayuda");
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState("faq");
   const inputRef = useRef<HTMLInputElement>(null);

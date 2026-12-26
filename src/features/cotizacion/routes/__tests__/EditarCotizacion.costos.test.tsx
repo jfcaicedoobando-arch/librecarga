@@ -12,6 +12,7 @@ const { costos, cotizacion, montarEditor } = vi.hoisted(() => ({
 vi.mock("@/hooks/shared", () => ({
   usePermissions: () => ({ canWriteCotizaciones: true }),
   useToast: () => ({ toast: vi.fn() }),
+  useDocumentTitle: vi.fn(),
 }));
 vi.mock("@/features/auditoria", () => ({ useRegistrarActividad: () => ({}) }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }) }));

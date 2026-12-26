@@ -8,13 +8,13 @@ import { Label } from "@/components/ui/label";
 import { FormField } from "@/components/shared/FormField";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CheckCircle2, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { CheckCircle2, AlertCircle } from "lucide-react";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { translateAuthError } from "@/lib/auth/translateAuthError";
 import { getFirstFieldError } from "./SignupForm.helpers";
-import { PASSWORD_MIN, PASSWORD_MAX } from "@/lib/passwords/policy";
+import { PASSWORD_MAX } from "@/lib/passwords/policy";
 import { signupSchema, type SignupFields, type SignupValues } from "./SignupForm.schema";
-import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
+import { SignupPasswordField } from "./SignupPasswordField";
 
 
 export function SignupForm() {
@@ -111,30 +111,13 @@ export function SignupForm() {
       <FormField label="Email de trabajo" error={errors.email?.message}>
         <Input id="signup-email" type="email" spellCheck={false} placeholder="tu@agencia.com" autoComplete="email" {...register("email")} />
       </FormField>
-      <FormField label="Contraseña" error={errors.password?.message}>
-        <div className="relative">
-          <Input
-            id="signup-password"
-            type={mostrarContrasena ? "text" : "password"}
-            placeholder={`Mínimo ${PASSWORD_MIN} caracteres`}
-            autoComplete="new-password"
-            maxLength={PASSWORD_MAX}
-            className="pr-11"
-            {...register("password")}
-          />
-          <button
-            type="button"
-            onClick={() => setMostrarContrasena((v) => !v)}
-            className="absolute right-0 top-1/2 -translate-y-1/2 flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            aria-controls="signup-password signup-password2"
-            aria-label={mostrarContrasena ? "Ocultar contraseña" : "Mostrar contraseña"}
-            aria-pressed={mostrarContrasena}
-          >
-            {mostrarContrasena ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
-          </button>
-        </div>
-        <PasswordStrengthMeter password={form.watch("password")} />
-      </FormField>
+      <SignupPasswordField
+        registration={register("password")}
+        password={form.watch("password")}
+        error={errors.password?.message}
+        visible={mostrarContrasena}
+        onToggle={() => setMostrarContrasena((v) => !v)}
+      />
 
       <FormField label="Confirmar contraseña" error={errors.password2?.message}>
         <Input
@@ -142,6 +125,7 @@ export function SignupForm() {
           type={mostrarContrasena ? "text" : "password"}
           placeholder="Repite tu contraseña"
           autoComplete="new-password"
+          spellCheck={false}
           maxLength={PASSWORD_MAX}
           {...register("password2")}
         />

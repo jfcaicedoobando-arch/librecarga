@@ -5,6 +5,7 @@
  *              para bajar complejidad ciclomática y respetar `max-lines`.
  */
 import { ShieldCheck, Ban } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatFechaHora } from "@/lib/formatters";
@@ -27,16 +28,19 @@ export function Field({ label, value, mono = false }: { label: string; value: Re
 export function CanceladaBanner({ fecha, motivo }: { fecha: string | null; motivo: string | null }) {
   const fechaTxt = fecha ? formatFechaHora(fecha) : null;
   return (
-    <div className="mb-3 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-body-sm">
-      <div className="flex items-center gap-2 font-medium text-destructive">
-        <Ban className="h-3.5 w-3.5" /> Factura cancelada{fechaTxt ? ` · ${fechaTxt}` : ""}
-      </div>
-      {motivo && (
-        <p className="mt-1 text-muted-foreground whitespace-pre-wrap">
-          <span className="font-medium">Motivo:</span> {motivo}
+    <Alert variant="destructive" className="mb-3 px-3 py-2 [&>svg]:left-3 [&>svg]:top-2.5 [&>svg~*]:pl-5">
+      <Ban className="h-3.5 w-3.5" aria-hidden />
+      <AlertDescription className="text-body-sm">
+        <p className="font-medium text-destructive">
+          Factura cancelada{fechaTxt ? ` · ${fechaTxt}` : ""}
         </p>
-      )}
-    </div>
+        {motivo && (
+          <p className="mt-1 text-muted-foreground whitespace-pre-wrap">
+            <span className="font-medium">Motivo:</span> {motivo}
+          </p>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 }
 

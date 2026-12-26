@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { Trophy } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { usePermissions } from "@/hooks/shared";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 
@@ -13,36 +14,32 @@ export function OportunidadGanadaBanner({ cotizacionGanadoraId, embarqueGanadorI
   const puedeVerEmbarque = hasRouteAccess(role, "/embarques/:id");
   if (!cotizacionGanadoraId && !embarqueGanadorId) return null;
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-success/40 bg-success/10 p-3 text-body">
-      <Trophy className="size-5 text-success shrink-0" />
-      <div className="flex-1">
-        <p className="font-medium text-success dark:text-success">
-          Oportunidad ganada
-        </p>
-        <p className="text-body-sm text-muted-foreground">
-          {cotizacionGanadoraId && (
-            <>
-              Cotización:{" "}
-              <Link to={`/cotizaciones/${cotizacionGanadoraId}`} className="underline">
-                ver cotización
+    <Alert variant="success">
+      <Trophy className="size-4" aria-hidden />
+      <AlertTitle>Oportunidad ganada</AlertTitle>
+      <AlertDescription className="text-body-sm">
+        {cotizacionGanadoraId && (
+          <>
+            Cotización:{" "}
+            <Link to={`/cotizaciones/${cotizacionGanadoraId}`} className="underline">
+              ver cotización
+            </Link>
+          </>
+        )}
+        {cotizacionGanadoraId && embarqueGanadorId && " · "}
+        {embarqueGanadorId && (
+          <>
+            Embarque:{" "}
+            {puedeVerEmbarque ? (
+              <Link to={`/embarques/${embarqueGanadorId}`} className="underline">
+                ver embarque
               </Link>
-            </>
-          )}
-          {cotizacionGanadoraId && embarqueGanadorId && " · "}
-          {embarqueGanadorId && (
-            <>
-              Embarque:{" "}
-              {puedeVerEmbarque ? (
-                <Link to={`/embarques/${embarqueGanadorId}`} className="underline">
-                  ver embarque
-                </Link>
-              ) : (
-                <span>generado</span>
-              )}
-            </>
-          )}
-        </p>
-      </div>
-    </div>
+            ) : (
+              <span>generado</span>
+            )}
+          </>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 }

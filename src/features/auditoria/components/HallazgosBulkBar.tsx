@@ -22,14 +22,14 @@ export function HallazgosBulkBar({ count, onMarcar, onLimpiar }: Props) {
         <Button
           size="sm"
           variant="ghost"
-          className="h-7 text-body-sm gap-1"
+          className="min-h-11 md:h-7 md:min-h-0 text-body-sm gap-1"
           onClick={onLimpiar}
         >
           <X className="h-3.5 w-3.5" /> Limpiar
         </Button>
         <Button
           size="sm"
-          className="h-7 text-body-sm gap-1"
+          className="min-h-11 md:h-7 md:min-h-0 text-body-sm gap-1"
           onClick={onMarcar}
         >
           <CheckCircle2 className="h-3.5 w-3.5" /> Marcar como revisados

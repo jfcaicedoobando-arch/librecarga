@@ -35,7 +35,14 @@ export function ConfirmarPerfilFiscal({ disabled, onConfirmar }: Props) {
       </div>
       <div className="max-w-xs space-y-1">
         <Label htmlFor="perfil-fiscal-vigencia">Vigente desde (opcional)</Label>
-        <DatePickerMx id="perfil-fiscal-vigencia" value={fecha} onChange={setFecha} disabled={disabled} />
+        <DatePickerMx
+          id="perfil-fiscal-vigencia"
+          value={fecha}
+          onChange={setFecha}
+          onInvalidChange={setErrorFecha}
+          calendarLabel="Elegir fecha de vigencia"
+          disabled={disabled}
+        />
         {errorFecha && <p role="alert" className="text-body-sm text-destructive">Corrige la fecha o deja el campo vacío.</p>}
         <p className="text-label text-muted-foreground">Captura la fecha efectiva si la conoces.</p>
       </div>

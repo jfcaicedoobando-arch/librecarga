@@ -32,6 +32,7 @@ import { PeriodoMensualToolbar, FuenteEerrToggle, ProfitSubNav } from "@/feature
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { FreshnessBadge } from "@/components/shared/FreshnessBadge";
 import { getErrorMessage } from "@/lib/errors";
+import { formatTipoCambio } from "@/lib/formatters";
 import { useDocumentTitle } from "@/hooks/shared";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 
@@ -127,7 +128,7 @@ export default function DashboardEjecutivoPage() {
               <AlertTitle>Tipo de cambio no disponible</AlertTitle>
               <AlertDescription>
                 No se pudo consultar el TC del DOF; los saldos en dólares se valuaron con el tipo de
-                cambio de respaldo ({data.tipoCambioUsd.toFixed(4)} MXN/USD). Úsalo sólo como referencia.
+                cambio de respaldo ({formatTipoCambio(data.tipoCambioUsd)} MXN/USD). Úsalo sólo como referencia.
               </AlertDescription>
             </Alert>
           )}

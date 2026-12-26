@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { formatFechaEs } from "@/lib/formatters";
+import { formatFechaEs, formatTipoCambio } from "@/lib/formatters";
 import { useAlinearTcEmbarqueDof } from "@/features/embarques/hooks/useTcEmbarqueDof";
 import { dialogSize } from "@/components/shared/utils/dialogTokens";
 
@@ -40,8 +40,8 @@ export function PnlTcAlinearDialog({ embarqueId, fecha, tcActual, tcDof }: Props
         <AlertDialogHeader>
           <AlertDialogTitle>¿Alinear el tipo de cambio al DOF?</AlertDialogTitle>
           <AlertDialogDescription>
-            El T/C USD del embarque pasará de <span className="tabular-nums">{tcActual.toFixed(4)}</span> a{" "}
-            <span className="tabular-nums">{tcDof.toFixed(4)}</span> (DOF del{" "}
+            El T/C USD del embarque pasará de <span className="tabular-nums">{formatTipoCambio(tcActual)}</span> a{" "}
+            <span className="tabular-nums">{formatTipoCambio(tcDof)}</span> (DOF del{" "}
             {formatFechaEs(fecha)}). Esto recalcula el P&L y todas las conversiones a pesos de este
             expediente. Queda registrado en la bitácora.
           </AlertDialogDescription>

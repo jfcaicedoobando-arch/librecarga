@@ -36,7 +36,7 @@ export function buildSelectionColumn<T extends object>(): ColumnDef<T, unknown> 
               if (esClickEnCheckbox(e.target)) return;
               table.toggleAllPageRowsSelected(!all);
             }}
-            className="flex h-9 w-full cursor-pointer items-center justify-center"
+            className="flex min-h-11 min-w-11 md:h-9 md:w-[40px] md:min-h-0 md:min-w-0 cursor-pointer items-center justify-center"
           >
             <Checkbox
               checked={all ? true : some ? "indeterminate" : false}
@@ -55,7 +55,7 @@ export function buildSelectionColumn<T extends object>(): ColumnDef<T, unknown> 
             if (esClickEnCheckbox(e.target)) return;
             row.toggleSelected(!row.getIsSelected());
           }}
-          className="flex h-9 w-full cursor-pointer items-center justify-center"
+          className="flex min-h-11 min-w-11 md:h-9 md:w-[40px] md:min-h-0 md:min-w-0 cursor-pointer items-center justify-center"
         >
           <Checkbox
             checked={row.getIsSelected()}

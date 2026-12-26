@@ -173,7 +173,7 @@ describe("Históricos de LibrePaq", () => {
   it("el contador verifica el historial mensual y sus equivalencias sin administrar el enlace", async () => {
     mount({ historyMonth: january, canManage: false });
     fireEvent.mouseDown(await screen.findByRole("tab", { name: "Historial" }), { button: 0 });
-    expect(await screen.findByText(/Lote mensual preparado · admin enero 2026/)).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === "P" && /Lote mensual preparado · admin enero 2026/.test(el.textContent ?? ""))).toBeInTheDocument();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Equivalencias" }), { button: 0 });
     expect(await screen.findByText("100 · Caja")).toBeInTheDocument();
     expect(actions()).toEqual(["status", "catalogs"]);
@@ -192,7 +192,7 @@ describe("Históricos de LibrePaq", () => {
     expect(actions()).not.toContain("resume");
     expect(screen.queryByText(/Envíos limitados/)).toBeNull();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Historial" }), { button: 0 });
-    expect(await screen.findByText(/Históricos completos preparados · admin/)).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === "P" && /Históricos completos preparados · admin/.test(el.textContent ?? ""))).toBeInTheDocument();
   });
   it("oculta diagnósticos anteriores al cambiar de organización", async () => {
     const rerender = mount();

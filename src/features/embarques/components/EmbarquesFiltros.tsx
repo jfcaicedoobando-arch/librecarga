@@ -28,26 +28,16 @@ const ESTADOS_FILTRO = ESTADOS_EMBARQUE.flatMap((estado) =>
 );
 
 interface ClienteOption { id: string; nombre: string }
-
 interface Props {
-  search: string;
-  onSearchChange: (v: string) => void;
-  onClearAll: () => void;
-  onApplyFilters: (values: Partial<EmbarquesFilterValues>) => void;
-  filterModo: string;
-  onFilterModoChange: (v: string) => void;
-  filterEstado: string;
-  onFilterEstadoChange: (v: string) => void;
-  filterCliente: string;
-  onFilterClienteChange: (v: string) => void;
-  filterOperador: string;
-  onFilterOperadorChange: (v: string) => void;
-  fechaDesde: string;
-  onFechaDesdeChange: (v: string) => void;
-  fechaHasta: string;
-  onFechaHastaChange: (v: string) => void;
-  clientes: ClienteOption[];
-  operadores: string[];
+  search: string; onSearchChange: (v: string) => void;
+  onClearAll: () => void; onApplyFilters: (values: Partial<EmbarquesFilterValues>) => void;
+  filterModo: string; onFilterModoChange: (v: string) => void;
+  filterEstado: string; onFilterEstadoChange: (v: string) => void;
+  filterCliente: string; onFilterClienteChange: (v: string) => void;
+  filterOperador: string; onFilterOperadorChange: (v: string) => void;
+  fechaDesde: string; onFechaDesdeChange: (v: string) => void;
+  fechaHasta: string; onFechaHastaChange: (v: string) => void;
+  clientes: ClienteOption[]; operadores: string[];
 }
 
 export default function EmbarquesFiltros(props: Props) {
@@ -69,6 +59,7 @@ export default function EmbarquesFiltros(props: Props) {
     operador: filterOperador, fechaDesde, fechaHasta,
   };
   const [borrador, setBorrador] = useState(aplicados);
+  const [fechasInv, setFechasInv] = useState({ desde: false, hasta: false });
   const setBorradorCampo = (key: keyof EmbarquesFilterValues, value: string) =>
     setBorrador((prev) => ({ ...prev, [key]: value }));
   const defaultsPanel = isMobile ? EMBARQUES_FILTER_DEFAULTS : EMBARQUES_SECONDARY_FILTER_DEFAULTS;
@@ -76,8 +67,8 @@ export default function EmbarquesFiltros(props: Props) {
   const cuentaActivosPanel = (values: EmbarquesFilterValues) =>
     clavesPanel.filter((key) => values[key] !== EMBARQUES_FILTER_DEFAULTS[key]).length;
   const aplicarBorrador = () => {
-    const seleccion = Object.fromEntries(clavesPanel.map((key) => [key, borrador[key]]));
-    onApplyFilters(seleccion);
+    if (fechasInv.desde || fechasInv.hasta) return;
+    onApplyFilters(Object.fromEntries(clavesPanel.map((key) => [key, borrador[key]])));
   };
 
   // Chips activos (UnifiedFiltersBar maneja search aparte)
@@ -141,9 +132,9 @@ export default function EmbarquesFiltros(props: Props) {
       chips={chips}
       activeCount={cuentaActivosPanel(aplicados)}
       onClearAll={onClearAll}
-      onSheetOpenChange={(open) => { if (open) setBorrador(aplicados); }}
+      onSheetOpenChange={(open) => { if (open) { setBorrador(aplicados); setFechasInv({ desde: false, hasta: false }); } }}
       onApply={aplicarBorrador}
-      onSheetClearAll={() => setBorrador((prev) => ({ ...prev, ...defaultsPanel }))}
+      onSheetClearAll={() => { setBorrador((prev) => ({ ...prev, ...defaultsPanel })); setFechasInv({ desde: false, hasta: false }); }}
       sheetActiveCount={cuentaActivosPanel(borrador)}
       primary={primarios(aplicados, onFilterEstadoChange, onFilterClienteChange)}
       sheetPrimary={primarios(borrador, (v) => setBorradorCampo("estado", v), (v) => setBorradorCampo("cliente", v))}
@@ -178,10 +169,10 @@ export default function EmbarquesFiltros(props: Props) {
             </Select>
           </FieldGroup>
           <FieldGroup label={rangoLabel("ETD", "desde")} htmlFor={etdId}>
-            <DatePickerMx id={etdId} value={borrador.fechaDesde} calendarMax={borrador.fechaHasta || undefined} max={borrador.fechaHasta || undefined} onChange={(v) => setBorradorCampo("fechaDesde", v)} className="w-full" />
+            <DatePickerMx id={etdId} value={borrador.fechaDesde} calendarMax={borrador.fechaHasta || undefined} max={borrador.fechaHasta || undefined} onInvalidChange={(inv) => setFechasInv((p) => (p.desde === inv ? p : { ...p, desde: inv }))} onChange={(v) => setBorradorCampo("fechaDesde", v)} className="w-full" />
           </FieldGroup>
           <FieldGroup label={rangoLabel("ETA", "hasta")} htmlFor={etaId}>
-            <DatePickerMx id={etaId} value={borrador.fechaHasta} calendarMin={borrador.fechaDesde || undefined} min={borrador.fechaDesde || undefined} onChange={(v) => setBorradorCampo("fechaHasta", v)} className="w-full" />
+            <DatePickerMx id={etaId} value={borrador.fechaHasta} calendarMin={borrador.fechaDesde || undefined} min={borrador.fechaDesde || undefined} onInvalidChange={(inv) => setFechasInv((p) => (p.hasta === inv ? p : { ...p, hasta: inv }))} onChange={(v) => setBorradorCampo("fechaHasta", v)} className="w-full" />
           </FieldGroup>
         </div>
       }

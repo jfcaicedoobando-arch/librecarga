@@ -25,7 +25,7 @@ export function EmbarqueMesMobileCard({ e, hideFinancials }: EmbarqueMesMobileCa
     <div className="space-y-2 text-body-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-semibold truncate">{e.expediente}</p>
+          <p className="font-mono font-semibold truncate">{e.expediente}</p>
           <p className="text-muted-foreground truncate">{toTitleCase(e.cliente_nombre)}</p>
         </div>
         <StatusBadge domain="embarque" status={e.estadoReal} />

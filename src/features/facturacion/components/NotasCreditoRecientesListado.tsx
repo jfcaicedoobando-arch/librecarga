@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { COL_W } from "@/components/shared/dataTable/columnWidths";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
+import type { DataTablePagination } from "@/components/shared/dataTable/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -100,8 +101,9 @@ const columns = defineColumns<NotaCreditoConFactura>([
   { id: "monto", header: "Monto", meta: { width: COL_W.monto, align: "right", className: "tabular-nums whitespace-nowrap" }, cell: ({ row }) => montoNota(row.original) },
 ]);
 
-export function NotasCreditoRecientesListado({ notas, seleccion, onToggle }: SeleccionNotas & {
+export function NotasCreditoRecientesListado({ notas, seleccion, onToggle, pagination }: SeleccionNotas & {
   notas: NotaCreditoConFactura[];
+  pagination?: DataTablePagination;
 }) {
   const isMobile = useIsMobile();
 
@@ -116,6 +118,7 @@ export function NotasCreditoRecientesListado({ notas, seleccion, onToggle }: Sel
         density={TABLE_DENSITY.embebida}
         striped={false}
         tableClassName="w-full"
+        pagination={pagination}
         mobileCard={(nota) => <NotaRecienteMobileCard nota={nota} />}
       />
     </SeleccionNotasContext>

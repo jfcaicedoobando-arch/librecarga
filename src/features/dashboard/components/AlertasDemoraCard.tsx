@@ -73,7 +73,7 @@ export const AlertasDemoraCard = memo(function AlertasDemoraCard({
               </Hint>
 
               <div className="min-w-0 flex-1">
-                <p className="text-body font-medium truncate">{e.expediente}</p>
+                <p className="text-body font-mono font-medium truncate">{e.expediente}</p>
                 <p className="text-body-sm text-muted-foreground truncate">
                   {toTitleCase(e.cliente_nombre)}
                   {e.baseDemora === "estimada" && (

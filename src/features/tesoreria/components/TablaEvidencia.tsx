@@ -72,7 +72,7 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
       <EmptyStateInline message="Sin líneas en este periodo." />
     ) : (
     <>
-    <ul className="max-h-96 divide-y overflow-y-auto rounded-md border text-body-sm" aria-label="Líneas del estado bancario">
+    <ul className="max-h-96 divide-y overflow-y-auto overscroll-contain rounded-md border text-body-sm" aria-label="Líneas del estado bancario">
       {paginaActual.map((fila) => (
         <li key={fila.linea.id} className="space-y-2 px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -98,7 +98,7 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
     </>
     )
   ) : (
-    <div className="max-h-72 overflow-auto">
+    <div className="max-h-72 overflow-auto overscroll-contain">
       <DataTable
         data={paginaActual}
         pagination={pagination}

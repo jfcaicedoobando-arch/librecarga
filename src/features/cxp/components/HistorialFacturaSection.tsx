@@ -10,11 +10,10 @@ import {
   FileMinus2,
   Trash2,
   Circle,
-  AlertTriangle,
   Loader2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { DocumentoRailCard } from "@/components/shared/documento/DocumentoRailCard";
 import { cn } from "@/lib/utils";
@@ -96,7 +95,7 @@ function FilaEvento({ ev }: { ev: EventoHistorialFactura }) {
           ring,
         )}
       >
-        <Icon className={cn("h-3.5 w-3.5", color)} />
+        <Icon className={cn("h-3.5 w-3.5", color)} aria-hidden />
       </span>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span className="text-body font-medium">{humanizarDescripcionHistorial(ev.descripcion)}</span>
@@ -158,32 +157,24 @@ export function HistorialFacturaSection({ facturaId, compacto = false }: Props) 
       {isLoading ? (
         <ListSkeleton rows={3} />
       ) : isError ? (
-        <div className="flex flex-col items-center gap-2 py-4 text-center">
-          <AlertTriangle className="h-5 w-5 text-destructive" />
-          <p className="text-body font-medium text-destructive">
-            No se pudo cargar el historial.
-          </p>
-          {error instanceof Error && (
-            <p className="max-w-md truncate text-body-sm text-muted-foreground">
-              {getErrorMessage(error)}
-            </p>
-          )}
-          <Button size="sm" variant="outline" onClick={() => refetch()}>
-            Reintentar
-          </Button>
-        </div>
+        <ErrorStateInline
+          title="No se pudo cargar el historial."
+          message={getErrorMessage(error)}
+          onRetry={() => void refetch()}
+          retrying={isFetching}
+        />
       ) : eventosVisibles.length === 0 ? (
         <EmptyStateInline icon={Circle} message="Sin eventos registrados aún." className="py-4" />
       ) : (
         <>
           {isFetching && (
-            <div className="mb-2 flex items-center gap-1.5 text-label italic text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+            <div role="status" className="mb-2 flex items-center gap-1.5 text-label italic text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               <span>Actualizando…</span>
             </div>
           )}
-          {compacto ? <details>
-            <summary className="cursor-pointer py-2 text-body-sm font-medium">
+          {compacto ? <details className="open:pb-2">
+            <summary className="cursor-pointer py-2 min-h-11 md:min-h-0 rounded-sm text-body-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
               Ver historial completo
               {faltantes > 0 && <span className="block text-muted-foreground">Sin importe o moneda · {faltantes}</span>}
               {sinVerificar > 0 && <span className="block text-muted-foreground">Procedencia sin verificar · {sinVerificar}</span>}

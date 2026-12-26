@@ -30,7 +30,7 @@ export function DateTimePickerMxTrigger({
           tabIndex={-1}
           disabled={disabled}
           aria-label="Abrir calendario"
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
+          className="inline-flex w-9 h-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
         >
           <CalendarIcon className={pickerIconClass} aria-hidden="true" />
         </button>
@@ -50,14 +50,17 @@ interface Props {
   onChangeHora: (hora: string) => void;
   onDone: () => void;
   onCloseAutoFocus?: (event: Event) => void;
+  rangeError?: string | null;
 }
 
 /** Contenido del popover de `DateTimePickerMx` (extraído por Power of 10). */
 export function DateTimePickerMxPopoverContent({
-  horaId, iso, hora, min, max, avisarInhabil, onSelectDate, onChangeHora, onDone, onCloseAutoFocus,
+  horaId, iso, hora, min, max, avisarInhabil, onSelectDate, onChangeHora, onDone, onCloseAutoFocus, rangeError,
 }: Props) {
   const minDate = min ? isoToDate(min) : undefined;
   const maxDate = max ? isoToDate(max) : undefined;
+  const horaMin = min && iso && min.slice(0, 10) === iso && min.length >= 16 ? min.slice(11, 16) : undefined;
+  const horaMax = max && iso && max.slice(0, 10) === iso && max.length >= 16 ? max.slice(11, 16) : undefined;
   const dayDisabled: Array<{ before: Date } | { after: Date }> = [];
   if (minDate) dayDisabled.push({ before: minDate });
   if (maxDate) dayDisabled.push({ after: maxDate });
@@ -89,20 +92,27 @@ export function DateTimePickerMxPopoverContent({
           className={cn("p-3 pointer-events-auto")}
         />
       </div>
-      <div className="shrink-0 border-t p-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <label htmlFor={horaId} className="text-body-sm text-muted-foreground">Hora</label>
-          <Input
-            id={horaId}
-            type="time"
-            value={hora}
-            onChange={(e) => onChangeHora(e.target.value)}
-            className="h-11 md:h-9 w-36"
-          />
+      <div className="shrink-0 border-t p-3 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <label htmlFor={horaId} className="text-body-sm text-muted-foreground">Hora</label>
+            <Input
+              id={horaId}
+              type="time"
+              min={horaMin}
+              max={horaMax}
+              value={hora}
+              onChange={(e) => onChangeHora(e.target.value)}
+              className="h-11 md:h-9 w-36"
+            />
+          </div>
+          <Button type="button" size="sm" variant="secondary" onClick={onDone}>
+            Listo
+          </Button>
         </div>
-        <Button type="button" size="sm" variant="secondary" onClick={onDone}>
-          Listo
-        </Button>
+        {rangeError && (
+          <p role="alert" className="text-body-sm text-destructive">{rangeError}</p>
+        )}
       </div>
     </PopoverContent>
   );

@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 
 interface Props {
@@ -31,9 +32,12 @@ export function FacturapiConfirmLiveDialog({ open, onOpenChange, csdCargado, isP
         <div className="space-y-2">
           <p>Al activar Producción, los timbrados emitirán CFDI reales ante el SAT y consumirán folios.</p>
           {!csdCargado && (
-            <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5 text-body-sm font-medium text-destructive">
-              Advertencia: el CSD aún no está marcado como cargado en FacturApi. Sin CSD vigente no podrás timbrar facturas reales.
-            </p>
+            <Alert variant="destructive" className="p-3">
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              <AlertDescription className="text-body-sm font-medium">
+                Advertencia: el CSD aún no está marcado como cargado en FacturApi. Sin CSD vigente no podrás timbrar facturas reales.
+              </AlertDescription>
+            </Alert>
           )}
         </div>
       }

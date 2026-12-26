@@ -1,5 +1,4 @@
 import { newRequestId } from "@/lib/idempotency";
-/** Guarda la solicitud y sus adjuntos antes de revisar el tarifario. */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -84,6 +83,8 @@ function SesionSolicitudPricing({ open, onOpenChange, oportunidadId, clienteNomb
   const enCurso = useRef(false);
   const [procesando, setProcesando] = useState(false);
   const [envioSinConfirmar, setEnvioSinConfirmar] = useState(false);
+  const [fechasInv, setFechasInv] = useState<Record<string, boolean>>({});
+  const fechaInvalida = Object.values(fechasInv).some(Boolean);
   const busy = procesando || guardar.isPending;
 
   useLayoutEffect(() => {
@@ -151,7 +152,9 @@ function SesionSolicitudPricing({ open, onOpenChange, oportunidadId, clienteNomb
   };
   // El envío final se hace desde el detalle, tras revisar el tarifario.
   const faltantes = camposFaltantesSolicitud(datos);
-  const completa = faltantes.length === 0;
+  const setFechaInvalida = (campo: string, inv: boolean) =>
+    setFechasInv((p) => (p[campo] === inv ? p : { ...p, [campo]: inv }));
+  const completa = faltantes.length === 0 && !fechaInvalida;
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (completa) void ejecutar(false, true);
@@ -187,7 +190,7 @@ function SesionSolicitudPricing({ open, onOpenChange, oportunidadId, clienteNomb
       {!completa && <p id="pr-faltantes" role="status" className="text-body-sm text-muted-foreground">
         Completa estos datos para revisar el tarifario: {faltantes.join(", ")}.
       </p>}
-      <SolicitudPricingCampos datos={datos} set={set} disabled={busy} />
+      <SolicitudPricingCampos datos={datos} set={set} disabled={busy} onFechaInvalidaChange={setFechaInvalida} />
       {solicitud && organizationId
         ? <AdjuntosSolicitudPricing organizationId={organizationId} solicitudId={solicitud.id} puedeAdjuntar peligrosa={datos.imo === true} />
         : <AdjuntosPendientes archivos={pendientes} onChange={(f) => { setPendientes(f); setSucio(true); }} disabled={busy} peligrosa={datos.imo === true} />}

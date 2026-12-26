@@ -29,7 +29,7 @@ export function CotejoTextoPdf({ resultado, alCambiar }: Props) {
       {diferencias.length > 0 && (
         <>
           <p role="alert" className="text-body-sm text-destructive">Diferencias por revisar · {diferencias.length}. Corrige la lectura o coteja cada diferencia con el original.</p>
-          <ul className="max-h-40 list-disc space-y-1 overflow-auto break-words pl-4" tabIndex={0} aria-label="Diferencias con el PDF">
+          <ul className="max-h-40 list-disc space-y-1 overflow-auto overscroll-contain break-words pl-4" tabIndex={0} aria-label="Diferencias con el PDF">
             {diferencias.map((aviso, i) => <li key={i}>{aviso}</li>)}
           </ul>
           <div className="flex items-start gap-2">

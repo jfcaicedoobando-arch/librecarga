@@ -11,7 +11,7 @@ export function LandingPrecio() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-accent">
+          <p className="mb-3 text-body font-semibold uppercase tracking-wider text-accent">
             Precio
           </p>
           <h2
@@ -20,14 +20,14 @@ export function LandingPrecio() {
           >
             {PRECIO.title}
           </h2>
-          <p className="mt-4 text-lg text-muted-foreground">{PRECIO.subtitle}</p>
+          <p className="mt-4 text-section font-normal text-muted-foreground">{PRECIO.subtitle}</p>
         </div>
 
         <div className="relative mx-auto mt-12 max-w-xl">
           <div className="overflow-hidden rounded-2xl border border-accent/40 bg-card shadow-overlay">
             <div className="flex items-center justify-center gap-2 bg-primary px-8 py-3 text-center">
               <Sparkles className="h-4 w-4 text-accent" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-accent">
+              <span className="text-label font-semibold uppercase tracking-wider text-accent">
                 {PRECIO.badge}
               </span>
             </div>
@@ -37,7 +37,7 @@ export function LandingPrecio() {
                   <span className="text-6xl font-bold tracking-tight text-foreground sm:text-7xl">
                     {PRECIO.price}
                   </span>
-                  <span className="text-sm font-medium text-muted-foreground">{PRECIO.unit}</span>
+                  <span className="text-body font-medium text-muted-foreground">{PRECIO.unit}</span>
                 </p>
               </div>
 
@@ -54,7 +54,7 @@ export function LandingPrecio() {
 
               <MarketingPrimaryCta size="lg" className="mt-8 w-full" />
 
-              <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
+              <p className="mt-5 text-center text-label leading-relaxed text-muted-foreground">
                 {PRECIO.note}
               </p>
             </div>

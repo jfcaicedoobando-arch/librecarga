@@ -7,7 +7,7 @@ import { facturaProveedorConSaldo } from "@/features/cxp/services/estadoFacturaP
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/formatters/dates";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatTipoCambio } from "@/lib/formatters";
 import { Field, UuidFiscalField } from "./InfoFacturaSection.parts";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import type { FacturaCxP } from "@/features/cxp/services";
@@ -61,7 +61,7 @@ function MonedaValor({ f, showTc }: { f: FacturaCxP; showTc: boolean }) {
       {f.moneda}
       {showTc && f.tipo_cambio_usd > 0 && (
         <span className="text-muted-foreground text-body-sm ml-1.5">
-          · TC {f.tipo_cambio_usd.toFixed(4)}
+          · TC {formatTipoCambio(f.tipo_cambio_usd)}
         </span>
       )}
     </span>

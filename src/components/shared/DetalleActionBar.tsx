@@ -17,7 +17,7 @@
  * declarativas que le pasa la página. Mantiene < 200 líneas (Power of 10 #4).
  */
 import { Link } from "react-router";
-import { Loader2, MoreHorizontal, type LucideIcon } from "lucide-react";
+import { MoreHorizontal, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -59,16 +59,15 @@ interface Props {
 }
 
 function ItemIcon({ item }: { item: DetalleActionItem }) {
-  if (item.loading) return <Loader2 className="h-4 w-4 mr-1.5 animate-spin" aria-hidden />;
   const Icon = item.icon;
-  return <Icon className={cn("h-4 w-4 mr-1.5", item.iconClassName)} aria-hidden />;
+  return <Icon className={cn("h-4 w-4 shrink-0", item.iconClassName)} aria-hidden="true" />;
 }
 
 function OutlineButton({ item }: { item: DetalleActionItem }) {
   const destructiveCls = item.destructive
     ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
     : "";
-  if (item.href && !item.disabled) {
+  if (item.href && !item.disabled && !item.loading) {
     return (
       <Button variant="outline" size="sm" asChild className={destructiveCls}>
         <Link to={item.href} aria-label={item.label}>
@@ -83,10 +82,11 @@ function OutlineButton({ item }: { item: DetalleActionItem }) {
       variant="outline"
       size="sm"
       onClick={item.onClick}
+      loading={item.loading}
       disabled={item.disabled || item.loading}
       className={destructiveCls}
     >
-      <ItemIcon item={item} />
+      {!item.loading && <ItemIcon item={item} />}
       {item.label}
     </Button>
   );
@@ -98,21 +98,18 @@ function MoreMenu({ items, label }: { items: DetalleActionItem[]; label: string 
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" aria-label={label}>
-          <MoreHorizontal className="h-4 w-4 mr-1.5" aria-hidden />
+          <MoreHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
           {label}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[220px]">
         {items.map((it) => {
-          const Icon = it.icon;
           const destructiveCls = it.destructive
             ? "text-destructive focus:text-destructive focus:bg-destructive/10"
             : "";
           const content = (
             <>
-              {it.loading
-                ? <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden />
-                : <Icon className={cn("h-4 w-4 mr-2", it.iconClassName)} aria-hidden />}
+              <ItemIcon item={it} />
               {it.label}
             </>
           );
@@ -162,10 +159,24 @@ export function DetalleActionBar({
       aria-label="Acciones del detalle"
     >
       {primary && (
-        <Button size="sm" onClick={primary.onClick} disabled={primary.disabled || primary.loading}>
-          <ItemIcon item={primary} />
-          {primary.label}
-        </Button>
+        primary.href && !primary.disabled && !primary.loading ? (
+          <Button size="sm" asChild>
+            <Link to={primary.href} aria-label={primary.label}>
+              <ItemIcon item={primary} />
+              {primary.label}
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            onClick={primary.onClick}
+            loading={primary.loading}
+            disabled={primary.disabled || primary.loading}
+          >
+            {!primary.loading && <ItemIcon item={primary} />}
+            {primary.label}
+          </Button>
+        )
       )}
       {visibles.map((it) => <OutlineButton key={it.id} item={it} />)}
       <MoreMenu items={menuItems} label={moreLabel} />

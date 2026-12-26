@@ -34,7 +34,7 @@ export function NavieraFiltrosBar({ busqueda, onBusquedaChange, estado, onEstado
         className="flex-wrap justify-start"
       >
         {ESTADO_NAVIERA_FILTRO_OPTIONS.map((opt) => (
-          <ToggleGroupItem key={opt.value} value={opt.value} className="h-8 px-3 text-body-sm">
+          <ToggleGroupItem key={opt.value} value={opt.value} className="min-h-11 md:h-8 md:min-h-0 px-3 text-body-sm">
             {opt.label}
           </ToggleGroupItem>
         ))}

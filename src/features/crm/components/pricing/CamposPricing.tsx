@@ -23,13 +23,13 @@ export function CampoTexto({ id, label, value, onChange, disabled, type = "text"
   );
 }
 
-export function CampoFecha({ id, label, value, onChange, disabled, required, error, calendarMin, calendarMax }: Base & {
-  value: string | null | undefined; onChange: (v: string) => void;
+export function CampoFecha({ id, label, value, onChange, onInvalidChange, disabled, required, error, calendarMin, calendarMax }: Base & {
+  value: string | null | undefined; onChange: (v: string) => void; onInvalidChange?: (invalid: boolean) => void;
   required?: boolean; error?: string; calendarMin?: string; calendarMax?: string;
 }) {
   return (
     <FormField label={label} htmlFor={id} required={required} error={error}>
-      <DatePickerMx value={value ?? ""} onChange={onChange} disabled={disabled}
+      <DatePickerMx value={value ?? ""} onChange={onChange} onInvalidChange={onInvalidChange} disabled={disabled}
         calendarMin={calendarMin} calendarMax={calendarMax} calendarLabel={`Abrir calendario de ${label}`}
         aria-required={required || undefined} className="w-full" />
     </FormField>

@@ -29,7 +29,7 @@ function ResumenContenedores({
   if (contenedores.length === 0) return <span>{PLACEHOLDER}</span>;
   if (contenedores.length === 1) {
     const c = contenedores[0];
-    return <span>{c.numero_contenedor || PLACEHOLDER} ({nombreTipo(c.tipo_contenedor)})</span>;
+    return <span><span className="font-mono">{c.numero_contenedor || PLACEHOLDER}</span> ({nombreTipo(c.tipo_contenedor)})</span>;
   }
   const conteos = new Map<string, number>();
   for (const c of contenedores) {
@@ -49,8 +49,8 @@ export function RutaMaritimo({ e }: { e: EmbarqueRow }) {
       <DetailRow label="Puerto de origen" value={e.puerto_origen || PLACEHOLDER} />
       <DetailRow label="Puerto de destino" value={e.puerto_destino || PLACEHOLDER} />
       <DetailRow label="Naviera" value={e.naviera || PLACEHOLDER} />
-      <DetailRow label="BL Master" value={e.bl_master || PLACEHOLDER} />
-      <DetailRow label="BL House" value={e.bl_house || PLACEHOLDER} />
+      <DetailRow label="BL Master" value={e.bl_master ? <span className="font-mono">{e.bl_master}</span> : PLACEHOLDER} />
+      <DetailRow label="BL House" value={e.bl_house ? <span className="font-mono">{e.bl_house}</span> : PLACEHOLDER} />
       <DetailRow label="Servicio" value={e.tipo_servicio || PLACEHOLDER} />
       <DetailRow
         label="Contenedores"
@@ -66,8 +66,8 @@ export function RutaAereo({ e }: { e: EmbarqueRow }) {
       <DetailRow label="Aeropuerto Origen" value={e.aeropuerto_origen || PLACEHOLDER} />
       <DetailRow label="Aeropuerto Destino" value={e.aeropuerto_destino || PLACEHOLDER} />
       <DetailRow label="Aerolínea" value={e.aerolinea || PLACEHOLDER} />
-      <DetailRow label="MAWB" value={e.mawb || PLACEHOLDER} />
-      <DetailRow label="HAWB" value={e.hawb || PLACEHOLDER} />
+      <DetailRow label="MAWB" value={e.mawb ? <span className="font-mono">{e.mawb}</span> : PLACEHOLDER} />
+      <DetailRow label="HAWB" value={e.hawb ? <span className="font-mono">{e.hawb}</span> : PLACEHOLDER} />
     </>
   );
 }
@@ -78,7 +78,7 @@ export function RutaTerrestre({ e }: { e: EmbarqueRow }) {
       <DetailRow label="Ciudad Origen" value={e.ciudad_origen || PLACEHOLDER} />
       <DetailRow label="Ciudad Destino" value={e.ciudad_destino || PLACEHOLDER} />
       <DetailRow label="Transportista" value={e.transportista || PLACEHOLDER} />
-      <DetailRow label="Carta Porte" value={e.carta_porte || PLACEHOLDER} />
+      <DetailRow label="Carta Porte" value={e.carta_porte ? <span className="font-mono">{e.carta_porte}</span> : PLACEHOLDER} />
       {e.cotizacion_id && <DatosTerrestresCotizados cotizacionId={e.cotizacion_id} />}
     </>
   );

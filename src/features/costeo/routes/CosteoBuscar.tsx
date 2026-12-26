@@ -16,8 +16,10 @@ import { CosteoBuscarResultados } from "@/features/costeo/components/CosteoBusca
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { todayLocalISO } from "@/lib/date/today";
+import { useDocumentTitle } from "@/hooks/shared";
 
 export default function CosteoBuscar() {
+  useDocumentTitle("Buscar tarifa");
   const [origen, setOrigen] = useState("");
   const [destino, setDestino] = useState("");
   const [tipo, setTipo] = useState("");

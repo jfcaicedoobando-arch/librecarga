@@ -3,6 +3,7 @@ import { Equivalences } from "./Equivalences";
 import { bridgeKeys } from "./queryKeys";
 import { BridgeView, useBridgeField, useBridgeScope } from "./useBridgeView";
 import { BridgeReviewScope } from "./BridgeReview";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { FreshnessBadge } from "@/components/shared/FreshnessBadge";
 import { useSearchParams } from "react-router";
 import { esUuid } from "@/lib/esUuid";
@@ -172,10 +173,10 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
           <Exceptions org={org} />
         </TabsContent>
         <TabsContent value="Historial">
-          {result.history.length === 0 && <p>Aún no hay eventos.</p>}
-          {result.history.map((row, i) => (
-            <p key={i} className="break-words border-b py-3">
-              {formatFechaHoraTexto(row.created_at)} · {label(row.action)} · {row.event_id ?? row.actor}{" "}
+          {result.history.length === 0 && <EmptyStateInline message="Aún no hay eventos." />}
+          {result.history.map((row) => (
+            <p key={`${row.created_at}-${row.action}-${row.event_id ?? row.actor ?? ""}-${row.reason ?? ""}`} className="break-words border-b py-3 tabular-nums">
+              {formatFechaHoraTexto(row.created_at)} · {label(row.action)} · <span className="font-mono">{row.event_id ?? row.actor}</span>{" "}
               {row.action === "history_month" && row.reason ? formatDate(row.reason, "MMMM yyyy") : row.reason}
             </p>
           ))}

@@ -122,7 +122,9 @@ export function FilaCostoPrecio({
         {esMixta && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <AlertTriangle className="h-4 w-4 text-warning shrink-0" aria-label="Conversión FX aplicada" />
+              <span tabIndex={0} role="img" aria-label="Conversión FX aplicada" className="inline-flex shrink-0 rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+                <AlertTriangle className="h-4 w-4 text-warning" aria-hidden />
+              </span>
             </TooltipTrigger>
             <TooltipContent>
               Conv. {costo.moneda}→USD @ TC {costo.moneda === 'EUR' ? tcEUR : tcUSD}

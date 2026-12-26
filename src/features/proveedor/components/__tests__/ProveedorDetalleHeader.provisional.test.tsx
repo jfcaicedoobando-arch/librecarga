@@ -155,4 +155,28 @@ describe("detalle de proveedor provisional desde su proyección real", () => {
     mocks.state.error = error;
     await expect(fetchProveedor("proveedor-provisional")).rejects.toBe(error);
   });
+
+  it("ProveedorDetalleHeader muestra RFC en font-mono y Editar con target móvil", async () => {
+    const proveedor = await cargarProveedor();
+    render(
+      <MemoryRouter>
+        <ProveedorDetalleHeader
+          proveedor={proveedor}
+          nombreFmt={proveedor.nombre}
+          rfcFmt="XEXX010101000"
+          esNacional={false}
+          categoriaLabel="Agente de carga"
+          volver="/compras/proveedores"
+          canEdit
+          isAdmin={false}
+          isDeleting={false}
+          onEditar={vi.fn()}
+          onEliminar={vi.fn()}
+          onUpdate={vi.fn().mockResolvedValue(undefined)}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("RFC / Tax ID · XEXX010101000")).toHaveClass("font-mono");
+    expect(screen.getByRole("button", { name: "Editar" })).toHaveClass("min-h-11", "md:min-h-9");
+  });
 });

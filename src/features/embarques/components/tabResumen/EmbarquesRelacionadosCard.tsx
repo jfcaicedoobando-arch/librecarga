@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Link } from "lucide-react";
 
 import { formatNumber } from "@/lib/formatters";
-import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { DataTable, defineColumns } from "@/components/shared/DataTable";
 // Exenta de no-restricted-imports vía eslint.config.js allowlist: render row custom para sub-tabla de embarques relacionados.
 import { DataTableTotalsRow } from "@/components/shared/dataTable/DataTableTotalsRow";
 import { useEmbarquesRelacionados } from "@/features/embarques/hooks";
@@ -45,7 +45,7 @@ export function EmbarquesRelacionadosCard({ embarqueId, blMaster, relacionados }
               return (
                 <span className="inline-flex items-center gap-2">
                   {r.expediente}
-                  {r.id === embarqueId && <Badge variant="outline" className="text-2xs px-1.5 py-0">Actual</Badge>}
+                  {r.id === embarqueId && <Badge variant="outline" className="text-label px-1.5 py-0">Actual</Badge>}
                 </span>
               );
             } },
@@ -63,7 +63,7 @@ export function EmbarquesRelacionadosCard({ embarqueId, blMaster, relacionados }
             { id: "estado", header: "Estado", cell: ({ row }) => (
               <StatusBadge domain="embarque" status={row.original.estado} />
             ) },
-          ]) as ColumnDef<RelacionadoRow, unknown>[]}
+          ])}
 
           data={ordenados}
           rowKey={(r) => r.id}

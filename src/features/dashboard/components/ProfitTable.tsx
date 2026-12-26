@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 import { TrendingUp } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +24,7 @@ interface Props {
   isLoading: boolean;
 }
 
+const PAGE_SIZE = 50;
 const IMPORTE_MOVIL = "overflow-visible text-clip whitespace-normal break-words";
 const ORDENES_MOVIL = [
   { key: null, dir: "asc", label: "Orden predeterminado" },
@@ -63,7 +64,7 @@ function ProfitMobileCard({ e, verCostos }: { e: EmbarqueConProfit; verCostos: b
     <div className="space-y-2">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 wrap-anywhere">
-          <p className="font-medium">{e.expediente}</p>
+          <p className="font-mono font-medium">{e.expediente}</p>
           <p className="text-body-sm text-muted-foreground">{toTitleCase(e.cliente_nombre)}</p>
         </div>
         {verCostos && (
@@ -91,7 +92,7 @@ function MoneyWithBreakdown({ e, value }: { e: EmbarqueConProfit; value: number 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className={`cursor-help ${value >= 0 ? "text-success" : "text-destructive"}`}>
+        <span tabIndex={0} className={`cursor-help rounded-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${value >= 0 ? "text-success" : "text-destructive"}`}>
           {formatCurrency(value, "MXN")}
         </span>
       </TooltipTrigger>
@@ -119,7 +120,7 @@ function MoneyWithBreakdown({ e, value }: { e: EmbarqueConProfit; value: number 
  */
 function construirColumnas(verCostos: boolean): ColumnDef<EmbarqueConProfit, unknown>[] {
   return defineColumns<EmbarqueConProfit>([
-  { id: "expediente", header: "Expediente", meta: { className: "font-medium" }, cell: ({ row }) => row.original.expediente },
+  { id: "expediente", header: "Expediente", meta: { className: "font-mono font-medium" }, cell: ({ row }) => row.original.expediente },
   { id: "cliente", header: "Cliente", meta: { className: "max-w-[240px] truncate" }, cell: ({ row }) => <Hint label={row.original.cliente_nombre}><span>{toTitleCase(row.original.cliente_nombre)}</span></Hint> },
   { id: "venta", header: "Venta MXN", meta: { className: "text-right tabular-nums", headerClassName: "text-right" }, cell: ({ row }) => formatCurrency(row.original.ventaMXN, "MXN") },
   { id: "costo", header: "Costo MXN", meta: { className: "text-right tabular-nums", headerClassName: "text-right" }, cell: ({ row }) => formatCurrency(row.original.costoMXN, "MXN") },
@@ -153,6 +154,11 @@ export const ProfitTable = memo(function ProfitTable({ embarques, isLoading }: P
   const table = useTableInstance({ data: filas, columns, sortMode: "client", enableSorting: canViewCosts });
   const orden = canViewCosts ? table.state.sorting[0] : undefined;
   const sort: ControlledSort = { key: orden?.id ?? null, dir: orden?.desc ? "desc" : "asc" };
+  const [page, setPage] = useState(0);
+  const ordenadas = orden ? table.getRowModel().rows.map(({ original }) => original) : filas;
+  const totalPages = Math.max(1, Math.ceil(ordenadas.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const paginadas = ordenadas.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
   const onSortChange = (key: string | null, dir: SortDir) => {
     table.setSorting(key ? [{ id: key, desc: dir === "desc" }] : []);
   };
@@ -167,11 +173,11 @@ export const ProfitTable = memo(function ProfitTable({ embarques, isLoading }: P
       </CardHeader>
       <CardContent>
         {movil && canViewCosts && !isLoading && filas.length > 1 && <OrdenUtilidadMovil sort={sort} onSortChange={onSortChange} />}
-        <div className="overflow-auto max-h-[320px]">
+        <div className="overflow-auto overscroll-contain max-h-[320px]">
           <TooltipProvider delayDuration={150} skipDelayDuration={300}>
             <ResponsiveDataTable
               columns={columns}
-              data={orden ? table.getRowModel().rows.map(({ original }) => original) : filas}
+              data={paginadas}
               sortMode="server"
               controlledSort={sort}
               onSortChange={onSortChange}
@@ -182,6 +188,7 @@ export const ProfitTable = memo(function ProfitTable({ embarques, isLoading }: P
               mobileCard={(e) => <ProfitMobileCard e={e} verCostos={canViewCosts} />}
               skeletonRows={4}
               density={TABLE_DENSITY.embebida}
+              pagination={{ page: safePage, totalPages, onPageChange: setPage, pageSize: PAGE_SIZE, total: ordenadas.length, hideWhenSinglePage: true }}
             />
           </TooltipProvider>
         </div>

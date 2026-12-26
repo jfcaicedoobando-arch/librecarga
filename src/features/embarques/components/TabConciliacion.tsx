@@ -8,6 +8,7 @@
  * El detalle por proveedor + facturas ligadas y la Δ cotizado-vs-real
  * ahora viven en el tab Costos (`TabCostos`), agrupados por proveedor.
  */
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useEmbarqueTarifaInfo } from "@/features/embarques/hooks/useEmbarqueTarifaInfo";
 import { ReconciliacionTresColumnas } from "@/features/embarques/components/reconciliacion/ReconciliacionTresColumnas";
@@ -35,14 +36,13 @@ export function TabConciliacion({ embarqueId }: Props) {
     <div className="space-y-6">
       <ExpedienteContable embarqueId={embarqueId} />
       {decisionLabel && (
-        // P2-6: `text-info-foreground` es el color para fondos sólidos `bg-info`;
-        // sobre `bg-info/10` quedaba casi blanco en tema claro. El texto usa
-        // `text-foreground` (contraste AA en claro y oscuro) y el rótulo `text-info`.
-        <div className="rounded-md border border-info/30 bg-info/10 px-3 py-2 text-body-sm text-foreground flex items-center gap-2">
-          <span className="font-medium text-info">Decisión aplicada:</span>
-          <span>{decisionLabel}</span>
-          <span className="text-muted-foreground">— ver pestaña Resumen → Origen de costos para el detalle.</span>
-        </div>
+        <Alert variant="info" className="px-3 py-2 text-body-sm text-foreground">
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-info">Decisión aplicada:</span>
+            <span>{decisionLabel}</span>
+            <span className="text-muted-foreground">— ver pestaña Resumen → Origen de costos para el detalle.</span>
+          </AlertDescription>
+        </Alert>
       )}
 
 

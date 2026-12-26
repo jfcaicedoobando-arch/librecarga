@@ -25,6 +25,8 @@ export interface DemorasColumnsDeps {
   canEdit: boolean;
   drafts: Record<string, DraftPatch>;
   savingId: string | null;
+  fechasInvalidas?: Record<string, boolean>;
+  onFechaInvalidChange?: (id: string, campo: "descarga" | "devolucion", invalida: boolean) => void;
   valorActual: <K extends keyof DraftPatch>(row: EditableRow, field: K) => DraftPatch[K];
   setDraft: (id: string, patch: DraftPatch) => void;
   guardar: (id: string) => void;
@@ -62,10 +64,10 @@ export function EstadoDemoraCell({ descarga, devolucion, diasLibres }: {
   const excedidos = diasLibres !== null ? Math.max(0, dias - diasLibres) : null;
   return (
     <div className="flex flex-col items-start gap-1">
-      <span className="font-medium tabular-nums text-body">{dias} día(s)</span>
+      <span className="font-medium tabular-nums text-body">{dias} {dias === 1 ? "día" : "días"}</span>
       {excedidos !== null && excedidos > 0 && (
         <Badge variant="destructive" className="gap-1">
-          <AlertTriangle className="size-3" /> +{excedidos} excedido(s)
+          <AlertTriangle className="size-3" /> +{excedidos} {excedidos === 1 ? "excedido" : "excedidos"}
         </Badge>
       )}
       {excedidos === 0 && <Badge variant="success">Dentro de libres</Badge>}
@@ -75,7 +77,7 @@ export function EstadoDemoraCell({ descarga, devolucion, diasLibres }: {
 }
 
 export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<EditableRow, unknown>[] {
-  const { canEdit, drafts, savingId, valorActual, setDraft, guardar, tiposContenedor } = deps;
+  const { canEdit, drafts, savingId, fechasInvalidas, onFechaInvalidChange, valorActual, setDraft, guardar, tiposContenedor } = deps;
   return defineColumns<EditableRow>([
     {
       id: "cont",
@@ -96,8 +98,10 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
       cell: ({ row }) => canEdit ? (
         <DatePickerMx
           value={(valorActual(row.original, "fecha_descarga") as string | null) ?? ""}
+          max={(valorActual(row.original, "fecha_devolucion") as string | null) ?? undefined}
           calendarMax={(valorActual(row.original, "fecha_devolucion") as string | null) ?? undefined}
           disabled={Boolean(savingId)} onChange={(v) => setDraft(row.original.id, { fecha_descarga: v || null })}
+          onInvalidChange={onFechaInvalidChange ? (inv) => onFechaInvalidChange(row.original.id, "descarga", inv) : undefined}
           aria-label={`Fecha de descarga, contenedor ${etiquetaContenedor(row.original)}`}
           calendarLabel={`Abrir calendario de descarga, contenedor ${etiquetaContenedor(row.original)}`}
           className="w-full sm:w-48 md:w-44"
@@ -110,8 +114,10 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
       cell: ({ row }) => canEdit ? (
         <DatePickerMx
           value={(valorActual(row.original, "fecha_devolucion") as string | null) ?? ""}
+          min={(valorActual(row.original, "fecha_descarga") as string | null) ?? undefined}
           calendarMin={(valorActual(row.original, "fecha_descarga") as string | null) ?? undefined}
           disabled={Boolean(savingId)} onChange={(v) => setDraft(row.original.id, { fecha_devolucion: v || null })}
+          onInvalidChange={onFechaInvalidChange ? (inv) => onFechaInvalidChange(row.original.id, "devolucion", inv) : undefined}
           aria-label={`Fecha de devolución, contenedor ${etiquetaContenedor(row.original)}`}
           calendarLabel={`Abrir calendario de devolución, contenedor ${etiquetaContenedor(row.original)}`}
           className="w-full sm:w-48 md:w-44"
@@ -124,7 +130,9 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
         <span className="inline-flex items-center justify-end gap-1">
           Días libres
           <Hint label="Vacío = usa los días libres de la naviera. Captura un número para sobrescribir sólo este contenedor.">
-            <HelpCircle className="size-3.5 text-muted-foreground" aria-hidden />
+            <button type="button" aria-label="Ayuda sobre días libres" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-6 md:min-w-6">
+              <HelpCircle className="size-3.5" aria-hidden />
+            </button>
           </Hint>
         </span>
       ),
@@ -135,21 +143,11 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
           <div className="flex flex-col items-end gap-1">
             <Hint label="Vacío = usa los días libres configurados en la naviera. Captura un número para sobrescribir.">
               <Input
-                name={`diasLibres-${row.original.id}`}
-                aria-label={`Días libres, contenedor ${etiquetaContenedor(row.original)}`}
-                type="number"
-                inputMode="numeric"
-                min={0}
-                disabled={!canEdit}
-                placeholder="Usa naviera"
+                name={`diasLibres-${row.original.id}`} aria-label={`Días libres, contenedor ${etiquetaContenedor(row.original)}`}
+                type="number" inputMode="numeric" min={0} disabled={!canEdit} placeholder="Usa naviera"
                 className="h-9 w-[124px] tabular-nums text-right placeholder:italic placeholder:text-muted-foreground"
                 value={val ?? ""}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  setDraft(row.original.id, {
-                    dias_libres_override: raw === "" ? null : Number(raw),
-                  });
-                }}
+                onChange={(e) => setDraft(row.original.id, { dias_libres_override: e.target.value === "" ? null : Number(e.target.value) })}
               />
             </Hint>
             <span className="text-label text-muted-foreground">
@@ -176,16 +174,13 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
       cell: ({ row }) => {
         const hasDraft = !!drafts[row.original.id];
         const isSavingThis = savingId === row.original.id;
+        const fechaInvalida = Boolean(fechasInvalidas?.[row.original.id]);
         return (
-          <Button
-            size="sm"
-            variant={hasDraft ? "default" : "ghost"}
-            disabled={!hasDraft || Boolean(savingId) || !canEdit}
-            loading={isSavingThis}
-            onClick={() => guardar(row.original.id)}
-            className="min-h-9"
-            aria-label={`Guardar demoras, contenedor ${etiquetaContenedor(row.original)}`}
-          >
+          <Button size="sm" variant={hasDraft ? "default" : "ghost"}
+            disabled={!hasDraft || Boolean(savingId) || !canEdit || fechaInvalida}
+            loading={isSavingThis} onClick={() => guardar(row.original.id)}
+            className="min-h-11 md:min-h-9"
+            aria-label={`Guardar demoras, contenedor ${etiquetaContenedor(row.original)}`}>
             {!isSavingThis && <Save className="size-3.5 mr-1" />}
             Guardar
           </Button>

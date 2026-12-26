@@ -66,7 +66,7 @@ function KeyRow({ orgId, ambiente, last4, label, prefijo, activo }: KeyRowProps)
       <div className="flex items-center justify-between gap-2">
         <div className="text-body-sm font-medium leading-none flex items-center gap-2 flex-wrap">
           {label}
-          {activo && <Badge variant="default" className="text-2xs">ambiente activo</Badge>}
+          {activo && <Badge variant="default" className="text-label">ambiente activo</Badge>}
           {cargada ? (
             <Badge variant="secondary" className="gap-1">
               <CheckCircle2 className="h-3 w-3" /> {prefijo}••••{last4}
@@ -92,8 +92,10 @@ function KeyRow({ orgId, ambiente, last4, label, prefijo, activo }: KeyRowProps)
       </div>
       <div className="flex flex-wrap gap-2">
         <Input
+          name={`facturapi_api_key_${ambiente}`}
           type="password"
           autoComplete="off"
+          spellCheck={false}
           aria-label={label}
           placeholder={cargada ? "Pega una nueva key para reemplazar" : `${prefijo}…`}
           value={valor}

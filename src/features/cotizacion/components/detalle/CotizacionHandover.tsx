@@ -34,7 +34,21 @@ export function CotizacionHandover({ cotizacion }: { cotizacion: CotizacionRow }
   if (!query.data) return null;
 
   const previo = query.data.coordinador_id;
+  const puedeReasignar = puedeAsignarCoordinador(effectiveRole);
   const fields = handoverFields(cotizacion, query.data.created_at, tiposContenedor, proveedores.data);
+  const coordinadorNode = (
+    <CoordinadorSelect
+      label="Coordinador logístico"
+      value={query.data.coordinador_id}
+      editable={puedeReasignar}
+      onGuardar={async (id) => {
+        if (!id) return;
+        await reasignarCoordinadorHandover(cotizacion.id, id, previo, request.get(scopeDePayload([cotizacion.id, previo, id])));
+        request.reset();
+      }}
+      onGuardado={() => void query.refetch()}
+    />
+  );
 
   return (
     <section className="border-y py-4 space-y-4" aria-label="Ficha de handover">
@@ -52,18 +66,9 @@ export function CotizacionHandover({ cotizacion }: { cotizacion: CotizacionRow }
             <dd className="font-medium break-words">{value}</dd>
           </div>
         ))}
-        <CoordinadorSelect
-          label="Coordinador logístico"
-          value={query.data.coordinador_id}
-          editable={puedeAsignarCoordinador(effectiveRole)}
-          onGuardar={async (id) => {
-            if (!id) return;
-            await reasignarCoordinadorHandover(cotizacion.id, id, previo, request.get(scopeDePayload([cotizacion.id, previo, id])));
-            request.reset();
-          }}
-          onGuardado={() => void query.refetch()}
-        />
+        {!puedeReasignar && coordinadorNode}
       </dl>
+      {puedeReasignar && <div className="max-w-xs">{coordinadorNode}</div>}
     </section>
   );
 }

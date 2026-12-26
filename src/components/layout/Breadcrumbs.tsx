@@ -172,7 +172,7 @@ function BreadcrumbsBase() {
               <Hint label={c.label}>
                 <Link
                   to={c.to}
-                  className="text-muted-foreground hover:text-foreground transition-colors truncate rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-11 md:min-h-0 items-center text-muted-foreground hover:text-foreground transition-colors truncate rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {c.label}
                 </Link>

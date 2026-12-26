@@ -46,6 +46,10 @@ interface Props {
   onFechaDesdeChange: (v: string) => void;
   fechaHasta: string;
   onFechaHastaChange: (v: string) => void;
+  onFechaInvalidChange?: {
+    desde: (invalid: boolean) => void;
+    hasta: (invalid: boolean) => void;
+  };
   proveedoresOpts: ProveedorOpt[];
   categoriasOpts: CategoriaOpt[];
 }
@@ -118,6 +122,7 @@ export function CxpFiltrosSheetFields(props: Props) {
             id="cxp-sheet-desde"
             value={props.fechaDesde}
             onChange={props.onFechaDesdeChange}
+            onInvalidChange={props.onFechaInvalidChange?.desde}
             max={props.fechaHasta || undefined}
             calendarMax={props.fechaHasta || undefined}
             className="w-full"
@@ -129,6 +134,7 @@ export function CxpFiltrosSheetFields(props: Props) {
             id="cxp-sheet-hasta"
             value={props.fechaHasta}
             onChange={props.onFechaHastaChange}
+            onInvalidChange={props.onFechaInvalidChange?.hasta}
             min={props.fechaDesde || undefined}
             calendarMin={props.fechaDesde || undefined}
             className="w-full"

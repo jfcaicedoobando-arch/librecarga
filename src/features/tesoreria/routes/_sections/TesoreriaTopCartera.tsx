@@ -5,6 +5,7 @@
 import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { agingTextClass } from "@/features/tesoreria/domain/agingTone";
 import type { TopItem } from "@/features/tesoreria/domain/resumen.types";
@@ -50,7 +51,7 @@ export function TesoreriaTopCartera({
           <div className="space-y-3">
             <p className="text-body-sm text-muted-foreground">Hasta 5 por moneda, ordenados por saldo. No se comparan importes entre divisas.</p>
             {monedas.map((moneda) => <section key={moneda} aria-label={`Top 5 ${moneda}`}>
-            <h3 className="mb-1 font-medium text-body-sm">{moneda}</h3>
+            <SectionHeading as="h3" variant="overline" className="mb-1">{moneda}</SectionHeading>
             <ul className="space-y-1.5 text-body">
             {items.filter((item) => item.moneda === moneda).map((d) => (
               <li

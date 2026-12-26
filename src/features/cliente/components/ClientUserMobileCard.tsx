@@ -6,22 +6,8 @@ import { Mail, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/formatters";
-import { diffDiasCalendario } from "@/lib/date/dateOnly";
+import { diasDesde, renderUltimoAcceso } from "@/features/cliente/components/portalUsuarioUtils";
 import type { ClientUserEnriched } from "@/features/cliente/services/usuarios";
-
-function diasDesde(fecha: string | null): number | null {
-  if (!fecha) return null;
-  return diffDiasCalendario(fecha, new Date());
-}
-
-function renderUltimoAcceso(last: string | null): { text: string; muted: boolean } {
-  if (!last) return { text: "Nunca", muted: true };
-  const dias = diasDesde(last) ?? 0;
-  return {
-    text: formatDate(last, "dd MMM yyyy HH:mm"),
-    muted: dias > 30,
-  };
-}
 
 export function EstadoUsuarioPortalCliente({ usuario: u }: { usuario: ClientUserEnriched }) {
   if (!u.email_confirmed_at) return <Badge variant="outline">Invitación sin confirmar</Badge>;
@@ -52,7 +38,7 @@ export function ClientUserMobileCard({
   return (
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0 flex-1">
-        <div className="font-semibold text-body truncate">{u.email}</div>
+        <div className="font-mono font-semibold text-body truncate">{u.email}</div>
         <div className="mt-1"><EstadoUsuarioPortalCliente usuario={u} /></div>
         <div className={`text-label truncate mt-0.5 ${muted ? "text-muted-foreground" : ""}`}>
           Último acceso: {ultimo}

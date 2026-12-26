@@ -39,7 +39,7 @@ export function TimelineEventoItem({ evento, ultimo }: ItemProps) {
       <div className="space-y-1">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-body font-medium text-foreground">{evento.etiqueta ?? evento.tipo}</span>
-          {ultimo && <Badge variant="secondary" className="text-2xs">Último</Badge>}
+          {ultimo && <Badge variant="secondary" className="text-label">Último</Badge>}
           <span className="text-body-sm text-muted-foreground flex items-center gap-1">
             <Clock className="h-3 w-3" />
             {formatDate(evento.fecha, "HH:mm")}

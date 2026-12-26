@@ -144,6 +144,8 @@ export function DatePickerMx({
               aria-required={ariaRequired}
               aria-invalid={ariaInvalid ?? (showError || undefined)}
               aria-describedby={describedBy}
+              aria-haspopup="dialog"
+              aria-expanded={isOpen}
               className="flex-1 min-w-0 bg-transparent text-base md:text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
             />
 
@@ -174,10 +176,7 @@ export function DatePickerMx({
           max={calendarMax ?? max}
           onPick={onPick}
           onClear={onCalendarClear}
-          onCerrar={() => {
-            setOpen(false);
-            inputRef.current?.focus();
-          }}
+          onCerrar={() => { setOpen(false); inputRef.current?.focus(); }}
           onCloseAutoFocus={onCloseAutoFocus}
         />
       </Popover>

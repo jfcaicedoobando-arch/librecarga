@@ -85,7 +85,7 @@ describe("PnlTipoCambioNota: disponibilidad de la acción", () => {
     });
     render(<PnlTipoCambioNota embarqueId="emb-1" tcUsd={19.6533} tcEur={22} monedas={["USD"]} />);
     expect(screen.queryByText("Coincide con el DOF")).toBeNull();
-    expect(screen.getByText(/Diferencia menor · \+0\.21% vs\. DOF/)).toBeTruthy();
+    expect(screen.getByText(/Diferencia menor · \+0\.21 % vs\. DOF/)).toBeTruthy();
   });
 
   it("muestra 'Coincide con el DOF' sólo cuando el T/C coincide exactamente a 4 decimales", () => {

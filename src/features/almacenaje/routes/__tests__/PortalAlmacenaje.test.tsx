@@ -70,3 +70,18 @@ it("permite elegir la fecha deseada y enviar la solicitud de salida", async () =
     comentario: "Recolección matutina",
   })));
 });
+
+it("PortalAlmacenajes muestra servicios con font-mono y permite reintentar ante error", async () => {
+  listar.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce([{
+    id: "s3",
+    expediente: "EXP-300",
+    almacen: "Almacén Central",
+    estado: "En almacén",
+    descripcion_mercancia: "Tarimas",
+    fecha_ingreso_real: "2026-10-10",
+    fecha_salida_real: null,
+  }]);
+  render(<MemoryRouter><PortalAlmacenajes /></MemoryRouter>, { wrapper: createWrapper() });
+  fireEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
+  expect(await screen.findByText("EXP-300")).toHaveClass("font-mono");
+});

@@ -2,7 +2,7 @@
  * Avisos informativos (no bloqueantes) sobre incoherencias de la factura.
  * Extraído de pagoProveedorValidaciones.ts para respetar el límite de líneas.
  */
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatPercent } from "@/lib/formatters";
 import type { ValidarPagoInput } from "../domain/pagoProveedorPrimitivos";
 import { descuadreTotalesFactura } from "../domain/pagoProveedorPrimitivos";
 
@@ -22,7 +22,7 @@ export function calcularAvisosPago(a: ValidarPagoInput): string[] {
     const esperadas = [0, 8, 16];
     if (!esperadas.some((t) => Math.abs(tasa - t) < 0.5)) {
       avisos.push(
-        `El IVA de la factura equivale a ${tasa.toFixed(2)}% del subtotal (no es 0%, 8% ni 16%).`,
+        `El IVA de la factura equivale a ${formatPercent(tasa, 2)} del subtotal (no es 0%, 8% ni 16%).`,
       );
     }
   }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatDate } from "@/lib/formatters";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { centavos, fechaHistorica, libre, partida, resto, type AccionBanco, type Bandeja, type Linea } from "../domain/evidencia";
@@ -41,7 +42,7 @@ export function DistribuirEvidencia({
     : `Confirmar distribución de ${importeTotal}`;
   return (
     <section className="space-y-2 rounded-md border p-3" aria-label="Vincular con el auxiliar">
-      <h3 className="font-medium">Vincular con el auxiliar</h3>
+      <SectionHeading as="h3" variant="subsection">Vincular con el auxiliar</SectionHeading>
       <p>
         Coteja la fecha, la referencia y el beneficiario u ordenante antes de vincular. Si el cargo o el abono
         corresponde a varios apuntes, indica cuánto aplica a cada uno.
@@ -49,7 +50,7 @@ export function DistribuirEvidencia({
       {!opciones.length && (
         <p>Sin apuntes disponibles. Comprueba la cuenta y la fecha o registra una aclaración.</p>
       )}
-      <div className="max-h-52 overflow-auto">
+      <div className="max-h-52 overflow-auto overscroll-contain">
         {opciones.map((m) => {
           const actual = partidas.find((partida) => partida.movimiento === m.id)?.importe ?? 0;
           const disponible = Math.max(0, Math.min(libre(m), saldo + centavos(actual)));

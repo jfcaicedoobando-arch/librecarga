@@ -39,7 +39,7 @@ export function HallazgoMobileCard({
             <Hint label={`Abrir embarque ${h.expediente}`}>
               <button
                 type="button"
-                className="rounded-sm text-body-sm font-semibold text-primary hover:underline tabular-nums focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-sm text-body-sm font-mono font-semibold text-primary hover:underline tabular-nums focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={(e) => { e.stopPropagation(); onAbrirEmbarque(h); }}
               >
                 {h.expediente}
@@ -75,7 +75,7 @@ export function HallazgoMobileCard({
           <Button
             size="icon"
             variant="ghost"
-            className="h-9 w-9"
+            className="min-h-11 min-w-11 md:h-9 md:w-9 md:min-h-0 md:min-w-0"
             onClick={() => onAbrirEmbarque(h)}
             aria-label={`Abrir embarque ${h.expediente}`}
           >

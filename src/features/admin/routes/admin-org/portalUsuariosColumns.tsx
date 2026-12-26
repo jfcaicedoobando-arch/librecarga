@@ -89,7 +89,7 @@ export function usePortalUsuarioColumns<T extends PortalUserRow>({
           cell: ({ row }) => (
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="cursor-help">{formatDate(row.original.created_at)}</span>
+                <span tabIndex={0} className="cursor-help rounded-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">{formatDate(row.original.created_at)}</span>
               </TooltipTrigger>
               <TooltipContent side="top">
                 <p className="text-body-sm">{formatDateTimeShort(row.original.created_at)}</p>

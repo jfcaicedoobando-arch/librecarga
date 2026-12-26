@@ -1,6 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { formatCurrency } from "@/lib/formatters";
 import { parseMonto } from "@/lib/format/parseMonto";
@@ -54,7 +55,9 @@ export function ImportesEdicionConceptos({ anterior, nuevo, moneda, globales, mo
         </fieldset>
       )}
       <section aria-label="Importes antes y después de guardar" className="rounded-md border">
-        <h3 className="px-3 py-2 text-body-sm font-medium">Importes antes y después de guardar</h3>
+        <SectionHeading as="h3" variant="subsection" className="px-3 py-2">
+          Importes antes y después de guardar
+        </SectionHeading>
         <DataTable data={filas} columns={columnas} rowKey={(fila) => fila.campo}
           density={TABLE_DENSITY.embebida} striped={false} hoverable={false} tableClassName="w-full"
           rowClassName={(fila) => fila.campo === "total" ? "font-semibold" : ""} />

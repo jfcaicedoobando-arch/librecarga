@@ -146,6 +146,7 @@ describe("calcularAlertas", () => {
       }]),
     });
     expect(r.some((a) => a.id === "presupuesto-exceso-categoria")).toBe(true);
+    expect(r.find((a) => a.id === "presupuesto-exceso-categoria")?.descripcion).toBe("Peor: Operativo al 150 %");
   });
 
   it("advierte real incompleto sin declarar una categoría excedida con NC excluidas", () => {

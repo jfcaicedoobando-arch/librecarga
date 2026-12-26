@@ -91,9 +91,11 @@ export function FacturapiApiKeyRow({ orgId, ambiente, last4, label, prefijo }: A
       <div className="flex flex-wrap items-center gap-2">
         <Input
           id={`facturapi-apikey-${ambiente}`}
+          name={`facturapi_api_key_${ambiente}`}
           aria-label={`API key — ${label}`}
           type="password"
           autoComplete="off"
+          spellCheck={false}
           placeholder={cargada ? "Pega una nueva key para reemplazar" : `${prefijo}…`}
           value={valor}
           onChange={(e) => setValor(e.target.value)}

@@ -18,7 +18,7 @@ interface Props {
 }
 
 export default function NoMaritimoFields({ ctx, tarifaCtx, tarifaHasta }: Props) {
-  const { watch, setValue, formState: { errors } } = ctx;
+  const { watch, setValue, setError, clearErrors, formState: { errors } } = ctx;
   const seguro = watch("seguro");
   const validezPropuesta = watch("validezPropuesta");
 
@@ -47,7 +47,10 @@ export default function NoMaritimoFields({ ctx, tarifaCtx, tarifaHasta }: Props)
         <Input value={watch("rutaTexto")} onChange={e => setValue("rutaTexto", e.target.value)} placeholder="Ej. Manzanillo → Los Angeles → Nueva York" />
       </FormField>
 
-      <FormField label="Validez de la propuesta" error={errors.validezPropuesta?.message}>
+      <FormField
+        label="Validez de la propuesta"
+        error={errors.validezPropuesta?.type === "manual" ? undefined : errors.validezPropuesta?.message}
+      >
         <DatePickerMx
           value={validezPropuesta ? dateToIso(validezPropuesta) : ""}
           onChange={(iso) => setValue("validezPropuesta", iso ? isoToDate(iso) : undefined, { shouldValidate: true, shouldDirty: true })}
@@ -55,6 +58,10 @@ export default function NoMaritimoFields({ ctx, tarifaCtx, tarifaHasta }: Props)
           calendarMax={tarifaHasta ? dateToIso(tarifaHasta) : undefined}
           min={dateToIso(hoy)}
           max={tarifaHasta ? dateToIso(tarifaHasta) : undefined}
+          onInvalidChange={(invalid) => {
+            if (invalid) setError("validezPropuesta", { type: "manual", message: "Fecha inválida. Usa DD/MM/AAAA." });
+            else clearErrors("validezPropuesta");
+          }}
           calendarLabel="Elegir validez de la propuesta"
           className="w-full"
         />

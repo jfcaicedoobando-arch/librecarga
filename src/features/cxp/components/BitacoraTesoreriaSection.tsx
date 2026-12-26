@@ -99,7 +99,7 @@ export function BitacoraTesoreriaSection({
     <section className="space-y-3">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <SectionHeading
-          as="h3"
+          as="h2"
           description="Historial de registro, correcciones y bajas. Cada evento conserva la cuenta que tenía en ese momento."
         >
           Bitácora de tesorería
@@ -118,7 +118,7 @@ export function BitacoraTesoreriaSection({
       )}
 
       {entradas.length > 0 && (
-        <p className="text-body-sm text-muted-foreground">
+        <p className="text-body-sm text-muted-foreground tabular-nums">
           {visibles.length} de {entradas.length} movimiento{entradas.length === 1 ? "" : "s"}
           {hayFiltrosBitacoraActivos(filtros) ? " (con filtros aplicados)" : ""}
         </p>
@@ -159,7 +159,7 @@ export function BitacoraTesoreriaSection({
     </section>
   );
   if (!compacta) return contenido;
-  return <details className="rounded-md border px-3 text-body-sm">
+  return <details className="rounded-md border px-3 text-body-sm open:pb-3">
     <ResumenBitacora entradas={entradas} nombreCuenta={nombreCuenta} />
     {contenido}
   </details>;
@@ -172,7 +172,7 @@ function ResumenBitacora({ entradas, nombreCuenta }: {
   const correcciones = entradas.filter(e => e.accion === "corregir_pago_proveedor");
   const detalles = correcciones[0]?.detalles;
   const cambio = correcciones.length === 1 && esRegistro(detalles) ? resumenCorreccionPago(detalles, nombreCuenta) : null;
-  return <summary className="cursor-pointer py-3 font-medium">
+  return <summary className="cursor-pointer py-3 min-h-11 md:min-h-0 rounded-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
       Ver bitácora de tesorería ({entradas.length})
       {cambio && <span className="mt-1 block font-normal [overflow-wrap:anywhere]">
         Pago corregido · {[cambio.cuenta, cambio.fecha].filter(Boolean).join(" · ") || "Ver motivo"}

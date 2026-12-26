@@ -86,7 +86,7 @@ export function FacturasEmitidasFooter({ facturas }: Props) {
           {r.facturasSinTc > 0 && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <div className="flex flex-col cursor-help">
+                <div tabIndex={0} className="flex flex-col cursor-help rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="text-label uppercase tracking-wide text-warning flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3" /> Sin TC
                   </span>

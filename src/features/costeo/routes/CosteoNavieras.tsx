@@ -22,8 +22,11 @@ import { NavieraFiltrosBar } from "@/features/costeo/components/NavieraFiltrosBa
 import { filtrarNavieras, type EstadoNavieraFiltro } from "@/features/costeo/lib/navierasFiltro";
 import { useCosteoNavierasColumns } from "@/features/costeo/hooks/useCosteoNavierasColumns";
 import { CosteoNavieraMobileCard } from "@/features/costeo/components/CosteoNavieraMobileCard";
+import { useDocumentTitle } from "@/hooks/shared";
+import { useLocalPagination } from "@/hooks/shared/useLocalPagination";
 
 export default function CosteoNavieras() {
+  useDocumentTitle("Condiciones por naviera");
   const { data: navieras = [], isLoading: loadingNav, isError: errorNav, refetch: refetchNav } = useNavierasCatalogo();
   const { data: condiciones = [], isLoading: loadingCond, isError: errorCond, refetch: refetchCond } = useCondicionesNaviera();
   const [seleccion, setSeleccion] = useState<FilaNaviera | null>(null);
@@ -39,11 +42,21 @@ export default function CosteoNavieras() {
     () => filtrarNavieras(filas, busqueda, estado),
     [filas, busqueda, estado],
   );
+  const { pageRows, pagination } = useLocalPagination(filasFiltradas, 50);
 
   const hayFiltrosActivos = busqueda.trim() !== "" || estado !== "todos";
+  const handleBusquedaChange = (v: string) => {
+    setBusqueda(v);
+    pagination.onPageChange(0);
+  };
+  const handleEstadoChange = (v: EstadoNavieraFiltro) => {
+    setEstado(v);
+    pagination.onPageChange(0);
+  };
   const limpiarFiltros = () => {
     setBusqueda("");
     setEstado("todos");
+    pagination.onPageChange(0);
   };
 
   const isLoading = loadingNav || loadingCond;
@@ -71,14 +84,15 @@ export default function CosteoNavieras() {
         <>
           <NavieraFiltrosBar
             busqueda={busqueda}
-            onBusquedaChange={setBusqueda}
+            onBusquedaChange={handleBusquedaChange}
             estado={estado}
-            onEstadoChange={setEstado}
+            onEstadoChange={handleEstadoChange}
           />
           <Card>
             <ResponsiveDataTable<FilaNaviera>
               columns={columns}
-              data={filasFiltradas}
+              data={pageRows}
+              pagination={pagination}
               rowKey={(f) => f.naviera_id}
               mobileCard={(fila) => (
                 <CosteoNavieraMobileCard fila={fila} onConfigurar={() => setSeleccion(fila)} />

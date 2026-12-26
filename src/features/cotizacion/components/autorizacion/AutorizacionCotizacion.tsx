@@ -4,6 +4,7 @@
  */
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Send, ShieldCheck } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
@@ -32,24 +33,24 @@ function JustificacionMargenBajo({ margenMinimo, motivo, onChange }: {
   onChange: (value: string) => void;
 }) {
   return (
-    <div role="status" className="basis-full rounded-md border border-warning/30 bg-warning/10 p-3 space-y-2">
-      <div className="flex items-start gap-2 text-body-sm [color:hsl(var(--warning))]">
-        <AlertTriangle className="size-4 shrink-0 mt-0.5" aria-hidden />
-        <span>
-          Margen por debajo del mínimo comercial ({margenMinimo}%). Captura una justificación para autorizar.
-        </span>
-      </div>
-      <Textarea
-        aria-label="Justificación de margen bajo"
-        rows={2}
-        placeholder={`Explica por qué se autoriza por debajo de ${margenMinimo}% (mín. ${MIN_MOTIVO} caracteres)`}
-        value={motivo}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      <p className="text-label text-muted-foreground tabular-nums">
-        {motivo.trim().length}/{MIN_MOTIVO} caracteres mínimos
-      </p>
-    </div>
+    <Alert variant="warning" role="status" className="basis-full space-y-2">
+      <AlertTriangle className="size-4" aria-hidden />
+      <AlertDescription className="space-y-2">
+        <p className="text-body-sm">
+          Margen por debajo del mínimo comercial ({margenMinimo} %). Captura una justificación para autorizar.
+        </p>
+        <Textarea
+          aria-label="Justificación de margen bajo"
+          rows={2}
+          placeholder={`Explica por qué se autoriza por debajo de ${margenMinimo} % (mín. ${MIN_MOTIVO} caracteres)`}
+          value={motivo}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <p className="text-label text-muted-foreground tabular-nums">
+          {motivo.trim().length}/{MIN_MOTIVO} caracteres mínimos
+        </p>
+      </AlertDescription>
+    </Alert>
   );
 }
 

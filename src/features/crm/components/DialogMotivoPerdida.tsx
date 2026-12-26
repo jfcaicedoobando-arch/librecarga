@@ -52,6 +52,8 @@ export function DialogMotivoPerdida({
       title="¿Por qué se perdió?"
       description={`Registra el motivo para cerrar "${oportunidadNombre}". Sin motivo no se puede marcar como perdida.`}
       size="md"
+      isDirty={Boolean(motivoId)}
+      busy={loading}
       footer={
         <FormDialogFooter
           onCancel={() => onOpenChange(false)}

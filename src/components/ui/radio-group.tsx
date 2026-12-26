@@ -15,7 +15,7 @@ const RadioGroupItem = ({ ref, className, ...props }: React.ComponentPropsWithou
     <RadioGroupPrimitive.Item
       ref={ref}
       className={cn(
-        "aspect-square h-4 w-4 rounded-full border border-primary text-primary",
+        "relative aspect-square h-4 w-4 rounded-full border border-primary text-primary after:absolute after:-inset-2 after:content-[''] md:after:hidden",
         FIELD_FOCUS_RING_COMPACT_CLASS,
         className,
       )}

@@ -9,7 +9,7 @@ import { TraspasoDetalleContent } from "./TraspasoDetalleContent";
 export function DetalleTraspasoSheet({ referencia, onOpenChange }: { referencia: RefPago; onOpenChange: (open: boolean) => void }) {
   const { data, isLoading, isError, error, refetch } = useTraspasoDetalle(referencia.id);
   return <Sheet open onOpenChange={onOpenChange}>
-    <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
+    <SheetContent side="right" className="w-full overflow-y-auto overscroll-contain sm:max-w-lg">
       <SheetHeader><SheetTitle>Detalle del traspaso</SheetTitle>
         <SheetDescription>Origen, destino y movimientos del mismo traspaso entre cuentas propias.</SheetDescription>
       </SheetHeader>

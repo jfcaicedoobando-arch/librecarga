@@ -24,7 +24,7 @@ export function TarifaQuickApprovalButtons({ variant, onAprobar, onRechazar, dis
           type="button"
           size="sm"
           variant="outline"
-          className="h-7 px-2 border-success/40 text-success hover:bg-success/10 hover:text-success"
+          className="min-h-11 md:h-7 md:min-h-0 px-2 border-success/40 text-success hover:bg-success/10 hover:text-success"
           onClick={(e) => { e.stopPropagation(); onAprobar(); }}
           disabled={disabled}
         >
@@ -34,7 +34,7 @@ export function TarifaQuickApprovalButtons({ variant, onAprobar, onRechazar, dis
           type="button"
           size="sm"
           variant="outline"
-          className="h-7 px-2 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          className="min-h-11 md:h-7 md:min-h-0 px-2 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
           onClick={(e) => { e.stopPropagation(); onRechazar(); }}
           disabled={disabled}
         >

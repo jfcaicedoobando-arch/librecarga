@@ -1,6 +1,7 @@
 /** Prevalidación de lectura: replica el tope del trigger antes de crear la factura. */
 import currency from "currency.js";
 import { supabase } from "@/integrations/supabase/client";
+import { formatNumber } from "@/lib/formatters";
 import { ReglaNegocioError } from "@/lib/errors/reglaNegocio";
 import { avisoMonedasVinculo } from "../utils/vinculoMoneda";
 import { totalLinea } from "../utils/cuadreConceptos";
@@ -27,8 +28,8 @@ export function detectarSobreasignacionCosto(
     const usado = currency(asignado.get(costo.id) ?? 0).value;
     if (currency(usado + propuesto).value > limite) {
       const disponible = Math.max(0, currency(limite - usado).value);
-      return `${costo.concepto}: máximo vinculable ${disponible.toFixed(2)} ${monedaFactura} ` +
-        `(costo ${Number(costo.monto).toFixed(2)}, tolerancia 5%). ` +
+      return `${costo.concepto}: máximo vinculable ${formatNumber(disponible, { decimals: 2 })} ${monedaFactura} ` +
+        `(costo ${formatNumber(Number(costo.monto), { decimals: 2 })}, tolerancia 5%). ` +
         "Baja el importe, ajusta el costo del embarque o captura la factura sin este vínculo para conciliarla después.";
     }
   }

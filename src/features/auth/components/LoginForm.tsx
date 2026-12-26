@@ -121,6 +121,7 @@ export function LoginForm({ onForgotPassword, onEmailChange }: Props) {
                `src/lib/passwords/policy.ts` y aplica en alta/cambio. */
 
             autoComplete="current-password"
+            spellCheck={false}
             className="pr-11"
           />
           <button

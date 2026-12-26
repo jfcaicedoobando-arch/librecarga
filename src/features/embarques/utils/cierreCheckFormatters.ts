@@ -4,7 +4,7 @@ import { decimalPersistido as decimal } from "@/lib/financial/decimalPersistido"
 import { esRegistro } from "@/lib/domain/registros";
 import Decimal from "decimal.js";
 import { roundMoney } from "@/lib/financial/financialUtils";
-import { formatCurrencySafe } from "@/lib/formatters";
+import { formatCurrencySafe, formatPercent } from "@/lib/formatters";
 const fmtMoney = (n: unknown, moneda = "MXN"): string => formatCurrencySafe(n, moneda);
 
 export const pick = (d: unknown, key: string): unknown =>
@@ -188,10 +188,10 @@ export const fmtMargenMinimoPct = (d: unknown): string | null => {
   // margen no existe. Antes se mostraba sólo «Margen actual —», que se leía como
   // una falla del sistema en lugar de «todavía no hay qué medir».
   if (pct == null && (venta == null || Number(venta) <= 0)) {
-    return `Aún no hay facturas de venta emitidas: la utilidad real no se puede calcular todavía (mínimo ${Number(min ?? 0).toFixed(2)}%)`;
+    return `Aún no hay facturas de venta emitidas: la utilidad real no se puede calcular todavía (mínimo ${formatPercent(Number(min ?? 0), 2)})`;
   }
   const partes: string[] = [];
-  partes.push(`Margen actual ${pct == null ? "—" : `${Number(pct).toFixed(2)}%`} (mínimo ${Number(min ?? 0).toFixed(2)}%)`);
+  partes.push(`Margen actual ${pct == null ? "—" : formatPercent(Number(pct), 2)} (mínimo ${formatPercent(Number(min ?? 0), 2)})`);
   if (utilidad != null) partes.push(`utilidad ${fmtMoney(utilidad)}`);
   return partes.join(" · ");
 };

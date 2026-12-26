@@ -5,6 +5,7 @@
  * fija de Pricing; el TC explícito permite calcular el subtotal canónico.
  * Los conceptos NO se convierten: cada renglón conserva su moneda e importe.
  */
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,7 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTcDofPorFecha } from "@/features/catalogos/hooks";
 import { hoyMx } from "@/lib/date/mx";
-import { formatDate } from "@/lib/formatters";
+import { formatDate, formatTipoCambio } from "@/lib/formatters";
 
 interface Props {
   /** TC USD/MXN capturado en la cotización (`null` = sin capturar). */
@@ -63,15 +64,15 @@ export function TipoCambioCotizacionCard({ value, onChange, monedaCanonica }: Pr
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-body-sm text-foreground">
-          <AlertTriangle className="size-4 mt-0.5 shrink-0" />
-          <span>
+        <Alert variant="warning" role="status">
+          <AlertTriangle className="size-4" aria-hidden />
+          <AlertDescription>
             {monedaCanonica
               ? `La moneda de la opción elegida es ${monedaCanonica}. Captura el tipo de cambio DOF de hoy. Sólo se convertirán los importes en otra moneda para el subtotal.`
               : "Las ventas o los costos combinan USD y MXN. Captura el tipo de cambio para poder crear el embarque."}
             {" "}Los importes de cada concepto se conservan en su moneda original.
-          </span>
-        </div>
+          </AlertDescription>
+        </Alert>
         <div className="grid grid-cols-1 sm:grid-cols-[16rem_1fr] items-end gap-3">
           <div className="space-y-1">
             <Label htmlFor="cot-tc-usd">Tipo de cambio USD/MXN *</Label>
@@ -94,9 +95,9 @@ export function TipoCambioCotizacionCard({ value, onChange, monedaCanonica }: Pr
             />
             {errorCaptura && <p id="cot-tc-usd-error" role="alert" className="text-body-sm text-destructive">Captura un número mayor que cero, usando punto para los decimales.</p>}
           </div>
-          <p className="text-body-sm text-muted-foreground">
+          <p className="text-body-sm text-muted-foreground tabular-nums">
             {dof?.usdMxn
-              ? `DOF ${dof.usdMxn.toFixed(4)} publicado el ${formatDate(dof.fecha)}.`
+              ? `DOF ${formatTipoCambio(dof.usdMxn)} publicado el ${formatDate(dof.fecha)}.`
               : "No hay tipo de cambio DOF disponible; captúralo manualmente."}
           </p>
         </div>

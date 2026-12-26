@@ -25,7 +25,7 @@ export function ClienteFacturaManualFields({
           <SelectContent>
             {clientes.map((c) => (
               <SelectItem key={c.id} value={c.id}>
-                {c.nombre} {c.rfc ? `· ${c.rfc}` : "· sin RFC"}
+                {c.nombre} {c.rfc ? <>· <span className="font-mono">{c.rfc}</span></> : "· sin RFC"}
               </SelectItem>
             ))}
           </SelectContent>

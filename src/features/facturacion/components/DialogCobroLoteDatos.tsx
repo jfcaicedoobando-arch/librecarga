@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { formatCurrency, formatDate } from "@/lib/formatters";
+import { hoyMx } from "@/lib/date/hoyMx";
 import { FORMAS_COBRO_SAT } from "../domain/formaPagoCobro";
 import { round2 } from "@/features/facturacion/services/pagoClienteLote";
 
@@ -78,7 +79,7 @@ function AvisoCuentas({ moneda, consulta, vacio }: { moneda: string; consulta?: 
 export function DialogCobroLoteDatos(p: Props) {
   // Ola 5 · RG4-11: el hint nombra la moneda real del TC mostrado.
   const tcValor = p.moneda === "EUR" ? p.tcDof?.eurMxn : p.tcDof?.usdMxn;
-  const hintTc = p.tcDof && tcValor ? ` · TC DOF ${p.moneda} ${tcValor} (${p.tcDof.fecha})` : "";
+  const hintTc = p.tcDof && tcValor ? ` · TC DOF ${p.moneda} ${tcValor} (${formatDate(p.tcDof.fecha)})` : "";
   // Ola 11 · RFE-03 (patrón FE-01): lote extranjero sin TC → aviso explícito.
   const tcFaltante = p.moneda !== "MXN" && !tcValor;
   return (
@@ -89,6 +90,7 @@ export function DialogCobroLoteDatos(p: Props) {
           <DatePickerMx
             value={p.fecha}
             onChange={(v) => p.onFecha(v ?? "")}
+            max={hoyMx()}
             disabled={p.disabled}
             onInvalidChange={p.onInvalidChange}
             className="w-full"
@@ -104,7 +106,7 @@ export function DialogCobroLoteDatos(p: Props) {
             onChange={(n: number) => p.onTotal(round2(n))}
           />
 
-          <p className="truncate text-body-sm text-muted-foreground">
+          <p className="truncate text-body-sm text-muted-foreground tabular-nums">
             Saldo {formatCurrency(p.saldoTotal, p.moneda)}
             {hintTc}
           </p>

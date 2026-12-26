@@ -36,7 +36,7 @@ export function LandingRecursos() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-accent">
+          <p className="mb-3 text-body font-semibold uppercase tracking-wider text-accent">
             Aprende
           </p>
           <h2
@@ -45,7 +45,7 @@ export function LandingRecursos() {
           >
             Recursos para forwarders
           </h2>
-          <p className="mt-4 text-lg text-muted-foreground">
+          <p className="mt-4 text-section font-normal text-muted-foreground">
             Guías prácticas escritas por operadores mexicanos, para operadores mexicanos.
           </p>
         </div>
@@ -61,19 +61,19 @@ export function LandingRecursos() {
                   <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
                     <BookOpen className="h-6 w-6" />
                   </div>
-                  <span className="rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground">
+                  <span className="rounded-full border border-border bg-muted/60 px-3 py-1 text-label font-medium text-muted-foreground">
                     {r.tag}
                   </span>
                 </div>
-                <h3 className="mb-2 text-2xl font-semibold tracking-tight text-foreground">
+                <h3 className="mb-2 text-display font-semibold tracking-tight text-foreground">
                   {r.title}
                 </h3>
-                <p className="mb-6 text-base leading-relaxed text-muted-foreground">
+                <p className="mb-6 leading-relaxed text-muted-foreground">
                   {r.desc}
                 </p>
                 <Link
                   to={r.to}
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-accent transition-colors hover:text-accent/80"
+                  className="inline-flex items-center gap-2 text-body font-semibold text-accent transition-colors hover:text-accent/80"
                 >
                   Leer guía <ArrowRight className="h-4 w-4" />
                 </Link>

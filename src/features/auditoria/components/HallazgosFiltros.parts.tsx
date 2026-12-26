@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { clavesPropias } from "@/lib/domain/clavesPropias";
 /**
  * Sub-componentes de `HallazgosFiltros` extraídos para mantener el archivo
@@ -94,6 +95,7 @@ interface DateRangeProps {
 }
 
 export function HallazgosFiltrosFechas({ etaDesde, etaHasta, setEtaDesde, setEtaHasta }: DateRangeProps) {
+  const [inv, setInv] = useState({ d: false, h: false });
   const desdeIso = etaDesde ? formatDateOnlyLocal(etaDesde) : "";
   const hastaIso = etaHasta ? formatDateOnlyLocal(etaHasta) : "";
   return (
@@ -102,7 +104,9 @@ export function HallazgosFiltrosFechas({ etaDesde, etaHasta, setEtaDesde, setEta
         aria-label="ETA desde"
         placeholder="ETA desde"
         value={desdeIso}
-        calendarMax={hastaIso || undefined}
+        max={hastaIso || undefined}
+        onInvalidChange={(d) => setInv((p) => ({ ...p, d }))}
+        aria-invalid={inv.d || undefined}
         onChange={(iso) => setEtaDesde(iso ? parseDateOnlyLocal(iso) : undefined)}
         className="w-full sm:w-48 md:w-44"
       />
@@ -110,7 +114,9 @@ export function HallazgosFiltrosFechas({ etaDesde, etaHasta, setEtaDesde, setEta
         aria-label="ETA hasta"
         placeholder="ETA hasta"
         value={hastaIso}
-        calendarMin={desdeIso || undefined}
+        min={desdeIso || undefined}
+        onInvalidChange={(h) => setInv((p) => ({ ...p, h }))}
+        aria-invalid={inv.h || undefined}
         onChange={(iso) => setEtaHasta(iso ? parseDateOnlyLocal(iso) : undefined)}
         className="w-full sm:w-48 md:w-44"
       />

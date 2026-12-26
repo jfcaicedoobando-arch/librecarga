@@ -11,7 +11,7 @@ export function LandingSeguridad() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-sm font-medium text-accent">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-body font-medium text-accent">
             <ShieldCheck className="h-4 w-4" /> Garantías
           </div>
           <h2
@@ -34,10 +34,10 @@ export function LandingSeguridad() {
                 <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="mb-1.5 text-base font-semibold tracking-tight text-foreground">
+                <h3 className="mb-1.5 text-section tracking-tight text-foreground">
                   {s.title}
                 </h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">
+                <p className="text-body leading-relaxed text-muted-foreground">
                   {s.desc}
                 </p>
               </div>

@@ -22,6 +22,8 @@ interface Props {
   onVigenciaDesdeChange: (v: string) => void;
   vigenciaHasta: string;
   onVigenciaHastaChange: (v: string) => void;
+  onDesdeInvalidChange?: (invalid: boolean) => void;
+  onHastaInvalidChange?: (invalid: boolean) => void;
   errores: ErroresGeneralesInformativa;
 }
 
@@ -37,6 +39,8 @@ export function DatosGeneralesInformativaCard({
   onVigenciaDesdeChange,
   vigenciaHasta,
   onVigenciaHastaChange,
+  onDesdeInvalidChange,
+  onHastaInvalidChange,
   errores,
 }: Props) {
   return (
@@ -79,8 +83,10 @@ export function DatosGeneralesInformativaCard({
           <DatePickerMx
             id={`${formId}-desde`}
             value={vigenciaDesde}
+            max={vigenciaHasta || undefined}
             calendarMax={vigenciaHasta || undefined}
             onChange={onVigenciaDesdeChange}
+            onInvalidChange={onDesdeInvalidChange}
             errorText={errores.desde}
             aria-required
             className="w-full"
@@ -91,8 +97,10 @@ export function DatosGeneralesInformativaCard({
           <DatePickerMx
             id={`${formId}-hasta`}
             value={vigenciaHasta}
+            min={vigenciaDesde || undefined}
             calendarMin={vigenciaDesde || undefined}
             onChange={onVigenciaHastaChange}
+            onInvalidChange={onHastaInvalidChange}
             errorText={errores.hasta}
             aria-required
             className="w-full"

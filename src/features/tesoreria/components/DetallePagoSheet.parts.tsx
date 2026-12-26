@@ -85,18 +85,18 @@ export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
 
-        <Dato label="Fecha">{formatDate(pago.fecha)}</Dato>
+        <Dato label="Fecha"><span className="tabular-nums">{formatDate(pago.fecha)}</span></Dato>
         <Dato label={esCliente ? "Cliente" : "Proveedor"}>{pago.contraparte ?? "—"}</Dato>
         <Dato label="Método">{pago.metodo_pago ?? "—"}</Dato>
         {pago.referencia?.trim() && <Dato label="Referencia"><span className="font-mono">{pago.referencia}</span></Dato>}
         <Dato label="Cuenta bancaria">{pago.cuenta_alias ?? "—"}</Dato>
         {pago.saldo_disponible != null ? (
           <Dato label="Saldo del anticipo">
-            {formatCurrency(pago.saldo_disponible, pago.moneda)}
+            <span className="tabular-nums">{formatCurrency(pago.saldo_disponible, pago.moneda)}</span>
           </Dato>
         ) : pago.diferencia_cambiaria_mxn !== 0 && (
           <Dato label="Diferencia cambiaria">
-            {formatCurrency(pago.diferencia_cambiaria_mxn, "MXN")}
+            <span className="tabular-nums">{formatCurrency(pago.diferencia_cambiaria_mxn, "MXN")}</span>
           </Dato>
         )}
       </div>

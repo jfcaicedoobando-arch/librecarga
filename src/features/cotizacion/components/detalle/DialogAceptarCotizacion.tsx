@@ -1,3 +1,5 @@
+import { AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -43,16 +45,22 @@ export function DialogAceptarCotizacion({
 
         {cargandoMoneda && <p role="status" className="text-body-sm">Comprobando la moneda de la oportunidad…</p>}
         {monedaNoVerificada && (
-          <div role="alert" className="space-y-2 text-body-sm">
-            <p>No pudimos comprobar la moneda de la oportunidad.</p>
-            <Button type="button" size="sm" variant="outline" disabled={enviando || cargandoMoneda} onClick={onReintentarMoneda}>Reintentar</Button>
-          </div>
+          <Alert variant="destructive" role="alert">
+            <AlertTriangle className="size-4" aria-hidden />
+            <AlertDescription className="space-y-2">
+              <p>No pudimos comprobar la moneda de la oportunidad.</p>
+              <Button type="button" size="sm" variant="outline" disabled={enviando || cargandoMoneda} onClick={onReintentarMoneda}>Reintentar</Button>
+            </AlertDescription>
+          </Alert>
         )}
         {hayChoqueMoneda && (
-          <div className="rounded-md border border-warning/40 bg-warning/10 p-3 text-body-sm text-foreground">
-            La cotización está en <strong>{monedaCotizacion}</strong> y la oportunidad
-            en <strong>{monedaOportunidad}</strong>. Revisa la moneda y los importes en CRM antes de aceptar.
-          </div>
+          <Alert variant="warning">
+            <AlertTriangle className="size-4" aria-hidden />
+            <AlertDescription>
+              La cotización está en <strong>{monedaCotizacion}</strong> y la oportunidad
+              en <strong>{monedaOportunidad}</strong>. Revisa la moneda y los importes en CRM antes de aceptar.
+            </AlertDescription>
+          </Alert>
         )}
 
         <AlertDialogFooter>

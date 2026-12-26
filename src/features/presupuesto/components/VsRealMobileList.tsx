@@ -1,6 +1,6 @@
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/formatters/numbers";
+import { formatCurrency, formatPercent } from "@/lib/formatters/numbers";
 import { tieneGastoSinPresupuesto, etiquetaGastoSinPresupuesto } from "../services/vsRealExcepciones";
 import type { FilaVsReal } from "@/features/presupuesto/services";
 
@@ -34,7 +34,7 @@ export function VsRealMobileList({ filas, soloExcesos }: { filas: FilaVsReal[]; 
               <div><dt className="text-muted-foreground">Presupuesto</dt><dd className="font-medium">{formatCurrency(f.presupuesto_mxn, "MXN")}</dd></div>
               <div><dt className="text-muted-foreground">Real</dt><dd className="font-medium">{formatCurrency(f.real_mxn, "MXN")}</dd></div>
               <div><dt className="text-muted-foreground">Variación</dt><dd className="font-medium">{formatCurrency(f.variacion_mxn, "MXN")}</dd></div>
-              <div><dt className="text-muted-foreground">Cumplimiento</dt><dd className="font-medium">{sinPresup ? "—" : `${f.cumplimiento_pct.toFixed(1)}%`}</dd></div>
+              <div><dt className="text-muted-foreground">Cumplimiento</dt><dd className="font-medium">{sinPresup ? "—" : formatPercent(f.cumplimiento_pct, 1)}</dd></div>
             </dl>
           </div>
         );

@@ -57,16 +57,13 @@ export default function ResetPassword() {
         setReady(true);
       })
       .catch((err: unknown) => {
-        // EC-08: sin este catch la pantalla quedaba en spinner infinito
-        // (setReady nunca corría) si getCurrentSession rechazaba.
+        // EC-08: evita spinner infinito si getCurrentSession rechaza.
         setError(translateAuthError(err instanceof Error ? err.message : null));
         setReady(true);
       });
     return () => {
       sub.unsubscribe();
-      if (redirectTimerRef.current !== null) {
-        clearTimeout(redirectTimerRef.current);
-      }
+      if (redirectTimerRef.current !== null) clearTimeout(redirectTimerRef.current);
     };
   }, []);
 
@@ -77,9 +74,7 @@ export default function ResetPassword() {
       const destinoFinal = esInvitacion
         ? await resolverDestinoInvitacion(authLoading, effectiveRole ?? role)
         : "/login";
-      if (!esInvitacion) {
-        await signOutCurrentSession();
-      }
+      if (!esInvitacion) await signOutCurrentSession();
       setDestinoExito(destinoFinal);
       setDone(true);
       if (redirectTimerRef.current !== null) clearTimeout(redirectTimerRef.current);
@@ -149,6 +144,7 @@ export default function ResetPassword() {
                     type={showPwd ? "text" : "password"}
                     placeholder={`Mínimo ${PASSWORD_MIN} caracteres`}
                     autoComplete="new-password"
+                    spellCheck={false}
                     maxLength={PASSWORD_MAX}
                     aria-invalid={Boolean(errors.password)}
                     aria-describedby={errors.password ? "new-password-error" : undefined}
@@ -170,7 +166,6 @@ export default function ResetPassword() {
                 )}
                 <PasswordStrengthMeter password={watch("password")} />
               </div>
-
               <div className="space-y-2">
                 <Label htmlFor="new-password-2">Confirmar contraseña</Label>
                 <Input
@@ -178,6 +173,7 @@ export default function ResetPassword() {
                   type={showPwd ? "text" : "password"}
                   placeholder="Repite tu nueva contraseña"
                   autoComplete="new-password"
+                  spellCheck={false}
                   maxLength={PASSWORD_MAX}
                   aria-invalid={Boolean(errors.password2)}
                   aria-describedby={errors.password2 ? "new-password-2-error" : undefined}

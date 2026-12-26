@@ -20,7 +20,7 @@ export function GrupoCostosProveedorResumen({ resumen, subtotales, conAjuste, si
         {resumen.filter(({ d }) => d.kind !== "sin_factura").map(({ moneda, d }) => (
           <Tooltip key={moneda}>
             <TooltipTrigger asChild>
-              <span className={cn("flex items-center gap-1.5 cursor-help", TONE_TEXT[d.tone])}>
+              <span tabIndex={0} className={cn("flex items-center gap-1.5 cursor-help rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", TONE_TEXT[d.tone])}>
                 <span aria-hidden>{d.icono}</span>
                 <span className="font-medium">{d.titulo}</span>
                 {(d.kind === "pendiente_facturar" || d.kind === "sobrecosto") && (

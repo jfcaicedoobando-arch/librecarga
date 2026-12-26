@@ -118,7 +118,7 @@ export function VirtualDataTable<T extends object>(props: VirtualDataTableProps<
       <div
         ref={parentRef}
         role="table"
-        className="relative w-full overflow-auto rounded-md border [scrollbar-width:thin]"
+        className="relative w-full overflow-auto overscroll-contain rounded-md border [scrollbar-width:thin]"
         style={{ maxHeight }}
       >
         <VirtualHeaderRow table={table} gridTemplate={gridTemplate} />

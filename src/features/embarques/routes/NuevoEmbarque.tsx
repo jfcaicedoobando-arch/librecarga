@@ -1,6 +1,7 @@
 import { FormProvider } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { usePermissions } from "@/hooks/shared/usePermissions";
+import { useDocumentTitle } from "@/hooks/shared";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { DraftRestoreBanner } from "@/components/shared/DraftRestoreBanner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -22,6 +23,7 @@ const steps = [
 ];
 
 export default function NuevoEmbarque() {
+  useDocumentTitle("Nuevo embarque");
   const navigate = useNavigate();
   const { role } = usePermissions();
   const {

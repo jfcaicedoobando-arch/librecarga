@@ -55,11 +55,11 @@ export function CostoVsRealPanel() {
                     <Card>
                       <CardContent density="tight" className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium">{s.folio}</span>
+                          <span className="font-mono font-medium">{s.folio}</span>
                           <span className="text-body-sm">{s.cliente ?? "Sin cliente"}</span>
                           <span className="text-body-sm text-muted-foreground">{s.servicio}</span>
                           <Badge variant="outline">{etiqueta}</Badge>
-                          {resumen?.expediente && <span className="text-label text-muted-foreground">{resumen.expediente}</span>}
+                          {resumen?.expediente && <span className="font-mono text-label text-muted-foreground">{resumen.expediente}</span>}
                         </div>
                         {resumen && <TablaCostoReal resumen={resumen} />}
                       </CardContent>

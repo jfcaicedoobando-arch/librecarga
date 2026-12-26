@@ -26,7 +26,7 @@ export function LandingNav() {
           <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-surface p-1 ring-1 ring-border/40 shadow-xs">
             <img src="/librecarga-logo.webp" alt="" width={36} height={36} className="h-full w-full object-contain" />
           </span>
-          <span className="whitespace-nowrap text-lg font-semibold tracking-tight text-foreground">
+          <span className="whitespace-nowrap text-section tracking-tight text-foreground">
             Libre Carga
           </span>
         </Link>
@@ -37,7 +37,7 @@ export function LandingNav() {
             <a
               key={l.href}
               href={l.href}
-              className="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-sm text-body text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               {l.label}
             </a>
@@ -77,7 +77,7 @@ export function LandingNav() {
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-h-11 items-center rounded-md px-3 py-2 text-body text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {l.label}
               </a>

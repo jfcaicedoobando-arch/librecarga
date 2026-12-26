@@ -27,7 +27,7 @@ export function PortalFacturaNotasCreditoLista({ notasCredito }: Props) {
         {notasCredito.map((nc) => (
           <li key={nc.id} className="py-2 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-body font-medium truncate">NC {nc.folio ?? "—"}</p>
+              <p className="text-body font-medium truncate">NC <span className="font-mono">{nc.folio ?? "—"}</span></p>
               <p className="text-body-sm text-muted-foreground">
                 {formatDate(nc.fecha_emision)}
               </p>

@@ -61,7 +61,7 @@ export function ConciliacionMovimientosMobile({ columns, movimientos, isLoading,
         )}
       />
       <Sheet open={!!seleccionado} onOpenChange={(open) => { if (!open) onCerrar(); }}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg" onCloseAutoFocus={(event) => {
+        <SheetContent side="right" className="w-full overflow-y-auto overscroll-contain sm:max-w-lg" onCloseAutoFocus={(event) => {
           event.preventDefault();
           const destino = filaActiva.current?.isConnected ? filaActiva.current : listaMovimientos.current;
           destino?.focus();

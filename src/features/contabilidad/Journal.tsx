@@ -5,6 +5,7 @@ import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/formatters";
 import { bridge, label, metrics, money } from "./bridge";
 import { bridgeKeys } from "./queryKeys";
 import { useBridgeField } from "./useBridgeView";
@@ -65,18 +66,19 @@ export function Journal({ org, metric, period }: { org: string; metric: Metric; 
 }
 function JournalEntry({ org, line }: { org: string; line: JournalLine }) {
   const [open, setOpen] = useState(false);
+  const esExt = !!line.uuid && /^EXT-LC-[A-F0-9]{64}$/.test(line.uuid);
   return (
     <article className="space-y-1 break-words border-b pb-3 text-body-sm">
-      <strong>{line.day} {line.kind ? label(line.kind) : line.code} · {line.reference} {line.shipment}</strong>
+      <strong>{line.day && formatDate(line.day)} {line.kind ? label(line.kind) : line.code} · {line.reference} {line.shipment}</strong>
       {line.amount != null && <p className="tabular-nums">{money(line.amount)}</p>}
       {line.status && <p>{label(line.status)} · {line.reason}</p>}
       {line.uuid && (
-        <p>{/^EXT-LC-[A-F0-9]{64}$/.test(line.uuid) ? "Documento extranjero sin CFDI" : `UUID ${line.uuid}`}</p>
+        <p className={esExt ? undefined : "font-mono"}>{esExt ? "Documento extranjero sin CFDI" : `UUID ${line.uuid}`}</p>
       )}
-      {line.poliza_id && <p>Póliza {line.poliza_id}</p>}
+      {line.poliza_id && <p className="font-mono">Póliza {line.poliza_id}</p>}
       {line.event_id && (
         <button
-          className="text-primary underline"
+          className="inline-flex min-h-11 items-center text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0"
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}

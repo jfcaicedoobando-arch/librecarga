@@ -90,8 +90,8 @@ export function HistorialBancario({ linea, moneda, cuenta, movimientos }: {
                 </p>
                 <p>{registro.motivo}</p>
                 {registro.baja && <p>Apunte dado de baja el {formatDate(registro.baja)}.</p>}
-                {registro.cobros.map((p, i) => (
-                  <p key={i}>
+                {registro.cobros.map((p) => (
+                  <p key={`${registro.id}-${p.fechaPago}-${p.estadoRep}-${p.timbrado ?? "sin"}`}>
                     Pago {formatDate(p.fechaPago)} · REP {p.estadoRep} ·{" "}
                     {p.timbrado ? "timbrado " + formatFechaHoraTexto(p.timbrado) : "sin fecha de timbrado"}
                   </p>

@@ -23,9 +23,10 @@ import { sync as globSync } from "fast-glob";
  * dashboards (ejecutivo, dirección, /inicio), proveedor, tesorería y el
  * aviso de TC de embarques a formatPercent / formatNumber /
  * formatTipoCambio.
- * Ronda 6: bajó de 64 a 61. Mantén este número igual al conteo real al migrar más.
+ * Ronda 6: bajó de 64 a 61.
+ * Ronda 7: bajó de 61 a 20 (-41). Mantén este número igual al conteo real al migrar más.
  */
-const DEUDA_CONGELADA = 61;
+const DEUDA_CONGELADA = 20;
 const HOLGURA = 10;
 const MAX_TOFIXED = DEUDA_CONGELADA + HOLGURA;
 

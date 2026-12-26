@@ -5,6 +5,7 @@
 import { useId, useRef, type ReactNode } from "react";
 import { Upload, FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { formatNumber } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -80,7 +81,7 @@ export function AccessibleFileDropzone({
           >
             <FileText className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
             <span className="font-medium">{file.name}</span>
-            <span className="text-muted-foreground">({(file.size / 1024).toFixed(1)} KB)</span>
+            <span className="text-muted-foreground">({formatNumber(file.size / 1024, { decimals: 1 })} KB)</span>
           </button>
           <Button
             type="button"

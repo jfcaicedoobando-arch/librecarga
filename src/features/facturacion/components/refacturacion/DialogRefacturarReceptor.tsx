@@ -11,9 +11,11 @@
  * El avance se persiste en `refacturaciones.paso_actual`, así que el usuario
  * puede salir a timbrar y regresar sin perder el hilo.
  */
+import { useState } from "react";
 import { Replace } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogFooter } from "@/components/shared/FormDialogFooter";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { Button } from "@/components/ui/button";
 import {
   PASOS_REFACTURACION,
@@ -32,6 +34,7 @@ interface Props {
 }
 
 export function DialogRefacturarReceptor({ facturaId, open, onOpenChange }: Props) {
+  const [confirmarCancelar, setConfirmarCancelar] = useState(false);
   const cerrar = () => onOpenChange(false);
   const w = useRefacturarWizard(facturaId, open, cerrar);
   const { s } = w;
@@ -41,6 +44,7 @@ export function DialogRefacturarReceptor({ facturaId, open, onOpenChange }: Prop
   const esUltimo = s.paso === TOTAL_PASOS_REFACTURACION;
 
   return (
+    <>
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
@@ -86,7 +90,7 @@ export function DialogRefacturarReceptor({ facturaId, open, onOpenChange }: Prop
               {s.caso && !esUltimo && (
                 <Button
                   variant="ghost"
-                  onClick={() => s.cerrar.mutate(true, { onSuccess: cerrar })}
+                  onClick={() => setConfirmarCancelar(true)}
                   loading={s.cerrar.isPending}
                 >
                   Cancelar caso
@@ -103,7 +107,7 @@ export function DialogRefacturarReceptor({ facturaId, open, onOpenChange }: Prop
 
       {s.caso && (
         <details className="mt-6 rounded-md border p-3">
-          <summary className="cursor-pointer text-body font-medium">
+          <summary className="cursor-pointer rounded-sm min-h-11 md:min-h-0 flex items-center text-body font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
             Trazabilidad del caso (expediente y movimientos)
           </summary>
           <div className="pt-3">
@@ -112,5 +116,24 @@ export function DialogRefacturarReceptor({ facturaId, open, onOpenChange }: Prop
         </details>
       )}
     </FormDialogShell>
+    <ConfirmActionDialog
+      open={confirmarCancelar}
+      onOpenChange={setConfirmarCancelar}
+      title="¿Cancelar caso de refacturación?"
+      description="Se cerrará el caso en curso. El avance ya realizado ante el SAT (REPs o facturas timbradas) no se revierte."
+      confirmLabel="Sí, cancelar caso"
+      cancelLabel="Mantener caso"
+      variant="destructive"
+      isPending={s.cerrar.isPending}
+      onConfirm={() => {
+        s.cerrar.mutate(true, {
+          onSuccess: () => {
+            setConfirmarCancelar(false);
+            cerrar();
+          },
+        });
+      }}
+    />
+    </>
   );
 }

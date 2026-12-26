@@ -122,7 +122,7 @@ export function GlobalSearch() {
       >
         <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="hidden md:inline flex-1 text-left">Buscar…</span>
-        <kbd className="hidden md:inline-flex pointer-events-none h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-2xs font-medium text-muted-foreground">
+        <kbd className="hidden md:inline-flex pointer-events-none h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-label font-medium text-muted-foreground">
           {atajoBusquedaGlobal()}
         </kbd>
       </button>

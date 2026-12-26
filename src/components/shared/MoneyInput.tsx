@@ -135,43 +135,45 @@ const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(
     };
 
     return (
-      <div className="relative">
-        <Input
-          {...rest}
-          ref={ref}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          value={text}
-          disabled={disabled}
-          placeholder={placeholder ?? "0.00"}
-          onFocus={(e) => e.currentTarget.select()}
-          onSelect={(e) => { selectionRef.current = readSelection(e.currentTarget); }}
-          onBeforeInput={(e) => { selectionRef.current = readSelection(e.currentTarget); }}
-          onPaste={(e) => {
-            const selection = readSelection(e.currentTarget);
-            pasteRef.current = {
-              selection,
-              raw: selection.value.slice(0, selection.start)
-                + e.clipboardData.getData("text") + selection.value.slice(selection.end),
-            };
-          }}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          className={cn("text-right tabular-nums", currency && "pr-12", className)}
-        />
+      <div>
+        <div className="relative">
+          <Input
+            {...rest}
+            ref={ref}
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            value={text}
+            disabled={disabled}
+            placeholder={placeholder ?? "0.00"}
+            onFocus={(e) => e.currentTarget.select()}
+            onSelect={(e) => { selectionRef.current = readSelection(e.currentTarget); }}
+            onBeforeInput={(e) => { selectionRef.current = readSelection(e.currentTarget); }}
+            onPaste={(e) => {
+              const selection = readSelection(e.currentTarget);
+              pasteRef.current = {
+                selection,
+                raw: selection.value.slice(0, selection.start)
+                  + e.clipboardData.getData("text") + selection.value.slice(selection.end),
+              };
+            }}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            className={cn("text-right tabular-nums", currency && "pr-12", className)}
+          />
+          {currency && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-body-sm text-muted-foreground"
+            >
+              {currency}
+            </span>
+          )}
+        </div>
         {topeAplicado && (
           <p role="status" className="mt-1 text-body-sm text-destructive">
             Se ajustó al máximo permitido.
           </p>
-        )}
-        {currency && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-body-sm text-muted-foreground"
-          >
-            {currency}
-          </span>
         )}
       </div>
     );

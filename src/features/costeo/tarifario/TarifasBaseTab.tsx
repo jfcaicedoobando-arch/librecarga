@@ -8,6 +8,7 @@ import { OrdenTarifarioMenu } from "./OrdenTarifarioMenu";
 import { OtrasTarifas, TarifaBaseCard } from "./TarifaBaseCard";
 import { importeTarifario, rutaTarifarioMultimodo } from "./presentacionTarifario";
 import { useOrdenTarifarioMovil } from "./useOrdenTarifarioMovil";
+import { useLocalPagination } from "@/hooks/shared/useLocalPagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { defineColumns } from "@/components/shared/DataTable";
@@ -68,13 +69,23 @@ export function TarifasBaseTab({
     ].join(" ").toLowerCase().includes(t)) : all;
   }, [q.data, texto]);
   const { movil, tabla, data } = useOrdenTarifarioMovil(filas, columns);
+  const { pageRows, pagination } = useLocalPagination(data, 50);
+
+  const handleTextoChange = (valor: string) => {
+    setTexto(valor);
+    pagination.onPageChange(0);
+  };
+  const handleFiltroChange = (valor: FiltroVigencia) => {
+    setFiltro(valor);
+    pagination.onPageChange(0);
+  };
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-start gap-2 md:gap-3">
         <SearchInput aria-label="Buscar origen, destino, agente o naviera" className="w-full md:max-w-xs"
-          placeholder="Buscar origen, destino, agente o naviera" value={texto} onChange={setTexto} />
-        <Select value={filtro} onValueChange={(v) => setFiltro(v as FiltroVigencia)}>
+          placeholder="Buscar origen, destino, agente o naviera" value={texto} onChange={handleTextoChange} />
+        <Select value={filtro} onValueChange={(v) => handleFiltroChange(v as FiltroVigencia)}>
           <SelectTrigger className="min-w-32 flex-1 gap-1.5 md:w-auto md:flex-none" aria-label="Filtrar por vigencia">
             <span className="hidden text-body-sm text-muted-foreground md:inline">Vigencia:</span>
             <SelectValue />
@@ -89,11 +100,11 @@ export function TarifasBaseTab({
           onImportar={() => setImportar(true)} onNueva={() => setNueva(true)}
           onDownload={() => exportToCsv(`tarifario-${hoyMx()}.csv`, ENCABEZADOS_TARIFARIO, filas.flatMap(aCsv))} />
       </div>
-      <ResponsiveDataTable columns={columns} data={data} rowKey={(f) => f.clave} isLoading={q.isLoading}
+      <ResponsiveDataTable columns={columns} data={pageRows} pagination={pagination} rowKey={(f) => f.clave} isLoading={q.isLoading}
         mobileCard={(fila) => <TarifaBaseCard fila={fila} />} density={TABLE_DENSITY.listado}
         isError={q.isError} onRetry={() => { void q.refetch(); }}
         emptyState={texto.trim() ? <EmptyStateInline message="Ninguna tarifa coincide con esta búsqueda."
-          action={{ label: "Limpiar búsqueda", onClick: () => setTexto("") }} /> : undefined}
+          action={{ label: "Limpiar búsqueda", onClick: () => handleTextoChange("") }} /> : undefined}
         emptyMessage={filtro === "todas" ? "Sin tarifas capturadas." : `Sin tarifas ${etiquetaFiltro.toLowerCase()}.`} />
       <p className="text-label text-muted-foreground">Para editar o duplicar una tarifa usa el catálogo de tarifas; la versión anterior se conserva como histórico.</p>
       {importar && <ImportarTarifasDialog open={importar} onOpenChange={setImportar} onDone={() => { void q.refetch(); }} />}

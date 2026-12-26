@@ -38,7 +38,9 @@ export function ContactoMobileCard({ contacto: c, canEdit, onEdit, onDelete }: P
         </div>
         {(c.contacto || c.email) && (
           <div className="text-label text-muted-foreground truncate mt-0.5">
-            {[toTitleCase(c.contacto), c.email].filter(Boolean).join(" · ")}
+            {toTitleCase(c.contacto)}
+            {c.contacto && c.email ? " · " : ""}
+            {c.email && <span className="font-mono">{c.email}</span>}
           </div>
         )}
       </div>

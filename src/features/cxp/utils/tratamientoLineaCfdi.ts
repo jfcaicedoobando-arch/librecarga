@@ -3,6 +3,7 @@
  * línea del CFDI. Es SÓLO informativo: no se infiere nada ni se modifica ningún
  * cálculo. Si el XML no trae el dato, se dice "No declarado" en vez de suponer.
  */
+import { formatNumber } from "@/lib/formatters";
 import type { CfdiConceptoParsed } from "@/features/cxp/services";
 
 export const AVISO_CFDI_SOLO_IMPORTES =
@@ -29,7 +30,10 @@ export function etiquetaTratamientoLinea(c: CfdiConceptoParsed): string {
   const tasas = Array.from(
     new Set(iva.filter((t) => t.tasa_o_cuota != null).map((t) => Number(t.tasa_o_cuota))),
   );
-  const partes = tasas.map((t) => `${(t * 100).toFixed(t * 100 % 1 === 0 ? 0 : 2)}%`);
+  const partes = tasas.map((t) => {
+    const pct = t * 100;
+    return `${formatNumber(pct, { decimals: pct % 1 === 0 ? 0 : 2 })}%`;
+  });
   if (exento) partes.push("Exento");
   const etiqueta = partes.length > 0 ? partes.join(" + ") : "Sin tasa declarada";
   return c.objeto_imp ? `${etiqueta} (ObjetoImp ${c.objeto_imp})` : etiqueta;

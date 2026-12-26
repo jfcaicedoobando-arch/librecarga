@@ -8,7 +8,8 @@
  * marcaba un descuadre artificial.
  */
 import { useEffect, useState } from "react";
-import { ListPlus } from "lucide-react";
+import { AlertTriangle, Info, ListPlus } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogFooter } from "@/components/shared/FormDialogFooter";
 import { ConceptosManualesSection } from "@/features/cxp/components/ConceptosManualesSection";
@@ -104,20 +105,40 @@ export function DialogEditarConceptosFactura({
         />
       }
     >
-      {isError && <p role="alert" className="text-body-sm text-destructive">No se pudo cargar una versión consistente de la factura. Cierra este diálogo y vuelve a abrirlo para revisar los conceptos actuales.</p>}
+      {isError && (
+        <Alert variant="destructive" className="py-2.5">
+          <AlertTriangle className="h-4 w-4" aria-hidden />
+          <AlertDescription className="text-body-sm">
+            No se pudo cargar una versión consistente de la factura. Cierra este diálogo y vuelve a abrirlo para revisar los conceptos actuales.
+          </AlertDescription>
+        </Alert>
+      )}
       {cambia && api.conceptos.length > 0 && (
-        <div className="border-l-2 border-primary pl-3 py-1 text-body-sm leading-relaxed text-muted-foreground">
-          Al guardar, el subtotal de la factura cambia de{" "}
-          <strong className="tabular-nums text-foreground">{formatCurrency(anterior.subtotal, monedaMostrada)}</strong> a{" "}
-          <strong className="tabular-nums text-foreground">{formatCurrency(subtotalNuevo, monedaMostrada)}</strong>.
-        </div>
+        <Alert variant="info" className="py-2.5">
+          <Info className="h-4 w-4" aria-hidden />
+          <AlertDescription className="text-body-sm leading-relaxed text-muted-foreground">
+            Al guardar, el subtotal de la factura cambia de{" "}
+            <strong className="tabular-nums text-foreground">{formatCurrency(anterior.subtotal, monedaMostrada)}</strong> a{" "}
+            <strong className="tabular-nums text-foreground">{formatCurrency(subtotalNuevo, monedaMostrada)}</strong>.
+          </AlertDescription>
+        </Alert>
       )}
       {hayRenglonEnCero && (
-        <div className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-body-sm leading-relaxed">
-          Hay renglones con importe en cero: revísalos antes de guardar.
-        </div>
+        <Alert variant="warning" className="py-2.5">
+          <AlertTriangle className="h-4 w-4" aria-hidden />
+          <AlertDescription className="text-body-sm leading-relaxed">
+            Hay renglones con importe en cero: revísalos antes de guardar.
+          </AlertDescription>
+        </Alert>
       )}
-      {globalInvalido && <p role="alert" className="text-body-sm text-destructive">Revisa los impuestos globales: deben ser importes válidos, no negativos.</p>}
+      {globalInvalido && (
+        <Alert variant="destructive" className="py-2.5">
+          <AlertTriangle className="h-4 w-4" aria-hidden />
+          <AlertDescription className="text-body-sm">
+            Revisa los impuestos globales: deben ser importes válidos, no negativos.
+          </AlertDescription>
+        </Alert>
+      )}
       <ImportesEdicionConceptos anterior={anterior} nuevo={nuevo} moneda={monedaMostrada}
         globales={globales} mostrarGlobales={mostrarGlobales}
         onGlobales={(campo, valor) => { setModificado(true); setGlobales((prev) => ({ ...prev, [campo]: valor })); }} />

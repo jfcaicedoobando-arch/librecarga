@@ -107,7 +107,7 @@ export function CobranzaBlock({ aging, facturasVencidas, loading }: Props) {
                   className="px-3 py-2.5 min-h-11 text-body flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 hover:bg-muted/50 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium truncate">{f.numero}</p>
+                    <p className="font-mono font-medium truncate">{f.numero}</p>
                     <p className="text-body-sm text-muted-foreground truncate">
                       {f.cliente_nombre}
                     </p>

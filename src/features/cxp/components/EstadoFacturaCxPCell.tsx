@@ -120,7 +120,8 @@ export function EstadoFacturaCxPCell({ factura: f, variant = "tabla" }: Props) {
         <TooltipTrigger asChild>
           <div
             data-testid="cxp-estado-cell"
-            className="flex flex-col items-start gap-1 min-w-0"
+            tabIndex={0}
+            className="flex flex-col items-start gap-1 min-w-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <StatusBadge domain="factura_cxp" status={f.estatus} />
             {shown.length > 0 && (

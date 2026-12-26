@@ -50,7 +50,7 @@ function CotizacionFinalizada({ solicitud: s }: Props) {
     {s.estado === "cotizada" && <Badge variant="success">Finalizada</Badge>}
     {s.estado === "cotizada" && cotizacion && (
       <Button asChild variant="link">
-        <Link to={`/cotizaciones/${cotizacion.id}`}>{cotizacion.folio}</Link>
+        <Link to={`/cotizaciones/${cotizacion.id}`} className="font-mono">{cotizacion.folio}</Link>
       </Button>
     )}
     {recotizable && <RecotizarPricing solicitud={s} />}

@@ -3,6 +3,7 @@
  * proveedor (detalle y vista previa del CFDI). Sólo presentación.
  */
 import { AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { formatCurrency } from "@/lib/formatters";
 import type { ResumenConceptos } from "@/features/cxp/utils/resumenConceptos";
 
@@ -52,14 +53,14 @@ export function ConceptosTotalesResumen({ resumen, moneda }: Props) {
           </p>
         )}
         {!resumen.cuadra && (
-          <div className="flex items-start gap-2 bg-warning/10 px-3 py-2 text-label text-warning">
-            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-            <span>
+          <Alert variant="warning" className="rounded-none border-x-0 border-b-0 px-3 py-2 [&>svg]:left-3 [&>svg]:top-2.5 [&>svg~*]:pl-5">
+            <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+            <AlertDescription className="text-label">
               Los conceptos suman {formatCurrency(resumen.totalCalculado, moneda)}; el total de la
               factura difiere en {formatCurrency(Math.abs(resumen.diferencia), moneda)}. Revisa el desglose,
               los impuestos y los posibles descuentos del documento.
-            </span>
-          </div>
+            </AlertDescription>
+          </Alert>
         )}
       </div>
     </div>

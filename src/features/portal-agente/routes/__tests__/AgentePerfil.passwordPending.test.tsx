@@ -30,6 +30,8 @@ it("permite alternar visibilidad de Confirmar contraseña de forma independiente
   const toggleConfirmar = screen.getByRole("button", { name: "Mostrar confirmación de contraseña" });
 
   expect(nueva).toHaveAttribute("type", "password");
+  expect(nueva).toHaveAttribute("name", "agente-nueva-password");
+  expect(nueva).toHaveAttribute("spellcheck", "false");
   expect(confirmar).toHaveAttribute("type", "password");
 
   fireEvent.click(toggleConfirmar);

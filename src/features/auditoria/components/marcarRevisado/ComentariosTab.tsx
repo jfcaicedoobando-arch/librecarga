@@ -24,7 +24,7 @@ export function ComentariosTab({ ctrl, revisionExistente }: Props) {
         />
       ) : (
         <>
-          <div className="h-48 overflow-y-auto border rounded-md p-2">
+          <div className="h-48 overflow-y-auto overscroll-contain border rounded-md p-2">
             {ctrl.loadingComentarios ? (
               <EmptyStateInline loading message="Cargando…" className="py-2" />
             ) : !ctrl.comentarios || ctrl.comentarios.length === 0 ? (

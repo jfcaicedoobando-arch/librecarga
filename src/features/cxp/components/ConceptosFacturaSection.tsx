@@ -134,7 +134,7 @@ function ConceptosTable({
         </p>
         {isMobile ? (
           <ConceptosFacturaCards lineas={lineas} moneda={moneda} hayIeps={hayIeps} />
-        ) : <div className="max-h-72 overflow-y-auto overflow-x-auto">
+        ) : <div className="max-h-72 overflow-y-auto overscroll-contain overflow-x-auto">
           <Table className="w-full min-w-[640px] text-body-sm tabular-nums">
             <TableHeader className="bg-muted/50 text-muted-foreground uppercase tracking-wide text-label sticky top-0">
               <TableRow>

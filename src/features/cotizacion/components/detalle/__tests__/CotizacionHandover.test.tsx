@@ -4,14 +4,15 @@ import type { CotizacionRow } from "@/features/cotizacion/types";
 const mocks = vi.hoisted(() => ({
   proveedores: { data: null as null | { agente: string; naviera: string }, isError: false, refetch: vi.fn() },
   visible: true,
+  role: "vendedor",
   guardar: vi.fn(), selector: vi.fn(),
   query: { isLoading: false, isError: false, data: null as null | { created_at: string; coordinador_id?: string }, refetch: vi.fn() },
 }));
 vi.mock("@/features/cotizacion/hooks/useCotizacionHandover", () => ({ useCotizacionHandover: () => mocks }));
 vi.mock("@/features/catalogos/hooks", () => ({ useTiposContenedor: () => ({ data: [] }) }));
 vi.mock("@/features/cotizacion/hooks/useHandoverProveedores", () => ({ useHandoverProveedores: () => mocks.proveedores }));
-vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: () => ({ effectiveRole: "vendedor" }) }));
-vi.mock("@/features/operaciones", () => ({ CoordinadorSelect: (props: unknown) => { mocks.selector(props); return null; } }));
+vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: () => ({ effectiveRole: mocks.role }) }));
+vi.mock("@/features/operaciones", () => ({ CoordinadorSelect: (props: unknown) => { mocks.selector(props); return <div data-testid="coord-select" />; } }));
 vi.mock("@/features/operaciones/services", () => ({ reasignarCoordinadorHandover: mocks.guardar }));
 import { CotizacionHandover } from "../CotizacionHandover";
 const cotizacion = {
@@ -24,6 +25,7 @@ beforeEach(() => {
   mocks.proveedores.isError = false;
   mocks.proveedores.refetch.mockReset();
   mocks.visible = true;
+  mocks.role = "vendedor";
   mocks.guardar.mockReset(); mocks.selector.mockClear();
   mocks.query.isLoading = false;
   mocks.query.isError = false;
@@ -105,5 +107,13 @@ describe("CotizacionHandover", () => {
     rerender(<CotizacionHandover cotizacion={{ ...cotizacion, modo: "Terrestre", tipo_unidad: "Caja seca" }} />);
     expect(screen.getByText("Equipo terrestre").nextElementSibling).toHaveTextContent("Caja seca");
     expect(screen.queryByText("Contenedor")).not.toBeInTheDocument();
+  });
+
+  it("CotizacionHandover coloca el selector editable de coordinador fuera del dl", () => {
+    mocks.role = "admin";
+    mocks.query.data = { created_at: "2026-11-06T12:00:00Z", coordinador_id: "coord-1" };
+    render(<CotizacionHandover cotizacion={cotizacion} />);
+    const selector = screen.getByTestId("coord-select");
+    expect(selector.closest("dl")).toBeNull();
   });
 });

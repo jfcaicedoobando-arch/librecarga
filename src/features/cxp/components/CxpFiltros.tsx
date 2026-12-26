@@ -1,7 +1,7 @@
 /**
  * Filtros de CxP — barra compacta + chips de filtros activos.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Filter, X } from "lucide-react";
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetFooter,
@@ -57,6 +57,9 @@ function FilterButton({ count }: { count: number }) {
 export function CxpFiltros(props: CxpFiltrosProps) {
   const isMobile = useIsMobile();
   const draft = useCxpFiltrosDraft(props);
+  const [desdeInvalida, setDesdeInvalida] = useState(false);
+  const [hastaInvalida, setHastaInvalida] = useState(false);
+  const fechasInvalidas = desdeInvalida || hastaInvalida;
   const { data: proveedores = [] } = useProveedoresLite();
   const { data: categorias = [] } = usePresupuestoCategorias();
 
@@ -94,7 +97,11 @@ export function CxpFiltros(props: CxpFiltrosProps) {
 
   return (
     <div className="space-y-0">
-      <Sheet open={draft.open} onOpenChange={draft.onOpenChange}>
+      <Sheet open={draft.open} onOpenChange={(nextOpen) => {
+        setDesdeInvalida(false);
+        setHastaInvalida(false);
+        draft.onOpenChange(nextOpen);
+      }}>
         <div className="flex gap-2 md:items-center md:flex-wrap">
           <SearchInput id="cxp-filtros-buscar" value={props.search} onChange={props.onSearchChange}
             placeholder="Buscar folio o proveedor…" className="flex-1 min-w-0 md:min-w-[220px]" />
@@ -118,7 +125,7 @@ export function CxpFiltros(props: CxpFiltrosProps) {
           <SheetHeader className="p-4 border-b">
             <SheetTitle>Filtros de CxP</SheetTitle>
           </SheetHeader>
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 overflow-y-auto overscroll-contain p-4">
             <CxpFiltrosSheetFields
               includePrimary
               {...draft.values}
@@ -129,17 +136,18 @@ export function CxpFiltros(props: CxpFiltrosProps) {
               onCategoriaPresupuestoChange={(v) => draft.update("categoriaPresupuestoId", v)}
               onFechaDesdeChange={(v) => draft.update("fechaDesde", v)}
               onFechaHastaChange={(v) => draft.update("fechaHasta", v)}
+              onFechaInvalidChange={{ desde: setDesdeInvalida, hasta: setHastaInvalida }}
               proveedoresOpts={proveedoresOpts}
               categoriasOpts={categoriasOpts}
             />
           </div>
           <SheetFooter className="p-4 border-t flex-row flex-wrap gap-2 sm:flex-row sm:justify-between">
-            <Button variant="ghost" onClick={draft.clear} disabled={!draft.active} className="gap-2">
+            <Button variant="ghost" onClick={() => { setDesdeInvalida(false); setHastaInvalida(false); draft.clear(); }} disabled={!draft.active} className="gap-2">
               <X className="h-4 w-4" /> Limpiar
             </Button>
             <div className="ml-auto flex gap-2">
               <Button variant="outline" onClick={() => draft.onOpenChange(false)}>Cancelar</Button>
-              <Button onClick={draft.apply}>Aplicar</Button>
+              <Button onClick={draft.apply} disabled={fechasInvalidas}>Aplicar</Button>
             </div>
           </SheetFooter>
         </SheetContent>

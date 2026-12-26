@@ -70,7 +70,7 @@ export function CosteoTarifasFiltros({
       </div>
 
       <Select value={aprobacion} onValueChange={(v) => onAprobacionChange(v as AprobacionFiltro)}>
-        <SelectTrigger className="h-9 w-auto gap-1.5" aria-label="Filtrar por aprobación">
+        <SelectTrigger className="min-h-11 md:h-9 md:min-h-0 w-auto gap-1.5" aria-label="Filtrar por aprobación">
           <span className="text-body-sm text-muted-foreground">Aprobación:</span>
           <SelectValue />
         </SelectTrigger>
@@ -84,7 +84,7 @@ export function CosteoTarifasFiltros({
       </Select>
 
       <Select value={estado} onValueChange={(v) => onEstadoChange(v as EstadoFiltro)}>
-        <SelectTrigger className="h-9 w-auto gap-1.5" aria-label="Filtrar por vigencia">
+        <SelectTrigger className="min-h-11 md:h-9 md:min-h-0 w-auto gap-1.5" aria-label="Filtrar por vigencia">
           <span className="text-body-sm text-muted-foreground">Vigencia:</span>
           <SelectValue />
         </SelectTrigger>
@@ -97,7 +97,7 @@ export function CosteoTarifasFiltros({
       </Select>
 
       <Select value={agenteId} onValueChange={onAgenteChange}>
-        <SelectTrigger className="h-9 w-auto gap-1.5" aria-label="Filtrar por agente">
+        <SelectTrigger className="min-h-11 md:h-9 md:min-h-0 w-auto gap-1.5" aria-label="Filtrar por agente">
           <span className="text-body-sm text-muted-foreground">Agente:</span>
           <SelectValue />
         </SelectTrigger>
@@ -110,7 +110,7 @@ export function CosteoTarifasFiltros({
       </Select>
 
       <Select value={tipoId} onValueChange={onTipoChange}>
-        <SelectTrigger className="h-9 w-auto gap-1.5" aria-label="Filtrar por tipo de contenedor">
+        <SelectTrigger className="min-h-11 md:h-9 md:min-h-0 w-auto gap-1.5" aria-label="Filtrar por tipo de contenedor">
           <span className="text-body-sm text-muted-foreground">Tipo de contenedor:</span>
           <SelectValue />
         </SelectTrigger>
@@ -123,7 +123,7 @@ export function CosteoTarifasFiltros({
       </Select>
 
       {hasActiveFilters && (
-        <Button variant="ghost" size="sm" onClick={onClearAll} className="h-9 text-body-sm">
+        <Button variant="ghost" size="sm" onClick={onClearAll} className="min-h-11 md:h-9 md:min-h-0 text-body-sm">
           <X className="size-4 mr-1" />Limpiar filtros
         </Button>
       )}
@@ -138,10 +138,10 @@ export function CosteoTarifasFiltros({
           onValueChange={(value) => value && onViewModeChange(value as ViewMode)}
           aria-label="Modo de vista"
         >
-          <ToggleGroupItem value="agrupada" aria-label="Vista agrupada por ruta" className="h-8 px-3 text-body-sm">
+          <ToggleGroupItem value="agrupada" aria-label="Vista agrupada por ruta" className="min-h-11 md:h-8 md:min-h-0 px-3 text-body-sm">
             <Rows3 className="mr-1 size-4" />Agrupada
           </ToggleGroupItem>
-          <ToggleGroupItem value="tabla" aria-label="Vista tabla plana" className="h-8 px-3 text-body-sm">
+          <ToggleGroupItem value="tabla" aria-label="Vista tabla plana" className="min-h-11 md:h-8 md:min-h-0 px-3 text-body-sm">
             <LayoutList className="mr-1 size-4" />Tabla
           </ToggleGroupItem>
         </ToggleGroup>

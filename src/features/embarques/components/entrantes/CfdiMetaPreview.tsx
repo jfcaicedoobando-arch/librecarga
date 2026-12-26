@@ -3,6 +3,7 @@
  * Sirven para que el operador confirme que subió la factura correcta.
  */
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { formatDate } from "@/lib/formatters/dates";
 import type { CfdiXmlMeta } from "@/lib/domain/cfdiXmlMeta";
@@ -24,12 +25,12 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 export function CfdiMetaPreview({ meta, metaUtil }: Props) {
   if (!metaUtil) {
     return (
-      <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3">
-        <AlertTriangle className="mt-0.5 h-4 w-4 text-warning" />
-        <p className="text-body-sm text-muted-foreground">
+      <Alert variant="warning">
+        <AlertTriangle className="h-4 w-4" />
+        <AlertDescription className="text-body-sm">
           No pudimos leer el UUID ni el RFC del XML. Puedes enviarlo igual: contabilidad lo revisará al capturarlo.
-        </p>
-      </div>
+        </AlertDescription>
+      </Alert>
     );
   }
 
@@ -51,7 +52,7 @@ export function CfdiMetaPreview({ meta, metaUtil }: Props) {
         />
         <Dato etiqueta="RFC emisor" valor={meta.rfcEmisor ?? "—"} />
         <Dato etiqueta="Fecha" valor={meta.fechaEmision ? formatDate(meta.fechaEmision) : "—"} />
-        <p className="sm:col-span-2 truncate text-body-sm text-muted-foreground">UUID: {meta.uuid}</p>
+        <p className="sm:col-span-2 truncate text-body-sm text-muted-foreground">UUID: <span className="font-mono">{meta.uuid}</span></p>
       </div>
     </div>
   );

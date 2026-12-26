@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { useCrearBroker } from "@/features/admin/hooks/useBrokers";
 
@@ -45,8 +46,8 @@ export default function NuevoBrokerDialog({ open, onOpenChange }: Props) {
       busy={crear.isPending}
       footer={
         <>
-          <Button type="button" variant="outline" onClick={() => cerrar(false)} disabled={crear.isPending}>Cancelar</Button>
-          <Button onClick={guardar} disabled={!valido} loading={crear.isPending}>Crear broker</Button>
+          <FormDialogCancelarBoton onCancelar={() => cerrar(false)} disabled={crear.isPending} />
+          <Button type="button" onClick={guardar} disabled={!valido} loading={crear.isPending}>Crear broker</Button>
         </>
       }
     >

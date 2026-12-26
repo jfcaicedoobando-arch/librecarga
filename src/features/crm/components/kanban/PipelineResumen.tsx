@@ -49,7 +49,7 @@ export default function PipelineResumen({ oportunidades, etapas }: Props) {
             </div>
           </div>
         ))}
-        <div className="ml-auto text-body-sm text-muted-foreground">
+        <div className="ml-auto text-body-sm text-muted-foreground tabular-nums">
           <p>{copiaOportunidadesVisibles(t.cantidad)}</p>
           <p>{pluralizar(estados.abiertas, "abierta")} · {pluralizar(estados.ganadas, "ganada")} · {pluralizar(estados.perdidas, "perdida")}{estados.sinEtapa > 0 ? ` · ${estados.sinEtapa} sin etapa` : ""}</p>
           {cumplimiento != null ? <p>{cumplimiento}% de la meta capturada</p> : null}

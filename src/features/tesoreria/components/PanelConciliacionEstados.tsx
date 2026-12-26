@@ -10,7 +10,7 @@ import { Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
 import type { Candidato } from "@/features/tesoreria/services/sugerirCandidatos";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import type { RefPago, TipoPagoDetalle } from "@/features/tesoreria/domain/pagoDetalle";
@@ -134,7 +134,7 @@ export function ListaCandidatos({
               <li key={`${c.tipo}-${c.pago_id}`} className="border rounded p-2 text-body-sm space-y-1">
                 <div className="flex justify-between">
                   <span className="font-medium">{c.contraparte}</span>
-                  <Badge variant="outline" className="text-2xs">{c.tipo.toUpperCase()}</Badge>
+                  <Badge variant="outline" className="text-label">{c.tipo.toUpperCase()}</Badge>
                 </div>
                 <div className="text-muted-foreground">
                   {formatDate(c.fecha)} · Ref {c.referencia || "—"}
@@ -148,8 +148,8 @@ export function ListaCandidatos({
                     Conciliar
                   </Button>
                 </div>
-                <div className="text-2xs text-muted-foreground">
-                  Δ monto {c.delta_monto.toFixed(2)} · Δ días {c.delta_dias}
+                <div className="text-label tabular-nums text-muted-foreground">
+                  Δ monto {formatNumber(c.delta_monto, { decimals: 2 })} · Δ días {c.delta_dias}
                 </div>
               </li>
             ))}

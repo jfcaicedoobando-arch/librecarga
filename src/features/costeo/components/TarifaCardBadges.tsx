@@ -38,7 +38,7 @@ export function TarifaCardBadges({ row }: { row: TopTarifaRow }) {
         {row.naviera_demora_dia_6 != null && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Badge variant="outline" className="bg-warning/10 text-warning border-warning/30 gap-1 cursor-help">
+              <Badge tabIndex={0} variant="outline" className="bg-warning/10 text-warning border-warning/30 gap-1 cursor-help focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
                 <AlertTriangle className="size-3" /> Demora (día 6): {importeDemora}
               </Badge>
             </TooltipTrigger>

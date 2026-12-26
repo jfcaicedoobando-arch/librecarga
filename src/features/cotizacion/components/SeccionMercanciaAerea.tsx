@@ -101,7 +101,7 @@ export default function SeccionMercanciaAerea({ msdsFile, setMsdsFile }: Props) 
                       <NumericInput value={dim.ancho_cm} onChange={n => actualizarDimension(i, 'ancho_cm', n)} decimals aria-label={`Ancho en centímetros, fila ${i + 1}`} />
                     </TableCell>
                     <TableCell>
-                      <span className="block px-2 text-right tabular-nums">{dim.peso_volumetrico_kg.toFixed(2)}</span>
+                      <span className="block px-2 text-right tabular-nums">{formatNumber(dim.peso_volumetrico_kg, { decimals: 2 })}</span>
                     </TableCell>
                     <TableCell>
                       <Button type="button" variant="ghost" size="icon" onClick={() => eliminarFila(i)} disabled={dimensiones.length <= 1} className="h-11 w-11 sm:h-8 sm:w-8" aria-label={`Eliminar fila ${i + 1}`}>

@@ -64,7 +64,7 @@ export function CierreHistorialCard({ log, isLoading, falloConsulta }: Props) {
                         : entry.accion === "cerrar" ? "Cerrado" : "Reabierto"}
                     </Badge>
                     {entry.origen === "bitacora" && (
-                      <Badge variant="secondary" className="text-2xs">
+                      <Badge variant="secondary" className="text-label">
                         Bitácora anterior
                       </Badge>
                     )}

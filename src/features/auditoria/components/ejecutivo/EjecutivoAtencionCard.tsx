@@ -30,7 +30,11 @@ export function EjecutivoAtencionCard({
             <span className="text-section font-normal text-muted-foreground">%</span>
           </div>
         </div>
-        <Progress value={porcentajeAtendidos} className="h-2" />
+        <Progress
+          value={porcentajeAtendidos}
+          aria-label={`Avance de atención de hallazgos: ${porcentajeAtendidos}%`}
+          className="h-2"
+        />
         <div className="flex justify-between text-body-sm text-muted-foreground">
           <span>
             <span className="font-semibold text-foreground tabular-nums">{totalRevisados}</span>{" "}

@@ -21,6 +21,8 @@ import { todayLocalISO } from "@/lib/date/today";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import { crearColumnasDemorasVenta } from "./CosteoDemorasVentaColumns";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { useDocumentTitle } from "@/hooks/shared";
+import { useLocalPagination } from "@/hooks/shared/useLocalPagination";
 import { Timer } from "lucide-react";
 import {
   camposRequeridosDemoraValidos, campoVigenciaDemoraInvalido, validarTramoDias, validarSinSolape,
@@ -38,7 +40,9 @@ const EMPTY: DemoraVentaTarifaInput = {
 };
 
 export default function CosteoDemorasVenta() {
+  useDocumentTitle("Tarifa demoras (venta)");
   const { data: tarifas = [], isLoading, isError, refetch } = useDemorasVenta();
+  const { pageRows, pagination } = useLocalPagination(tarifas, 50);
   const { crear, eliminar } = useDemorasVentaMutations();
   const { data: tipos = [] } = useTiposContenedor();
   const [open, setOpen] = useState(false);
@@ -89,7 +93,8 @@ export default function CosteoDemorasVenta() {
         <Card>
           <ResponsiveDataTable
             columns={columns}
-            data={tarifas}
+            data={pageRows}
+            pagination={pagination}
             rowKey={(t) => t.id}
             density={TABLE_DENSITY.listado}
             emptyState={

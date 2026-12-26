@@ -16,6 +16,7 @@ import type { useRegistrarActividad } from "@/features/auditoria";
 import type { Tables } from "@/integrations/supabase/types";
 import type { ConceptoLike } from "@/lib/domain/auditDiffConceptos";
 import { evaluarMargenMinimo } from "@/lib/domain/margenMinimo";
+import { formatPercent } from "@/lib/formatters";
 import { totalesMargenUSD } from "@/features/embarques/domain/totalesMargenUSD";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { prepararRevisionFiscalEmbarque, type PropuestaRevisionFiscalEmbarque } from "../services/evaluacionFiscalEmbarque";
@@ -68,7 +69,7 @@ async function validarMargenMinimo(deps: Deps): Promise<boolean> {
   }
   const ev = evaluarMargenMinimo(t.ventaUSD, t.costoUSD, deps.margenMinimoPct);
   if (!ev.debajoDelMinimo) return true;
-  const resumen = `El margen estimado (${ev.margenPct.toFixed(2)}%) queda por debajo del mínimo (${ev.minimoPct}%).`;
+  const resumen = `El margen estimado (${formatPercent(ev.margenPct, 2)}) queda por debajo del mínimo (${ev.minimoPct}%).`;
   if (!deps.puedeAutorizarMargen) {
     notifyError(undefined, {
       title: "Requiere autorización comercial",

@@ -130,7 +130,7 @@ export function EmbarqueDetalleHeaderActions({
       {canEdit && ocultarAvance && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <Badge variant="outline" className="gap-1 text-muted-foreground cursor-default">
+            <Badge tabIndex={0} variant="outline" className="gap-1 text-muted-foreground cursor-default focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
               <Lock className="h-3 w-3" /> Cierre restringido
             </Badge>
           </TooltipTrigger>

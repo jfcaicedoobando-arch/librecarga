@@ -56,7 +56,7 @@ function FilaConcepto({
         <div className="flex items-center gap-2 text-body-sm text-muted-foreground">
           <span>Costeado: {formatCurrency(concepto.monto, concepto.moneda)}</span>
           {concepto.yaFacturado && (
-            <Badge variant="secondary" className="h-4 px-1.5 text-2xs">ya facturado</Badge>
+            <Badge variant="secondary" className="h-4 px-1.5 text-label">ya facturado</Badge>
           )}
         </div>
       </div>

@@ -56,7 +56,9 @@ export function NuevoUsuarioCredencialesSection(props: CredencialesProps) {
         </Label>
         <Input
           id="nu-email"
+          name="email"
           type="email"
+          autoComplete="email"
           spellCheck={false}
           value={email}
           onChange={(e) => onEmailChange(e.target.value)}
@@ -79,6 +81,8 @@ export function NuevoUsuarioCredencialesSection(props: CredencialesProps) {
         <div className="relative">
           <Input
             id="nu-password"
+            name="password"
+            autoComplete="new-password"
             type={showPassword ? "text" : "password"}
             value={password}
             onChange={(e) => onPasswordChange(e.target.value)}

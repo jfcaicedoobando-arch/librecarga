@@ -13,7 +13,11 @@ export default function Privacidad() {
   return (
     <>
       <Seo title={title} description={desc} canonical={url} ogTitle={title} ogDescription={desc} ogUrl={url} />
-      <LegalShell title="Aviso de privacidad" updatedAt="4 de junio de 2026" backTo="/">
+      <LegalShell
+        title="Aviso de privacidad"
+        updatedAt={LEGAL_CONTENT_APPROVED ? "4 de junio de 2026" : undefined}
+        backTo="/"
+      >
         {LEGAL_CONTENT_APPROVED ? (
           <div className="mt-8 max-w-none space-y-4 text-body text-foreground/85">
             <h2 className="text-section text-foreground">1. Responsable</h2>

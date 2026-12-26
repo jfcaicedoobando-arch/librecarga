@@ -60,7 +60,7 @@ export function DesempenoOperadores({ operadores, isLoading }: Props) {
         <CardTitle className="flex items-center gap-2">
           <Users className="h-4 w-4 text-muted-foreground" />
           Desempeño por Operador
-          <Badge variant="secondary" className="ml-1 text-2xs">
+          <Badge variant="secondary" className="ml-1 text-label">
             {operadores.length} {operadores.length === 1 ? "operador" : "operadores"}
           </Badge>
         </CardTitle>

@@ -69,7 +69,7 @@ function InspectionPanel(props: PanelProps) {
   const visible = data?.linked && (data.draftIssue || data.events.length > 0);
   const aviso = query.isError && <p role="status" className="text-body-sm text-muted-foreground">
     {visible ? "No pudimos actualizar el estado contable. Se muestra la última consulta." : "No pudimos consultar el estado contable."}{" "}
-    <button type="button" className="underline" disabled={query.isFetching} onClick={() => void query.refetch()}>
+    <button type="button" className="inline-flex min-h-11 items-center underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0" disabled={query.isFetching} onClick={() => void query.refetch()}>
       Volver a consultar
     </button>
   </p>;
@@ -94,9 +94,9 @@ function InspectionPanel(props: PanelProps) {
     return <div key={item.kind+":"+item.source} className="space-y-1 break-words py-1">
       <div className="flex flex-wrap items-baseline gap-x-3">
         <strong>{label(item.kind)} · {item.status ? label(item.status) : "Sin envío"}</strong>
-        {item.kind!==kind && item.reference && !esUuid(item.reference) && <span>{item.reference}</span>}
-        {item.polizaId && <span>{polizaDelAcuse(item.polizaId, item.state === "cancelled")}</span>}
-        {item.id && <Link className="text-primary underline" to={`/contabilidad/librepaq?evento=${item.id}`}>
+        {item.kind!==kind && item.reference && !esUuid(item.reference) && <span className="font-mono">{item.reference}</span>}
+        {item.polizaId && <span className="font-mono">{polizaDelAcuse(item.polizaId, item.state === "cancelled")}</span>}
+        {item.id && <Link className="inline-flex min-h-11 items-center text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0" to={`/contabilidad/librepaq?evento=${item.id}`}>
           Ver {item.kind === "rep" ? "complemento (REP)" : label(item.kind).toLocaleLowerCase("es-MX")}
         </Link>}
       </div>
@@ -105,11 +105,11 @@ function InspectionPanel(props: PanelProps) {
   });
   return <section aria-label="Estado contable en LibrePaq" className="mb-3 rounded-md border bg-muted/30 px-4 py-2 text-body-sm">
     <div className="flex flex-wrap justify-between gap-2"><span className="font-medium">LibrePaq</span>
-      {!aviso && <button type="button" className="text-primary underline" disabled={query.isFetching} onClick={()=>void query.refetch()}>
+      {!aviso && <button type="button" className="inline-flex min-h-11 items-center text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0" disabled={query.isFetching} onClick={()=>void query.refetch()}>
         {query.isFetching ? "Consultando…" : "Actualizar estado"}</button>}
     </div>
     {aviso}
     {rows(invoices)}
-    {!!related.length && <details><summary className="cursor-pointer">Pagos y complementos ({related.length})</summary>{rows(related)}</details>}
+    {!!related.length && <details><summary className="flex min-h-11 cursor-pointer items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0">Pagos y complementos ({related.length})</summary>{rows(related)}</details>}
   </section>;
 }

@@ -49,7 +49,7 @@ export function NotificacionesPopover() {
             type="button"
             variant="ghost"
             size="icon"
-            className="relative min-h-11 min-w-11 md:h-8 md:w-8 md:min-h-0 md:min-w-0"
+            className="relative min-h-11 min-w-11 sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0 md:h-8 md:w-8"
             aria-label={noLeidas > 0 ? `Notificaciones, ${noLeidas} sin leer` : "Notificaciones"}
           >
             <Bell className="size-4" aria-hidden="true" />

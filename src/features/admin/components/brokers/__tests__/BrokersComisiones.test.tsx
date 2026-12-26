@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { BrokersComisiones } from "../BrokersComisiones";
 
-const mocks = vi.hoisted(() => ({ pagar: vi.fn() }));
+const mocks = vi.hoisted(() => ({ pagar: vi.fn(), liquidar: vi.fn() }));
 vi.mock("@/features/admin/hooks/useBrokerComisiones", () => ({
   useResumenComisionesBroker: () => ({
     data: Array.from({ length: 501 }, (_, i) => ({
@@ -15,7 +15,7 @@ vi.mock("@/features/admin/hooks/useBrokerComisiones", () => ({
       estado: "Pendiente", periodo: "2026-12", total_mxn: i + 1, revision: i === 200,
     })),
   }),
-  useLiquidarBroker: () => ({}),
+  useLiquidarBroker: () => ({ mutate: mocks.liquidar, isPending: false }),
   usePagarLiquidacionBroker: () => ({ mutateAsync: mocks.pagar, isPending: false }),
   useRecalcularComisionesBroker: () => ({}),
 }));
@@ -63,4 +63,24 @@ it("mantiene abierto el diálogo de pago si mutateAsync falla y lo cierra al con
   fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "SPEI-456" } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Marcar pagada" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+});
+
+it("BrokersComisiones confirma Liquidar mes con ConfirmActionDialog y cierra al cancelar o completar", async () => {
+  const { act, waitFor, within } = await import("@testing-library/react");
+  mocks.liquidar.mockReset();
+  render(<BrokersComisiones />);
+  fireEvent.change(screen.getByLabelText("Buscar por broker"), { target: { value: "Broker 500" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Liquidar mes" }));
+  let alerta = await screen.findByRole("alertdialog");
+  fireEvent.click(within(alerta).getByRole("button", { name: "Cancelar" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  expect(mocks.liquidar).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Liquidar mes" }));
+  alerta = await screen.findByRole("alertdialog");
+  fireEvent.click(within(alerta).getByRole("button", { name: "Liquidar mes" }));
+  expect(mocks.liquidar).toHaveBeenCalledTimes(1);
+  const [, opciones] = mocks.liquidar.mock.calls[0] as [unknown, { onSuccess: () => void }];
+  act(() => opciones.onSuccess());
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
 });

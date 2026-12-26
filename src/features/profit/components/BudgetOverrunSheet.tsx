@@ -7,7 +7,7 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/formatters/numbers";
+import { formatCurrency, formatPercent } from "@/lib/formatters/numbers";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { CheckCircle2, ExternalLink } from "lucide-react";
 import { Link } from "react-router";
@@ -44,7 +44,7 @@ function BarraCumplimiento({ pct }: { pct: number }) {
 export function BudgetOverrunSheet({ open, onOpenChange, filas, periodo }: Props) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-md overflow-y-auto" data-testid="budget-overrun-sheet">
+      <SheetContent className="w-full sm:max-w-md overflow-y-auto overscroll-contain" data-testid="budget-overrun-sheet">
         <SheetHeader>
           <SheetTitle>Categorías fuera de presupuesto</SheetTitle>
           <SheetDescription>
@@ -67,7 +67,7 @@ export function BudgetOverrunSheet({ open, onOpenChange, filas, periodo }: Props
                     <div className="flex items-center justify-between gap-2 text-body-sm">
                       <span className="font-medium truncate">{f.categoria_nombre}</span>
                       <Badge variant={tono.badge} className="shrink-0 tabular-nums">
-                        {f.cumplimiento_pct.toFixed(0)}%
+                        {formatPercent(f.cumplimiento_pct, 0)}
                       </Badge>
                     </div>
                     <BarraCumplimiento pct={f.cumplimiento_pct} />

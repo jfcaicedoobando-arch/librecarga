@@ -6,6 +6,7 @@
 import { FileCode2, FileText, ShieldCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useDescargarCfdi } from "@/features/facturacion/hooks/useDescargarCfdi";
 import type { FacturaDetalle } from "@/features/facturacion/services/detail";
 import { descargarBlob } from "@/lib/downloadBlob";
@@ -26,7 +27,7 @@ function DocumentoRow({ label, icon, disponible, etiquetaAccion, onAccion }: Fil
   return (
     <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-bold text-primary">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-label font-bold text-primary">
           {icon}
           {label}
         </span>
@@ -37,7 +38,7 @@ function DocumentoRow({ label, icon, disponible, etiquetaAccion, onAccion }: Fil
       <Button
         variant="ghost"
         size="sm"
-        className="h-7 shrink-0 px-2"
+        className="min-h-11 md:min-h-0 h-7 shrink-0 px-2"
         disabled={!disponible}
         onClick={onAccion}
       >
@@ -61,11 +62,9 @@ export function FacturaDocumentosSection({ factura }: Props) {
   return (
     <Card>
       <CardContent className="space-y-3 pt-6">
-        <div className="border-b pb-2">
-          <h3 className="text-body-sm font-bold uppercase tracking-wide text-primary">
-            Documentos del CFDI
-          </h3>
-        </div>
+        <SectionHeading as="h2" variant="overline" className="border-b pb-2">
+          Documentos del CFDI
+        </SectionHeading>
         <div className="flex flex-col gap-2">
           <DocumentoRow
             label="PDF"

@@ -60,6 +60,7 @@ describe("Auditoría Ronda 6 UI tokens", () => {
       />,
     );
     expect(screen.getByText("88")).toHaveClass("text-display", "tabular-nums");
+    expect(screen.getByRole("progressbar", { name: "Puntaje de salud operativa: 88 de 100" })).toBeInTheDocument();
   });
 
   it("EjecutivoAtencionCard usa text-section para el símbolo de porcentaje", () => {
@@ -72,6 +73,7 @@ describe("Auditoría Ronda 6 UI tokens", () => {
       />,
     );
     expect(screen.getByText("%")).toHaveClass("text-section");
+    expect(screen.getByRole("progressbar", { name: "Avance de atención de hallazgos: 75%" })).toBeInTheDocument();
   });
 
   it("AuditoriaTendenciaChart renderiza la tendencia usando tokens de ejes", () => {

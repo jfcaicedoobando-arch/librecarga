@@ -124,7 +124,7 @@ export function OportunidadLineageCard({ oportunidadId, leadId }: OpLineageProps
                 ariaLabel={`Ver cotización ${c.folio}`}
                 className="flex items-center justify-between gap-2 p-2 rounded border hover:bg-muted/50"
               >
-                <div className="text-body font-medium truncate">{c.folio}</div>
+                <div className="text-body font-mono font-medium truncate">{c.folio}</div>
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" className="text-body-sm">{c.modo}</Badge>
                   <Badge variant="secondary" className="text-body-sm">{c.estado}</Badge>

@@ -8,9 +8,14 @@ import { SECTORES } from "@/constants/cotizacionMercancia";
 import { CampoFecha, CampoLista, CampoSiNo, CampoTexto } from "./CamposPricing";
 import type { DatosSolicitud, SetDatoSolicitud } from "./SolicitudPricingCampos";
 
-interface Props { datos: DatosSolicitud; set: SetDatoSolicitud; disabled?: boolean }
+interface Props {
+  datos: DatosSolicitud;
+  set: SetDatoSolicitud;
+  disabled?: boolean;
+  onFechaInvalidaChange?: (campo: string, invalid: boolean) => void;
+}
 
-export function SolicitudPricingGenerales({ datos, set, disabled }: Props) {
+export function SolicitudPricingGenerales({ datos, set, disabled, onFechaInvalidaChange }: Props) {
   const { data: usuarios = [] } = useUsuariosOrgCrm();
   const almacenaje = datos.servicio === "Almacenaje";
   const cambiarModo = (v: string | null) => {
@@ -28,7 +33,9 @@ export function SolicitudPricingGenerales({ datos, set, disabled }: Props) {
     <FormDialogSection title="Datos generales">
       <CampoLista id="pr-solicitante" label="Solicitante" required disabled={disabled} value={datos.solicitante_id}
         opciones={usuarios.map((u) => ({ value: u.user_id, label: u.nombre }))} onChange={(v) => v && set("solicitante_id", v)} />
-      <CampoFecha id="pr-fecha" label="Fecha" required disabled={disabled} value={datos.fecha} onChange={(v) => set("fecha", v)} />
+      <CampoFecha id="pr-fecha" label="Fecha" required disabled={disabled} value={datos.fecha}
+        onInvalidChange={onFechaInvalidaChange ? (inv) => onFechaInvalidaChange("fecha", inv) : undefined}
+        onChange={(v) => set("fecha", v)} />
       <CampoTexto id="pr-cliente" label="Cliente" required disabled={disabled} value={datos.cliente} onChange={(v) => set("cliente", v || null)} />
       <CampoLista id="pr-servicio" label="Servicio" required disabled={disabled} value={datos.servicio}
         opciones={SERVICIOS_PRICING} onChange={cambiarModo} />

@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatTipoCambio } from "@/lib/formatters";
 import { MoneyCell } from "@/components/shared/MoneyCell";
 
 interface Props {
@@ -34,7 +34,8 @@ export default function PortalFacturaResumenCard({ factura }: Props) {
           {factura.moneda !== "MXN" && (
             <Field
               label="Tipo de cambio"
-              value={factura.tipo_cambio ? `$${factura.tipo_cambio.toFixed(4)}` : "—"}
+              value={factura.tipo_cambio ? formatTipoCambio(factura.tipo_cambio) : "—"}
+              tabular
             />
           )}
           {factura.referencia_bl && (
@@ -59,11 +60,11 @@ export default function PortalFacturaResumenCard({ factura }: Props) {
   );
 }
 
-function Field({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function Field({ label, value, mono, tabular }: { label: string; value: string; mono?: boolean; tabular?: boolean }) {
   return (
     <div>
       <p className="text-body-sm text-muted-foreground">{label}</p>
-      <p className={`font-medium ${mono ? "font-mono" : ""}`}>{value}</p>
+      <p className={`font-medium ${mono ? "font-mono" : ""} ${tabular ? "tabular-nums" : ""}`}>{value}</p>
     </div>
   );
 }

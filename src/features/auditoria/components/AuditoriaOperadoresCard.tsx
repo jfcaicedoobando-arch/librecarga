@@ -80,7 +80,7 @@ export function AuditoriaOperadoresCard({ mttrHoras, ranking, rankingRevisores }
         <CardContent>
           {tieneTabs ? (
             <Tabs defaultValue="responsables">
-              <TabsList className="h-8">
+              <TabsList className="h-auto min-h-11 md:h-8 md:min-h-0">
                 <TabsTrigger value="responsables" className="text-body-sm">Responsables</TabsTrigger>
                 <TabsTrigger value="revisores" className="text-body-sm">Revisores</TabsTrigger>
               </TabsList>

@@ -2,6 +2,7 @@
  * Barra de controles del estado de cuenta bancario (v13.450.0):
  * cuenta, periodo con atajos, búsqueda y tipo de movimiento.
  */
+import { useCallback, useState } from "react";
 import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import SearchInput from "@/components/shared/SearchInput";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,9 @@ export function EstadoCuentaToolbar({
   cuentas, cuentaId, onCuentaChange, rango, onRangoChange,
   texto, onTextoChange, tipo, onTipoChange,
 }: Props) {
+  const [fechasInvalidas, setFechasInvalidas] = useState({ desde: false, hasta: false });
+  const handleDesdeChange = useCallback((iso: string) => onRangoChange({ ...rango, desde: iso }), [onRangoChange, rango]);
+  const handleHastaChange = useCallback((iso: string) => onRangoChange({ ...rango, hasta: iso }), [onRangoChange, rango]);
   return (
     <Card>
       <CardContent density="compact" className="flex flex-wrap items-end gap-3">
@@ -63,7 +67,9 @@ export function EstadoCuentaToolbar({
             name="desde"
             aria-label="Desde (fecha inicial del estado de cuenta)"
             value={rango.desde}
-            onChange={(iso) => onRangoChange({ ...rango, desde: iso })}
+            onChange={handleDesdeChange}
+            onInvalidChange={(desde) => setFechasInvalidas((prev) => ({ ...prev, desde }))}
+            aria-invalid={fechasInvalidas.desde || undefined}
             max={rango.hasta || undefined}
             calendarMax={rango.hasta || undefined}
           />
@@ -75,7 +81,9 @@ export function EstadoCuentaToolbar({
             name="hasta"
             aria-label="Hasta (fecha final del estado de cuenta)"
             value={rango.hasta}
-            onChange={(iso) => onRangoChange({ ...rango, hasta: iso })}
+            onChange={handleHastaChange}
+            onInvalidChange={(hasta) => setFechasInvalidas((prev) => ({ ...prev, hasta }))}
+            aria-invalid={fechasInvalidas.hasta || undefined}
             min={rango.desde || undefined}
             calendarMin={rango.desde || undefined}
           />

@@ -86,7 +86,6 @@ export function EditarPlantillaDialog({ plantilla, organizationId, open, onOpenC
             onChange={(e) => setNombre(e.target.value)}
             maxLength={80}
             disabled={actualizar.isPending}
-            autoFocus
           />
         </div>
         <div className="space-y-1.5">

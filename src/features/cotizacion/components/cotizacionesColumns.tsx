@@ -73,7 +73,7 @@ export function buildCotizacionesColumns(params: BuildParams): ColumnDef<Cotizac
                 ancho disponible; el tooltip conserva el texto completo. */}
             <Tooltip delayDuration={300}>
               <TooltipTrigger asChild>
-                <span className="line-clamp-2 break-words">{nombre}</span>
+                <span tabIndex={0} className="line-clamp-2 break-words focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs">{nombre}</span>
               </TooltipTrigger>
               <TooltipContent side="right" className="text-body-sm max-w-[320px] break-words">{nombre || "—"}</TooltipContent>
             </Tooltip>
@@ -118,7 +118,7 @@ export function buildCotizacionesColumns(params: BuildParams): ColumnDef<Cotizac
         return (
           <Tooltip delayDuration={300}>
             <TooltipTrigger asChild>
-              <span className="block truncate whitespace-nowrap">{ruta}</span>
+              <span tabIndex={0} className="block truncate whitespace-nowrap focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs">{ruta}</span>
             </TooltipTrigger>
             <TooltipContent side="top" className="text-body-sm max-w-[320px] break-words">{ruta}</TooltipContent>
           </Tooltip>

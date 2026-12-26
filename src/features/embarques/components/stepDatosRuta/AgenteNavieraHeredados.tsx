@@ -32,7 +32,7 @@ function EstadoHerencia({ id, heredado, campo, onRestaurar }: {
   campo: "agente" | "naviera";
   onRestaurar?: () => void;
 }) {
-  if (heredado) return <Badge id={id} variant="secondary" className="text-2xs font-normal">Cotización</Badge>;
+  if (heredado) return <Badge id={id} variant="secondary" className="text-label font-normal">Cotización</Badge>;
   if (!onRestaurar) return null;
 
   return (

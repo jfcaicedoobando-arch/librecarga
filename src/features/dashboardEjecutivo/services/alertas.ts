@@ -10,7 +10,7 @@ import type { ResumenTesoreria } from "@/features/tesoreria/services";
 import type { ResumenVsReal } from "@/features/presupuesto/services";
 import { alertasValuacion, presupuestoIncompleto } from "./alertasValuacion";
 import { completitudEjecutiva, sinVariacionesIncompletas } from "./completitud";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatPercent } from "@/lib/formatters";
 import { presupuestoVsRealHref } from "@/features/presupuesto";
 
 export interface AlertasInput {
@@ -87,7 +87,7 @@ export function calcularAlertas(input: AlertasInput): AlertaEjecutiva[] {
         fueraDePresupuestoCount === 1
           ? `Categoría "${peor.categoria_nombre}" excedida`
           : `${fueraDePresupuestoCount} categorías excedidas`,
-      descripcion: `Peor: ${peor.categoria_nombre} al ${peor.cumplimiento_pct.toFixed(0)}%`,
+      descripcion: `Peor: ${peor.categoria_nombre} al ${formatPercent(peor.cumplimiento_pct, 0)}`,
       url: presupuestoVsRealHref(input.presupuesto.periodo),
     });
   }

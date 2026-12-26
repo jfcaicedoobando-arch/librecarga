@@ -7,7 +7,7 @@ import { retencionesConcepto, type RetencionesConcepto } from "../../utils/reten
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { DetailTableHead } from "@/components/shared/DetailTable";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { Link } from "react-router";
 import type { TipoIvaConcepto } from "@/features/facturacion/services/conceptosFacturaCrud";
 
@@ -56,8 +56,8 @@ function RetencionesDetalle({ concepto, moneda }: { concepto: ConceptoRow; moned
   const ret = retencionesConcepto(concepto);
   if (!ret.tasaIsr && !ret.tasaIva && !ret.isr && !ret.iva) return null;
   return <div className="mt-1 flex flex-wrap gap-x-3 text-body-sm text-muted-foreground tabular-nums">
-    {(ret.tasaIsr > 0 || ret.isr > 0) && <span>Ret. ISR {Number((ret.tasaIsr * 100).toFixed(4))}%: {formatCurrency(-ret.isr, moneda)}</span>}
-    {(ret.tasaIva > 0 || ret.iva > 0) && <span>Ret. IVA {Number((ret.tasaIva * 100).toFixed(4))}%: {formatCurrency(-ret.iva, moneda)}</span>}
+    {(ret.tasaIsr > 0 || ret.isr > 0) && <span>Ret. ISR {formatNumber(ret.tasaIsr * 100, { minimumFractionDigits: 0, maximumFractionDigits: 4 })}%: {formatCurrency(-ret.isr, moneda)}</span>}
+    {(ret.tasaIva > 0 || ret.iva > 0) && <span>Ret. IVA {formatNumber(ret.tasaIva * 100, { minimumFractionDigits: 0, maximumFractionDigits: 4 })}%: {formatCurrency(-ret.iva, moneda)}</span>}
   </div>;
 }
 

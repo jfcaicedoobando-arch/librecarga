@@ -24,13 +24,18 @@ const alertVariants = cva(
   },
 );
 
-const Alert = ({ ref, className, variant, ...props }: React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof alertVariants> & { ref?: React.Ref<HTMLDivElement> }) => (
-  <div ref={ref} role="alert" className={cn(alertVariants({ variant }), className)} {...props} />
+const Alert = ({ ref, className, variant, role, ...props }: React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof alertVariants> & { ref?: React.Ref<HTMLDivElement> }) => (
+  <div
+    ref={ref}
+    role={role ?? (variant === "destructive" || variant === "warning" ? "alert" : "status")}
+    className={cn(alertVariants({ variant }), className)}
+    {...props}
+  />
 );
 Alert.displayName = "Alert";
 
-const AlertTitle = ({ ref, className, ...props }: React.HTMLAttributes<HTMLHeadingElement> & { ref?: React.Ref<HTMLParagraphElement> }) => (
-    <h5 ref={ref} className={cn("mb-1 text-subsection leading-none tracking-tight", className)} {...props} />
+const AlertTitle = ({ ref, className, ...props }: React.HTMLAttributes<HTMLParagraphElement> & { ref?: React.Ref<HTMLParagraphElement> }) => (
+    <p ref={ref} className={cn("mb-1 text-subsection leading-none tracking-tight", className)} {...props} />
   );
 AlertTitle.displayName = "AlertTitle";
 

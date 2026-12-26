@@ -79,7 +79,7 @@ function EtaLabelAdornment({
 
   if (autoApplied) {
     return (
-      <Badge variant="secondary" className="gap-1 text-2xs font-normal">
+      <Badge variant="secondary" className="gap-1 text-label font-normal">
         <CheckCircle2 className="h-3 w-3" />
         ETA sugerida aplicada (ETD + {diasTransitoSugerencia} días)
       </Badge>

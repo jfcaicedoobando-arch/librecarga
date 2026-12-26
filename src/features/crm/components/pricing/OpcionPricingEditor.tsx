@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Hint } from "@/components/shared/Hint";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { NavieraSelect } from "@/features/catalogos";
 import { useEliminarOpcion, useGuardarOpcion, useTarifasPricing } from "@/features/crm/hooks/usePricingCrm";
 import {
@@ -66,6 +67,7 @@ function SelectorTarifaCatalogo({ idBase, tarifaId, editable, onElegir }: {
 
 export function OpcionPricingEditor({ solicitudId, organizationId, orden, opcion, editable, onListo }: Props) {
   const [datos, setDatos] = useState<OpcionPricingForm>(() => aForm(opcion));
+  const [confirmarQuitar, setConfirmarQuitar] = useState(false);
   const guardar = useGuardarOpcion();
   const eliminar = useEliminarOpcion();
   const set = (c: Partial<OpcionPricingForm>) => setDatos((p) => ({ ...p, ...c }));
@@ -96,7 +98,7 @@ export function OpcionPricingEditor({ solicitudId, organizationId, orden, opcion
               variant="ghost"
               aria-label="Quitar opción"
               loading={eliminar.isPending}
-              onClick={() => eliminar.mutate({ id: opcion.id, solicitudId })}
+              onClick={() => setConfirmarQuitar(true)}
             >
               <Trash2 className="size-4 text-destructive" aria-hidden />
             </Button>
@@ -137,6 +139,18 @@ export function OpcionPricingEditor({ solicitudId, organizationId, orden, opcion
           </div>
         )}
       </CardContent>
+      {editable && opcion && (
+        <ConfirmActionDialog
+          open={confirmarQuitar}
+          onOpenChange={(o) => { if (!o && !eliminar.isPending) setConfirmarQuitar(false); }}
+          title={`¿Quitar la opción ${orden}?`}
+          description="Se eliminará esta opción y sus cargos capturados de la solicitud."
+          confirmLabel="Quitar opción"
+          variant="destructive"
+          isPending={eliminar.isPending}
+          onConfirm={() => eliminar.mutate({ id: opcion.id, solicitudId }, { onSuccess: () => setConfirmarQuitar(false) })}
+        />
+      )}
     </Card>
   );
 }

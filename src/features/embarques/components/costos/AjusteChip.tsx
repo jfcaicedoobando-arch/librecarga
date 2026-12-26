@@ -15,7 +15,7 @@ export function AjusteChip({ descripcion }: Props) {
     <TooltipProvider delayDuration={200}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="cursor-help inline-flex">
+          <span tabIndex={0} className="cursor-help inline-flex focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-full">
             <ToneBadge tone={descripcion.tone}>
               <span aria-hidden className="mr-1">{descripcion.icono}</span>
               {descripcion.titulo}

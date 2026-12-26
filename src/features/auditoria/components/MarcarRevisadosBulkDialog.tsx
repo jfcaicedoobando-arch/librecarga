@@ -87,7 +87,6 @@ export function MarcarRevisadosBulkDialog({ open, hallazgos, onOpenChange, onSuc
           rows={3}
           disabled={bulk.isPending}
           readOnly={pendientes !== null}
-          autoFocus
         />
         <p className="text-label text-muted-foreground">
           Esta misma nota se guardará en cada hallazgo seleccionado. Mínimo 3 caracteres.
@@ -96,10 +95,10 @@ export function MarcarRevisadosBulkDialog({ open, hallazgos, onOpenChange, onSuc
 
       <div className="space-y-2">
         <Label className="text-body font-medium">{pendientes ? "Hallazgos pendientes" : "Hallazgos seleccionados"}</Label>
-        <div className="max-h-60 overflow-y-auto rounded-md border bg-muted/30 divide-y">
+        <div className="max-h-60 overflow-y-auto overscroll-contain rounded-md border bg-muted/30 divide-y">
           {hallazgosPorConfirmar.map((h) => (
             <div key={revisionKey(h)} className="flex items-start gap-2 px-3 py-2 text-body-sm">
-              <Badge variant="outline" className="shrink-0 tabular-nums font-medium">{h.expediente}</Badge>
+              <Badge variant="outline" className="shrink-0 font-mono tabular-nums font-medium">{h.expediente}</Badge>
               <span className="text-muted-foreground shrink-0">{h.regla}</span>
               <Hint label={h.detalle}><span className="truncate">{h.detalle}</span></Hint>
             </div>

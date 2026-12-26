@@ -25,8 +25,9 @@ const RAW_CALLOUT =
  *  Ronda 3 (PR #734): el regex previo bajó de 145 a 140 tras migrar los Alert
  *  de warning; al ampliar la detección a border-warning plano / /60 y
  *  bg-semántico/15, el conteo real queda congelado en 185 (45 ocurrencias
- *  Ronda 6: bajó de 185 a 165 (-20) al migrar callouts artesanales a `<Alert>`. */
-const DEUDA_CONGELADA = 165;
+ *  Ronda 6: bajó de 185 a 165 (-20) al migrar callouts artesanales a `<Alert>`.
+ *  Ronda 7: bajó de 165 a 132 (-33). */
+const DEUDA_CONGELADA = 132;
 const HOLGURA = 10;
 const MAX_RAW_CALLOUT = DEUDA_CONGELADA + HOLGURA;
 
