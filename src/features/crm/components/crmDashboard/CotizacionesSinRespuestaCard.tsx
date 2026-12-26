@@ -43,7 +43,7 @@ export function CotizacionesSinRespuestaCard({ items, isError = false, onRetry }
                 >
                   <div className="flex flex-col truncate">
                     <span className="font-medium truncate max-w-[260px]">
-                      {c.folio} · {c.cliente_nombre || "Sin cliente"}
+                      <span className="font-mono">{c.folio}</span> · {c.cliente_nombre || "Sin cliente"}
                     </span>
                     <span className="text-body-sm text-muted-foreground">
                       Enviada hace {c.dias} días

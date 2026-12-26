@@ -126,7 +126,7 @@ export function BandejaTabs({ activeBandeja, onSelect }: {
               <span className="flex items-center gap-1.5">
                 {d.label}
                 {typeof count === "number" && count > 0 && (
-                  <span className={`text-2xs font-semibold rounded-full px-1.5 py-0.5 tabular-nums ${badgeClass(d.tone)}`}>
+                  <span className={`text-label font-semibold rounded-full px-1.5 py-0.5 tabular-nums ${badgeClass(d.tone)}`}>
                     {count}
                   </span>
                 )}

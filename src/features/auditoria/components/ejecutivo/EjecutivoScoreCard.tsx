@@ -63,7 +63,11 @@ export function EjecutivoScoreCard({
             </Badge>
           </div>
         </div>
-        <Progress value={score} className="h-2" />
+        <Progress
+          value={score}
+          aria-label={`Puntaje de salud operativa: ${score} de 100`}
+          className="h-2"
+        />
         <p className="text-body-sm text-muted-foreground">{cfg.msg}</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-center">
           <DrillKpi

@@ -5,6 +5,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { ESTADOS_INACTIVOS } from "@/features/cotizacion/domain/lifecycle";
+import { formatNumber } from "@/lib/formatters";
 import type { SegmentoCotizacion } from "./cotizacionListTypes";
 
 type CountableQuery = ReturnType<typeof baseCountQuery>;
@@ -76,7 +77,7 @@ async function fetchKpis30d(
     count(organizationId, (q) => conSegmentoY30d(q).in("estado", ["Aceptada", "En operación"])),
     count(organizationId, (q) => conSegmentoY30d(q).eq("estado", "Rechazada")),
   ]);
-  const tasa = total > 0 ? ((aceptadas / total) * 100).toFixed(1) : "0.0";
+  const tasa = formatNumber(total > 0 ? (aceptadas / total) * 100 : 0, { decimals: 1 });
   return { total, aceptadas, rechazadas, tasa };
 }
 

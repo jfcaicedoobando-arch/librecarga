@@ -31,7 +31,7 @@ export default function DoubleConfirmDeleteDialog(props: DoubleConfirmDeleteDial
   return <DoubleConfirmInner {...props} />;
 }
 
-import { useState, useEffect } from "react";
+import { useEffect, useId, useState } from "react";
 import { dialogSize } from "@/components/shared/utils/dialogTokens";
 
 function DoubleConfirmInner({
@@ -47,6 +47,7 @@ function DoubleConfirmInner({
 }: DoubleConfirmDeleteDialogProps) {
   const [paso2, setPaso2] = useState(false);
   const [confirmText, setConfirmText] = useState("");
+  const confirmInputId = useId();
 
   // Reset step and text when dialog closes
   useEffect(() => {
@@ -117,11 +118,11 @@ function DoubleConfirmInner({
             )}
           </AlertDialogHeader>
           <div className="space-y-2 py-2">
-            <Label htmlFor="confirm-delete" className="text-body text-muted-foreground">
+            <Label htmlFor={confirmInputId} className="text-body text-muted-foreground">
               Escribe <span className="font-bold text-destructive">ELIMINAR</span> para confirmar:
             </Label>
             <Input
-              id="confirm-delete"
+              id={confirmInputId}
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
               onKeyDown={async (e) => {

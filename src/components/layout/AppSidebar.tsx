@@ -46,7 +46,7 @@ function computeRoleLabel(effectiveRole: string | null | undefined): string {
 }
 
 
-const AppSidebarBase = forwardRef<HTMLDivElement>(function AppSidebarBase(_props, _ref) {
+const AppSidebarBase = forwardRef<HTMLDivElement>(function AppSidebarBase(_props, ref) {
   const { state, isMobile } = useSidebar();
   const collapsed = !isMobile && state === "collapsed";
   const { pathname } = useLocation();
@@ -70,7 +70,7 @@ const AppSidebarBase = forwardRef<HTMLDivElement>(function AppSidebarBase(_props
     });
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar ref={ref} collapsible="icon">
       <SidebarHeader className="h-16 shrink-0 border-b border-sidebar-border flex items-center px-4 py-0 group-data-[collapsible=icon]:px-2">
         <div className={cn("flex items-center w-full", collapsed && "justify-center")}>
           <BrandLockup
@@ -89,6 +89,13 @@ const AppSidebarBase = forwardRef<HTMLDivElement>(function AppSidebarBase(_props
         ref={railRef}
         className="relative px-2 py-4 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-1 group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:items-center [scrollbar-width:thin] [scrollbar-color:hsl(var(--sidebar-foreground)/0.3)_transparent]"
       >
+        {estadoRail.hayArriba && (
+          <div
+            data-testid="rail-scroll-arriba"
+            aria-hidden="true"
+            className="pointer-events-none sticky top-0 z-10 -mt-2 h-4 shrink-0 bg-linear-to-b/srgb from-sidebar to-transparent"
+          />
+        )}
         <div
           className={cn(
             "space-y-2 shrink-0",
@@ -114,13 +121,6 @@ const AppSidebarBase = forwardRef<HTMLDivElement>(function AppSidebarBase(_props
         ))}
         {/* VB-49: pista de desplazamiento cuando hay accesos fuera de la vista
             (típico en 1280x720 con el menú colapsado). */}
-        {estadoRail.hayArriba && (
-          <div
-            data-testid="rail-scroll-arriba"
-            aria-hidden="true"
-            className="pointer-events-none sticky top-0 -mt-2 h-4 shrink-0 bg-linear-to-b/srgb from-sidebar to-transparent"
-          />
-        )}
         {estadoRail.hayAbajo && (
           <div
             data-testid="rail-scroll-abajo"

@@ -28,7 +28,7 @@ function Kpi({ label, value, hint, accion }: { label: string; value: string; hin
     <Card>
       <CardContent className="pt-6">
         <p className="text-body-sm text-muted-foreground">{label}</p>
-        <p className="text-kpi mt-1">{value}</p>
+        <p className="text-kpi tabular-nums mt-1">{value}</p>
         {hint && <p className="text-body-sm text-muted-foreground mt-1">{hint}</p>}
         {accion}
       </CardContent>
@@ -45,7 +45,7 @@ function KpiPorcentaje({ label, pct, hint }: { label: string; pct: number | null
     <Card>
       <CardContent className="pt-6">
         <p className="text-body-sm text-muted-foreground">{label}</p>
-        <p className="text-kpi mt-1">{pct === null ? "—" : `${pct}%`}</p>
+        <p className="text-kpi tabular-nums mt-1">{pct === null ? "—" : `${pct}%`}</p>
         {pct !== null && <Progress value={pct} className="mt-2" />}
         <p className="text-body-sm text-muted-foreground mt-1">{pct === null ? "Requiere oportunidades abiertas para medirse" : hint}</p>
       </CardContent>

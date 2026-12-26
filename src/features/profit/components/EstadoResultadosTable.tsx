@@ -85,7 +85,7 @@ export function EstadoResultadosTable({ data }: { data: EstadoResultados }) {
   return (
     <>
       {!!data.valuacion?.referencias_dof?.length && <details className="text-body-sm text-muted-foreground">
-        <summary>Tipos de cambio DOF usados como respaldo</summary>
+        <summary className="min-h-11 cursor-pointer rounded-sm py-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-0">Tipos de cambio DOF usados como respaldo</summary>
         <ul>{data.valuacion.referencias_dof.map((ref) => <li key={ref.moneda + ref.fecha_registro}>
           {ref.moneda} · {ref.fecha_publicacion
             ? "Fecha de publicación " + ref.fecha_publicacion
@@ -94,7 +94,7 @@ export function EstadoResultadosTable({ data }: { data: EstadoResultados }) {
       </details>}
       {incompleta && <div role="status" className="p-3 text-body-sm text-warning">
         <p>{avisoValuacion(data)}</p>
-        <details><summary>Conceptos excluidos de los parciales MXN</summary><ul>
+        <details><summary className="min-h-11 cursor-pointer rounded-sm py-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-0">Conceptos excluidos de los parciales MXN</summary><ul>
           {data.valuacion?.excluidos_sin_tc.map((e, i) => <li key={i}>
             {e.seccion}: {e.concepto} · {e.nominal} {e.moneda} · {e.modo} · Referencia {e.embarque_id}
           </li>)}

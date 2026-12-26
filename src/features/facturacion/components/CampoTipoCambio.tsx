@@ -6,6 +6,7 @@
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NumericInput } from "@/components/shared/NumericInput";
+import { formatTipoCambio } from "@/lib/formatters";
 import type { PagoFormValues } from "./PagoFormFields";
 import {
   TC_MAX, TC_MIN, requiereTcPago, crucePagoNoSoportado, tcCuadreExacto, tcManualValido, tcParaPago, type RatesTc,
@@ -53,7 +54,7 @@ export function CampoTipoCambio({ values, onChange, monedaFactura, saldo, rates 
         )}
         {cuadreValido && cuadre !== actual && (
           <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => onChange("tipoCambioManual", String(cuadre))}>
-            Liquidar saldo exacto ({cuadre.toFixed(4)})
+            Liquidar saldo exacto ({formatTipoCambio(cuadre)})
           </Button>
         )}
       </div>
@@ -68,5 +69,5 @@ export function CampoTipoCambio({ values, onChange, monedaFactura, saldo, rates 
 
 function textoAyuda(manual: string, sugerido: number | null): string {
   if (!manual) return "Sugerido: DOF publicado para la fecha de pago.";
-  return `TC convenido con el cliente. DOF de la fecha: ${sugerido?.toFixed(4) ?? "no disponible"}.`;
+  return `TC convenido con el cliente. DOF de la fecha: ${sugerido !== null ? formatTipoCambio(sugerido) : "no disponible"}.`;
 }

@@ -106,6 +106,6 @@ function Recibir({revision,confirmando,onConfirm,onCancel}:Props & {revision:Imp
     <p className="tabular-nums">{revision.archivo} · {cuenta.alias} · {cuenta.moneda} · {formatDate(r.desde)} a {formatDate(r.hasta)}</p>
     <p className="tabular-nums">{r.filas.length} movimientos · Cargos {formatoImporteRevision(importes.cargos,cuenta.moneda)} · Abonos {formatoImporteRevision(importes.abonos,cuenta.moneda)} · {revision.sinImporte} sin importe omitidos</p>
     {importes.precisionAdicional && <p role="alert" className="text-body-sm text-destructive">Verifica los importes con más de dos decimales.</p>}
-    <div className="max-h-72 overflow-auto tabular-nums">{r.filas.map(({movimiento:m})=><p key={m.hash_dedupe}>{formatDate(m.fecha)} · {m.referencia} {m.concepto} · {formatoImporteRevision(m.abono - m.cargo,cuenta.moneda)}</p>)}</div>
+    <div className="max-h-72 overflow-auto overscroll-contain tabular-nums">{r.filas.map(({movimiento:m})=><p key={m.hash_dedupe}>{formatDate(m.fecha)} · {m.referencia} {m.concepto} · {formatoImporteRevision(m.abono - m.cargo,cuenta.moneda)}</p>)}</div>
   </FormDialogShell>;
 }

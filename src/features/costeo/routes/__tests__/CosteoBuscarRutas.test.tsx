@@ -112,7 +112,7 @@ describe("CosteoBuscar — puertos de rutas registradas", () => {
     await chooseRoute();
 
     const fecha = screen.getByRole("textbox", { name: "Fecha de vigencia" });
-    expect(fecha).toHaveAccessibleDescription("Si se deja vacía, se consulta la fecha de hoy.");
+    expect(fecha).toHaveAccessibleDescription(expect.stringContaining("Si se deja vacía, se consulta la fecha de hoy."));
     fireEvent.change(fecha, { target: { value: "17/10/2026" } });
     expect(fixtures.top).toHaveBeenLastCalledWith(expect.objectContaining({ fecha: "2026-10-17" }));
     fireEvent.change(fecha, { target: { value: "" } });

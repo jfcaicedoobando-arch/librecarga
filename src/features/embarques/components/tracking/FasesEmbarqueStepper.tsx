@@ -121,7 +121,7 @@ function StepperCompleto({ fases, enRiesgo }: { fases: FaseEmbarque[]; enRiesgo:
                     <span className="sr-only">{estadoFaseSrLabel(fase.estado)}: </span>
                     {fase.label}
                   </p>
-                  <p className="text-2xs text-muted-foreground mt-0.5">{textoFecha(fase)}</p>
+                  <p className="text-label text-muted-foreground mt-0.5">{textoFecha(fase)}</p>
                 </div>
               </div>
               {i < fases.length - 1 && (

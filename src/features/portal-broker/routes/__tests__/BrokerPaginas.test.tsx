@@ -7,15 +7,19 @@ import BrokerComisiones from "../BrokerComisiones";
 import BrokerInicio from "../BrokerInicio";
 import MisSolicitudesBroker from "../../components/MisSolicitudesBroker";
 
-const rpc = vi.hoisted(() => vi.fn());
+const { rpc, isMobile } = vi.hoisted(() => ({ rpc: vi.fn(), isMobile: { value: true } }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
-vi.mock("@/hooks/shared", () => ({ useDocumentTitle: () => {}, useIsMobile: () => true, useCargaExpirada: () => false }));
+vi.mock("@/hooks/shared", () => ({
+  useDocumentTitle: () => {},
+  useIsMobile: () => isMobile.value,
+  useCargaExpirada: () => false,
+}));
 
 function abrir(contenido: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   return render(<MemoryRouter><QueryClientProvider client={client}>{contenido}</QueryClientProvider></MemoryRouter>);
 }
-beforeEach(() => { rpc.mockReset(); });
+beforeEach(() => { rpc.mockReset(); isMobile.value = true; });
 
 it("RC-003 mantiene los totales de toda la cartera al navegar hasta la comisión 501", async () => {
   rpc.mockImplementation(async (_fn, { p_pagina }) => ({
@@ -62,4 +66,22 @@ it("RC-004 recupera la solicitud 101 y corrige una página que quedó vacía al 
   rpc.mockResolvedValueOnce({ data: { filas: [], total: 49 }, error: null });
   fireEvent.click(screen.getByRole("button", { name: "Anterior" }));
   await waitFor(() => expect(rpc).toHaveBeenLastCalledWith("broker_mis_solicitudes_pagina", { p_pagina: 0 }));
+});
+
+it("BrokerComisiones renderiza factura en font-mono en la tabla de escritorio y guion cuando falta", async () => {
+  isMobile.value = false;
+  rpc.mockResolvedValue({
+    data: {
+      total: 2, totales: { pendiente: 10, liquidado: 0, pagado: 0 },
+      filas: [
+        { id: "c1", empresa: "Cliente A", organizacion: "Org", fecha: "2026-09-10",
+          factura: "FAC-900", utilidad_mxn: 100, porcentaje: 10, comision_mxn: 10, estado: "Devengada", pagada: false, desglose: null },
+        { id: "c2", empresa: "Cliente B", organizacion: "Org", fecha: "2026-09-11",
+          factura: "", utilidad_mxn: 100, porcentaje: 10, comision_mxn: 10, estado: "Devengada", pagada: false, desglose: null },
+      ],
+    }, error: null,
+  });
+  abrir(<BrokerComisiones />);
+  expect(await screen.findByText("FAC-900")).toHaveClass("font-mono");
+  expect(screen.getByText("Cliente B")).toBeVisible();
 });

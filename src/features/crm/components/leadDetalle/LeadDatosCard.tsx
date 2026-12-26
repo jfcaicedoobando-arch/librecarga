@@ -56,7 +56,9 @@ export default function LeadDatosCard({ form, set, canEdit, dirty, isSaving, onS
             <Label htmlFor="lead-datos-email">Correo</Label>
             <Input
               id="lead-datos-email"
+              name="email"
               type="email"
+              autoComplete="email"
               spellCheck={false}
               value={form.email}
               onChange={(e) => set("email", e.target.value)}

@@ -133,4 +133,28 @@ describe("ProfitTable (QA B-07)", () => {
     const tcNodes = await screen.findAllByText(/TC USD/);
     expect(tcNodes.some((el) => el.classList.contains("italic"))).toBe(false);
   });
+
+  it("ProfitTable pagina cliente de 50 en 50, oculta controles con pocas filas y hace enfocable el desglose", () => {
+    mockPermissions.mockReturnValue({ canViewCosts: true });
+    const { rerender } = renderTabla([embarque]);
+    expect(screen.queryByRole("button", { name: /siguiente/i })).not.toBeInTheDocument();
+    const profitSpan = screen.getByText(formatCurrency(3_000, "MXN"));
+    expect(profitSpan).toHaveAttribute("tabindex", "0");
+
+    const muchos = Array.from({ length: 55 }, (_, i) => ({
+      ...embarque,
+      id: `e-${i}`,
+      expediente: `ELIMP${String(i + 1).padStart(5, "0")}`,
+    }));
+    rerender(
+      <MemoryRouter>
+        <RutaActual />
+        <ProfitTable embarques={muchos} isLoading={false} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("ELIMP00050")).toBeInTheDocument();
+    expect(screen.queryByText("ELIMP00051")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /siguiente/i }));
+    expect(screen.getByText("ELIMP00051")).toBeInTheDocument();
+  });
 });

@@ -23,6 +23,7 @@ import {
 import { destinoDe, etiquetaPuertoCompleta, origenDe } from "@/features/costeo/utils/puertoLabel";
 import { CosteoRutasMobileCard } from "./CosteoRutasMobileCard";
 import { PuertoCelda } from "./PuertoCelda";
+import { useLocalPagination } from "@/hooks/shared/useLocalPagination";
 
 export interface RutaRow {
   id: string;
@@ -52,6 +53,7 @@ interface Props {
 
 export function CosteoRutasTable({ rutasOrdenadas, isLoading, totalRutas, onEliminar }: Props) {
   const navigate = useNavigate();
+  const { pageRows, pagination } = useLocalPagination(rutasOrdenadas, 50);
 
   const columns = useMemo<ColumnDef<FilaRuta, unknown>[]>(
     () => defineColumns<FilaRuta>([
@@ -172,7 +174,8 @@ export function CosteoRutasTable({ rutasOrdenadas, isLoading, totalRutas, onElim
     <Card>
       <ResponsiveDataTable<FilaRuta>
         columns={columns}
-        data={rutasOrdenadas}
+        data={pageRows}
+        pagination={pagination}
         rowKey={(f) => f.ruta.id}
         isLoading={isLoading}
         getRowHref={(f) => `/costeo/tarifas?ruta=${f.ruta.id}`}

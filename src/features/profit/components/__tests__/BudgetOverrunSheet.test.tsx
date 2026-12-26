@@ -25,7 +25,7 @@ describe("BudgetOverrunSheet", () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.getByText("125%")).toBeInTheDocument();
+    expect(screen.getByText("125 %")).toBeInTheDocument();
     expect(screen.getByText("Renta")).toBeInTheDocument();
   });
 });

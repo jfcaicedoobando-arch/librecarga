@@ -17,7 +17,7 @@ export function PnlDetalleFinanciero({ data, sinActividadReal }: Props) {
             <CardTitle>Pendiente de cobro a cliente</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-kpi">{data.venta.pdte_cobro_mxn === null ? "No calculable" : fmtPnl(data.venta.pdte_cobro_mxn)}</div>
+            <div className="text-kpi tabular-nums">{data.venta.pdte_cobro_mxn === null ? "No calculable" : fmtPnl(data.venta.pdte_cobro_mxn)}</div>
           </CardContent>
         </Card>
         <Card>
@@ -25,7 +25,7 @@ export function PnlDetalleFinanciero({ data, sinActividadReal }: Props) {
             <CardTitle>Pendiente de pago a proveedores</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-kpi">{fmtPnl(data.costo.pdte_pago_mxn)}</div>
+            <div className="text-kpi tabular-nums">{fmtPnl(data.costo.pdte_pago_mxn)}</div>
           </CardContent>
         </Card>
       </div>

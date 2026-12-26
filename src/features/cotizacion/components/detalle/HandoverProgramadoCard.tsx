@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { CalendarClock } from "lucide-react";
+import { AlertTriangle, CalendarClock } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
@@ -24,10 +25,13 @@ function Programacion({ cotizacion, puedeEditar }: Props) {
   if (!datos) return null;
   const { estado, fechaGuardada, inicioTarifa, color, puedePasar } = datos;
   if (estado.isError) return (
-    <div role="alert" className="flex flex-wrap items-center gap-2 text-body-sm">
-      No se pudo verificar la vigencia y el estado del handover.
-      <Button variant="outline" size="sm" loading={estado.isFetching} onClick={() => void estado.refetch()}>Reintentar</Button>
-    </div>
+    <Alert variant="destructive" role="alert">
+      <AlertTriangle className="size-4" aria-hidden />
+      <AlertDescription className="flex flex-wrap items-center gap-2">
+        <span>No se pudo verificar la vigencia y el estado del handover.</span>
+        <Button variant="outline" size="sm" loading={estado.isFetching} onClick={() => void estado.refetch()}>Reintentar</Button>
+      </AlertDescription>
+    </Alert>
   );
   if (estado.isPending) return <p role="status">Verificando el handover…</p>;
   return (
@@ -55,19 +59,22 @@ function Editor({ datos }: { datos: NonNullable<ReturnType<typeof useHandoverPro
   return (
     <div className="flex flex-wrap items-end gap-2">
       {conflicto && (
-        <div role="alert" className="w-full space-x-2">
-          La fecha guardada cambió. Tu captura sigue visible. Revisa la nueva fecha antes de editar.
-          <Button variant="outline" size="sm" onClick={descartar}>Usar fecha guardada</Button>
-        </div>
+        <Alert variant="warning" role="alert" className="w-full">
+          <AlertTriangle className="size-4" aria-hidden />
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            <span>La fecha guardada cambió. Tu captura sigue visible. Revisa la nueva fecha antes de editar.</span>
+            <Button variant="outline" size="sm" onClick={descartar}>Usar fecha guardada</Button>
+          </AlertDescription>
+        </Alert>
       )}
       <div className="space-y-1">
         <Label htmlFor="fecha-estimada-operacion">Fecha estimada de operación</Label>
         <DatePickerMx id="fecha-estimada-operacion" value={fecha} min={inicioTarifa ?? undefined}
           disabled={ocupado || conflicto} onChange={setFecha} onInvalidChange={setFechaInvalida} className="w-full sm:w-48 md:w-44" />
       </div>
-      <Button variant="outline" disabled={ocupado || conflicto || fechaInvalida || !fechaEstimadaValida(fecha, inicioTarifa)}
+      <Button variant="outline" loading={guardar.isPending} disabled={ocupado || conflicto || fechaInvalida || !fechaEstimadaValida(fecha, inicioTarifa)}
         onClick={() => guardar.mutate()}>Guardar fecha</Button>
-      <Button disabled={ocupado || !puedePasar} onClick={() => pasar.mutate()}>
+      <Button loading={pasar.isPending} disabled={ocupado || !puedePasar} onClick={() => pasar.mutate()}>
         {inicioTarifa && !tarifaYaInicia(inicioTarifa, hoyMx()) ? `Disponible a partir del ${formatFechaDia(inicioTarifa)}` : "Pasar a handover"}
       </Button>
     </div>

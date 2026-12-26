@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
 import { moneyColumn } from "@/components/shared/dataTable/columnBuilders";
 import { ReasonDialog } from "@/components/shared/ReasonDialog";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { hoyMx, ymMx } from "@/lib/date/mx";
 import type { LiquidacionBroker, ResumenComisionBroker } from "@/features/admin/services/brokers";
@@ -22,6 +23,7 @@ export function BrokersComisiones() {
   const [periodo, setPeriodo] = useState(ymMx);
   const [periodoInvalido, setPeriodoInvalido] = useState(false);
   const [pagar, setPagar] = useState<string | null>(null);
+  const [liquidarTarget, setLiquidarTarget] = useState<ResumenComisionBroker | null>(null);
   const resumen = useResumenComisionesBroker();
   const liqs = useLiquidacionesBroker();
   const [busqueda, setBusqueda] = useState("");
@@ -50,7 +52,7 @@ export function BrokersComisiones() {
     { id: "acciones", header: "Acciones", enableSorting: false, meta: { align: "right" },
       cell: ({ row: { original: r } }) => (
         <Button size="sm" variant="outline" disabled={Number(r.devengado_mxn) <= 0 || !periodo || periodoInvalido || liquidar.isPending}
-          onClick={() => liquidar.mutate({ brokerId: r.broker_id, periodo })}>Liquidar mes</Button>
+          onClick={() => setLiquidarTarget(r)}>Liquidar mes</Button>
       ) },
   ]);
 
@@ -89,6 +91,18 @@ export function BrokersComisiones() {
       <DataTable columns={liquidaciones} data={documentos.pageRows} pagination={documentos.pagination} rowKey={(r) => r.id}
         isLoading={liqs.isLoading} isError={liqs.isError} onRetry={liqs.refetch}
         emptyMessage="Sin liquidaciones pendientes ni recuperaciones." />
+      <ConfirmActionDialog
+        open={!!liquidarTarget}
+        onOpenChange={(o) => { if (!o && !liquidar.isPending) setLiquidarTarget(null); }}
+        title={`¿Liquidar el mes ${periodo} para ${liquidarTarget?.broker ?? "este broker"}?`}
+        description={liquidarTarget ? `Se generará una liquidación por ${mxn(liquidarTarget.devengado_mxn)} de comisiones devengadas.` : ""}
+        confirmLabel="Liquidar mes"
+        isPending={liquidar.isPending}
+        onConfirm={() => {
+          if (!liquidarTarget || liquidar.isPending) return;
+          liquidar.mutate({ brokerId: liquidarTarget.broker_id, periodo }, { onSuccess: () => setLiquidarTarget(null) });
+        }}
+      />
       <ReasonDialog open={!!pagar} onOpenChange={(o) => { if (!o && !pago.isPending) setPagar(null); }}
         title="Registrar pago de liquidación" description="Se registra con fecha de hoy. Para vincular el cargo en LibrePaq usa la referencia exacta del estado de cuenta."
         label="Referencia del pago" placeholder="SPEI / transferencia" confirmLabel="Marcar pagada" minLength={3}

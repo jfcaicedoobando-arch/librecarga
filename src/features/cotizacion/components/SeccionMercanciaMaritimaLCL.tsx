@@ -90,7 +90,7 @@ export default function SeccionMercanciaMaritimaLCL({ msdsFile, setMsdsFile }: P
                       <NumericInput value={dim.ancho_cm} onChange={n => actualizarDimension(i, 'ancho_cm', n)} decimals aria-label={`Ancho en centímetros, fila ${i + 1}`} />
                     </TableCell>
                     <TableCell>
-                      <span className="block px-2 text-right tabular-nums">{dim.volumen_m3.toFixed(4)}</span>
+                      <span className="block px-2 text-right tabular-nums">{formatNumber(dim.volumen_m3, { decimals: 4 })}</span>
                     </TableCell>
                     <TableCell>
                       <Button type="button" variant="ghost" size="icon" onClick={() => eliminarFila(i)} disabled={dimensiones.length <= 1} className="h-11 w-11 sm:h-8 sm:w-8" aria-label={`Eliminar fila ${i + 1}`}>

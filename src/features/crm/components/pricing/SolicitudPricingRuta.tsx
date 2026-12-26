@@ -8,9 +8,14 @@ import { RutaAerea } from "./RutaAerea";
 import { RutaTerrestre } from "./RutaTerrestre";
 import type { DatosSolicitud, SetDatoSolicitud } from "./SolicitudPricingCampos";
 
-interface Props { datos: DatosSolicitud; set: SetDatoSolicitud; disabled?: boolean }
+interface Props {
+  datos: DatosSolicitud;
+  set: SetDatoSolicitud;
+  disabled?: boolean;
+  onFechaInvalidaChange?: (campo: string, invalid: boolean) => void;
+}
 
-export function SolicitudPricingRuta({ datos, set, disabled }: Props) {
+export function SolicitudPricingRuta({ datos, set, disabled, onFechaInvalidaChange }: Props) {
   const { data: puertos = [] } = usePuertos();
   const paises = useMemo(() => paisesDePuertos(puertos), [puertos]);
   const aereo = datos.servicio === "Aéreo";
@@ -41,6 +46,7 @@ export function SolicitudPricingRuta({ datos, set, disabled }: Props) {
             </fieldset>
           </>}
         <CampoFecha id="pr-carga" label="Fecha tentativa de carga" disabled={disabled} value={datos.fecha_tentativa_carga}
+          onInvalidChange={onFechaInvalidaChange ? (inv) => onFechaInvalidaChange("carga", inv) : undefined}
           onChange={(v) => set("fecha_tentativa_carga", v || null)} />
         <CampoTexto id="pr-delivery" label="Entrega" disabled={disabled} value={datos.delivery} onChange={(v) => set("delivery", v || null)} />
       </div>

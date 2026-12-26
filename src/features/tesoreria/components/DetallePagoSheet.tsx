@@ -39,7 +39,7 @@ function DetallePagoConvencional({ ref_pago, onOpenChange, desdeAuxiliar }: Prop
   return (
     <Sheet open={!!ref_pago} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full overflow-y-auto overscroll-contain sm:max-w-lg">
-        <SheetHeader className="pr-8">
+        <SheetHeader>
           <SheetTitle>{data?.pago.es_ajuste ? "Detalle del ajuste" : "Detalle del pago"}</SheetTitle>
           <SheetDescription className="sr-only">
             {data?.pago.es_ajuste
@@ -56,7 +56,7 @@ function DetallePagoConvencional({ ref_pago, onOpenChange, desdeAuxiliar }: Prop
               <AlertCircle className="size-4" aria-hidden />
               <AlertDescription className="space-y-2">
                 <p>{getErrorMessage(error)}</p>
-                <Button size="sm" variant="outline" onClick={() => void refetch()}>
+                <Button size="sm" variant="outline" className="min-h-11 focus-visible:ring-2 md:min-h-0" onClick={() => void refetch()}>
                   Reintentar
                 </Button>
               </AlertDescription>

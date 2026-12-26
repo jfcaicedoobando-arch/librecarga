@@ -34,7 +34,7 @@ function parseVigenteHasta(s: string | null | undefined): Date | null {
 
 export default function SeccionCondicionesComerciales({ complete }: { complete?: boolean } = {}) {
   const ctx = useFormContext<CotizacionFormValues>();
-  const { watch, setValue, formState: { errors } } = ctx;
+  const { watch, setValue, setError, clearErrors, formState: { errors } } = ctx;
 
   const tarifaId = watch("tarifaId");
   const validezPropuesta = watch("validezPropuesta");
@@ -104,7 +104,11 @@ export default function SeccionCondicionesComerciales({ complete }: { complete?:
         </FormField>
 
         {/* VF-09: la validez bloquea la sección en marítimo → se marca con `*`. */}
-        <FormField label="Validez de la propuesta" required error={errors.validezPropuesta?.message}>
+        <FormField
+          label="Validez de la propuesta"
+          required
+          error={errors.validezPropuesta?.type === "manual" ? undefined : errors.validezPropuesta?.message}
+        >
           <DatePickerMx
             value={validezPropuesta ? dateToIso(validezPropuesta) : ""}
             onChange={(iso) => setValue("validezPropuesta", iso ? isoToDate(iso) : undefined, { shouldValidate: true, shouldDirty: true })}
@@ -113,6 +117,10 @@ export default function SeccionCondicionesComerciales({ complete }: { complete?:
             calendarMax={tarifaHasta ? dateToIso(tarifaHasta) : undefined}
             min={dateToIso(hoy)}
             max={tarifaHasta ? dateToIso(tarifaHasta) : undefined}
+            onInvalidChange={(invalid) => {
+              if (invalid) setError("validezPropuesta", { type: "manual", message: "Fecha inválida. Usa DD/MM/AAAA." });
+              else clearErrors("validezPropuesta");
+            }}
             calendarLabel="Elegir validez de la propuesta"
             className="w-full"
           />

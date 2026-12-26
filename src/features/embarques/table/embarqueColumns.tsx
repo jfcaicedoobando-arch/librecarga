@@ -96,10 +96,12 @@ export function buildEmbarqueColumns({
               <TooltipProvider delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0" />
+                    <span tabIndex={0} role="img" aria-label={`${docInfo.pendientes} ${docInfo.pendientes === 1 ? "documento pendiente" : "documentos pendientes"}`} className="inline-flex shrink-0 rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+                      <AlertTriangle className="h-3.5 w-3.5 text-warning" aria-hidden />
+                    </span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p className="text-body-sm">{docInfo.pendientes} doc(s) pendientes</p>
+                    <p className="text-body-sm">{docInfo.pendientes} {docInfo.pendientes === 1 ? "doc pendiente" : "docs pendientes"}</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>

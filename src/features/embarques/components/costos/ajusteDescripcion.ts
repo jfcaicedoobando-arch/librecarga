@@ -4,7 +4,7 @@
  * de `GrupoCostosProveedor` para que las 3 superficies hablen igual.
  */
 import type { ChipTone } from "@/lib/ui/badgeTone";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatPercent } from "@/lib/formatters";
 
 export type AjusteKind = "sin_factura" | "sin_ajuste" | "pendiente_facturar" | "sobrecosto" | "no_comparable";
 
@@ -68,8 +68,8 @@ export function describirAjuste(
   }
   return {
     kind: "sobrecosto", tone: "destructive", icono: "▲",
-    titulo: `Sobrecosto ${importe} · ${pct.toFixed(0)}%`,
-    detalle: `El proveedor facturó ${importe} más de lo cotizado (+${pct.toFixed(1)}%).`,
+    titulo: `Sobrecosto ${importe} · ${formatPercent(pct, 0)}`,
+    detalle: `El proveedor facturó ${importe} más de lo cotizado (+${formatPercent(pct, 1)}).`,
     monto: abs, pct,
   };
 }

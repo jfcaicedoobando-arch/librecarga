@@ -7,7 +7,7 @@
  * permite capturar esos valores; un trigger AFTER UPDATE recalcula
  * automáticamente al guardar.
  */
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import EmptyState from "@/components/empty/EmptyState";
@@ -30,6 +30,14 @@ interface Props {
 export function TabDemoras({ embarqueId, canEdit, soloConsulta = false }: Props) {
   const { rows, isLoading, isError, isFetching, refetch, drafts, savingId, setDraft, valorActual, guardar } =
     useTabDemorasController(embarqueId);
+  const [invalidasPorFila, setInvalidasPorFila] = useState<Record<string, { descarga?: boolean; devolucion?: boolean }>>({});
+  const onFechaInvalidChange = useCallback((id: string, campo: "descarga" | "devolucion", invalida: boolean) => {
+    setInvalidasPorFila((prev) => (prev[id]?.[campo] === invalida ? prev : { ...prev, [id]: { ...prev[id], [campo]: invalida } }));
+  }, []);
+  const fechasInvalidas = useMemo(
+    () => Object.fromEntries(Object.entries(invalidasPorFila).map(([id, v]) => [id, Boolean(v.descarga || v.devolucion)])),
+    [invalidasPorFila],
+  );
 
   const { guardDialog } = useDirtyGuard(Object.keys(drafts).length > 0 && !savingId);
 
@@ -38,8 +46,8 @@ export function TabDemoras({ embarqueId, canEdit, soloConsulta = false }: Props)
   const { data: tiposContenedor = [] } = useTiposContenedor();
 
   const columns = useMemo(
-    () => buildDemorasColumns({ canEdit, drafts, savingId, valorActual, setDraft, guardar, tiposContenedor }),
-    [canEdit, drafts, savingId, valorActual, setDraft, guardar, tiposContenedor],
+    () => buildDemorasColumns({ canEdit, drafts, savingId, fechasInvalidas, onFechaInvalidChange, valorActual, setDraft, guardar, tiposContenedor }),
+    [canEdit, drafts, savingId, fechasInvalidas, onFechaInvalidChange, valorActual, setDraft, guardar, tiposContenedor],
   );
 
   if (isLoading) return <EmptyStateInline loading message="Cargando contenedores…" />;

@@ -82,14 +82,14 @@ describe("cierreCheckFormatters", () => {
   it("fmtMargenMinimoPct: sin venta real explica que no hay facturas emitidas", () => {
     const res = fmtMargenMinimoPct({ margen_pct: null, minimo_pct: 10, venta_mxn: 0, utilidad_mxn: null });
     expect(res).toContain("Aún no hay facturas de venta emitidas");
-    expect(res).toContain("10.00%");
+    expect(res).toContain("10.00 %");
     expect(res).not.toContain("Margen actual");
   });
 
   it("fmtMargenMinimoPct: con margen numérico muestra porcentaje y utilidad", () => {
     const res = fmtMargenMinimoPct({ margen_pct: -23.17, minimo_pct: 10, venta_mxn: 154180, utilidad_mxn: -35727 });
-    expect(res).toContain("Margen actual -23.17%");
-    expect(res).toContain("mínimo 10.00%");
+    expect(res).toContain("Margen actual -23.17 %");
+    expect(res).toContain("mínimo 10.00 %");
     expect(res).toContain("35,727");
   });
 

@@ -32,7 +32,7 @@ it("mantiene el ambiente confirmado en el encabezado al editar el borrador", () 
   fireEvent.click(screen.getByText("Modo avanzado — editar campos manualmente"));
   fireEvent.click(screen.getByRole("radio", { name: "Producción" }));
   expect(screen.getByRole("heading", { name: /FacturApi.*Configurado Sandbox/ })).toBeVisible();
-  expect(screen.getByRole("status")).toHaveTextContent("Ambiente activo: Sandbox. Cambiará a Producción al guardar.");
+  expect(screen.getByText(/Ambiente activo: Sandbox\. Cambiará a Producción al guardar\./).closest('[role="status"]')).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Activar Producción" })).toBeEnabled();
 });
 

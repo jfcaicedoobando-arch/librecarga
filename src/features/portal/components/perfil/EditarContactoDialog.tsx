@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UserCog } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { useActualizarContactoPortal } from "@/features/portal/hooks";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
@@ -65,11 +66,12 @@ export function EditarContactoDialog({
       description="Actualiza el nombre y teléfono del contacto principal."
       size="md"
       isDirty={nombre !== contactoActual || telefono !== telefonoActual}
+      busy={isPending}
       formId="editar-contacto-portal-form"
       onSubmit={(e) => { e.preventDefault(); void handleSubmit(); }}
       footer={
         <>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>Cancelar</Button>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={isPending} />
           <Button type="submit" form="editar-contacto-portal-form" loading={isPending}>
             Guardar
           </Button>

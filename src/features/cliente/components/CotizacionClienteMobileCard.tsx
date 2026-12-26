@@ -11,7 +11,7 @@ export function CotizacionClienteMobileCard({ c }: { c: CotizacionCliente }) {
   return (
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0 flex-1">
-        <div className="font-semibold text-body truncate">{c.folio}</div>
+        <div className="font-mono font-semibold text-body truncate">{c.folio}</div>
         <div className="text-label text-muted-foreground truncate mt-0.5">
           {c.origen || "-"} → {c.destino || "-"} · {formatDate(c.created_at)}
         </div>

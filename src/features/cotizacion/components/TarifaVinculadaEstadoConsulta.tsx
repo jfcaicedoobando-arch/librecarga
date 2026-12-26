@@ -1,4 +1,5 @@
 import { AlertTriangle, Unlink } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 
@@ -18,20 +19,22 @@ export function TarifaVinculadaEstadoConsulta({
 }: Props) {
   if (isError) {
     return (
-      <div role="alert" className="flex flex-wrap items-start gap-2 rounded-md border border-warning/30 bg-warning/5 p-3">
-        <AlertTriangle className="size-4 shrink-0 text-warning mt-0.5" aria-hidden />
-        <div className="flex-1 min-w-48 text-body">
-          <p className="font-medium">No pudimos consultar la tarifa vinculada.</p>
-          <p className="text-muted-foreground">
-            {tieneDatos
-              ? "Mostramos los últimos datos consultados. No pudimos confirmar si siguen vigentes."
-              : "Reintenta antes de cambiarla; todavía no podemos confirmar su vigencia."}
-          </p>
-        </div>
-        <Button type="button" size="sm" variant="outline" onClick={onRetry} disabled={isFetching} loading={isFetching}>
-          {isFetching ? "Reintentando…" : "Reintentar"}
-        </Button>
-      </div>
+      <Alert variant="warning" role="alert">
+        <AlertTriangle className="size-4" aria-hidden />
+        <AlertDescription className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex-1 min-w-48">
+            <p className="font-medium">No pudimos consultar la tarifa vinculada.</p>
+            <p className="text-muted-foreground">
+              {tieneDatos
+                ? "Mostramos los últimos datos consultados. No pudimos confirmar si siguen vigentes."
+                : "Reintenta antes de cambiarla; todavía no podemos confirmar su vigencia."}
+            </p>
+          </div>
+          <Button type="button" size="sm" variant="outline" onClick={onRetry} disabled={isFetching} loading={isFetching}>
+            {isFetching ? "Reintentando…" : "Reintentar"}
+          </Button>
+        </AlertDescription>
+      </Alert>
     );
   }
   if (isLoading || isFetching) {
@@ -45,15 +48,17 @@ export function TarifaVinculadaEstadoConsulta({
   }
   if (!ausenciaConfirmada) return null;
   return (
-    <div role="status" className="flex flex-wrap items-start gap-2 rounded-md border border-warning/30 bg-warning/5 p-3">
-      <AlertTriangle className="size-4 shrink-0 text-warning mt-0.5" aria-hidden />
-      <div className="flex-1 min-w-48 text-body">
-        <p className="font-medium">La tarifa vinculada no está disponible entre las tarifas vigentes.</p>
-        <p className="text-muted-foreground">Quita el vínculo y elige otra tarifa.</p>
-      </div>
-      <Button type="button" size="sm" variant="ghost" onClick={onQuitar}>
-        <Unlink className="size-4 mr-1" /> Quitar
-      </Button>
-    </div>
+    <Alert variant="warning" role="status">
+      <AlertTriangle className="size-4" aria-hidden />
+      <AlertDescription className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex-1 min-w-48">
+          <p className="font-medium">La tarifa vinculada no está disponible entre las tarifas vigentes.</p>
+          <p className="text-muted-foreground">Quita el vínculo y elige otra tarifa.</p>
+        </div>
+        <Button type="button" size="sm" variant="ghost" onClick={onQuitar}>
+          <Unlink className="size-4 mr-1" /> Quitar
+        </Button>
+      </AlertDescription>
+    </Alert>
   );
 }

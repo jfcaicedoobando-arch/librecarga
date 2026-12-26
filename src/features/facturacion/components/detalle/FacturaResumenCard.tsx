@@ -10,7 +10,7 @@ import { tieneSaldoMonetario } from "@/lib/financial/toleranciaPago";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Mail } from "lucide-react";
-import { formatDate } from "@/lib/formatters";
+import { formatDate, formatTipoCambio } from "@/lib/formatters";
 import type { FacturaDetalle } from "@/features/facturacion/hooks";
 import { agingVencidoBucket } from "@/features/facturacion/utils/aging";
 import { calcularDiasVencidoFactura, puedeEnviarRecordatorio } from "@/features/facturacion/domain/facturaAging";
@@ -62,7 +62,7 @@ export function FacturaResumenCard({
           />
           <Field label="Días de crédito" value={String(factura.dias_credito ?? 0)} />
           {factura.moneda !== "MXN" ? (
-            <Field label="Tipo de cambio" value={`$${Number(factura.tipo_cambio).toFixed(4)}`} />
+            <Field label="Tipo de cambio" value={formatTipoCambio(Number(factura.tipo_cambio))} />
           ) : (
             <Field label="Moneda" value={factura.moneda} />
           )}

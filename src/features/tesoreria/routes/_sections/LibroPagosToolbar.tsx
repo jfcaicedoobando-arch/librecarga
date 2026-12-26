@@ -3,7 +3,7 @@
  * moneda, método de pago, conciliación, complemento y búsqueda.
  */
 import { filtroRegistro } from "@/features/tesoreria/domain/conciliacionPago";
-import { useId } from "react";
+import { useCallback, useId, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import SearchInput from "@/components/shared/SearchInput";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,9 @@ export function LibroPagosToolbar({
   cuentas, consultaCuentas, monedas, metodos, filtros, onFiltrosChange, rango, onRangoChange,
 }: Props) {
   const idRango = useId();
+  const [fechasInvalidas, setFechasInvalidas] = useState({ desde: false, hasta: false });
+  const handleDesdeChange = useCallback((iso: string) => onRangoChange({ ...rango, desde: iso }), [onRangoChange, rango]);
+  const handleHastaChange = useCallback((iso: string) => onRangoChange({ ...rango, hasta: iso }), [onRangoChange, rango]);
   const activos = FILTROS_SECUNDARIOS.filter((filtro) =>
     filtros[filtro] !== FILTROS_LIBRO_PAGOS_INICIALES[filtro],
   ).length;
@@ -68,8 +71,11 @@ export function LibroPagosToolbar({
           <DatePickerMx
             id={`${idRango}-desde`}
             value={rango.desde}
-            onChange={(iso) => onRangoChange({ ...rango, desde: iso })}
-            calendarMax={rango.hasta}
+            onChange={handleDesdeChange}
+            onInvalidChange={(desde) => setFechasInvalidas((prev) => ({ ...prev, desde }))}
+            aria-invalid={fechasInvalidas.desde || undefined}
+            max={rango.hasta || undefined}
+            calendarMax={rango.hasta || undefined}
           />
         </div>
         <div className="min-w-0 lg:col-span-2">
@@ -77,8 +83,11 @@ export function LibroPagosToolbar({
           <DatePickerMx
             id={`${idRango}-hasta`}
             value={rango.hasta}
-            onChange={(iso) => onRangoChange({ ...rango, hasta: iso })}
-            calendarMin={rango.desde}
+            onChange={handleHastaChange}
+            onInvalidChange={(hasta) => setFechasInvalidas((prev) => ({ ...prev, hasta }))}
+            aria-invalid={fechasInvalidas.hasta || undefined}
+            min={rango.desde || undefined}
+            calendarMin={rango.desde || undefined}
           />
         </div>
 
@@ -95,7 +104,7 @@ export function LibroPagosToolbar({
         </div>
 
         <details className="col-span-2 lg:hidden">
-          <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-2 rounded-md border px-3 text-body-sm font-medium">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border px-3 text-body-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:min-h-0">
             <SlidersHorizontal className="size-4" aria-hidden />
             <span>Más filtros</span>
             {activos > 0 && (

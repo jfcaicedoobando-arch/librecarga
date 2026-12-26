@@ -7,6 +7,7 @@
  */
 import { useId } from "react";
 import { FileText, Lock } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,9 +50,9 @@ export function CategoriaContableSection({
         </Select>
 
         {bloqueada ? (
-          <div className="flex items-start gap-2 rounded-md border border-info/40 bg-info/5 px-2.5 py-2">
-            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-info" />
-            <p className="text-label text-muted-foreground">
+          <Alert variant="info" className="px-3 py-2 [&>svg]:left-3 [&>svg]:top-2.5 [&>svg~*]:pl-5">
+            <Lock className="h-3.5 w-3.5" aria-hidden />
+            <AlertDescription className="text-label text-muted-foreground">
               {motivo}
               {onDesbloquear && (
                 <Button
@@ -64,8 +65,8 @@ export function CategoriaContableSection({
                   Cambiar categoría
                 </Button>
               )}
-            </p>
-          </div>
+            </AlertDescription>
+          </Alert>
         ) : (
           <p className="text-label text-muted-foreground">
             Un mismo proveedor puede emitir facturas para distintas categorías (COGS, gastos

@@ -15,7 +15,7 @@ describe("pctOPendiente", () => {
   });
   it("muestra el porcentaje cuando sí hay factura", () => {
     expect(pctOPendiente(-100, false)).toBe(pct(-100));
-    expect(pctOPendiente(12.34, false)).toBe("+12.3%");
+    expect(pctOPendiente(12.34, false)).toBe("+12.3 %");
   });
 });
 
@@ -48,6 +48,6 @@ describe("fila y resumen pendientes", () => {
       sin_factura: false,
     });
     expect(fila.delta_cot_vs_real.pct).toBe(20);
-    expect(pctOPendiente(fila.delta_cot_vs_real.pct, fila.sin_factura)).toBe("+20.0%");
+    expect(pctOPendiente(fila.delta_cot_vs_real.pct, fila.sin_factura)).toBe("+20.0 %");
   });
 });

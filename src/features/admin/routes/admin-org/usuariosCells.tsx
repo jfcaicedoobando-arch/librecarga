@@ -72,8 +72,9 @@ export function UsuarioCell({ user, isSelf }: UsuarioCellProps) {
             <Tooltip>
               <TooltipTrigger asChild>
                 <Badge
+                  tabIndex={0}
                   variant="outline"
-                  className="mt-0.5 w-fit gap-1 border-warning/60 bg-warning/10 text-overline text-warning"
+                  className="mt-0.5 w-fit gap-1 border-warning/60 bg-warning/10 text-overline text-warning focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <AlertTriangle className="size-3.5" />
                   Rol legado
@@ -179,7 +180,7 @@ export function EstadoInvitacionCell({ estado }: { estado: EstadoInvitacion }) {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <Badge variant="outline" className="gap-1 border-warning/40 text-warning">
+          <Badge tabIndex={0} variant="outline" className="gap-1 border-warning/40 text-warning focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
             <MailWarning className="size-3.5" /> Invitación pendiente
           </Badge>
         </TooltipTrigger>

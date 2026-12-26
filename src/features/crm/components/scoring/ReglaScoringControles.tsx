@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { useActualizarRegla, useEliminarRegla } from "@/features/crm/hooks/useScoringCrm";
 import type { ReglaScoring } from "@/features/crm/services/scoring/reglasScoringCrm";
 
@@ -26,7 +27,30 @@ export function ReglaScoringActiva({ regla }: { regla: ReglaScoring }) {
 }
 
 export function ReglaScoringEliminar({ regla }: { regla: ReglaScoring }) {
+  const [confirmar, setConfirmar] = useState(false);
   const eliminar = useEliminarRegla();
-  return <Button variant="ghost" size="icon" aria-label={`Eliminar regla: ${regla.criterio}`} disabled={eliminar.isPending}
-    onClick={() => eliminar.mutate(regla.id)}><Trash2 className="size-4" /></Button>;
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={`Eliminar regla: ${regla.criterio}`}
+        disabled={eliminar.isPending}
+        onClick={() => setConfirmar(true)}
+      >
+        <Trash2 className="size-4" aria-hidden />
+      </Button>
+      <ConfirmActionDialog
+        open={confirmar}
+        onOpenChange={(o) => { if (!o && !eliminar.isPending) setConfirmar(false); }}
+        title={`¿Eliminar la regla «${regla.criterio}»?`}
+        description="Esta regla dejará de sumar puntos en el cálculo de puntaje A/B/C."
+        confirmLabel="Eliminar regla"
+        variant="destructive"
+        isPending={eliminar.isPending}
+        onConfirm={() => eliminar.mutate(regla.id, { onSuccess: () => setConfirmar(false) })}
+      />
+    </>
+  );
 }

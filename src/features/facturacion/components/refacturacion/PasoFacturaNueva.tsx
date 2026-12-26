@@ -108,17 +108,19 @@ function ReferenciaHistorica({ nueva, lista }: { nueva: FacturaRefacturacionEsta
   return (
           <div className="rounded-md border p-3 space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-body font-medium">{nueva.numero}</p>
+              <p className="text-body font-medium font-mono">{nueva.numero}</p>
               <Badge variant={lista ? "secondary" : "outline"}>
                 {lista ? "Timbrada" : nueva.estado}
               </Badge>
             </div>
             <p className="text-body-sm text-muted-foreground">
               {nueva.cliente_nombre ?? "—"}
-              {nueva.rfc_cliente ? ` · ${nueva.rfc_cliente}` : ""}
+              {nueva.rfc_cliente ? <> · <span className="font-mono">{nueva.rfc_cliente}</span></> : ""}
             </p>
             {nueva.uuid_fiscal && (
-              <p className="text-body-sm text-muted-foreground break-all">UUID {nueva.uuid_fiscal}</p>
+              <p className="text-body-sm text-muted-foreground break-all">
+                UUID <span className="font-mono">{nueva.uuid_fiscal}</span>
+              </p>
             )}
           </div>
   );

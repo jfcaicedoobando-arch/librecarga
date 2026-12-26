@@ -7,8 +7,8 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 const recalcular = { mutateAsync: vi.fn(), isPending: false };
-const eliminar = { mutate: vi.fn(), isPending: false };
-const existentes = { data: 0 as number | undefined };
+const eliminar = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false };
+const existentes = { data: 0 as number | undefined, isError: false, isFetching: false, refetch: vi.fn() };
 
 vi.mock("@/features/embarques/hooks/useDemorasEmbarque", () => ({
   useRecalcularDemoras: () => recalcular,
@@ -21,6 +21,7 @@ import { SeccionDemorasAuto } from "../SeccionDemorasAuto";
 describe("SeccionDemorasAuto", () => {
   beforeEach(() => {
     existentes.data = 0;
+    existentes.isError = false;
     vi.clearAllMocks();
   });
 
@@ -35,7 +36,7 @@ describe("SeccionDemorasAuto", () => {
     existentes.data = 2;
     render(<SeccionDemorasAuto embarqueId="e-1" canEdit />);
     expect(screen.getByRole("button", { name: /Eliminar auto/i })).toBeInTheDocument();
-    expect(screen.getByText(/concepto\(s\) de demoras automáticas/i)).toBeInTheDocument();
+    expect(screen.getByText(/conceptos de demoras automáticas/i)).toBeInTheDocument();
     expect(eliminar.mutate).not.toHaveBeenCalled();
   });
 
@@ -64,5 +65,22 @@ describe("audit147 · resumen sin suma nominal", () => {
     fireEvent.click(screen.getByRole("button", { name: /Recalcular/ }));
     await screen.findByText(/No hay demoras automáticas aplicadas/);
     expect(screen.queryByText("USD 1.00")).toBeNull();
+  });
+
+  it("SeccionDemorasAuto muestra error con reintento y confirma la eliminación de 1 aplicada", async () => {
+    existentes.data = 0;
+    existentes.isError = true;
+    const { rerender } = render(<SeccionDemorasAuto embarqueId="e-1" canEdit />);
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(existentes.refetch).toHaveBeenCalledTimes(1);
+
+    existentes.isError = false;
+    existentes.data = 1;
+    eliminar.mutateAsync.mockResolvedValueOnce(undefined);
+    rerender(<SeccionDemorasAuto embarqueId="e-1" canEdit />);
+    expect(screen.getByText("1 aplicada")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Eliminar auto/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Eliminar$/i }));
+    expect(eliminar.mutateAsync).toHaveBeenCalledTimes(1);
   });
 });

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { CotizacionPlantilla } from "@/features/cotizacion/hooks/useCotizacionPlantillas";
 import { formatDate } from "@/lib/formatters";
+import { useLocalPagination } from "@/hooks/shared/useLocalPagination";
 
 interface Acciones {
   onEditar: (p: CotizacionPlantilla) => void;
@@ -56,6 +57,7 @@ function MenuPlantilla({ plantilla, onEditar, onEliminar, onUsar }: Acciones & {
 }
 
 export function PlantillasTabla({ plantillas, ...acciones }: Props) {
+  const { pageRows, pagination } = useLocalPagination(plantillas, 50);
   const columns = defineColumns<CotizacionPlantilla>([
     {
       accessorKey: "nombre", header: "Nombre", enableSorting: false,
@@ -88,7 +90,8 @@ export function PlantillasTabla({ plantillas, ...acciones }: Props) {
   return (
     <ResponsiveDataTable
       columns={columns}
-      data={plantillas}
+      data={pageRows}
+      pagination={pagination}
       rowKey={(plantilla) => plantilla.id}
       density={TABLE_DENSITY.embebida}
       striped

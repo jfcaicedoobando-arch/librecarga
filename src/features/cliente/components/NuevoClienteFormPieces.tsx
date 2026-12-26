@@ -130,6 +130,18 @@ function mensajeErrorCampo(
   return validate(value);
 }
 
+const AUTO_COMPLETE_POR_CAMPO: Partial<Record<keyof ClienteForm, string>> = {
+  cp: "postal-code",
+  email: "email",
+  telefono: "tel",
+  rfc: "off",
+};
+
+const TYPE_POR_CAMPO: Partial<Record<keyof ClienteForm, string>> = {
+  email: "email",
+  telefono: "tel",
+};
+
 export function ClienteField({
   label, field, form, onChange, required, className, prefilledFromCsf, validate, placeholder,
 }: FieldProps) {
@@ -149,9 +161,11 @@ export function ClienteField({
       </Label>
       <Input
         id={inputId}
-        type={field === "email" ? "email" : field === "telefono" ? "tel" : "text"}
+        name={String(field)}
+        type={TYPE_POR_CAMPO[field] ?? "text"}
         inputMode={field === "cp" ? "numeric" : undefined}
-        autoComplete={field === "cp" ? "postal-code" : field === "email" ? "email" : field === "telefono" ? "tel" : undefined}
+        autoComplete={AUTO_COMPLETE_POR_CAMPO[field]}
+        spellCheck={field === "email" || field === "rfc" ? false : undefined}
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(field, e.target.value)}

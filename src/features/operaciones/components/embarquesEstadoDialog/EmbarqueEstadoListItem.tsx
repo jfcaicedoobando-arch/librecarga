@@ -28,12 +28,12 @@ export function EmbarqueEstadoListItem({ e, estado, onNavigate }: Props) {
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-semibold text-body">{e.expediente}</span>
+          <span className="font-mono font-semibold text-body">{e.expediente}</span>
           <span className="text-label text-muted-foreground truncate">
             {toTitleCase(e.clienteNombre || "Sin cliente")}
           </span>
           {subt.length > 0 && (
-            <Badge variant="outline" className="text-2xs h-4 px-1.5">{subt.join(" · ")}</Badge>
+            <Badge variant="outline" className="text-label h-4 px-1.5">{subt.join(" · ")}</Badge>
           )}
         </div>
         <div className="flex items-center gap-3 text-label text-muted-foreground mt-0.5 flex-wrap">

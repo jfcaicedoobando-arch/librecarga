@@ -33,7 +33,7 @@ function BadgeOrigenAceptacion({ origen }: { origen: OrigenAceptacion }) {
     <TooltipProvider delayDuration={200}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Badge variant="outline" className="gap-1">
+          <Badge tabIndex={0} variant="outline" className="gap-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
             <Icon className="h-3 w-3" />
             {config.label}
           </Badge>

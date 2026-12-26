@@ -171,7 +171,7 @@ export function DashboardEjecutivoFacturacion() {
         <Card>
           <CardContent className="p-3">
             <details>
-              <summary className="cursor-pointer rounded-sm text-body-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+              <summary className="cursor-pointer rounded-sm flex min-h-11 items-center md:min-h-0 text-body-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
                 Tendencia · Últimos 6 meses (MXN)
               </summary>
               <div className="mt-3 flex flex-col items-start gap-6 sm:flex-row">

@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Send } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { useInviteClientUser } from "@/features/cliente/hooks";
 import { emailSchema } from "@/lib/validation/mutationSchemas.shared";
 
@@ -66,7 +67,7 @@ export default function PortalInviteDialog({
       onSubmit={handleInvite}
       footer={
         <>
-          <Button type="button" variant="outline" onClick={cerrar} disabled={inviteMutation.isPending}>Cancelar</Button>
+          <FormDialogCancelarBoton onCancelar={cerrar} disabled={inviteMutation.isPending} />
           <Button type="submit" form={id} loading={inviteMutation.isPending}>
             Enviar Invitación
           </Button>
@@ -78,7 +79,10 @@ export default function PortalInviteDialog({
         <Input
           id={`${id}-email`}
           ref={emailRef}
+          name="email"
           type="email"
+          autoComplete="email"
+          spellCheck={false}
           required
           placeholder="cliente@empresa.com"
           aria-invalid={errorVisible || undefined}

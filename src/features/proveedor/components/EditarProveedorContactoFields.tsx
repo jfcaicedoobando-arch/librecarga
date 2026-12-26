@@ -21,12 +21,14 @@ export default function EditarProveedorContactoFields({ c }: Props) {
     <>
       <div className="space-y-2">
         <Label htmlFor="editar-proveedor-contacto">Contacto</Label>
-        <Input id="editar-proveedor-contacto" value={c.form.contacto} onChange={(e) => c.setField("contacto", e.target.value)} />
+        <Input id="editar-proveedor-contacto" name="contacto" autoComplete="off" value={c.form.contacto} onChange={(e) => c.setField("contacto", e.target.value)} />
       </div>
       <FormField label="Email" error={c.fieldErrorMessage("email") ?? undefined}>
         <Input
           id="editar-proveedor-email"
+          name="email"
           type="email"
+          autoComplete="email"
           spellCheck={false}
           value={c.form.email}
           onChange={(e) => c.setField("email", e.target.value)}
@@ -35,7 +37,7 @@ export default function EditarProveedorContactoFields({ c }: Props) {
       </FormField>
       <div className="space-y-2">
         <Label htmlFor="editar-proveedor-telefono">Teléfono</Label>
-        <Input id="editar-proveedor-telefono" value={c.form.telefono} onChange={(e) => c.setField("telefono", e.target.value)} />
+        <Input id="editar-proveedor-telefono" name="telefono" type="tel" autoComplete="tel" value={c.form.telefono} onChange={(e) => c.setField("telefono", e.target.value)} />
       </div>
       <FormField label="Moneda preferida">
         <Select value={c.form.moneda_preferida} onValueChange={(v) => c.setField("moneda_preferida", v as Moneda)}>
@@ -50,6 +52,7 @@ export default function EditarProveedorContactoFields({ c }: Props) {
         <Label htmlFor="editar-proveedor-dias-credito">Días de crédito</Label>
         <Input
           id="editar-proveedor-dias-credito"
+          name="dias_credito"
           type="number"
           inputMode="numeric"
           min={0}

@@ -96,7 +96,7 @@ export function ProveedorTable({ tipo, search, origen, onTotalChange, onLimpiarF
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-body truncate">{toTitleCase(p.nombre)}</div>
-                <div className="text-body-sm text-muted-foreground truncate mt-0.5">{p.rfc || "—"}</div>
+                <div className="font-mono text-body-sm text-muted-foreground truncate mt-0.5">{p.rfc || "—"}</div>
                 <div className="text-label text-muted-foreground truncate mt-0.5">{p.contacto ? toTitleCase(p.contacto) : ""}</div>
               </div>
               {p.origen_proveedor && (

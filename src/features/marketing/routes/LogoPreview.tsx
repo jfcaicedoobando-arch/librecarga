@@ -71,7 +71,7 @@ function Lockup({
 }) {
   const boxSize = size === "sm" ? "h-7 w-7" : size === "lg" ? "h-12 w-12" : "h-9 w-9";
   const pxSize = size === "sm" ? 28 : size === "lg" ? 48 : 36;
-  const textSize = size === "sm" ? "text-sm" : size === "lg" ? "text-2xl" : "text-lg";
+  const textSize = size === "sm" ? "text-body" : size === "lg" ? "text-display" : "text-section";
   const sub = STATES.find((s) => s.id === state)!;
   return (
     <div className={`inline-flex items-center gap-2.5 transition-transform ${sub.scale}`}>
@@ -83,7 +83,7 @@ function Lockup({
       <span className={`whitespace-nowrap font-semibold tracking-tight ${textSize} ${textClass}`}>
         Libre Carga
       </span>
-      <span className={`hidden text-xs ${subClass} sm:inline`}>· {sub.label}</span>
+      <span className={`hidden text-label ${subClass} sm:inline`}>· {sub.label}</span>
     </div>
   );
 }
@@ -118,12 +118,12 @@ export default function LogoPreview() {
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Logo · Vista previa QA</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h1 className="text-display font-semibold tracking-tight">Logo · Vista previa QA</h1>
+            <p className="mt-1 text-body text-muted-foreground">
               Valida legibilidad del lockup en los fondos y estados que aparecen en el landing.
             </p>
           </div>
-          <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
+          <Link to="/" className="text-body text-muted-foreground hover:text-foreground">
             ← Volver al landing
           </Link>
         </div>
@@ -135,10 +135,10 @@ export default function LogoPreview() {
               className={`overflow-hidden rounded-2xl border border-border/40 ${s.className}`}
             >
               <div className="flex items-center justify-between border-b border-border/40 px-5 py-2.5">
-                <span className={`text-xs font-medium uppercase tracking-wider ${s.subClass}`}>
+                <span className={`text-label font-medium uppercase tracking-wider ${s.subClass}`}>
                   {s.label}
                 </span>
-                <span className={`text-2xs ${s.subClass}`}>3 estados · 3 tamaños</span>
+                <span className={`text-label ${s.subClass}`}>3 estados · 3 tamaños</span>
               </div>
 
               <div className="grid gap-6 px-5 py-8 sm:grid-cols-3">
@@ -157,7 +157,7 @@ export default function LogoPreview() {
           ))}
         </div>
 
-        <p className="mt-10 text-xs text-muted-foreground">
+        <p className="mt-10 text-label text-muted-foreground">
           Esta vista es solo para QA visual. No está enlazada desde el menú público.
         </p>
       </div>

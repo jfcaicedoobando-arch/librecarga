@@ -4,7 +4,7 @@
 import { Badge } from "@/components/ui/badge";
 import { TableCell } from "@/components/ui/table";
 import { DetailTableRow } from "@/components/shared/DetailTable";
-import { formatCurrency } from "@/lib/formatters/numbers";
+import { formatCurrency, formatPercent } from "@/lib/formatters/numbers";
 import { cn } from "@/lib/utils";
 import { tieneGastoSinPresupuesto, etiquetaGastoSinPresupuesto } from "../services/vsRealExcepciones";
 import type { FilaVsReal } from "@/features/presupuesto/services";
@@ -48,7 +48,7 @@ export function VsRealFila({ fila, striped }: Props) {
             <div className="h-1.5 w-16 rounded bg-muted overflow-hidden shrink-0" aria-hidden>
               <div className={cn("h-full", tono(fila.cumplimiento_pct))} style={{ width: `${ancho}%` }} />
             </div>
-            <span className="w-14 text-right">{fila.cumplimiento_pct.toFixed(1)}%</span>
+            <span className="w-14 text-right">{formatPercent(fila.cumplimiento_pct, 1)}</span>
           </div>
         )}
       </TableCell>

@@ -1,6 +1,7 @@
 import type { StepValidationErrors } from "./embarqueWizardSchemas";
 import { MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_MB, ALLOWED_MIME_TYPES } from "./embarqueWizardConstants";
 import { getMessage } from "@/lib/domain/errorCatalog";
+import { formatNumber } from "@/lib/formatters";
 
 export interface DocumentoArchivoValidacion {
   nombre: string;
@@ -10,7 +11,7 @@ export interface DocumentoArchivoValidacion {
 
 export function validateArchivo(file: DocumentoArchivoValidacion): string | null {
   if (file.size > MAX_FILE_SIZE_BYTES) {
-    const sizeMb = (file.size / 1024 / 1024).toFixed(1);
+    const sizeMb = formatNumber(file.size / 1024 / 1024, { decimals: 1 });
     return getMessage("3.documento.tooLarge", {
       nombre: file.nombre,
       sizeMb,

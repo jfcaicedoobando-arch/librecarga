@@ -65,14 +65,14 @@ export default function LeaderboardVendedores() {
                   <div key={f.moneda} className="space-y-1">
                     <div className="flex justify-between text-body-sm">
                       <span className="text-muted-foreground">Cerrado</span>
-                      <span className="text-muted-foreground">
+                      <span className="text-muted-foreground tabular-nums">
                         {formatCurrencyCompact(f.cerrado, f.moneda)}
                         {f.cuota > 0 && <> / {formatCurrencyCompact(f.cuota, f.moneda)}</>}
                       </span>
                     </div>
                     {f.cuota > 0 ? <>
                       <Progress value={f.avance} className="h-2" />
-                      <div className="text-body-sm text-muted-foreground text-right">{f.avance}%</div>
+                      <div className="text-body-sm text-muted-foreground text-right tabular-nums">{f.avance}%</div>
                     </> : <p className="text-body-sm text-muted-foreground">Sin meta configurada</p>}
                   </div>
                 ))}

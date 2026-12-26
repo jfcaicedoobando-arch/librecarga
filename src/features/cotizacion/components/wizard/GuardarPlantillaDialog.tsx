@@ -103,7 +103,6 @@ export function GuardarPlantillaDialog({
             placeholder="Shanghái → Manzanillo 40'HC"
             maxLength={80}
             disabled={guardar.isPending}
-            autoFocus
           />
           <p className="text-body-sm text-muted-foreground">Mínimo 3 caracteres.</p>
         </div>

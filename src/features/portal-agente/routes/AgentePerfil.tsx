@@ -37,11 +37,13 @@ function PasswordToggleInput({
     <div className="relative">
       <Input
         id={id}
+        name={id}
         type={visible ? "text" : "password"}
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
         autoComplete="new-password"
+        spellCheck={false}
         className="pr-11"
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
@@ -160,7 +162,7 @@ export default function AgentePerfil() {
           </div>
           <div>
             <p className="text-label text-muted-foreground">Email</p>
-            <p className="font-medium break-all">{ctx?.email ?? "—"}</p>
+            <p className="font-medium font-mono break-all">{ctx?.email ?? "—"}</p>
           </div>
         </div>
       </Card>

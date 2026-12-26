@@ -42,7 +42,7 @@ export default function TablaContactos({
     { id: "tipo", header: "Tipo", cell: ({ row }) => <Badge variant={tipoBadgeVariant(row.original.tipo)}>{row.original.tipo}</Badge> },
     { id: "lugar", header: "País / Ciudad", meta: { className: "text-label" }, cell: ({ row }) => `${correctSpanishPlace(row.original.pais)}, ${correctSpanishPlace(row.original.ciudad)}` },
     { id: "contacto", header: "Contacto", meta: { className: "text-label" }, cell: ({ row }) => toTitleCase(row.original.contacto) },
-    { id: "email", header: "Email", meta: { className: "text-label" }, cell: ({ row }) => row.original.email },
+    { id: "email", header: "Email", meta: { className: "text-label font-mono" }, cell: ({ row }) => row.original.email },
     {
       id: "acciones",
       header: "Acciones",

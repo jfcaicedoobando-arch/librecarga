@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import TabPortalCliente from "../TabPortalCliente";
@@ -101,9 +101,20 @@ describe("RBAC-H3 TabPortalCliente independent gating", () => {
         />
       </MemoryRouter>,
     );
-    const revokeBtns = screen.getAllByRole("button", { name: /Revocar acceso/i });
-    fireEvent.click(revokeBtns[0]);
-    expect(mocks.revoke).toHaveBeenCalledWith("cu-2");
+    fireEvent.click(screen.getAllByRole("button", { name: /Revocar acceso/i })[0]);
+    expect(mocks.revoke).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog", { name: "¿Revocar acceso al portal?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(mocks.revoke).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getAllByRole("button", { name: /Revocar acceso/i })[0]);
+    const dialog = screen.getByRole("alertdialog", { name: "¿Revocar acceso al portal?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revocar acceso" }));
+    expect(mocks.revoke).toHaveBeenCalledWith("cu-2", expect.objectContaining({ onSuccess: expect.any(Function) }));
+    const callOptions = mocks.revoke.mock.calls[0][1] as { onSuccess: () => void };
+    act(() => { callOptions.onSuccess(); });
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
     const onRevoke = vi.fn();
     render(

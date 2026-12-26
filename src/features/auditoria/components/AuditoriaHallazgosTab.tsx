@@ -63,7 +63,7 @@ export function AuditoriaHallazgosTab({ c, drillFilters, tablaKey, onFiltradosCh
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 text-body-sm"
+            className="min-h-11 md:h-7 md:min-h-0 text-body-sm"
             onClick={() => c.setMostrarRevisados((v) => !v)}
           >
             {c.mostrarRevisados ? (
@@ -85,7 +85,7 @@ export function AuditoriaHallazgosTab({ c, drillFilters, tablaKey, onFiltradosCh
         <div className="flex items-center gap-2">
           <span className="text-body-sm text-muted-foreground">Modo:</span>
           <Select value={c.filtroModo} onValueChange={c.setFiltroModo}>
-            <SelectTrigger aria-label="Modo de transporte" className="w-[140px] h-8 text-body-sm">
+            <SelectTrigger aria-label="Modo de transporte" className="w-[140px] min-h-11 md:h-8 md:min-h-0 text-body-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

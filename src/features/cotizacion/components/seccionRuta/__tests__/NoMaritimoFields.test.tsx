@@ -50,4 +50,17 @@ describe("NoMaritimoFields", () => {
     fireEvent.click(within(await screen.findByRole("listbox")).getByRole("option", { name: "Semanal" }));
     expect(screen.getByTestId("frecuencia")).toHaveTextContent("Semanal");
   });
+
+  it("NoMaritimoFields muestra y limpia error cuando la validez es inválida", () => {
+    render(<Harness />);
+    const input = screen.getByRole("textbox", { name: /Validez de la propuesta/i });
+
+    fireEvent.change(input, { target: { value: "99/99/9999" } });
+    fireEvent.blur(input);
+    expect(screen.getByText("Fecha inválida. Usa DD/MM/AAAA.")).toBeVisible();
+
+    fireEvent.change(input, { target: { value: "20/08/2099" } });
+    fireEvent.blur(input);
+    expect(screen.queryByText("Fecha inválida. Usa DD/MM/AAAA.")).not.toBeInTheDocument();
+  });
 });

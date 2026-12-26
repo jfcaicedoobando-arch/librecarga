@@ -89,7 +89,7 @@ export function TabDocumentos({
                 <Badge variant="outline" className="max-w-full whitespace-normal border-primary text-primary">
                   Filtrando: documentos faltantes
                 </Badge>
-                <Button size="sm" variant="ghost" className="min-h-9 px-2.5 text-body-sm" onClick={() => {
+                <Button size="sm" variant="ghost" className="min-h-11 px-2.5 text-body-sm md:min-h-9" onClick={() => {
                   clearFocus();
                   tituloDocumentos.current?.focus();
                 }} aria-label="Limpiar filtro de documentos faltantes">
@@ -99,7 +99,7 @@ export function TabDocumentos({
             )}
           </div>
           {canEdit && (
-            <Button size="sm" variant="outline" className="min-h-9" onClick={() => setAddOpen(true)}>
+            <Button size="sm" variant="outline" className="min-h-11 md:min-h-9" onClick={() => setAddOpen(true)}>
               <Plus className="h-3.5 w-3.5 mr-1" /> Agregar documento
             </Button>
           )}

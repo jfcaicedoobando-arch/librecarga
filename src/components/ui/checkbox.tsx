@@ -9,7 +9,7 @@ const Checkbox = ({ ref, className, ...props }: React.ComponentPropsWithoutRef<t
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      "peer h-4 w-4 shrink-0 rounded-sm border border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
+      "peer relative h-4 w-4 shrink-0 rounded-sm border border-primary after:absolute after:-inset-2 after:content-[''] md:after:hidden data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
       FIELD_FOCUS_RING_COMPACT_CLASS,
       className,
     )}

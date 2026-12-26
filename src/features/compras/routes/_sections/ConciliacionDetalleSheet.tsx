@@ -44,7 +44,7 @@ export function ConciliacionDetalleSheet({ embarque, onClose }: Props) {
 
   return (
     <Sheet open={Boolean(embarque)} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <SheetContent side="right" className="w-full sm:max-w-4xl overflow-y-auto">
+      <SheetContent side="right" className="w-full sm:max-w-4xl overflow-y-auto overscroll-contain">
         {embarque && (
           <>
             <HeaderPanel embarque={embarque} onOpenEmbarque={() => navigate(`/embarques/${embarque.embarque_id}`)} />

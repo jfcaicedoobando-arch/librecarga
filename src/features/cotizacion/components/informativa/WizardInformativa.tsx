@@ -25,22 +25,35 @@ import {
   type TarifaInformativa,
 } from "@/features/cotizacion/types";
 
-function getErroresGeneralesInformativa(
-  validar: boolean,
-  clienteId: string,
-  vigenciaDesde: string,
-  vigenciaHasta: string,
-): ErroresGeneralesInformativa {
-  if (!validar) return {};
-  let hasta: string | undefined;
-  if (!vigenciaHasta) hasta = "Vigencia hasta requerida.";
-  else if (vigenciaDesde && vigenciaDesde > vigenciaHasta) {
-    hasta = "La vigencia desde no puede ser posterior a vigencia hasta.";
-  }
+function getErroresGeneralesInformativa({
+  validar,
+  clienteId,
+  vigenciaDesde,
+  vigenciaHasta,
+  desdeInvalida,
+  hastaInvalida,
+}: {
+  validar: boolean;
+  clienteId: string;
+  vigenciaDesde: string;
+  vigenciaHasta: string;
+  desdeInvalida: boolean;
+  hastaInvalida: boolean;
+}): ErroresGeneralesInformativa {
+  const errorDesde = desdeInvalida ? "Fecha inválida. Usa DD/MM/AAAA." : undefined;
+  const errorHasta = hastaInvalida ? "Fecha inválida. Usa DD/MM/AAAA." : undefined;
+  if (!validar) return { desde: errorDesde, hasta: errorHasta };
+  const rangoInvalido = vigenciaDesde && vigenciaHasta && vigenciaDesde > vigenciaHasta;
   return {
     cliente: clienteId ? undefined : "Cliente requerido.",
-    desde: vigenciaDesde ? undefined : "Vigencia desde requerida.",
-    hasta,
+    desde: errorDesde ?? (vigenciaDesde ? undefined : "Vigencia desde requerida."),
+    hasta: errorHasta ?? (
+      !vigenciaHasta
+        ? "Vigencia hasta requerida."
+        : rangoInvalido
+          ? "La vigencia desde no puede ser posterior a vigencia hasta."
+          : undefined
+    ),
   };
 }
 
@@ -68,6 +81,8 @@ export default function WizardInformativa() {
   const [clienteId, setClienteId] = useState("");
   const [vigenciaDesde, setVigenciaDesde] = useState("");
   const [vigenciaHasta, setVigenciaHasta] = useState("");
+  const [desdeInvalida, setDesdeInvalida] = useState(false);
+  const [hastaInvalida, setHastaInvalida] = useState(false);
   const [notas, setNotas] = useState("");
   const formId = useId();
   const formRef = useRef<HTMLDivElement>(null);
@@ -80,9 +95,15 @@ export default function WizardInformativa() {
   const hayCambios = tieneCambiosBorrador([clienteId, vigenciaDesde, vigenciaHasta, notas], tarifas, tarifaInicial);
   const { guardDialog, confirmarSalida } = useDirtyGuard(hayCambios && !createMut.isPending, true);
   const validar = intentoValidacion > 0;
-  const erroresGenerales = getErroresGeneralesInformativa(validar, clienteId, vigenciaDesde, vigenciaHasta);
+  const erroresGenerales = getErroresGeneralesInformativa({
+    validar, clienteId, vigenciaDesde, vigenciaHasta, desdeInvalida, hastaInvalida,
+  });
 
   const guardar = async () => {
+    if (desdeInvalida || hastaInvalida) {
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      return;
+    }
     const cliente = clientes.find((c) => c.id === clienteId);
     const input = {
       cliente_id: clienteId || null,
@@ -124,6 +145,8 @@ export default function WizardInformativa() {
         onVigenciaDesdeChange={setVigenciaDesde}
         vigenciaHasta={vigenciaHasta}
         onVigenciaHastaChange={setVigenciaHasta}
+        onDesdeInvalidChange={setDesdeInvalida}
+        onHastaInvalidChange={setHastaInvalida}
         errores={erroresGenerales}
       />
 

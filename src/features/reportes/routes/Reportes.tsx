@@ -62,7 +62,7 @@ export default function Reportes() {
               Ver proyección y pendiente de facturar en Cierre mensual
             </Link>
             <details>
-              <summary className="cursor-pointer">Cómo se convierten los importes a USD</summary>
+              <summary className="min-h-11 cursor-pointer rounded-sm py-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-0">Cómo se convierten los importes a USD</summary>
               <p className="mt-1">{AYUDA_CAMBIARIA_RENTABILIDAD}</p>
             </details>
           </div>

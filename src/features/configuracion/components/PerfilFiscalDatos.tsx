@@ -13,7 +13,7 @@ export function PerfilFiscalDatos({ perfil }: { perfil: NonNullable<PerfilFiscal
   return <dl className="grid gap-4 sm:grid-cols-2">
     {campos.map(([label, value]) => <div key={label} className="min-w-0">
       <dt className="text-label text-muted-foreground">{label}</dt>
-      <dd className="break-words text-body-sm font-medium">{value || "Pendiente"}</dd>
+      <dd className={`break-words text-body-sm font-medium${label === "RFC" ? " font-mono" : ""}`}>{value || "Pendiente"}</dd>
     </div>)}
   </dl>;
 }

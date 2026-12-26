@@ -9,7 +9,7 @@ export function LandingPortal() {
     >
       <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:items-center">
         <div>
-          <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-accent">
+          <p className="mb-3 text-body font-semibold uppercase tracking-wider text-accent">
             Portal del Cliente
           </p>
           <h2
@@ -18,7 +18,7 @@ export function LandingPortal() {
           >
             {PORTAL.title}
           </h2>
-          <p className="mt-4 text-lg text-muted-foreground">{PORTAL.desc}</p>
+          <p className="mt-4 text-section font-normal text-muted-foreground">{PORTAL.desc}</p>
           <ul className="mt-6 space-y-3">
             {PORTAL.bullets.map((b) => (
               <li key={b} className="flex items-start gap-3">
@@ -35,12 +35,12 @@ export function LandingPortal() {
         <div className="rounded-2xl border border-border bg-card p-6 shadow-overlay">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-label font-semibold uppercase tracking-wider text-muted-foreground">
                 Portal · Cliente
               </p>
-              <h3 className="text-lg font-semibold text-foreground">Mis embarques</h3>
+              <h3 className="text-section text-foreground">Mis embarques</h3>
             </div>
-            <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
+            <span className="rounded-full bg-success/10 px-3 py-1 text-label font-semibold text-success">
               3 activos
             </span>
           </div>
@@ -52,7 +52,7 @@ export function LandingPortal() {
                 key={t}
                 type="button"
                 disabled
-                className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`flex-1 rounded-md px-3 py-1.5 text-label font-medium transition-colors ${
                   i === 0
                     ? "bg-background text-foreground shadow-xs"
                     : "text-muted-foreground"
@@ -66,8 +66,8 @@ export function LandingPortal() {
           {/* Stacked bar */}
           <div className="mb-5 rounded-xl bg-muted/60 p-4">
             <div className="mb-3 flex items-baseline justify-between">
-              <p className="text-xs font-medium text-muted-foreground">Gasto por mes (MXN)</p>
-              <p className="text-xs font-mono text-foreground/70">Últimos 6 meses</p>
+              <p className="text-label font-medium text-muted-foreground">Gasto por mes (MXN)</p>
+              <p className="text-label font-mono text-foreground/70">Últimos 6 meses</p>
             </div>
             <div className="flex h-32 items-end gap-2">
               {[60, 45, 75, 50, 90, 70].map((h, i) => (
@@ -87,13 +87,13 @@ export function LandingPortal() {
             ].map((e) => (
               <div
                 key={e.folio}
-                className="flex items-center justify-between rounded-lg border border-border bg-background p-3 text-sm"
+                className="flex items-center justify-between rounded-lg border border-border bg-background p-3 text-body"
               >
                 <div>
-                  <p className="font-mono text-xs font-semibold text-foreground">{e.folio}</p>
-                  <p className="text-xs text-muted-foreground">{e.origen} → {e.destino}</p>
+                  <p className="font-mono text-label font-semibold text-foreground">{e.folio}</p>
+                  <p className="text-label text-muted-foreground">{e.origen} → {e.destino}</p>
                 </div>
-                <span className="text-xs font-medium text-accent">{e.estado}</span>
+                <span className="text-label font-medium text-accent">{e.estado}</span>
               </div>
             ))}
           </div>

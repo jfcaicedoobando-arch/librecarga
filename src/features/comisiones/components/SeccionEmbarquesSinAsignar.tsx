@@ -28,7 +28,7 @@ export function SeccionEmbarquesSinAsignar({ vendedoras }: { vendedoras: Vendedo
         ) : embarques.length === 0 ? (
           <EmptyStateInline icon={CheckCircle2} message="Todos los embarques tienen vendedora asignada." />
         ) : (
-          <div className="space-y-1.5 max-h-[400px] overflow-y-auto">
+          <div className="space-y-1.5 max-h-[400px] overflow-y-auto overscroll-contain">
             {embarques.slice(0, visibles).map((e) => (
               <div key={e.id} className="flex flex-wrap items-center gap-2 border rounded p-2 text-body-sm">
                 <div className="min-w-0 flex-1">

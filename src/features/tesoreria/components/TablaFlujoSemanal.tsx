@@ -10,7 +10,8 @@ import { Fragment, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Table, TableHeader, TableBody, TableCell } from "@/components/ui/table";
 import { DetailTableHead, DetailTableRow } from "@/components/shared/DetailTable";
-import { formatCurrency } from "@/lib/formatters/numbers";
+import { formatDate } from "@/lib/formatters/dates";
+import { formatCurrency, formatTipoCambio } from "@/lib/formatters/numbers";
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MoneyCell } from "@/components/shared/MoneyCell";
@@ -75,8 +76,8 @@ export default function TablaFlujoSemanal({ semanas, saldoDisponible = true }: P
                         {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       </Button>
                     </TableCell>
-                    <TableCell className="whitespace-nowrap font-medium">{s.semana_iso}</TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">{s.inicio} → {s.fin}</TableCell>
+                    <TableCell className="whitespace-nowrap font-medium tabular-nums">{s.semana_iso}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{formatDate(s.inicio)} → {formatDate(s.fin)}</TableCell>
                     <TableCell className="whitespace-nowrap text-right tabular-nums text-success">{formatCurrency(s.entradas_mxn, "MXN")}</TableCell>
                     <TableCell className="whitespace-nowrap text-right tabular-nums text-destructive">{formatCurrency(s.salidas_mxn, "MXN")}</TableCell>
                     <TableCell className={cn("whitespace-nowrap text-right tabular-nums font-medium", s.flujo_neto_mxn >= 0 ? "text-success" : "text-destructive")}>
@@ -114,8 +115,8 @@ function SemanaFlujoCard({ semana, saldoDisponible, open, onToggle }: {
   return (
     <Card>
       <CardContent className="space-y-3">
-        <p className="font-medium">{semana.semana_iso}</p>
-        <p className="text-body-sm text-muted-foreground">{semana.inicio} → {semana.fin}</p>
+        <p className="font-medium tabular-nums">{semana.semana_iso}</p>
+        <p className="text-body-sm tabular-nums text-muted-foreground">{formatDate(semana.inicio)} → {formatDate(semana.fin)}</p>
         <MoneyCell label="Flujo neto" value={formatCurrency(semana.flujo_neto_mxn, "MXN")}
           valueClassName={semana.flujo_neto_mxn < 0 ? "text-destructive" : "text-success"} />
         <MoneyCell label="Saldo proyectado"
@@ -188,8 +189,8 @@ function DetalleDocumento({ d }: { d: DetalleFlujo }) {
     <span className="block">
       <span className="block truncate">{d.concepto}</span>
       {conversion && (
-        <span className="block text-label text-muted-foreground">
-          {formatCurrency(montoOriginal, d.moneda)} × TC documento {d.moneda}/MXN {tcDocumento.toFixed(4)}
+        <span className="block text-label tabular-nums text-muted-foreground">
+          {formatCurrency(montoOriginal, d.moneda)} × TC documento {d.moneda}/MXN {formatTipoCambio(tcDocumento)}
         </span>
       )}
     </span>

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { parseMonto } from "@/lib/format/parseMonto";
+import { formatTipoCambio } from "@/lib/formatters";
 
 interface Props {
   /** Último TC DOF conocido, usado como valor sugerido. */
@@ -62,7 +63,7 @@ export function AvisoTcRequerido({ tcSugerido, guardando, onGuardarYReintentar }
               disabled={guardando}
               onClick={() => setValor(tcSugerido.toFixed(4))}
             >
-              Usar DOF {tcSugerido.toFixed(4)}
+              Usar DOF {formatTipoCambio(tcSugerido)}
             </Button>
           )}
           <Button

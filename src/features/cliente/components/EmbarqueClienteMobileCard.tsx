@@ -13,7 +13,7 @@ export function EmbarqueClienteMobileCard({ e }: { e: EmbarqueCliente }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 font-semibold text-body">
           <ModoIcon modo={e.modo} size={14} />
-          <span className="truncate">{e.expediente}</span>
+          <span className="truncate font-mono">{e.expediente}</span>
         </div>
         <div className="text-label text-muted-foreground truncate mt-0.5">
           {shortName(getOrigen(e))} → {shortName(getDestino(e))}

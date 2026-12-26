@@ -38,7 +38,7 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
         onClick={salirATablero}
         className={!organization ? "bg-accent text-accent-foreground font-medium" : ""}
       >
-        <ShieldCheck className="size-4 mr-2" aria-hidden="true" />
+        <ShieldCheck aria-hidden="true" />
         Plataforma · Libre Carga
       </DropdownMenuItem>
       {organizations.map((org) => (
@@ -47,7 +47,7 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
           onClick={() => cambiarA(org.id)}
           className={org.id === organization?.id ? "bg-accent text-accent-foreground font-medium" : ""}
         >
-          <Building2 className="size-4 mr-2" aria-hidden="true" />
+          <Building2 aria-hidden="true" />
           {org.nombre}
         </DropdownMenuItem>
       ))}
@@ -72,7 +72,7 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="w-full text-left px-1 py-0.5 rounded-sm hover:bg-sidebar-accent/40 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+        className="min-h-11 md:min-h-0 w-full text-left px-1 py-0.5 rounded-sm hover:bg-sidebar-accent/40 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         aria-label="Cambiar de organización"
       >
         <div className="text-overline text-sidebar-foreground/75">

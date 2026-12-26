@@ -10,7 +10,7 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Hint } from "@/components/shared/Hint";
 import { MoneyInput } from "@/components/shared/MoneyInput";
-import { formatCurrency, formatFechaEs } from "@/lib/formatters";
+import { formatCurrency, formatFechaEs, formatTipoCambio } from "@/lib/formatters";
 import { VincularConceptoAvisos } from "./VincularConceptoAvisos";
 import { resumirMonedaVinculo, type TcPivote } from "@/features/cxp/utils/vinculoMoneda";
 import type { ConceptoCostoAbierto } from "@/features/cxp/hooks";
@@ -28,8 +28,6 @@ interface Props {
   /** Fecha de publicación DOF usada (ISO). */
   tcFecha?: string | null;
 }
-
-const fmtTc = (n: number) => n.toFixed(4);
 
 export function VincularConceptoRow({
   concepto: it, seleccion: sel, onToggle, onChangeMonto,
@@ -67,7 +65,7 @@ export function VincularConceptoRow({
               <span className="font-medium text-foreground">
                 {formatCurrency(cotizadoEnFactura, facturaMoneda)}
               </span>
-              {` (T/C DOF ${fmtTc(factor)}`}
+              {` (T/C DOF ${formatTipoCambio(factor)}`}
               {tcFecha ? ` · ${formatFechaEs(tcFecha)}` : ""}
               {")"}
             </span>

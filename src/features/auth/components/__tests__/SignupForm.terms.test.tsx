@@ -42,3 +42,22 @@ it("SignupForm alterna visibilidad de contraseña con botón posicionado y saca 
   expect(screen.getByRole("link", { name: "Términos" })).toHaveAttribute("href", "/legal/terminos");
   expect(screen.getByRole("link", { name: "Aviso de privacidad" })).toHaveAttribute("href", "/legal/privacidad");
 });
+
+it("SignupForm asocia label Contraseña al input y expone aria-invalid y aria-describedby al fallar", async () => {
+  const { container } = render(<SignupForm />);
+  const pwd = screen.getByLabelText("Contraseña");
+  expect(pwd).toHaveAttribute("id", "signup-password");
+  expect(pwd).toHaveAttribute("spellcheck", "false");
+  expect(container.querySelector("#signup-password2")).toHaveAttribute("spellcheck", "false");
+  expect(pwd).toHaveAttribute("aria-invalid", "false");
+  fireEvent.submit(container.querySelector("form")!);
+  const errorId = await vi.waitFor(() => {
+    const id = pwd.getAttribute("aria-describedby");
+    expect(id).toBe("signup-password-error");
+    return id!;
+  });
+  expect(pwd).toHaveAttribute("aria-invalid", "true");
+  const errorEl = document.getElementById(errorId);
+  expect(errorEl).toHaveAttribute("role", "alert");
+  expect(errorEl).toBeVisible();
+});

@@ -89,7 +89,6 @@ export function EmbarquesEstadoDialog({ open, onOpenChange, onCloseAutoFocus, op
         value={search}
         onChange={setSearch}
         placeholder="Buscar por expediente o cliente…"
-        autoFocus
       />
 
       {truncated && (

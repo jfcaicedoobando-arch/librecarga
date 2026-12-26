@@ -13,21 +13,21 @@ export function LandingFooter() {
               <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-surface p-1 ring-1 ring-border/40 shadow-xs">
                 <img src="/librecarga-logo.webp" alt="" width={36} height={36} loading="lazy" decoding="async" className="h-full w-full object-contain" />
               </span>
-              <span className="text-base font-semibold tracking-tight text-foreground">
+              <span className="text-section tracking-tight text-foreground">
                 Libre Carga
               </span>
             </div>
 
-            <p className="mt-3 max-w-sm text-sm text-muted-foreground">{FOOTER.tagline}</p>
+            <p className="mt-3 max-w-sm text-body text-muted-foreground">{FOOTER.tagline}</p>
             <a
               href={`mailto:${FOOTER.contact}`}
-              className="mt-4 inline-flex items-center gap-2 text-sm text-foreground transition-colors hover:text-accent"
+              className="mt-4 inline-flex items-center gap-2 text-body text-foreground transition-colors hover:text-accent"
             >
               <Mail className="h-4 w-4" /> {FOOTER.contact}
             </a>
             <a
               href={`https://${FOOTER.site}`}
-              className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-accent"
+              className="mt-2 inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-accent"
             >
               {FOOTER.site} <ExternalLink className="h-3 w-3" />
             </a>
@@ -57,7 +57,7 @@ export function LandingFooter() {
           ]} />
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-label text-muted-foreground sm:flex-row">
           <span>{FOOTER.copyright}</span>
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-1">
@@ -75,16 +75,16 @@ interface FooterLink { label: string; href?: string; to?: string }
 function FooterCol({ title, links }: { title: string; links: FooterLink[] }) {
   return (
     <div>
-      <p className="mb-3 text-sm font-semibold text-foreground">{title}</p>
+      <p className="mb-3 text-body font-semibold text-foreground">{title}</p>
       <ul className="space-y-2">
         {links.map((l) => (
           <li key={l.label}>
             {l.to ? (
-              <Link to={l.to} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+              <Link to={l.to} className="text-body text-muted-foreground transition-colors hover:text-foreground">
                 {l.label}
               </Link>
             ) : (
-              <a href={l.href} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+              <a href={l.href} className="text-body text-muted-foreground transition-colors hover:text-foreground">
                 {l.label}
               </a>
             )}

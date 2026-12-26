@@ -74,7 +74,7 @@ export function HallazgoResponsableCell({
       <Button
         size="sm"
         variant="ghost"
-        className="h-7 text-label gap-1 text-muted-foreground hover:text-foreground"
+        className="min-h-11 md:h-7 md:min-h-0 text-label gap-1 text-muted-foreground hover:text-foreground"
         onClick={(e) => { e.stopPropagation(); onAsignarResponsable(hallazgo); }}
       >
         <UserPlus className="h-3.5 w-3.5" /> Asignar

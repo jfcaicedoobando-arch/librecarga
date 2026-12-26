@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UserPlus, RefreshCw } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { useCreateOrgMember } from "@/features/admin/hooks";
 import { generarPassword, evaluarFuerza } from "@/lib/passwords/generator";
@@ -69,14 +70,15 @@ export default function CrearMiembroOrgDialog({ open, onOpenChange, organization
       open={open}
       onOpenChange={handleClose}
       isDirty={email.trim().length > 0}
+      busy={loading}
       icon={UserPlus}
       title="Crear miembro"
       description="Da de alta un usuario nuevo en esta organización. Recuerda: un usuario sólo puede pertenecer a una organización."
       size="md"
       footer={
         <>
-          <Button type="button" variant="outline" onClick={() => handleClose(false)} disabled={loading}>Cancelar</Button>
-          <Button onClick={handleSubmit} disabled={!email || !password} loading={loading}>
+          <FormDialogCancelarBoton onCancelar={() => handleClose(false)} disabled={loading} />
+          <Button type="button" onClick={handleSubmit} disabled={!email || !password} loading={loading}>
             Crear miembro
           </Button>
         </>
@@ -88,13 +90,15 @@ export default function CrearMiembroOrgDialog({ open, onOpenChange, organization
           <Input
             ref={emailRef}
             id="crear-miembro-email"
+            name="email"
             aria-invalid={correoInvalido || undefined}
             aria-describedby={correoInvalido ? "crear-miembro-email-error" : undefined}
             type="email"
+            spellCheck={false}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="usuario@empresa.com"
-            autoComplete="off"
+            autoComplete="email"
           />
           {correoInvalido && (
             <p id="crear-miembro-email-error" role="alert" className="text-body-sm text-destructive">
@@ -107,10 +111,12 @@ export default function CrearMiembroOrgDialog({ open, onOpenChange, organization
           <div className="flex gap-2">
             <Input
               id="crear-miembro-password"
+              name="password"
               type="text"
+              spellCheck={false}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoComplete="off"
+              autoComplete="new-password"
               className="font-mono"
             />
             <Button

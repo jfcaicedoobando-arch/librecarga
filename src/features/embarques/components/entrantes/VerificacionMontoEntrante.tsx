@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatCurrency } from "@/lib/formatters/numbers";
+import { formatCurrency, formatPercent } from "@/lib/formatters/numbers";
 import { cn } from "@/lib/utils";
 import { MONEDAS_ENTRANTE } from "@/features/embarques/components/entrantes/monedasEntrante";
 import {
@@ -113,12 +113,12 @@ function MensajeCotejo({ monto, moneda, costeadoPorMoneda, cargandoCostos, prove
     );
   }
   const signo = cotejo.diferencia > 0 ? "+" : "−";
-  const pct = Math.abs(cotejo.porcentaje * 100).toFixed(1);
+  const pct = formatPercent(Math.abs(cotejo.porcentaje * 100), 1);
   return (
     <Aviso tono="alerta" icono={AlertTriangle}>
       Facturado {formatCurrency(monto ?? 0, moneda)} vs costeado {costeado} ·{" "}
       {signo}
-      {formatCurrency(Math.abs(cotejo.diferencia), moneda)} ({pct}%). Puedes enviarlo igual;
+      {formatCurrency(Math.abs(cotejo.diferencia), moneda)} ({pct}). Puedes enviarlo igual;
       contabilidad lo revisará.
     </Aviso>
   );

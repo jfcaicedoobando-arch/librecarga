@@ -135,7 +135,10 @@ export function EmailChipsField({
             )}
           </span>
           {c.tag && (
-            <span className="rounded bg-background/60 px-1 text-overline">
+            <span className={cn(
+              "rounded px-1 text-overline",
+              c.invalid ? "bg-background/90 text-destructive" : "bg-background/60",
+            )}>
               {c.tag}
             </span>
           )}
@@ -146,7 +149,10 @@ export function EmailChipsField({
               e.stopPropagation();
               onRemove(c.email);
             }}
-            className="inline-flex min-h-7 min-w-7 items-center justify-center rounded p-1 md:min-h-0 md:min-w-0 md:p-0.5 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              "inline-flex min-h-11 min-w-11 -my-2 -mr-1 items-center justify-center rounded md:m-0 md:min-h-6 md:min-w-6 md:p-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+              c.invalid ? "hover:bg-destructive-foreground/20 hover:text-destructive-foreground" : "hover:bg-destructive/10 hover:text-destructive",
+            )}
           >
             <X className="h-3 w-3" aria-hidden="true" />
           </button>
@@ -157,6 +163,7 @@ export function EmailChipsField({
       <input
         ref={inputRef}
         id={id}
+        aria-label={id ? undefined : ariaLabel}
         type="email"
         value={value}
         onChange={(e) => setValue(e.target.value)}

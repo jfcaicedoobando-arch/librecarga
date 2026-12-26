@@ -39,7 +39,7 @@ export function CierreChecklistFase({
         as="h3"
         variant="overline"
         actions={
-          <Badge variant={completa && !informativo ? "secondary" : "outline"} className="text-2xs">
+          <Badge variant={completa && !informativo ? "secondary" : "outline"} className="text-label">
             {total ? `${okCount}/${total}` : "Sin comprobaciones aplicables aún"}
           </Badge>
         }

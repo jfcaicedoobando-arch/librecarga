@@ -14,12 +14,12 @@ import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { getErrorMessage } from "@/lib/errors";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { ChartSkeleton } from "@/components/shared/ChartSkeleton";
-import { formatCurrency } from "@/lib/formatters/numbers";
+import { formatCurrency, formatTipoCambio } from "@/lib/formatters/numbers";
 import { useFlujoProyectado } from "@/features/tesoreria/hooks";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { formatFechaEs } from "@/lib/formatters/dates";
+import { formatFechaDia } from "@/lib/formatters/dates";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 
 const GraficoFlujoProyectado = lazy(() => import("@/features/tesoreria/components/GraficoFlujoProyectado"));
@@ -56,9 +56,9 @@ export default function TesoreriaFlujo() {
         <>
           {data.tipo_cambio_usd ? (
             <div className="flex flex-col gap-1 sm:items-end">
-              <Badge variant="info">
-                TC DOF saldo inicial USD/MXN {data.tipo_cambio_usd.toFixed(4)}
-                {data.tipo_cambio_fecha ? ` · ${formatFechaEs(data.tipo_cambio_fecha)}` : ""}
+              <Badge variant="info" className="tabular-nums">
+                TC DOF saldo inicial USD/MXN {formatTipoCambio(data.tipo_cambio_usd)}
+                {data.tipo_cambio_fecha ? ` · ${formatFechaDia(data.tipo_cambio_fecha)}` : ""}
               </Badge>
             </div>
           ) : null}

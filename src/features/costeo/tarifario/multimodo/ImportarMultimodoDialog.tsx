@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/shared/FormField";
 import { Input } from "@/components/ui/input";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
+import { pluralizar } from "@/lib/format/pluralizar";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { fetchCosteoAgentes } from "@/features/costeo/services/agentes";
 import { crearTarifaMultimodo } from "@/features/costeo/services/tarifas/crearMultimodo";
@@ -58,14 +60,14 @@ export function ImportarMultimodoDialog({ open, onOpenChange, onDone }: Props) {
   };
   const errores = resultado?.errores ?? prep?.errores ?? [];
   const footer = <>
-    <Button variant="outline" disabled={procesadas !== null} onClick={() => cerrar(false)}>Cerrar</Button>
-    {prep && prep.tarifas.length > 0 && <Button onClick={() => void importar()} disabled={cargando}>
-      {cargando ? "Importando…" : `Importar ${prep.tarifas.length} tarifa(s)`}</Button>}
+    <FormDialogCancelarBoton onCancelar={() => cerrar(false)} disabled={procesadas !== null}>Cerrar</FormDialogCancelarBoton>
+    {prep && prep.tarifas.length > 0 && <Button onClick={() => void importar()} disabled={cargando} loading={cargando}>
+      {cargando ? "Importando…" : `Importar ${pluralizar(prep.tarifas.length, "tarifa")}`}</Button>}
   </>;
 
   return (
     <FormDialogShell open={open} onOpenChange={cerrar} icon={Upload} title="Importar tarifas aéreas y terrestres"
-      description="Sube un archivo CSV o Excel con los encabezados de la plantilla." size="lg" footer={footer} busy={procesadas !== null}>
+      description="Sube un archivo CSV o Excel con los encabezados de la plantilla." size="lg" footer={footer} isDirty={Boolean(prep)} busy={procesadas !== null}>
       <div className="space-y-3 text-body-sm">
         <p className="text-muted-foreground">
           Modo «Aéreo» o «Terrestre». Aéreo usa códigos IATA (p. ej. PVG, MEX); terrestre, código postal o ciudad y
@@ -84,8 +86,8 @@ export function ImportarMultimodoDialog({ open, onOpenChange, onDone }: Props) {
         {prep && <p>Listas para importar: <strong>{prep.tarifas.length}</strong>. Renglones con error: <strong>{prep.errores.length}</strong> (se omiten).</p>}
         {procesadas !== null && prep && <p role="status">Procesadas {procesadas} de {prep.tarifas.length}.</p>}
         {resultado && <p role="status">Tarifas importadas: <strong>{resultado.creadas}</strong>. Filas con error: <strong>{resultado.errores.length}</strong>.</p>}
-        {errores.length > 0 && <ul className="max-h-48 list-disc space-y-1 overflow-auto rounded-md border p-3 pl-6 text-destructive">
-          {errores.slice(0, 100).map((e) => <li key={e}>{e}</li>)}</ul>}
+        {errores.length > 0 && <ul className="max-h-48 list-disc space-y-1 overflow-auto overscroll-contain rounded-md border p-3 pl-6 text-destructive">
+          {errores.slice(0, 100).map((e, i) => <li key={`${i}-${e}`}>{e}</li>)}</ul>}
       </div>
     </FormDialogShell>
   );

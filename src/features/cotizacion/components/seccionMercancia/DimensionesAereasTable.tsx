@@ -1,6 +1,7 @@
 // Tabla estática de detalle de mercancía (read-only, sin sort/paginación). No requiere DataTable.
 // Exenta de no-restricted-imports vía eslint.config.js allowlist.
 import { resumenDimensionesAereas } from "@/features/cotizacion/domain/medidasAereas";
+import { formatNumber } from "@/lib/formatters";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { DetailTableHead, DetailTableRow } from "@/components/shared/DetailTable";
 import type { DimensionAerea } from "@/features/cotizacion/hooks";
@@ -34,17 +35,17 @@ export function DimensionesAereasTable({ dimensiones, totalPiezas, pesoFisico }:
                 <TableCell className="text-right tabular-nums">{d.alto_cm}</TableCell>
                 <TableCell className="text-right tabular-nums">{d.largo_cm}</TableCell>
                 <TableCell className="text-right tabular-nums">{d.ancho_cm}</TableCell>
-                <TableCell className="text-right tabular-nums">{d.peso_volumetrico_kg.toFixed(2)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatNumber(d.peso_volumetrico_kg, { decimals: 2 })}</TableCell>
               </DetailTableRow>
             ))}
           </TableBody>
         </Table>
       </div>
-      <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 mt-2 text-body font-semibold">
-        <span>Total piezas: {totalPiezas}</span>
-        <span>Peso físico: {pesoFisico != null && pesoFisico > 0 ? `${pesoFisico} kg` : "No capturado"}</span>
-        <span>Peso volumétrico total: {medidas.pesoVolumetricoKg.toFixed(2)} kg</span>
-        <span>Volumen total: {medidas.volumenM3.toFixed(2)} m³</span>
+      <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 mt-2 text-body font-semibold tabular-nums">
+        <span>Total piezas: {formatNumber(totalPiezas)}</span>
+        <span>Peso físico: {pesoFisico != null && pesoFisico > 0 ? `${formatNumber(pesoFisico)} kg` : "No capturado"}</span>
+        <span>Peso volumétrico total: {formatNumber(medidas.pesoVolumetricoKg, { decimals: 2 })} kg</span>
+        <span>Volumen total: {formatNumber(medidas.volumenM3, { decimals: 2 })} m³</span>
       </div>
     </div>
   );

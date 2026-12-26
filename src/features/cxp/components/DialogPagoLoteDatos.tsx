@@ -10,7 +10,8 @@ import { FormField } from "@/components/shared/FormField";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatTipoCambio } from "@/lib/formatters";
+import { hoyMx } from "@/lib/date/mx";
 import { metodosFor, referenciaHint, type OrigenProveedor } from "./pagoProveedorHelpers";
 import { round2 } from "@/features/cxp/services/pagoProveedorLote";
 
@@ -55,6 +56,7 @@ export function DialogPagoLoteDatos(p: Props) {
           <DatePickerMx
             value={p.fecha}
             onChange={(v) => p.onFecha(v ?? "")}
+            max={hoyMx()}
             disabled={p.fechaControl?.disabled}
             onInvalidChange={p.fechaControl?.onInvalidChange}
             className="w-full"
@@ -68,9 +70,9 @@ export function DialogPagoLoteDatos(p: Props) {
             currency={p.moneda}
             onChange={(n: number) => p.onTotal(round2(n))}
           />
-          <p className="truncate text-body-sm text-muted-foreground">
+          <p className="truncate text-body-sm text-muted-foreground tabular-nums">
             Saldo {formatCurrency(p.saldoTotal, p.moneda)}
-            {p.tcDof && tcValor ? ` · TC DOF ${p.moneda} ${tcValor} (${formatDate(p.tcDof.fecha)})` : ""}
+            {p.tcDof && tcValor ? ` · TC DOF ${p.moneda} ${formatTipoCambio(tcValor)} (${formatDate(p.tcDof.fecha)})` : ""}
           </p>
           {tcBloqueado && (
             <p className="text-body-sm font-medium text-warning">

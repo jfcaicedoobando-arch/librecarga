@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { ClientUserMobileCard, EstadoUsuarioPortalCliente } from "@/features/cliente/components/ClientUserMobileCard";
+import { renderUltimoAcceso } from "@/features/cliente/components/portalUsuarioUtils";
 import { UserPlus, Trash2, Globe, Mail } from "lucide-react";
 import { formatDate } from "@/lib/formatters";
 import {
@@ -18,7 +19,7 @@ import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Hint } from "@/components/shared/Hint";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
-import { diffDiasCalendario } from "@/lib/date/dateOnly";
+import { RevokePortalDialog } from "@/features/cliente/components/RevokePortalDialog";
 
 interface Props {
   clienteId: string;
@@ -28,19 +29,11 @@ interface Props {
   canRevoke?: boolean;
 }
 
-function diasDesde(fecha: string | null): number | null {
-  return fecha ? diffDiasCalendario(fecha, new Date()) : null;
-}
-
-function renderUltimoAcceso(last: string | null): { text: string; muted: boolean } {
-  if (!last) return { text: "Nunca", muted: true };
-  return { text: formatDate(last, "dd MMM yyyy HH:mm"), muted: (diasDesde(last) ?? 0) > 30 };
-}
-
 export default function TabPortalCliente({
   clienteId, organizationId, canEdit, canInvite, canRevoke,
 }: Props) {
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [aRevocar, setARevocar] = useState<ClientUserEnriched | null>(null);
   const puedeInvitar = canInvite ?? canEdit;
   const puedeRevocar = canRevoke ?? canEdit;
 
@@ -50,7 +43,6 @@ export default function TabPortalCliente({
   const resendMutation = useResendClientUserInvite(clienteId);
 
   // Los toasts los emiten `useRevokeClientUser` y `useResendClientUserInvite`.
-  const handleRevoke = (id: string) => revokeMutation.mutate(id);
   const handleResend = (u: ClientUserEnriched) =>
     resendMutation.mutate({ email: u.email, cliente_id: clienteId, organization_id: organizationId });
 
@@ -64,7 +56,7 @@ export default function TabPortalCliente({
       id: "email",
       header: "Email",
       meta: { className: "text-body" },
-      cell: ({ row }) => <span className="font-medium">{row.original.email}</span>,
+      cell: ({ row }) => <span className="font-mono font-medium">{row.original.email}</span>,
     },
     {
       id: "estado",
@@ -120,7 +112,7 @@ export default function TabPortalCliente({
                     variant="ghost"
                     size="sm"
                     aria-label="Revocar acceso"
-                    onClick={(e) => { e.stopPropagation(); handleRevoke(u.id); }}
+                    onClick={(e) => { e.stopPropagation(); setARevocar(u); }}
                     disabled={revokeMutation.isPending}
                   >
                     <Trash2 className="size-4 text-destructive" />
@@ -174,7 +166,7 @@ export default function TabPortalCliente({
                   canResend={puedeInvitar}
                   canRevoke={puedeRevocar}
                   onResend={handleResend}
-                  onRevoke={handleRevoke}
+                  onRevoke={() => setARevocar(cu)}
                   resendPending={resendMutation.isPending}
                   revokePending={revokeMutation.isPending}
                 />
@@ -187,6 +179,12 @@ export default function TabPortalCliente({
       {puedeInvitar && (
         <PortalInviteDialog open={inviteOpen} onOpenChange={setInviteOpen} clienteId={clienteId} organizationId={organizationId} />
       )}
+      <RevokePortalDialog
+        usuario={aRevocar}
+        isPending={revokeMutation.isPending}
+        onClose={() => setARevocar(null)}
+        onConfirm={(id) => revokeMutation.mutate(id, { onSuccess: () => setARevocar(null) })}
+      />
     </div>
   );
 }

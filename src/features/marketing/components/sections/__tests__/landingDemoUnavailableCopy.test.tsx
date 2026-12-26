@@ -93,6 +93,17 @@ describe("landing con demo no disponible", () => {
     expect(screen.getAllByRole("link", { name: "Agendar demo guiada" })[0]).toHaveAttribute("href", DEMO_GUIADA_MAILTO);
   });
 
+  it.each([
+    ["GuiaCartaPorte", GuiaCartaPorte],
+    ["GuiaIncoterms2020", GuiaIncoterms2020],
+    ["GuiaPuertosMexico", GuiaPuertosMexico],
+  ] as const)("incluye skip-link hacia #main en %s", (_name, Guia) => {
+    render(<MemoryRouter><Guia /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: "Saltar al contenido principal" })).toHaveAttribute("href", "#main");
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main");
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
+  });
+
   it("MobileStickyCta usa demo guiada tras hacer scroll y LandingFooter deja espacio inferior", () => {
     Object.defineProperty(window, "scrollY", { value: 600, configurable: true });
     render(<MemoryRouter><MobileStickyCta /><LandingFooter /></MemoryRouter>);

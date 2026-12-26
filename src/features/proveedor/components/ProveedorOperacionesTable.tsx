@@ -74,7 +74,7 @@ export function ProveedorOperacionesTable({ partidas, filtro = "todas" }: Props)
         <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-body font-medium">{o.expediente || "—"}</p>
+              <p className="font-mono text-body font-medium tabular-nums">{o.expediente || "—"}</p>
               <p className="truncate text-body-sm text-muted-foreground">
                 {o.concepto || "—"}
               </p>

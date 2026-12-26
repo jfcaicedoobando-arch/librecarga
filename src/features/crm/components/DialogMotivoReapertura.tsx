@@ -20,6 +20,8 @@ export function DialogMotivoReapertura({ nombre, loading, onCancel, onConfirm }:
       icon={RotateCcw}
       title="Reabrir oportunidad"
       description={`Registra por qué reabres "${nombre}". El motivo queda en el historial de etapas.`}
+      isDirty={motivo.trim().length > 0}
+      busy={loading}
       footer={<FormDialogFooter
         onCancel={onCancel}
         onConfirm={() => onConfirm(motivo.trim())}

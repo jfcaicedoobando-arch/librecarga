@@ -63,7 +63,7 @@ export function OrgDatosGeneralesCard({
             <p className="text-muted-foreground mb-1">RFC</p>
             {editing
               ? <Input id="org-edit-rfc" aria-label="RFC de la organización" spellCheck={false} value={editRfc} onChange={(e) => setEditRfc(e.target.value.toUpperCase())} maxLength={13} />
-              : <p className="font-medium">{org.rfc || "—"}</p>}
+              : <p className="font-mono font-medium">{org.rfc || "—"}</p>}
           </div>
           <div>
             <p className="text-muted-foreground mb-1">Plan</p>

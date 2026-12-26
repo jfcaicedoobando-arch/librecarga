@@ -28,7 +28,7 @@ const columns = defineColumns<ComisionBrokerFila>([
   { id: "cliente", header: "Cliente", cell: ({ row: { original: f } }) => (
     <>{f.empresa}<span className="block text-body-sm text-muted-foreground">{f.organizacion}</span></>
   ) },
-  { id: "factura", header: "Factura", cell: ({ row }) => row.original.factura || "—" },
+  { id: "factura", header: "Factura", cell: ({ row }) => (row.original.factura ? <span className="font-mono">{row.original.factura}</span> : "—") },
   { id: "desglose", header: "Cálculo por servicio (USD)", enableSorting: false, cell: ({ row }) => <DesgloseComisionBroker desglose={row.original.desglose} /> },
   moneyColumn({ header: "Comisión (MXN)", accessor: (f) => Number(f.comision_mxn) }),
   { id: "estado", header: "Estatus", cell: ({ row }) => {

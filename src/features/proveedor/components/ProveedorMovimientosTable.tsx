@@ -74,9 +74,9 @@ export function ProveedorMovimientosTable({ movimientos }: Props) {
         <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-body font-medium">{m.folio}</p>
+              <p className="font-mono text-body font-medium">{m.folio}</p>
               <p className="text-label tabular-nums text-muted-foreground">
-                {formatDate(m.fecha)}{m.expediente ? ` · ${m.expediente}` : ""}
+                {formatDate(m.fecha)}{m.expediente ? <>{" · "}<span className="font-mono">{m.expediente}</span></> : ""}
               </p>
             </div>
             <Badge variant="outline">{m.tipo}</Badge>

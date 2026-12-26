@@ -1,6 +1,7 @@
 /**
  * Filtros avanzados para Oportunidades (cliente-side sobre el dataset ya cargado).
  */
+import { useState } from "react";
 import { FormField } from "@/components/shared/FormField";
 import { FiltroLetraSelect } from "@/features/crm/components/scoring/FiltroLetraSelect";
 import {
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export default function OportunidadesFiltersBar({ etapas, vendedores, value, onChange }: Props) {
+  const [inv, setInv] = useState({ d: false, h: false });
   const set = <K extends keyof OportunidadesFiltros>(k: K, v: OportunidadesFiltros[K]) =>
     onChange({ ...value, [k]: v });
 
@@ -44,10 +46,10 @@ export default function OportunidadesFiltersBar({ etapas, vendedores, value, onC
         </Select>
       </FormField>
       <FormField label={rangoLabel("Cierre", "desde")} className="min-w-0">
-        <DatePickerMx calendarLabel="Abrir calendario de cierre desde" calendarMax={value.cierreHasta || undefined} value={value.cierreDesde} onChange={(v) => set("cierreDesde", v)} className="w-full" />
+        <DatePickerMx calendarLabel="Abrir calendario de cierre desde" max={value.cierreHasta || undefined} calendarMax={value.cierreHasta || undefined} value={value.cierreDesde} onInvalidChange={(d) => setInv((p) => ({ ...p, d }))} aria-invalid={inv.d || undefined} onChange={(v) => set("cierreDesde", v)} className="w-full" />
       </FormField>
       <FormField label={rangoLabel("Cierre", "hasta")} className="min-w-0">
-        <DatePickerMx calendarLabel="Abrir calendario de cierre hasta" calendarMin={value.cierreDesde || undefined} value={value.cierreHasta} onChange={(v) => set("cierreHasta", v)} className="w-full" />
+        <DatePickerMx calendarLabel="Abrir calendario de cierre hasta" min={value.cierreDesde || undefined} calendarMin={value.cierreDesde || undefined} value={value.cierreHasta} onInvalidChange={(h) => setInv((p) => ({ ...p, h }))} aria-invalid={inv.h || undefined} onChange={(v) => set("cierreHasta", v)} className="w-full" />
       </FormField>
       <FormField label="Monto mínimo" className="min-w-0">
         <Input

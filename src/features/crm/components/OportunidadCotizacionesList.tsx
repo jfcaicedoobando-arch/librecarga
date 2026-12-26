@@ -53,7 +53,7 @@ const monto = (c: OportunidadCotizacionRow) => formatCurrencyCompact(Number(c.su
 
 function buildColumns(puedeVerEmbarque: boolean) {
   return defineColumns<OportunidadCotizacionRow>([
-    { id: "folio", header: "Folio", meta: { className: "font-medium" }, cell: ({ row }) => row.original.folio },
+    { id: "folio", header: "Folio", meta: { className: "font-mono font-medium" }, cell: ({ row }) => row.original.folio },
     { id: "estado", header: "Estado", cell: ({ row }) => <EstadoCotizacion cotizacion={row.original} /> },
     { id: "monto", header: "Monto", meta: { align: "right" }, cell: ({ row }) => monto(row.original) },
     { id: "embarque", header: "Embarque", meta: { align: "center" }, cell: ({ row }) => <EnlaceEmbarque cotizacion={row.original} puedeVerEmbarque={puedeVerEmbarque} /> },
@@ -93,7 +93,7 @@ export default function OportunidadCotizacionesList({ oportunidadId }: { oportun
             }
             mobileCard={(c) => (
               <>
-                <span className="font-medium">{c.folio}</span>
+                <span className="font-mono font-medium">{c.folio}</span>
                 <MobileRowDetails fields={[
                   { label: "Estado", value: <EstadoCotizacion cotizacion={c} /> },
                   { label: "Monto", value: monto(c) },

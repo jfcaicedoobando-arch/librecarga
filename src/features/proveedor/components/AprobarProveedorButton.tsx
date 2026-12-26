@@ -18,7 +18,7 @@ export function AprobarProveedorButton({ proveedorId, nombre, disabled = false, 
   const aprobar = useAprobarProveedorProvisional(proveedorId);
   const botonDeshabilitado = disabled || aprobar.isPending;
   const boton = (
-    <Button size="sm" variant="default" className="min-h-9" disabled={botonDeshabilitado} onClick={() => setAbierto(true)}>
+    <Button size="sm" variant="default" className="min-h-11 md:min-h-9" disabled={botonDeshabilitado} onClick={() => setAbierto(true)}>
       <CheckCircle2 className="mr-2 size-4" /> Aprobar como proveedor
     </Button>
   );

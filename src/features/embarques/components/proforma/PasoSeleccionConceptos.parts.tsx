@@ -4,7 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SectionHeading } from "@/components/shared/SectionHeading";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatPercent } from "@/lib/formatters";
 import { TratamientoIvaProforma } from "./TratamientoIvaProforma";
 import type { TotalesProforma } from "./PasoSeleccionConceptos";
 
@@ -77,7 +77,7 @@ export function TotalesProformaBox({ totales, tasaIva, seleccionadosVisibles, et
       {totales.subtotal_mxn > 0 && (
         <div className={`space-y-1 text-body tabular-nums ${totales.subtotal_usd > 0 ? "mt-3 pt-3 border-t" : ""}`}>
           <div className="flex justify-between"><span>Subtotal MXN:</span><span>{formatCurrency(totales.subtotal_mxn, "MXN")}</span></div>
-          <div className="flex justify-between text-muted-foreground"><span>IVA ({etiquetaIvaMxn ?? `${(tasaIva * 100).toFixed(0)}%`}) MXN:</span><span>{formatCurrency(totales.iva_mxn, "MXN")}</span></div>
+          <div className="flex justify-between text-muted-foreground"><span>IVA ({etiquetaIvaMxn ?? formatPercent(tasaIva * 100, 0)}) MXN:</span><span>{formatCurrency(totales.iva_mxn, "MXN")}</span></div>
           <div className="flex justify-between font-bold text-card-title pt-1 border-t"><span>Total MXN:</span><span>{formatCurrency(totales.total_mxn, "MXN")}</span></div>
         </div>
       )}

@@ -149,6 +149,7 @@ function AprobarRechazarBotones({
   onAbrirAprobar: () => void;
   onAbrirRechazar: () => void;
 }) {
+  const aprobarDisabled = pending || Boolean(motivoBloqueoAprobacion);
   return (
     <>
       <Button size="sm" variant="ghost"
@@ -158,8 +159,8 @@ function AprobarRechazarBotones({
       </Button>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span>
-            <Button size="sm" onClick={onAbrirAprobar} disabled={pending || Boolean(motivoBloqueoAprobacion)}>
+          <span tabIndex={aprobarDisabled ? 0 : undefined}>
+            <Button size="sm" onClick={onAbrirAprobar} disabled={aprobarDisabled}>
               <Check className="h-4 w-4 mr-1" /> Aprobar factura
             </Button>
           </span>
@@ -182,7 +183,7 @@ function BotonRegistrarPago({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span>
+        <span tabIndex={!aprobada ? 0 : undefined}>
           <Button size="sm" onClick={() => onPagar(factura)} disabled={!aprobada}>
             <Banknote className="h-4 w-4 mr-1" /> Registrar pago
           </Button>

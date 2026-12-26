@@ -21,7 +21,7 @@ export function DemoraFila({ demora: d, mostrarEmbarque, puedeDecidir, busy, onA
   return <li className="flex flex-wrap items-center gap-2 border-b py-2 last:border-0">
     <Badge variant={e.variant} size="xs">{e.label}</Badge>
     <Badge variant="outline" size="xs">{d.tipo === "costo" ? "Costo" : "Venta"}</Badge>
-    {mostrarEmbarque && <Link to={`/embarques/${d.embarqueId}`} className="font-medium text-primary hover:underline">{d.expediente}</Link>}
+    {mostrarEmbarque && <Link to={`/embarques/${d.embarqueId}`} className="font-mono font-medium text-primary hover:underline">{d.expediente}</Link>}
     <span>{d.descripcion}</span>
     <span className="tabular-nums font-medium">{formatCurrency(d.monto, d.moneda)}</span>
     {d.fecha && <span className="text-label text-muted-foreground">{formatDate(d.fecha)}</span>}

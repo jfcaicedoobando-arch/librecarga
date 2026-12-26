@@ -5,6 +5,7 @@
  */
 import { Link } from "react-router";
 import { FileWarning, Link2Off, CheckCircle2 } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/formatters";
@@ -76,27 +77,29 @@ export function ProveedorBrechaCard({ brecha, huerfanas, proveedorId, proveedorN
         </div>
 
         {huerfanas.length > 0 && (
-          <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3">
-            <div className="flex items-center gap-2 text-body font-medium text-destructive">
-              <Link2Off className="h-4 w-4" />
+          <Alert variant="destructive" className="p-3">
+            <Link2Off className="h-4 w-4" aria-hidden="true" />
+            <AlertTitle className="text-body font-medium text-destructive">
               {huerfanas.length} factura(s) con partidas sin vincular a un costo
-            </div>
-            <ul className="mt-2 space-y-1 text-body-sm text-muted-foreground">
-              {huerfanas.slice(0, 5).map((h) => (
-                <li key={h.factura_id}>
-                  <Link className="underline-offset-2 hover:underline" to={`/compras/facturas/${h.factura_id}`}>
-                    {h.folio_interno ?? h.folio_proveedor ?? "Sin folio"}
-                  </Link>{" "}
-                  · {h.partidas} partida(s) · {formatCurrency(h.monto_sin_vincular, h.moneda)}
-                </li>
-              ))}
-            </ul>
-            {huerfanas.length > 5 && (
-              <p className="mt-2 text-body-sm text-muted-foreground">
-                Se muestran 5 de {huerfanas.length} facturas con partidas sin vincular.
-              </p>
-            )}
-          </div>
+            </AlertTitle>
+            <AlertDescription>
+              <ul className="mt-2 space-y-1 text-body-sm text-muted-foreground">
+                {huerfanas.slice(0, 5).map((h) => (
+                  <li key={h.factura_id}>
+                    <Link className="font-mono underline-offset-2 hover:underline" to={`/compras/facturas/${h.factura_id}`}>
+                      {h.folio_interno ?? h.folio_proveedor ?? "Sin folio"}
+                    </Link>{" "}
+                    · <span className="tabular-nums">{h.partidas} partida(s) · {formatCurrency(h.monto_sin_vincular, h.moneda)}</span>
+                  </li>
+                ))}
+              </ul>
+              {huerfanas.length > 5 && (
+                <p className="mt-2 text-body-sm text-muted-foreground">
+                  Se muestran 5 de {huerfanas.length} facturas con partidas sin vincular.
+                </p>
+              )}
+            </AlertDescription>
+          </Alert>
         )}
       </CardContent>
     </Card>

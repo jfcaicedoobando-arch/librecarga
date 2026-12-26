@@ -18,7 +18,7 @@ const SheetOverlay = ({ ref, className, ...props }: React.ComponentPropsWithoutR
   <SheetPrimitive.Overlay
     className={cn(
       // Velo unificado sobre token --scrim para light/dark.
-      "fixed inset-0 z-50 bg-scrim/45 dark:bg-scrim/70 backdrop-blur-xs data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-overlay bg-scrim/45 dark:bg-scrim/70 backdrop-blur-xs data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className,
     )}
     {...props}
@@ -28,7 +28,7 @@ const SheetOverlay = ({ ref, className, ...props }: React.ComponentPropsWithoutR
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-50 gap-4 border-border bg-background p-6 shadow-overlay overflow-y-auto overscroll-contain transition-transform ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-300 data-[state=closed]:duration-200",
+  "fixed z-overlay gap-4 border-border bg-background p-6 shadow-overlay overflow-y-auto overscroll-contain transition-transform ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-300 data-[state=closed]:duration-200",
   {
     variants: {
       side: {
@@ -108,7 +108,7 @@ const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 SheetHeader.displayName = "SheetHeader";
 
 const SheetFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)} {...props} />
+  <div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)} {...props} />
 );
 SheetFooter.displayName = "SheetFooter";
 

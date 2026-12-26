@@ -114,14 +114,14 @@ export function ConceptoRowUSD({ concepto: c, index: i, total, actualizar, elimi
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9"
+            className="min-h-11 min-w-11 md:h-9 md:w-9 md:min-h-0 md:min-w-0"
             aria-label={mostrarNotas ? "Ocultar notas" : "Agregar notas"}
             aria-expanded={mostrarNotas}
             onClick={() => setNotasAbiertas((v) => !v)}
           >
             <StickyNote className={`size-4 ${c.notas ? "text-primary" : "text-muted-foreground"}`} />
           </Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => eliminar(i)} disabled={total <= 1} aria-label="Eliminar concepto">
+          <Button variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-9 md:w-9 md:min-h-0 md:min-w-0" onClick={() => eliminar(i)} disabled={total <= 1} aria-label="Eliminar concepto">
             <Trash2 className="size-4 text-destructive" />
           </Button>
         </div>

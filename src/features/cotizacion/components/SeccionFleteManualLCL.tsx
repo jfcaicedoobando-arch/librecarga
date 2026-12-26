@@ -140,13 +140,13 @@ export default function SeccionFleteManualLCL({ complete }: Props = {}) {
           <div>
             <p className="text-muted-foreground">Volumen total</p>
             <p className="font-semibold tabular-nums">
-              {totalVolumenM3.toFixed(3)} m³
+              {formatNumber(totalVolumenM3, { decimals: 3 })} m³
             </p>
           </div>
           <div>
             <p className="text-muted-foreground">W/M facturable</p>
             <p className="font-semibold tabular-nums text-primary">
-              {wmFacturable.toFixed(3)}
+              {formatNumber(wmFacturable, { decimals: 3 })}
             </p>
           </div>
           <div>

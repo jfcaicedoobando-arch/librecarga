@@ -19,7 +19,7 @@ interface Row {
 
 function formatMs(v: number | null): string {
   if (v === null) return "—";
-  return v >= 1000 ? `${(v / 1000).toFixed(2)} s` : `${Math.round(v)} ms`;
+  return v >= 1000 ? `${formatNumber(v / 1000, { decimals: 2 })} s` : `${Math.round(v)} ms`;
 }
 
 const columns = defineColumns<Row>([

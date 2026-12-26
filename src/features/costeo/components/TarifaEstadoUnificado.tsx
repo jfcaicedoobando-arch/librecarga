@@ -55,7 +55,7 @@ export function TarifaEstadoUnificado(props: Props) {
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger asChild><span>{badge}</span></TooltipTrigger>
+        <TooltipTrigger asChild><span tabIndex={0} className="inline-flex focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs">{badge}</span></TooltipTrigger>
         <TooltipContent className="max-w-xs">
           <p className="text-label"><strong>Motivo:</strong> {props.motivo}</p>
         </TooltipContent>

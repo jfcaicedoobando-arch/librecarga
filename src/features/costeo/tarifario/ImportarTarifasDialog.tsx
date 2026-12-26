@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/shared/FormField";
 import { Input } from "@/components/ui/input";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
+import { pluralizar } from "@/lib/format/pluralizar";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { fetchPuertos, fetchNavieras, fetchTiposContenedor } from "@/features/catalogos/services";
 import { fetchCosteoAgentes } from "@/features/costeo/services/agentes";
@@ -81,10 +83,12 @@ export function ImportarTarifasDialog({ open, onOpenChange, onDone }: Props) {
   };
   const footer = (
     <>
-      <Button variant="outline" disabled={procesadas !== null} onClick={() => cerrar(false)}>Cerrar</Button>
+      <FormDialogCancelarBoton onCancelar={() => cerrar(false)} disabled={procesadas !== null}>
+        Cerrar
+      </FormDialogCancelarBoton>
       {prep && prep.tarifas.length > 0 && (
-        <Button onClick={() => void importar()} disabled={cargando}>
-          {cargando ? "Importando…" : `Importar ${prep.tarifas.length} tarifa(s)`}
+        <Button onClick={() => void importar()} disabled={cargando} loading={cargando}>
+          {cargando ? "Importando…" : `Importar ${pluralizar(prep.tarifas.length, "tarifa")}`}
         </Button>
       )}
     </>
@@ -93,7 +97,7 @@ export function ImportarTarifasDialog({ open, onOpenChange, onDone }: Props) {
 
   return (
     <FormDialogShell open={open} onOpenChange={cerrar} icon={Upload} title="Importar tarifas"
-      description="Sube un archivo CSV o Excel con los encabezados de la plantilla." size="lg" footer={footer} busy={procesadas !== null}>
+      description="Sube un archivo CSV o Excel con los encabezados de la plantilla." size="lg" footer={footer} isDirty={Boolean(prep)} busy={procesadas !== null}>
       <div className="space-y-3 text-body-sm">
         <p className="text-muted-foreground">
           Importa tarifas marítimas en USD. Usa dos decimales y evita separadores de miles. Escribe el nombre o código de cada puerto. Usa agentes y navieras del catálogo y fechas en DD/MM/AAAA.
@@ -108,12 +112,12 @@ export function ImportarTarifasDialog({ open, onOpenChange, onDone }: Props) {
             onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
         </FormField>
         {cargando && !prep && <p>Leyendo archivo…</p>}
-        {prep && <p>Listas para importar: <strong>{prep.tarifas.length}</strong> tarifa(s). Renglones con error: <strong>{prep.errores.length}</strong> (se omiten).</p>}
+        {prep && <p>Listas para importar: <strong>{pluralizar(prep.tarifas.length, "tarifa")}</strong>. Renglones con error: <strong>{prep.errores.length}</strong> (se omiten).</p>}
         {procesadas !== null && prep && <p role="status">Procesadas {procesadas} de {prep.tarifas.length} tarifas.</p>}
         {resultado && <p role="status">Tarifas importadas: <strong>{resultado.creadas}</strong>. Filas con error: <strong>{resultado.errores.length}</strong>.</p>}
         {errores.length > 0 && (
-          <ul className="max-h-48 list-disc space-y-1 overflow-auto rounded-md border p-3 pl-6 text-destructive">
-            {errores.slice(0, 100).map((e) => <li key={e}>{e}</li>)}
+          <ul className="max-h-48 list-disc space-y-1 overflow-auto overscroll-contain rounded-md border p-3 pl-6 text-destructive">
+            {errores.slice(0, 100).map((e, i) => <li key={`${i}-${e}`}>{e}</li>)}
           </ul>
         )}
       </div>

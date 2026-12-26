@@ -51,7 +51,14 @@ export function EditarConceptosButton(props: Props) {
     <>
       {puede ? boton : (
         <Tooltip>
-          <TooltipTrigger asChild><span className="inline-flex">{boton}</span></TooltipTrigger>
+          <TooltipTrigger asChild>
+            <span
+              tabIndex={0}
+              className="inline-flex rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {boton}
+            </span>
+          </TooltipTrigger>
           <TooltipContent className="max-w-xs text-body-sm">{motivo}</TooltipContent>
         </Tooltip>
       )}

@@ -5,7 +5,7 @@
  * Reemplaza patrones duplicados (DialogRechazarTarifa, rechazo de factura
  * proveedor, etc.) con un único componente basado en FormDialogShell.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AlertOctagon, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -46,6 +46,9 @@ export function ReasonDialog({
   icon = AlertOctagon,
 }: Props) {
   const [motivo, setMotivo] = useState("");
+  const baseId = useId();
+  const motivoId = `${baseId}-motivo`;
+  const hintId = `${baseId}-hint`;
 
   useEffect(() => {
     if (!open) setMotivo("");
@@ -84,15 +87,15 @@ export function ReasonDialog({
       }
     >
       <div className="space-y-2">
-        <Label htmlFor="reason-dialog-motivo">
-          {label} <span id="reason-dialog-hint" className="text-muted-foreground text-body-sm">(mínimo {minLength} caracteres)</span>
+        <Label htmlFor={motivoId}>
+          {label} <span id={hintId} className="text-muted-foreground text-body-sm">(mínimo {minLength} caracteres)</span>
         </Label>
         <Textarea
-          id="reason-dialog-motivo"
+          id={motivoId}
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
           placeholder={placeholder}
-          aria-describedby="reason-dialog-hint"
+          aria-describedby={hintId}
           aria-invalid={motivo.length > 0 && !valido ? true : undefined}
           rows={4}
           autoFocus

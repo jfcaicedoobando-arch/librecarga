@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { dialogSize } from "@/components/shared/utils/dialogTokens";
+import { cn } from "@/lib/utils";
 
 interface Props {
   open: boolean;
@@ -50,14 +51,14 @@ export function CotizacionSuccessDialog({
   const puedeCrearEmbarque = puedeCrearEmbarqueRol && cotizacionAceptada;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={dialogSize.md}>
+      <DialogContent className={cn(dialogSize.md, "max-h-[92dvh] overflow-y-auto overscroll-contain")}>
         <DialogHeader>
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success/15 mb-2">
             <CheckCircle2 className="h-6 w-6 text-success" aria-hidden />
           </div>
           <DialogTitle className="text-center">Cotización guardada</DialogTitle>
           <DialogDescription className="text-center">
-            {folio ? <>Folio <span className="font-semibold">{folio}</span>. ¿Qué sigue?</> : "¿Qué sigue?"}
+            {folio ? <>Folio <span className="font-mono font-semibold">{folio}</span>. ¿Qué sigue?</> : "¿Qué sigue?"}
           </DialogDescription>
         </DialogHeader>
 

@@ -40,7 +40,7 @@ export function VigenciaBar({ desde, hasta }: Props) {
     <TooltipProvider delayDuration={200}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <div className="space-y-1 cursor-default">
+          <div tabIndex={0} className="space-y-1 cursor-default focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs">
             <div className="text-body-sm tabular-nums">{formatVigencia(desde, hasta)}</div>
             <div className={`h-1.5 w-full rounded-full overflow-hidden ${noIniciada ? "bg-muted/40 border border-dashed border-muted-foreground/30" : "bg-muted"}`}>
               {!noIniciada && (

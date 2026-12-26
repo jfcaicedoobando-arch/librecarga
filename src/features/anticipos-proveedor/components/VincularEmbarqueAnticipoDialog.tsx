@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { Ship } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { EmbarqueAnticipoPicker } from "./EmbarqueAnticipoPicker";
@@ -41,9 +42,7 @@ export function VincularEmbarqueAnticipoDialog({ open, onOpenChange, anticipo }:
 
   const footer = (
     <>
-      <Button variant="outline" onClick={() => onOpenChange(false)} disabled={vincular.isPending}>
-        Cancelar
-      </Button>
+      <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={vincular.isPending} />
       <Button onClick={onSubmit} disabled={sinCambios} loading={vincular.isPending}>
         {vincular.isPending ? "Guardando…" : embarqueId ? "Vincular al embarque" : "Desvincular del embarque"}
       </Button>
@@ -54,6 +53,7 @@ export function VincularEmbarqueAnticipoDialog({ open, onOpenChange, anticipo }:
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      isDirty={!sinCambios}
       busy={vincular.isPending}
       icon={Ship}
       title="Vincular anticipo a un embarque"

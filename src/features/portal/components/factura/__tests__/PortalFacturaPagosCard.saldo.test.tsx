@@ -76,8 +76,10 @@ describe("PortalFacturaPagosCard", () => {
     ] });
     saldo.mockReturnValue({ ...consulta, data: { saldo: 785, pagado: 0, notasCredito: 215, numNotas: 2 } });
     render(<PortalFacturaPagosCard {...props} totalFactura={1000} />);
-    expect(screen.getByText("NC ABC").closest("li")).toHaveTextContent("USD 10.00");
-    expect(screen.getByText("NC DEF").closest("li")).toHaveTextContent("MXN 15.00");
+    expect(screen.getByText("ABC").closest("li")).toHaveTextContent("NC ABC");
+    expect(screen.getByText("ABC").closest("li")).toHaveTextContent("USD 10.00");
+    expect(screen.getByText("DEF").closest("li")).toHaveTextContent("NC DEF");
+    expect(screen.getByText("DEF").closest("li")).toHaveTextContent("MXN 15.00");
     expect(screen.getByText("Notas de crédito").nextElementSibling).toHaveTextContent("MXN 215.00");
     expect(screen.getByText("Saldo").nextElementSibling).toHaveTextContent("MXN 785.00");
   });

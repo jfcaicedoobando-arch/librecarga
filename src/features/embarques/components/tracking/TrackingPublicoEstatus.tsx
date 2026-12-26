@@ -57,11 +57,11 @@ export function TrackingPublicoEstatus({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-body-sm text-muted-foreground">
               <span>Documentos recibidos</span>
-              <span>
+              <span className="tabular-nums">
                 {documentosRecibidos} de {documentosTotales}
               </span>
             </div>
-            <Progress value={pct} />
+            <Progress value={pct} aria-label="Progreso de documentos recibidos" />
           </div>
         )}
       </CardContent>

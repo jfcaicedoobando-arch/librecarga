@@ -21,21 +21,31 @@ const Input = ({
   ...props
 }: React.ComponentProps<"input"> & { ref?: React.Ref<HTMLInputElement>; defaultZeroOnBlur?: boolean }) => {
     const wasZeroOnFocusRef = React.useRef(false);
+    const localRef = React.useRef<HTMLInputElement | null>(null);
 
-    const handleWheel = React.useCallback(
-      (e: React.WheelEvent<HTMLInputElement>) => {
-        // Evita que la rueda del mouse cambie el valor en inputs numéricos
-        // (comportamiento nativo del navegador). Desenfocamos y re-enfocamos
-        // para mantener el cursor sin modificar el valor.
-        if (type === "number" && e.currentTarget === document.activeElement) {
-          const target = e.currentTarget;
-          target.blur();
-          setTimeout(() => target?.focus({ preventScroll: true }), 0);
-        }
-        onWheel?.(e);
+    const setRefs = React.useCallback(
+      (node: HTMLInputElement | null) => {
+        localRef.current = node;
+        if (typeof ref === "function") ref(node);
+        else if (ref) (ref as React.MutableRefObject<HTMLInputElement | null>).current = node;
       },
-      [type, onWheel],
+      [ref],
     );
+
+    React.useEffect(() => {
+      if (type !== "number") return;
+      const el = localRef.current;
+      if (!el) return;
+      // Evita que la rueda del mouse cambie el valor en inputs numéricos
+      // sin disparar blur/focus sintéticos que ejecuten validaciones.
+      const handleNativeWheel = (e: WheelEvent) => {
+        if (document.activeElement === el) {
+          e.preventDefault();
+        }
+      };
+      el.addEventListener("wheel", handleNativeWheel, { passive: false });
+      return () => el.removeEventListener("wheel", handleNativeWheel);
+    }, [type]);
 
     const handleFocus = React.useCallback(
       (e: React.FocusEvent<HTMLInputElement>) => {
@@ -81,8 +91,8 @@ const Input = ({
           "file:border-0 file:bg-transparent file:text-body file:font-medium file:text-foreground",
           className,
         )}
-        ref={ref}
-        onWheel={handleWheel}
+        ref={setRefs}
+        onWheel={onWheel}
         onFocus={handleFocus}
         onBlur={handleBlur}
         {...props}

@@ -93,7 +93,7 @@ export function ProveedorContactosCard({ proveedorId, organizationId, canEdit }:
                   {(c.puesto || c.area) && (
                     <p className="text-label text-muted-foreground">{[c.puesto, c.area].filter(Boolean).join(" · ")}</p>
                   )}
-                  {c.email && <p className="truncate text-body-sm">{c.email}</p>}
+                  {c.email && <p className="truncate font-mono text-body-sm">{c.email}</p>}
                   {c.telefono && (
                     <p className="text-body-sm tabular-nums text-muted-foreground">
                       {c.telefono}{c.extension ? ` ext. ${c.extension}` : ""}

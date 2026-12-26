@@ -69,6 +69,8 @@ const MODULOS_MIGRADOS: readonly string[] = [
   "src/features/notificaciones",
   "src/features/search",
   "src/features/dev",
+  // Ronda 7 — marketing público sellado (22/22 archivos migrados).
+  "src/features/marketing",
   // Ronda 6 — infraestructura compartida sellada (.ts + .tsx).
   "src/lib",
   "src/hooks",

@@ -96,15 +96,15 @@ export function ContactoFields({ c }: { c: Controller }) {
     <>
       <div className="space-y-2">
         <Label htmlFor="nuevo-proveedor-contacto">Contacto</Label>
-        <Input id="nuevo-proveedor-contacto" value={c.form.contacto} onChange={(e) => c.setField("contacto", e.target.value)} />
+        <Input id="nuevo-proveedor-contacto" name="contacto" autoComplete="off" value={c.form.contacto} onChange={(e) => c.setField("contacto", e.target.value)} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="nuevo-proveedor-email">Email</Label>
-        <Input id="nuevo-proveedor-email" type="email" spellCheck={false} value={c.form.email} onChange={(e) => c.setField("email", e.target.value)} />
+        <Input id="nuevo-proveedor-email" name="email" type="email" autoComplete="email" spellCheck={false} value={c.form.email} onChange={(e) => c.setField("email", e.target.value)} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="nuevo-proveedor-telefono">Teléfono</Label>
-        <Input id="nuevo-proveedor-telefono" value={c.form.telefono} onChange={(e) => c.setField("telefono", e.target.value)} />
+        <Input id="nuevo-proveedor-telefono" name="telefono" type="tel" autoComplete="tel" value={c.form.telefono} onChange={(e) => c.setField("telefono", e.target.value)} />
       </div>
       {!c.isGasto && (
         <div className="space-y-2">
@@ -122,6 +122,7 @@ export function ContactoFields({ c }: { c: Controller }) {
         <Label htmlFor="nuevo-proveedor-dias-credito">Días de crédito</Label>
         <Input
           id="nuevo-proveedor-dias-credito"
+          name="dias_credito"
           type="number"
           inputMode="numeric"
           min={0}

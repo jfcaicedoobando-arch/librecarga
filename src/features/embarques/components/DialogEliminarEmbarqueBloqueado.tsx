@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { EmbarqueDependenciasFinancieras, FacturaLigada } from "@/features/embarques/hooks";
 
 interface Props {
@@ -15,7 +16,7 @@ function FacturasBloqueantes({ label, count, ejemplos }: { label: string; count:
         <>
           <ul className="mt-1 list-disc pl-5 text-muted-foreground">
             {ejemplos.map((f) => (
-              <li key={f.id}>{f.folio || f.id.slice(0, 8)}{f.estado ? ` — ${f.estado}` : ""}</li>
+              <li key={f.id}><span className="font-mono">{f.folio || f.id.slice(0, 8)}</span>{f.estado ? ` — ${f.estado}` : ""}</li>
             ))}
           </ul>
           {count > ejemplos.length && <p className="mt-1 text-body-sm text-muted-foreground">Se muestran {ejemplos.length} de {count} facturas. El conteo incluye todas.</p>}
@@ -36,16 +37,16 @@ export default function DialogEliminarEmbarqueBloqueado({ expediente, deps }: Pr
       <FacturasBloqueantes label="Facturas a clientes (CxC)" count={deps.cxc.count} ejemplos={deps.cxc.facturas} />
       <FacturasBloqueantes label="Facturas de proveedores (CxP)" count={deps.cxp.count} ejemplos={deps.cxp.facturas} />
       {otrosMotivos && (
-        <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-foreground">
-          <AlertTriangle className="mt-0.5 h-4 w-4 text-warning" aria-hidden />
-          <div>
+        <Alert variant="warning">
+          <AlertTriangle className="h-4 w-4" aria-hidden />
+          <AlertDescription className="text-foreground">
             {deps.cerrado && <p>El embarque está cerrado.</p>}
-            {deps.comisionesDefinitivas > 0 && <p>Comisiones definitivas: <strong>{deps.comisionesDefinitivas}</strong></p>}
-            {deps.proformas > 0 && <p>Proformas asociadas: <strong>{deps.proformas}</strong></p>}
-            {deps.notasCredito > 0 && <p>Notas de crédito ligadas: <strong>{deps.notasCredito}</strong></p>}
-            {deps.pagos > 0 && <p>Pagos registrados: <strong>{deps.pagos}</strong></p>}
-          </div>
-        </div>
+            {deps.comisionesDefinitivas > 0 && <p>Comisiones definitivas: <strong className="tabular-nums">{deps.comisionesDefinitivas}</strong></p>}
+            {deps.proformas > 0 && <p>Proformas asociadas: <strong className="tabular-nums">{deps.proformas}</strong></p>}
+            {deps.notasCredito > 0 && <p>Notas de crédito ligadas: <strong className="tabular-nums">{deps.notasCredito}</strong></p>}
+            {deps.pagos > 0 && <p>Pagos registrados: <strong className="tabular-nums">{deps.pagos}</strong></p>}
+          </AlertDescription>
+        </Alert>
       )}
       <p className="text-body-sm text-muted-foreground">
         Cada intento vuelve a comprobar los vínculos y el estado del embarque. La Papelera no evita estos bloqueos.

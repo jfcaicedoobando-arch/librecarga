@@ -31,7 +31,7 @@ export type CotizacionCliente = {
 };
 
 export const embarqueColumns: ColumnDef<EmbarqueCliente, unknown>[] = defineColumns<EmbarqueCliente>([
-  { id: "expediente", header: "Expediente", meta: { width: COL_W.folio, className: "font-medium" }, cell: ({ row }) => row.original.expediente },
+  { id: "expediente", header: "Expediente", meta: { width: COL_W.folio, className: "font-mono font-medium" }, cell: ({ row }) => row.original.expediente },
   { id: "modo", header: "Modo", meta: { width: COL_W.short, className: "text-body-sm" }, cell: ({ row }) => row.original.modo },
   { id: "ruta", header: "Origen → Destino", meta: { width: COL_W.ruta, className: "text-body-sm" }, cell: ({ row }) => `${shortName(getOrigen(row.original))} → ${shortName(getDestino(row.original))}` },
   {
@@ -48,7 +48,7 @@ export const embarqueColumns: ColumnDef<EmbarqueCliente, unknown>[] = defineColu
 ]);
 
 export const cotizacionColumns: ColumnDef<CotizacionCliente, unknown>[] = defineColumns<CotizacionCliente>([
-  { id: "folio", header: "Folio", meta: { width: COL_W.folio, className: "font-medium" }, cell: ({ row }) => row.original.folio },
+  { id: "folio", header: "Folio", meta: { width: COL_W.folio, className: "font-mono font-medium" }, cell: ({ row }) => row.original.folio },
   { id: "modo", header: "Modo", meta: { width: COL_W.short, className: "text-body-sm" }, cell: ({ row }) => row.original.modo },
   { id: "ruta", header: "Origen → Destino", meta: { width: COL_W.ruta, className: "text-body-sm" }, cell: ({ row }) => `${row.original.origen || "-"} → ${row.original.destino || "-"}` },
   { id: "subtotal", header: "Subtotal", meta: { width: COL_W.monto, align: "right", className: "text-body-sm tabular-nums" }, cell: ({ row }) => formatCurrency(row.original.subtotal, row.original.moneda) },

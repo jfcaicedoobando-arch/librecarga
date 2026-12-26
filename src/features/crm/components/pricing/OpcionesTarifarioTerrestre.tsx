@@ -40,10 +40,10 @@ export function OpcionesTarifarioTerrestre({ solicitud: s, puedeCotizar }: { sol
           <CardContent className="grid gap-2 p-4 text-body-sm md:grid-cols-4">
             <div><span className="text-muted-foreground">Ruta: </span>{t.origen} → {t.destino}<br />
               <span className="text-muted-foreground">Servicio: </span>{t.submodalidad}{t.tipo_unidad ? ` · ${t.tipo_unidad}` : ""}</div>
-            <div><span className="text-muted-foreground">Linehaul: </span>{formatCurrency(t.flete_base, t.moneda)} {unidad(t.submodalidad)}<br />
+            <div className="tabular-nums"><span className="text-muted-foreground">Linehaul: </span>{formatCurrency(t.flete_base, t.moneda)} {unidad(t.submodalidad)}<br />
               <span className="text-muted-foreground">Mínimo: </span>{t.minimo == null ? "—" : formatCurrency(t.minimo, t.moneda)}</div>
-            <div><span className="text-muted-foreground">Tránsito: </span>{t.transit_time_dias == null ? "—" : `${t.transit_time_dias} días`}</div>
-            <div><span className="text-muted-foreground">Vigencia hasta: </span>{formatDate(t.vigente_hasta)}</div>
+            <div className="tabular-nums"><span className="text-muted-foreground">Tránsito: </span>{t.transit_time_dias == null ? "—" : `${t.transit_time_dias} días`}</div>
+            <div className="tabular-nums"><span className="text-muted-foreground">Vigencia hasta: </span>{formatDate(t.vigente_hasta)}</div>
             {puedeCotizar && (
               <div className="md:col-span-4"><Button size="sm" onClick={() => cotizar(t.id)}>Cotizar con esta tarifa</Button></div>
             )}

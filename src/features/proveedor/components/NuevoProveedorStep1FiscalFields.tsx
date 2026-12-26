@@ -30,6 +30,8 @@ export function RfcField({ c }: { c: Controller }) {
       <Label htmlFor="nuevo-proveedor-rfc">{c.rfcLabel} *</Label>
       <Input
         id="nuevo-proveedor-rfc"
+        name="rfc"
+        autoComplete="off"
         spellCheck={false}
         value={c.form.rfc}
         aria-describedby="nuevo-proveedor-rfc-estado"

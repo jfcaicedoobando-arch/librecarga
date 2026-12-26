@@ -60,7 +60,7 @@ export function SectionHeading({
           {icon ? <span className="shrink-0 text-muted-foreground">{icon}</span> : null}
           <span className="truncate">{children}</span>
           {typeof count === "number" && count > 0 ? (
-            <span className="font-normal text-muted-foreground">({count})</span>
+            <span className="font-normal tabular-nums text-muted-foreground">({count})</span>
           ) : null}
         </Tag>
         {description ? (

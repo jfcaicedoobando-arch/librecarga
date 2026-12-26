@@ -85,3 +85,11 @@ it("exporta al PDF el snapshot actualizado y espera a que terminen las lecturas"
     props: { snapshot: state.data },
   })));
 });
+
+it("DashboardEjecutivoPage formatea tipoCambioUsd de respaldo con 4 decimales es-MX", () => {
+  if (!state.data) throw new Error("Snapshot previo requerido");
+  state.data = { ...state.data, tcEsFallback: true, tipoCambioUsd: 18.5 };
+  state.loading = false;
+  render(<DashboardEjecutivoPage />);
+  expect(screen.getByText(/18\.5000 MXN\/USD/)).toBeInTheDocument();
+});

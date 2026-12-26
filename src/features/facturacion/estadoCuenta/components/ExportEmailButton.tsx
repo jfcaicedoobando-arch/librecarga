@@ -29,7 +29,7 @@ export function ExportEmailButton({
     <>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span>
+          <span tabIndex={sinFilas || busy ? 0 : undefined} className="inline-flex rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
             <Button
               variant="outline"
               size="sm"

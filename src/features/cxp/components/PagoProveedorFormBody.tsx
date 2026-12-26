@@ -10,21 +10,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormSection } from "./facturaFormPrimitives";
 import { CampoMontoPago, PagoSaldoRestante } from "./PagoProveedorBits";
 import { referenciaHint } from "./pagoProveedorHelpers";
 import { formatCurrency, formatNumber, formatDate } from "@/lib/formatters";
+import { hoyMx } from "@/lib/date/mx";
 import { PagoImpactoPreview } from "./PagoImpactoPreview";
 import { TcPagoField } from "./TcPagoField";
 import { PagoProveedorCuentaField } from "./PagoProveedorCuentaField";
 import { PagoProveedorDiferenciaField } from "./PagoProveedorDiferenciaField";
-import type {
-  Moneda,
-  PagoProveedorFormBodyProps as Props,
-} from "./PagoProveedorFormBody.types";
+import type { Moneda, PagoProveedorFormBodyProps as Props } from "./PagoProveedorFormBody.types";
 
 function AvisosValidacion({ avisos }: { avisos: string[] }) {
   if (avisos.length === 0) return null;
@@ -78,6 +74,7 @@ export function PagoProveedorFormBody(p: Props) {
               id="pago-prov-fecha"
               value={p.fecha}
               onChange={p.setFecha}
+              max={hoyMx()}
               onInvalidChange={p.onFechaInvalidChange}
               className="w-full"
               errorText={campoError === "fecha" ? errorVisible : null}

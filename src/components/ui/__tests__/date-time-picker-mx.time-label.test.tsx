@@ -54,7 +54,8 @@ describe("DateTimePickerMx: etiqueta nativa de hora", () => {
     expect(label.className).toBe("text-body-sm text-muted-foreground");
     expect(time).toHaveClass("h-11", "md:h-9", "w-36");
     expect(label.parentElement?.className).toBe("flex items-center gap-2");
-    expect(label.parentElement?.parentElement?.className).toBe("shrink-0 border-t p-3 flex items-center justify-between gap-2");
+    expect(label.parentElement?.parentElement?.className).toBe("flex items-center justify-between gap-2");
+    expect(label.parentElement?.parentElement?.parentElement?.className).toBe("shrink-0 border-t p-3 space-y-2");
 
     // jsdom implements native label activation; this is not a browser focus test.
     const activated = vi.fn();

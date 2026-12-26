@@ -14,13 +14,13 @@ export function SingleEvent({ org, eventId, link, pilotStart }: {
     <BridgeReviewScope pilotStart={pilotStart}>
       {connected ? <>
         <p role="status" className="text-body-sm">
-          {link.rfc} · {link.suspended || link.remote_suspended ? "Envíos suspendidos" : paused
+          <span className="font-mono">{link.rfc}</span> · {link.suspended || link.remote_suspended ? "Envíos suspendidos" : paused
             ? "Envíos contables en pausa" : "Envíos contables activos"}
           {pilotStart && !link.suspended && !link.remote_suspended && " · La recepción de estados bancarios se verifica por separado."}
         </p>
         <MovementSource org={org} id={eventId} connected company={pilotStart ? link.company : undefined} />
       </> : <p role="status">La conexión con LibrePaq no está disponible para consultar este movimiento.</p>}
-      <Link className="inline-flex min-h-11 items-center text-primary underline" to="/contabilidad/librepaq?seccion=movimientos">
+      <Link className="inline-flex min-h-11 items-center text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0" to="/contabilidad/librepaq?seccion=movimientos">
         Ver todos los movimientos
       </Link>
     </BridgeReviewScope>
@@ -30,7 +30,7 @@ export function SingleEvent({ org, eventId, link, pilotStart }: {
 export function BatchStatus({ result, link }: { result: Overview; link: NonNullable<Overview["link"]> }) {
   const suspended = link.suspended || link.remote_suspended;
   return <div className="mb-3 text-body-sm">
-    <p>{result.total} {result.total === 1 ? "evento" : "eventos"}{result.batchOnly ? " del lote" : ""}</p>
+    <p className="tabular-nums">{result.total} {result.total === 1 ? "evento" : "eventos"}{result.batchOnly ? " del lote" : ""}</p>
     {link.history_month && <p>Envíos limitados a {formatDate(link.history_month, "MMMM yyyy")}.</p>}
     {(link.state === "paused" || suspended) && <p>{suspended ? "Envíos suspendidos" : "Envíos contables en pausa"}</p>}
   </div>;

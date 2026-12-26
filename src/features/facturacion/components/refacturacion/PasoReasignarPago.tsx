@@ -2,7 +2,8 @@
  * Paso 5 — Reasignar el pago recibido a la nueva factura y registrar el
  * ordenante real (la empresa desde la que llegó el depósito).
  */
-import { CheckCircle2, Wallet } from "lucide-react";
+import { CheckCircle2, Info, Wallet } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -38,7 +39,7 @@ function NotaOrigenOrdenante({ auto }: { auto: OrdenanteSugerido | null }) {
   return (
     <p className="md:col-span-2 text-body-sm text-muted-foreground">
       Tomado de {fuente}: <strong>{auto.nombre}</strong>
-      {auto.rfc ? ` · ${auto.rfc}` : ""}. Edítalo sólo si el depósito llegó de otra empresa.
+      {auto.rfc ? <> · <span className="font-mono">{auto.rfc}</span></> : ""}. Edítalo sólo si el depósito llegó de otra empresa.
     </p>
   );
 }
@@ -47,13 +48,13 @@ export function PasoReasignarPago(props: Props) {
   if (props.yaReasignado) {
     return (
       <FormDialogSection title="Pago reasignado" flat>
-        <div className="rounded-md border border-success/30 bg-success/5 p-3 text-body flex items-start gap-2">
-          <CheckCircle2 className="h-4 w-4 text-success mt-0.5" />
-          <span>
+        <Alert variant="success" role="status">
+          <CheckCircle2 className="h-4 w-4" aria-hidden />
+          <AlertDescription>
             Ya se trasladaron los pagos a <strong>{props.facturaNueva?.numero ?? "la nueva factura"}</strong>.
             Al finalizar se verificará la conciliación de los depósitos.
-          </span>
-        </div>
+          </AlertDescription>
+        </Alert>
       </FormDialogSection>
     );
   }
@@ -121,6 +122,7 @@ export function PasoReasignarPago(props: Props) {
           <Input
             id="refact-ordenante-rfc"
             spellCheck={false}
+            className="font-mono"
             value={props.ordenanteRfc}
             onChange={(e) => props.onOrdenanteRfc(e.target.value.toUpperCase())}
             placeholder="XAXX010101000"
@@ -134,10 +136,13 @@ export function PasoReasignarPago(props: Props) {
         )}
       </FormDialogSection>
 
-      <div className="rounded-md border border-info/30 bg-info/5 p-3 text-body-sm">
-        Destino: <strong>{props.facturaNueva?.numero ?? "—"}</strong>. Se valida que la moneda
-        coincida y que el pago no exceda el saldo de la nueva factura.
-      </div>
+      <Alert variant="info" role="status">
+        <Info className="h-4 w-4" aria-hidden />
+        <AlertDescription className="text-body-sm">
+          Destino: <strong className="font-mono">{props.facturaNueva?.numero ?? "—"}</strong>. Se valida que la moneda
+          coincida y que el pago no exceda el saldo de la nueva factura.
+        </AlertDescription>
+      </Alert>
     </div>
   );
 }

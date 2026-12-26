@@ -13,6 +13,7 @@ import { Loader2, Sparkles, Check } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import SearchInput from "@/components/shared/SearchInput";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useDebounce } from "@/hooks/shared";
@@ -73,29 +74,31 @@ export function SugerirEmbarqueBlock({
 
   if (seleccionado) {
     return (
-      <div className="rounded-lg border border-success/40 bg-success/5 px-4 py-3 space-y-2">
-        <div className="flex items-center gap-2 text-body">
-          <Check className="h-4 w-4 text-success" />
-          <span className="font-medium">Se creará un costo en el embarque</span>
-          <Badge variant="outline" className="font-mono">{seleccionado.expediente}</Badge>
-          <Button variant="ghost" size="sm" className="ml-auto h-7"
-            onClick={() => onSeleccionar(null)}>
-            Cambiar
-          </Button>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="sugerir-embarque-concepto">Descripción del concepto a crear</Label>
-          <Input
-            id="sugerir-embarque-concepto"
-            value={seleccionado.concepto}
-            onChange={(e) => onSeleccionar({ ...seleccionado, concepto: e.target.value })}
-            placeholder="Ej. Flete marítimo, Maniobras, Demoras…"
-          />
-          <p className="text-body-sm text-muted-foreground">
-            Se registrará por el subtotal de la factura, sin impuestos, y quedará pendiente hasta registrar el pago.
-          </p>
-        </div>
-      </div>
+      <Alert variant="success" className="px-4 py-3 [&>svg]:left-4 [&>svg]:top-3.5 [&>svg~*]:pl-6">
+        <Check className="h-4 w-4" aria-hidden />
+        <AlertDescription className="space-y-2">
+          <div className="flex items-center gap-2 text-body">
+            <span className="font-medium">Se creará un costo en el embarque</span>
+            <Badge variant="outline" className="font-mono">{seleccionado.expediente}</Badge>
+            <Button variant="ghost" size="sm" className="ml-auto h-7"
+              onClick={() => onSeleccionar(null)}>
+              Cambiar
+            </Button>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="sugerir-embarque-concepto">Descripción del concepto a crear</Label>
+            <Input
+              id="sugerir-embarque-concepto"
+              value={seleccionado.concepto}
+              onChange={(e) => onSeleccionar({ ...seleccionado, concepto: e.target.value })}
+              placeholder="Ej. Flete marítimo, Maniobras, Demoras…"
+            />
+            <p className="text-body-sm text-muted-foreground">
+              Se registrará por el subtotal de la factura, sin impuestos, y quedará pendiente hasta registrar el pago.
+            </p>
+          </div>
+        </AlertDescription>
+      </Alert>
     );
   }
 
@@ -134,7 +137,7 @@ export function SugerirEmbarqueBlock({
       )}
 
       {!loading && lista.length > 0 && (
-        <div className="space-y-1.5 max-h-56 overflow-y-auto">
+        <div className="space-y-1.5 max-h-56 overflow-y-auto overscroll-contain">
           {term.length < 2 && (
             <p className="text-body-sm font-medium text-muted-foreground">
               Sugeridos para {proveedorNombre}:

@@ -80,7 +80,7 @@ function ConciliacionPagoBancarioCell({
             Tolerancia según la moneda de la cuenta · fecha ±5 días · sólo pendientes
           </p>
         </div>
-        <div className="max-h-72 overflow-y-auto">
+        <div className="max-h-72 overflow-y-auto overscroll-contain">
           {candidatos.isLoading ? (
             <EmptyStateInline loading message="Buscando…" density="compact" />
           ) : (candidatos.data ?? []).length === 0 ? (

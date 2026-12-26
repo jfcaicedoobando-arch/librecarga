@@ -1,6 +1,7 @@
 /**
  * Barra de filtros y ordenamiento de la bitácora de tesorería.
  */
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
@@ -24,6 +25,8 @@ interface Props {
 }
 
 export function BitacoraTesoreriaToolbar({ filtros, onChange, usuarios }: Props) {
+  const [desdeInvalida, setDesdeInvalida] = useState(false);
+  const [hastaInvalida, setHastaInvalida] = useState(false);
   const set = <K extends keyof FiltrosBitacoraTesoreria>(
     key: K,
     valor: FiltrosBitacoraTesoreria[K],
@@ -37,6 +40,7 @@ export function BitacoraTesoreriaToolbar({ filtros, onChange, usuarios }: Props)
           id="bitacora-tes-desde"
           value={filtros.desde}
           onChange={(iso) => set("desde", iso)}
+          onInvalidChange={setDesdeInvalida}
           max={filtros.hasta || undefined}
           calendarMax={filtros.hasta || undefined}
         />
@@ -48,6 +52,7 @@ export function BitacoraTesoreriaToolbar({ filtros, onChange, usuarios }: Props)
           id="bitacora-tes-hasta"
           value={filtros.hasta}
           onChange={(iso) => set("hasta", iso)}
+          onInvalidChange={setHastaInvalida}
           min={filtros.desde || undefined}
           calendarMin={filtros.desde || undefined}
         />
@@ -102,13 +107,23 @@ export function BitacoraTesoreriaToolbar({ filtros, onChange, usuarios }: Props)
         </Select>
       </div>
 
+      {(desdeInvalida || hastaInvalida) && (
+        <p role="status" className="col-span-full text-body-sm text-destructive">
+          Revisa el formato o rango de fechas antes de consultar los resultados.
+        </p>
+      )}
+
       {hayFiltrosBitacoraActivos(filtros) && (
         <div className="col-span-full">
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => onChange({ ...FILTROS_BITACORA_TESORERIA_INICIALES, orden: filtros.orden })}
+            onClick={() => {
+              setDesdeInvalida(false);
+              setHastaInvalida(false);
+              onChange({ ...FILTROS_BITACORA_TESORERIA_INICIALES, orden: filtros.orden });
+            }}
           >
             Limpiar filtros
           </Button>

@@ -76,7 +76,7 @@ export function PasoProbar({ ambiente, resultado, probando, onProbar }: Props) {
             {resultado.facturapi_org_id && (
               <div className="flex items-center gap-1">
                 Org ID:{" "}
-                <Badge variant="secondary" className="font-mono text-2xs">
+                <Badge variant="secondary" className="font-mono text-label">
                   {resultado.facturapi_org_id}
                 </Badge>
               </div>

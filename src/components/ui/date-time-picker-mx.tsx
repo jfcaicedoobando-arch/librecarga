@@ -144,6 +144,8 @@ export function DateTimePickerMx({
               aria-required={ariaRequired}
               aria-invalid={ariaInvalid ?? (showError || undefined)}
               aria-describedby={describedBy}
+              aria-haspopup="dialog"
+              aria-expanded={isOpen}
               maxLength={16}
               className="flex-1 min-w-0 bg-transparent text-base md:text-body outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
             />
@@ -169,12 +171,8 @@ export function DateTimePickerMx({
         </PopoverAnchor>
 
         <DateTimePickerMxPopoverContent
-          horaId={horaId}
-          iso={fechaActiva}
-          hora={hora}
-          min={min}
-          max={max}
-          avisarInhabil={avisarInhabil}
+          horaId={horaId} iso={fechaActiva} hora={hora} min={min} max={max}
+          avisarInhabil={avisarInhabil} rangeError={internalError}
           onSelectDate={(nuevoIso) => emitirFecha(nuevoIso)}
           onChangeHora={cambiarHora}
           onDone={() => { setOpen(false); inputRef.current?.focus(); }}

@@ -45,7 +45,7 @@ export const OperadorCard = memo(function OperadorCard({ operador }: { operador:
             </p>
           </div>
         </div>
-        <Badge variant="outline" className="text-2xs shrink-0">
+        <Badge variant="outline" className="text-label shrink-0">
           {operador.clientes.length} {operador.clientes.length === 1 ? "cliente" : "clientes"}
         </Badge>
       </div>
@@ -112,7 +112,7 @@ export const OperadorCard = memo(function OperadorCard({ operador }: { operador:
           <EmptyStateInline icon={Users} message="Sin clientes activos" className="py-2" />
         ) : (
           <>
-            <ul id={clientesId} className="space-y-0.5 md:max-h-56 md:overflow-y-auto">
+            <ul id={clientesId} className="space-y-0.5 md:max-h-56 md:overflow-y-auto md:overscroll-contain">
               {clientesVisibles.map((c) => (
                 <ClienteExpandible key={c.nombre} cliente={c} />
               ))}

@@ -68,10 +68,10 @@ function ManageSync({ link, suspended, run }: {
         <AlertDialogHeader>
           <AlertDialogTitle>¿Activar los envíos al terminar la suspensión?</AlertDialogTitle>
           <AlertDialogDescription>
-            Al confirmar, los envíos de {link.rfc} quedarán activos y podrán salir en cuanto se levante la suspensión técnica.
+            Al confirmar, los envíos de <span className="font-mono">{link.rfc}</span> quedarán activos y podrán salir en cuanto se levante la suspensión técnica.
             {" "}{link.history_month
               ? "El lote se limita a " + formatDate(link.history_month, "MMMM yyyy") + "."
-              : "Se incluyen los pendientes desde el " + link.cutoff + "."}
+              : "Se incluyen los pendientes desde el " + formatDate(link.cutoff) + "."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -108,8 +108,8 @@ export function ConnectionSummary({ link, total, batchOnly, canManage, run }: {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
       <div>
-        <strong>{link.rfc} · {label(link.state)}</strong>
-        <p className="text-body-sm">Movimientos desde el {link.cutoff} (inclusive) · {total} {total === 1 ? "evento" : "eventos"}{batchOnly ? " del lote" : ""}</p>
+        <strong><span className="font-mono">{link.rfc}</span> · {label(link.state)}</strong>
+        <p className="text-body-sm tabular-nums">Movimientos desde el {formatDate(link.cutoff)} (inclusive) · {total} {total === 1 ? "evento" : "eventos"}{batchOnly ? " del lote" : ""}</p>
         {link.history_month && (
           <p className="mt-2 text-body-sm font-medium">
             Envíos limitados a {formatDate(link.history_month, "MMMM yyyy")}.

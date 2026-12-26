@@ -49,7 +49,7 @@ export function BloqueVinculacion({
         {cotizacionVinculada ? (
           <div className="flex items-center gap-2">
             <Badge variant="success" className="px-3 py-1.5 text-body inline-flex items-center gap-1.5">
-              <Check className="h-3.5 w-3.5" aria-hidden /> Vinculada a {cotizacionVinculada.folio} — {cotizacionVinculada.cliente_nombre}
+              <Check className="h-3.5 w-3.5" aria-hidden /> Vinculada a <span className="font-mono">{cotizacionVinculada.folio}</span> — {cotizacionVinculada.cliente_nombre}
             </Badge>
             {Boolean(onDesvincularCotizacion) && (
               <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0" onClick={() => setDesvincularOpen(true)} aria-label="Desvincular cotización">
@@ -82,7 +82,7 @@ export function BloqueVinculacion({
                       >
                         <Check className={cn("mr-2 h-4 w-4", "opacity-0")} />
                         <span className="truncate">
-                          {cot.folio} — {cot.cliente_nombre} ({cot.origen} → {cot.destino})
+                          <span className="font-mono">{cot.folio}</span> — {cot.cliente_nombre} ({cot.origen} → {cot.destino})
                         </span>
                       </CommandItem>
                     ))}
@@ -120,8 +120,8 @@ export function BloqueVinculacion({
               {expedienteSeleccionado ? (
                 <div className="flex items-center gap-2">
                   <Badge variant="info" className="px-3 py-1.5 text-body inline-flex items-center gap-1.5">
-                    <Package className="h-3.5 w-3.5" aria-hidden /> {expedienteSeleccionado.expediente}
-                    {expedienteSeleccionado.bl_master && ` | BL: ${expedienteSeleccionado.bl_master}`}
+                    <Package className="h-3.5 w-3.5" aria-hidden /> <span className="font-mono">{expedienteSeleccionado.expediente}</span>
+                    {expedienteSeleccionado.bl_master && <>{" | BL: "}<span className="font-mono">{expedienteSeleccionado.bl_master}</span></>}
                     {` (${expedienteSeleccionado.total_embarques} embarque${expedienteSeleccionado.total_embarques > 1 ? 's' : ''})`}
                   </Badge>
                   <Button
@@ -159,8 +159,8 @@ export function BloqueVinculacion({
                               }}
                             >
                               <span className="truncate">
-                                {exp.expediente}
-                                {exp.bl_master && ` | BL: ${exp.bl_master}`}
+                                <span className="font-mono">{exp.expediente}</span>
+                                {exp.bl_master && <>{" | BL: "}<span className="font-mono">{exp.bl_master}</span></>}
                                 <span className="text-muted-foreground ml-1">
                                   ({exp.total_embarques} emb.)
                                 </span>

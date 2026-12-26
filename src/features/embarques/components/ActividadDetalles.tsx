@@ -19,7 +19,7 @@ function DetalleTecnico({ detalles }: Props) {
       <summary className="cursor-pointer underline decoration-dotted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
         Ver detalle técnico
       </summary>
-      <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-muted p-2 text-2xs whitespace-pre-wrap break-words">
+      <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-muted p-2 text-label whitespace-pre-wrap break-words">
         {JSON.stringify(detalles, null, 2)}
       </pre>
     </details>

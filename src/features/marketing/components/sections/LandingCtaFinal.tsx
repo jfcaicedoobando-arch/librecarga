@@ -11,7 +11,7 @@ export function LandingCtaFinal() {
         <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
           {CTA_FINAL.title}
         </h2>
-        <p className="mx-auto mt-5 max-w-xl text-lg text-primary-foreground/80">
+        <p className="mx-auto mt-5 max-w-xl text-section font-normal text-primary-foreground/80">
           {CTA_FINAL.desc}
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

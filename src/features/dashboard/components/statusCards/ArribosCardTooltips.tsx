@@ -3,7 +3,7 @@
  */
 import { Fragment } from "react";
 import { Ship } from "lucide-react";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatPercent } from "@/lib/formatters";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import type { ArribosEsteMes } from "./ArribosCard";
@@ -48,7 +48,7 @@ export function ProfitTooltipContent({ data }: { data: ArribosEsteMes }) {
           <span className="text-body-sm font-semibold">
             Utilidad
             <span className="ml-1.5 text-label font-normal text-muted-foreground tabular-nums">
-              ({margenPct.toFixed(1)}%)
+              ({formatPercent(margenPct, 1)})
             </span>
           </span>
           <span className={`text-card-title font-bold tabular-nums text-right ${profitColor}`}>

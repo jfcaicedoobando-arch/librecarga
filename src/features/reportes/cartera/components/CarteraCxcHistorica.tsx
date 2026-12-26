@@ -14,6 +14,7 @@ import { CarteraBloque } from "./CarteraBloque";
 export function CarteraCxcHistorica() {
   const hoy = useDiaNegocio();
   const [mes, setMes] = useState("");
+  const [mesInvalido, setMesInvalido] = useState(false);
   const fecha = finDeMes(mes);
   const { corte, scope, listo } = useCorteCxc(fecha < hoy ? fecha : "");
   const certificado = corte.data?.estado === "certificado" && !corte.isFetching && !corte.isError && listo ? corte.data : undefined;
@@ -25,7 +26,7 @@ export function CarteraCxcHistorica() {
   }, [certificado, fecha]);
   const revisionCorte = certificado?.revision;
   const leyenda = revisionCorte ? `Corte certificado · Revisión ${revisionCorte}. ${leyendaTcCorte(certificado?.tipoCambio ?? null)}` : "";
-  const exportable = !!certificado && bloques[0].filas.length > 0;
+  const exportable = !!certificado && !mesInvalido && bloques[0].filas.length > 0;
   const { exportarPdf, generandoPdf } = useCarteraPdfExport({
     fechaCorte: fecha, bloques, dataScope, revisionCorte, leyenda, puedeExportar: exportable, busqueda: "",
   });
@@ -39,6 +40,7 @@ export function CarteraCxcHistorica() {
             max={hoy.slice(0, 7)}
             value={mes}
             onChange={setMes}
+            onInvalidChange={setMesInvalido}
             className="w-full sm:w-48 md:w-44"
           />
         </div>

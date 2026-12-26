@@ -7,7 +7,7 @@
  * históricas sin dejar rastro).
  */
 import { Badge } from "@/components/ui/badge";
-import { formatFechaEs } from "@/lib/formatters";
+import { formatFechaEs, formatPercent, formatTipoCambio } from "@/lib/formatters";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useEmbarqueTcContexto } from "@/features/embarques/hooks/useTcEmbarqueDof";
 import type { EmbarqueTcContexto } from "@/features/embarques/services/tcEmbarqueDof";
@@ -21,7 +21,7 @@ interface Props {
   monedas: string[];
 }
 
-const tc = (valor: number) => (valor > 0 ? valor.toFixed(4) : "—");
+const tc = (valor: number) => (valor > 0 ? formatTipoCambio(valor) : "—");
 
 function coincideConDof(tcActual: number, tcDof: number): boolean {
   return tcActual > 0 && tcDof > 0 && Math.abs(tcActual - tcDof) < 0.00005;
@@ -47,14 +47,14 @@ function BadgeDof({ ctx, tcActual }: { ctx: EmbarqueTcContexto; tcActual: number
     return (
       <Badge variant="outline" className="border-muted-foreground/40 text-muted-foreground">
         Diferencia menor · {signo}
-        {pct.toFixed(2)}% vs. DOF
+        {formatPercent(pct, 2)} vs. DOF
       </Badge>
     );
   }
   return (
     <Badge variant="outline" className="border-warning text-warning">
       Capturado a mano · {signo}
-      {pct.toFixed(2)}% vs. DOF
+      {formatPercent(pct, 2)} vs. DOF
     </Badge>
   );
 }
@@ -65,7 +65,7 @@ function ComparativoDof({ ctx, tcActual, puedeAlinear }: { ctx: EmbarqueTcContex
   return (
     <div className="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
       <span>
-        DOF del {formatFechaEs(fechaDof)}: {(ctx.dof?.usdMxn ?? 0).toFixed(4)}
+        DOF del {formatFechaEs(fechaDof)}: <span className="tabular-nums">{formatTipoCambio(ctx.dof?.usdMxn ?? 0)}</span>
       </span>
       <BadgeDof ctx={ctx} tcActual={tcActual} />
       {puedeAlinear && (

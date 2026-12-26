@@ -18,7 +18,7 @@ export interface ResumenConciliacion {
 export function resumenConciliacion(r: ReporteConciliacion | null): ResumenConciliacion {
   if (!r) {
     return {
-      saldoPorMoneda: [], sinMovimiento: 0, descuadres: 0, cuadrado: true,
+      saldoPorMoneda: [], sinMovimiento: 0, descuadres: 0, cuadrado: false,
       mensaje: "Pendiente de comprobación",
     };
   }

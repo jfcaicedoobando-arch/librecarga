@@ -2,6 +2,7 @@ import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/shared/NumericInput";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
+import { hoyMx } from "@/lib/date/hoyMx";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -89,6 +90,7 @@ export function PagoFormFields({ values, onChange, consultaCuentas, tc, onInvali
           title="Fecha de pago"
           value={values.fecha}
           onChange={(v) => onChange("fecha", v)}
+          max={hoyMx()}
           onInvalidChange={onInvalidChange}
           className="w-full"
         />

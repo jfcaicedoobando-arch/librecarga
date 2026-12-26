@@ -1,3 +1,4 @@
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import type { PendingCfdi } from "../hooks/useNuevaFacturaProveedorForm.helpers";
 import type { FacturaFormValues } from "../types";
 import { roundMoney } from "@/lib/financial/financialUtils";
@@ -30,7 +31,9 @@ export function CotejoFacturaPdf({ pending, values, total }: Props) {
   const revisar = campos.filter(item => !item.dato || !item.coincide || item.aviso);
   return (
     <section className="space-y-2 rounded-md border p-4 text-body-sm" role="status">
-      <h3 className="font-medium">{revisar.length ? "Revisa las diferencias con el PDF" : "Lectura del PDF"}</h3>
+      <SectionHeading as="h3" variant="subsection">
+        {revisar.length ? "Revisa las diferencias con el PDF" : "Lectura del PDF"}
+      </SectionHeading>
       {revisar.length > 0 && (
         <ul className="list-disc space-y-1 pl-5">
           {revisar.map(({ campo, dato, coincide, aviso }) => (

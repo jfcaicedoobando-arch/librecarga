@@ -3,6 +3,7 @@
  * El pago sólo puede moverse a otra factura cuando su REP está cancelado.
  */
 import { Ban, CheckCircle2, Clock3, RefreshCw, TriangleAlert } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
@@ -40,19 +41,19 @@ export function PasoCancelarRep({
       {cargando && <p className="text-body text-muted-foreground">Consultando pagos…</p>}
 
       {!cargando && conRep.length === 0 && (
-        <div className="rounded-md border border-success/30 bg-success/5 p-3 text-body flex items-start gap-2">
-          <CheckCircle2 className="size-4 text-success mt-0.5" />
-          <span>
+        <Alert variant="success" role="status">
+          <CheckCircle2 className="h-4 w-4" aria-hidden />
+          <AlertDescription>
             El pago recibido no tiene complemento de pago timbrado. Puedes continuar.
-          </span>
-        </div>
+          </AlertDescription>
+        </Alert>
       )}
 
       {enVerificacion && (
-        <div className="rounded-md border border-warning/30 bg-warning/5 p-3 text-body flex items-start gap-2">
-          <Clock3 className="size-4 text-warning mt-0.5 shrink-0" />
-          <span>{AVISO_REP_EN_VERIFICACION}</span>
-        </div>
+        <Alert variant="warning" role="status">
+          <Clock3 className="h-4 w-4" aria-hidden />
+          <AlertDescription>{AVISO_REP_EN_VERIFICACION}</AlertDescription>
+        </Alert>
       )}
 
       <ul className="space-y-2">

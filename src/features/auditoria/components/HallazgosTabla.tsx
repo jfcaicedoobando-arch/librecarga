@@ -59,7 +59,7 @@ export function HallazgosTabla(props: Props) {
       : []),
     { id: "sev", header: "Severidad", meta: { width: COL_W.fecha },
       cell: ({ row }) => <HallazgoSeveridadBadge severidad={row.original.severidad} /> },
-    { id: "exp", header: "Expediente", meta: { width: COL_W.monto, className: "font-medium tabular-nums text-body-sm" },
+    { id: "exp", header: "Expediente", meta: { width: COL_W.monto, className: "font-mono font-medium tabular-nums text-body-sm" },
       cell: ({ row }) => {
         const h = row.original;
         return (

@@ -18,7 +18,7 @@ export function partidasOperacionesColumns<T extends PartidaEstadoCuenta>(): Col
       header: "Expediente",
       accessorFn: (o) => o.expediente,
       enableSorting: true,
-      meta: { width: COL_W.short, className: "font-medium" },
+      meta: { width: COL_W.short, className: "font-mono font-medium" },
       cell: ({ row }) => <span>{row.original.expediente || "—"}</span>,
     },
     {

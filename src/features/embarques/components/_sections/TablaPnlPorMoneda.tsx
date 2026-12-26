@@ -6,7 +6,7 @@ import { useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatPercent } from "@/lib/formatters";
 import type { FilaPnlContenedor } from "@/features/embarques/services/pnlPorContenedor";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { PNL_UMBRAL_MARGEN_MIN_PCT } from "@/features/embarques/domain/pnlAlertas";
@@ -23,7 +23,7 @@ export function TablaPorMoneda({ moneda, filas }: TablaProps) {
   const margen = total?.margenPct ?? null;
 
   const fmt = useCallback((n: number) => formatCurrency(n, moneda), [moneda]);
-  const pct = (n: number | null) => (n === null ? "n/a" : `${n.toFixed(1)}%`);
+  const pct = (n: number | null) => (n === null ? "n/a" : formatPercent(n, 1));
 
   const columns = useMemo<ColumnDef<FilaPnlContenedor, unknown>[]>(
     () => defineColumns<FilaPnlContenedor>([

@@ -36,8 +36,8 @@ function VistaPreviaCxc({ fecha, hoy, preview }: {
     <p><span className="tabular-nums">{preview.data.filas.length}</span> facturas con saldo al <span className="tabular-nums">{formatDate(fecha)}</span>.</p>
     <ul className="tabular-nums font-medium">{[...totales].map(([moneda, saldo]) => <li key={moneda}>{formatCurrency(saldo, moneda)}</li>)}</ul>
     {preview.data.filas.length > 0 && <details>
-      <summary className="cursor-pointer text-primary hover:underline">Ver saldo por factura</summary>
-      <ul className="mt-2 max-h-60 overflow-y-auto tabular-nums space-y-0.5">
+      <summary className="min-h-11 cursor-pointer rounded-sm py-2 text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-0">Ver saldo por factura</summary>
+      <ul className="mt-2 max-h-60 overflow-y-auto overscroll-contain tabular-nums space-y-0.5">
         {preview.data.filas.map((fila) => (
           <li key={fila.id}>{fila.folio} · {fila.contraparte} · {formatCurrency(fila.saldo, fila.moneda)}</li>
         ))}
@@ -54,15 +54,17 @@ function puedeCertificarCorte(args: {
   fecha: string;
   hoy: string;
   previewFetching: boolean;
+  mesInvalido: boolean;
 }): boolean {
   if (args.isPending || args.evidencia.trim().length < 10) return false;
   if (!args.conApertura) return true;
-  return Boolean(args.huella) && Boolean(args.fecha) && args.fecha < args.hoy && !args.previewFetching;
+  return !args.mesInvalido && Boolean(args.huella) && Boolean(args.fecha) && args.fecha < args.hoy && !args.previewFetching;
 }
 
 export function CertificacionCxcCard() {
   const hoy = useDiaNegocio();
   const [mes, setMes] = useState("");
+  const [mesInvalido, setMesInvalido] = useState(false);
   const [evidencia, setEvidencia] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const fecha = finDeMes(mes);
@@ -72,7 +74,7 @@ export function CertificacionCxcCard() {
 
   const conApertura = Boolean(apertura.data);
   const puedeEnviar = puedeCertificarCorte({
-    isPending: guardar.isPending, evidencia, conApertura, huella, fecha, hoy, previewFetching: preview.isFetching,
+    isPending: guardar.isPending, evidencia, conApertura, huella, fecha, hoy, previewFetching: preview.isFetching, mesInvalido,
   });
 
   const confirmarCertificacion = () => {
@@ -113,6 +115,7 @@ export function CertificacionCxcCard() {
                     value={mes}
                     max={hoy.slice(0, 7)}
                     onChange={(v) => { setMes(v); setEvidencia(""); }}
+                    onInvalidChange={setMesInvalido}
                     className="w-full sm:w-48 md:w-44"
                   />
                 </div>

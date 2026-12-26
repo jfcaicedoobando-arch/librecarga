@@ -9,16 +9,19 @@ interface Props {
   datos: DatosSolicitud;
   set: <K extends keyof DatosSolicitud>(campo: K, valor: DatosSolicitud[K]) => void;
   disabled?: boolean;
+  onFechaInvalidaChange?: (campo: string, invalid: boolean) => void;
 }
 
-export function CamposAlmacenaje({ datos, set, disabled }: Props) {
+export function CamposAlmacenaje({ datos, set, disabled, onFechaInvalidaChange }: Props) {
   return (
     <FormDialogSection title="Almacenaje" description="Fechas estimadas para cotizar la estadía con el almacén proveedor.">
       <CampoFecha id="pr-alm-ingreso" label="Ingreso estimado" required disabled={disabled}
         calendarMax={datos.almacenaje_fecha_salida || undefined}
+        onInvalidChange={onFechaInvalidaChange ? (inv) => onFechaInvalidaChange("ingreso", inv) : undefined}
         value={datos.almacenaje_fecha_ingreso} onChange={(v) => set("almacenaje_fecha_ingreso", v || null)} />
       <CampoFecha id="pr-alm-salida" label="Salida estimada" required disabled={disabled}
         calendarMin={datos.almacenaje_fecha_ingreso || undefined}
+        onInvalidChange={onFechaInvalidaChange ? (inv) => onFechaInvalidaChange("salida", inv) : undefined}
         value={datos.almacenaje_fecha_salida} onChange={(v) => set("almacenaje_fecha_salida", v || null)} />
       <CampoTexto id="pr-alm-cantidad" label="Cantidad para almacenaje" type="number" required disabled={disabled}
         value={datos.almacenaje_cantidad} onChange={(v) => set("almacenaje_cantidad", aNumero(v))} />

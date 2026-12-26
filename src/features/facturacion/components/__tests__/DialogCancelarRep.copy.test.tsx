@@ -19,9 +19,9 @@ describe("Cancelación REP: alcance fiscal, cobro y banco", () => {
 
   it("aceptada explica sólo la baja de su cobro, no que la factura esté completamente sin pagar", () => {
     render(<CancelarRepResultadoAlerts resultado="accepted" />);
-    expect(screen.getByRole("alert")).toHaveTextContent(/Se dio de baja su cobro.*recalculó el saldo/);
-    expect(screen.getByRole("alert")).toHaveTextContent("conservando los demás abonos y créditos");
-    expect(screen.getByRole("alert")).toHaveTextContent("no devuelve dinero en el banco");
+    expect(screen.getByRole("status")).toHaveTextContent(/Se dio de baja su cobro.*recalculó el saldo/);
+    expect(screen.getByRole("status")).toHaveTextContent("conservando los demás abonos y créditos");
+    expect(screen.getByRole("status")).toHaveTextContent("no devuelve dinero en el banco");
   });
 
   it("aceptada con fallo local no anuncia que el cobro ya fue retirado", () => {

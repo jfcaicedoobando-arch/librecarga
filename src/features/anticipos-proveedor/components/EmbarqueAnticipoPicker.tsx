@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { Loader2, X, Ship } from "lucide-react";
 import SearchInput from "@/components/shared/SearchInput";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Button } from "@/components/ui/button";
@@ -38,20 +39,22 @@ export function EmbarqueAnticipoPicker({ value, expediente, onChange }: Props) {
 
   if (value) {
     return (
-      <div className="flex items-center gap-2 rounded-md border border-success/40 bg-success/5 px-3 py-2">
-        <Ship className="h-4 w-4 text-success" />
-        <span className="text-body-sm">Ligado al expediente</span>
-        <Badge variant="outline" className="font-mono">{expediente ?? value.slice(0, 8)}</Badge>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="ml-auto h-7"
-          onClick={() => { onChange(null, null); setTerm(""); }}
-        >
-          <X className="mr-1 h-3.5 w-3.5" /> Quitar
-        </Button>
-      </div>
+      <Alert variant="success" className="px-3 py-2 [&>svg]:left-3 [&>svg]:top-2.5 [&>svg~*]:pl-6">
+        <Ship className="h-4 w-4" aria-hidden />
+        <AlertDescription className="flex flex-wrap items-center gap-2 text-body-sm">
+          <span>Ligado al expediente</span>
+          <Badge variant="outline" className="font-mono">{expediente ?? value.slice(0, 8)}</Badge>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="ml-auto h-7"
+            onClick={() => { onChange(null, null); setTerm(""); }}
+          >
+            <X className="mr-1 h-3.5 w-3.5" aria-hidden /> Quitar
+          </Button>
+        </AlertDescription>
+      </Alert>
     );
   }
 
@@ -86,7 +89,7 @@ export function EmbarqueAnticipoPicker({ value, expediente, onChange }: Props) {
       )}
 
       {estado === "resultados" && (
-        <div className="max-h-48 space-y-1.5 overflow-y-auto">
+        <div className="max-h-48 space-y-1.5 overflow-y-auto overscroll-contain">
           {search.data?.map((e) => (
             <Button
               key={e.embarque_id}

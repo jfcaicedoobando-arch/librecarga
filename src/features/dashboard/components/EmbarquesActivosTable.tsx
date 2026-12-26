@@ -8,7 +8,7 @@ import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDat
 import { EmbarqueMesMobileCard } from "./EmbarqueMesMobileCard";
 import { statusColumn } from "@/components/shared/dataTable/columnBuilders";
 import { sortByString, sortByNumber, sortByDate } from "@/components/shared/dataTable/sortingFns";
-import { formatDate, formatCurrency, getOrigen, getDestino, toTitleCase, PLACEHOLDER_VACIO } from "@/lib/formatters";
+import { formatDate, formatCurrency, formatTipoCambio, getOrigen, getDestino, toTitleCase, PLACEHOLDER_VACIO } from "@/lib/formatters";
 import { ModoIcon } from "@/components/shared/ModoIcon";
 import { KpiCard } from "@/components/shared/KpiCard";
 import type { EmbarqueMesSiguiente, ResumenFacturacion } from "@/features/dashboard/hooks";
@@ -28,7 +28,7 @@ const columns: ColumnDef<EmbarqueMesSiguiente, unknown>[] = defineColumns<Embarq
     id: "expediente", header: "Expediente",
     accessorFn: (e) => e.expediente, enableSorting: true,
     sortFn: sortByString<EmbarqueMesSiguiente>((e) => e.expediente),
-    meta: { className: "font-medium", sticky: true },
+    meta: { className: "font-mono font-medium", sticky: true },
     cell: ({ row }) => row.original.expediente,
   },
   {
@@ -84,7 +84,7 @@ const columns: ColumnDef<EmbarqueMesSiguiente, unknown>[] = defineColumns<Embarq
     cell: ({ row }) => {
       const e = row.original;
       return (
-        <Hint label={`Venta ${formatCurrency(e.ventaMXN, "MXN")} · Costo ${formatCurrency(e.costoMXN, "MXN")} (TC USD ${e.tipoCambioUSD.toFixed(2)})`}>
+        <Hint label={`Venta ${formatCurrency(e.ventaMXN, "MXN")} · Costo ${formatCurrency(e.costoMXN, "MXN")} (TC USD ${formatTipoCambio(e.tipoCambioUSD)})`}>
           <span className={`font-medium ${e.profitMXN >= 0 ? "text-success" : "text-destructive"}`}>
             {formatCurrency(e.profitMXN, "MXN")}
           </span>
@@ -176,7 +176,7 @@ export function EmbarquesActivosTable({ embarques, resumen: resumenCrudo, isLoad
                     delta={`${pctFacturados}%`}
                     className="sm:col-span-2 md:col-span-3 lg:col-span-1"
                   >
-                    <Progress value={pctFacturados} className={`h-1.5 mt-1.5 ${colorClass}`} />
+                    <Progress value={pctFacturados} aria-label={`Embarques facturados: ${pctFacturados}%`} className={`h-1.5 mt-1.5 ${colorClass}`} />
                   </KpiCard>
                 </>
               )}

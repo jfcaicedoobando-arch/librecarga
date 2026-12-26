@@ -1,5 +1,6 @@
 import { Receipt, ArrowRight, AlertTriangle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ROUTES } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
 import { DrilldownRow } from "@/components/shared/dataTable/DrilldownRow";
@@ -52,9 +53,12 @@ export function PortalFacturacionPendienteCard({ montos, total, vencidas, classN
               </p>
               <div className="mt-4 space-y-2">
                 {vencidas > 0 && (
-                  <div className="flex items-center gap-2 text-body-sm p-2 rounded bg-destructive/10 text-destructive">
-                    <span className="font-medium inline-flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5" aria-hidden /> {vencidas} vencida(s)</span>
-                  </div>
+                  <Alert variant="destructive" className="py-2">
+                    <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                    <AlertDescription className="text-body-sm font-medium">
+                      {vencidas} {vencidas === 1 ? "vencida" : "vencidas"}
+                    </AlertDescription>
+                  </Alert>
                 )}
               </div>
               <Button

@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { formatTipoCambio } from "@/lib/formatters/numbers";
 import { tieneSaldoMonetario } from "@/lib/financial/toleranciaPago";
 import { multiplyMoney } from "@/lib/financial/financialUtils";
 /**
@@ -182,7 +183,7 @@ export function totalCartera(filas: readonly FilaCartera[]): TotalesCartera {
 /** Leyenda del TC usado para el encabezado del reporte. */
 export function leyendaTcCorte(tc: TcCorte | null): string {
   if (!tc) return "Sin TC DOF disponible — los montos en divisa se muestran al TC histórico.";
-  const eurSeg = tc.eurMxn && tc.eurMxn > 0 ? ` · EUR/MXN ${tc.eurMxn.toFixed(4)}` : "";
-  const base = `TC DOF USD/MXN ${tc.usdMxn.toFixed(4)}${eurSeg}`;
+  const eurSeg = tc.eurMxn && tc.eurMxn > 0 ? ` · EUR/MXN ${formatTipoCambio(tc.eurMxn)}` : "";
+  const base = `TC DOF USD/MXN ${formatTipoCambio(tc.usdMxn)}${eurSeg}`;
   return tc.exacto ? `${base} (publicado el día del corte)` : `${base} (último publicado: ${tc.fecha})`;
 }

@@ -3,7 +3,7 @@
  *
  * Filtros server en la URL (nuqs), pestaña en ?tab=, con búsqueda, orden y paginación cliente.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -55,6 +55,7 @@ export default function Comisiones() {
     liquidacion: parseAsString.withDefault(""),
   });
 
+  const [periodoInvalido, setPeriodoInvalido] = useState(false);
   const setVendedora = (value: string) => setServer({ v: value === "todas" ? null : value });
   const setEstado = (value: EstadoUrl) => setServer({ estado: value === "todos" ? null : value });
   const setPeriodo = (value: string) => setServer({ m: value || null });
@@ -134,7 +135,7 @@ export default function Comisiones() {
                 </Select>
                 <div className="w-52 max-w-full md:w-45">
                   <Label htmlFor="comisiones-periodo" className="sr-only">Periodo</Label>
-                  <MonthPickerMx id="comisiones-periodo" value={server.m} onChange={setPeriodo} title="Periodo (MM/AAAA)" className="w-full" />
+                  <MonthPickerMx id="comisiones-periodo" value={server.m} onChange={setPeriodo} onInvalidChange={setPeriodoInvalido} errorText={periodoInvalido ? "Usa formato MM/AAAA." : undefined} title="Periodo (MM/AAAA)" className="w-full" />
                 </div>
               </>
             }

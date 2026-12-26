@@ -10,6 +10,7 @@ import {
 } from "@/features/embarques/services/tcEmbarqueDof";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
+import { formatTipoCambio } from "@/lib/formatters";
 
 export function useEmbarqueTcContexto(embarqueId: string | undefined) {
   return useQuery<EmbarqueTcContexto | null>({
@@ -29,7 +30,7 @@ export function useAlinearTcEmbarqueDof(embarqueId: string | undefined) {
     onSuccess: (res) => {
       notifySuccess(undefined, {
         title: "Tipo de cambio actualizado",
-        description: `Ahora usa el DOF (${Number(res.usd_nuevo).toFixed(4)}). El P&L ya se recalculó.`,
+        description: `Ahora usa el DOF (${formatTipoCambio(Number(res.usd_nuevo))}). El P&L ya se recalculó.`,
       });
     },
     onError: (error: Error) => {

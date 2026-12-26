@@ -48,7 +48,7 @@ export function ProveedorDetalleHeader({
       backLabel="Volver a Proveedores"
       icon={<Truck className="h-6 w-6 text-accent shrink-0" />}
       title={nombreFmt}
-      subtitle={rfcFmt ? `RFC / Tax ID · ${rfcFmt}` : undefined}
+      subtitle={rfcFmt ? <span className="font-mono">{`RFC / Tax ID · ${rfcFmt}`}</span> : undefined}
       badge={
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">{categoriaLabel}</Badge>
@@ -79,7 +79,7 @@ export function ProveedorDetalleHeader({
               motivoDeshabilitado={motivoFaltantes}
             />
           )}
-          <Button size="sm" variant={puedeAprobar ? "outline" : "default"} className="min-h-9" onClick={onEditar}>
+          <Button size="sm" variant={puedeAprobar ? "outline" : "default"} className="min-h-11 md:min-h-9" onClick={onEditar}>
             <Pencil className="mr-2 h-4 w-4" /> Editar
           </Button>
           {esNacional && (

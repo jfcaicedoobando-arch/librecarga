@@ -1,3 +1,5 @@
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
 /**
  * Cuerpos del wizard de sustitución (motivo SAT 01). Separados de
  * `DialogSustituirFactura` para respetar el límite de 200 líneas.
@@ -37,19 +39,23 @@ export function ConfirmarBody({
         cancelaremos el CFDI <strong>{numero}</strong> con motivo SAT 01 referenciando
         al UUID de la sustituta.
       </p>
-      <div className={`rounded-md border p-3 text-body-sm ${timbrada ? "border-success/30 bg-success/5" : "border-warning/30 bg-warning/5"}`}>
-        <strong>Estado de la sustituta:</strong>{" "}
-        {isLoading ? "Consultando…" : estadoLabel}
-        {!timbrada && !isLoading && (
-          <div className="mt-1 text-muted-foreground">
-            Debe estar timbrada antes de cancelar la original.
-          </div>
-        )}
-      </div>
-      <div className="rounded-md border border-warning/30 bg-warning/5 p-3 text-body-sm">
-        <strong>Nota:</strong> el SAT puede tardar hasta 72 h en aceptar la cancelación si el
-        CFDI supera $1,000 MXN (regla 2.7.1.34). El sistema hará seguimiento automático.
-      </div>
+      <Alert variant={timbrada ? "success" : "warning"} role="status">
+        <AlertDescription className="text-body-sm">
+          <strong>Estado de la sustituta:</strong>{" "}
+          {isLoading ? "Consultando…" : estadoLabel}
+          {!timbrada && !isLoading && (
+            <div className="mt-1 text-muted-foreground">
+              Debe estar timbrada antes de cancelar la original.
+            </div>
+          )}
+        </AlertDescription>
+      </Alert>
+      <Alert variant="warning" role="status">
+        <AlertDescription className="text-body-sm">
+          <strong>Nota:</strong> el SAT puede tardar hasta 72 h en aceptar la cancelación si el
+          CFDI supera $1,000 MXN (regla 2.7.1.34). El sistema hará seguimiento automático.
+        </AlertDescription>
+      </Alert>
     </div>
   );
 }

@@ -64,7 +64,7 @@ function TrackingUrlField({
       <Input
         id="naviera-tracking-url"
         type="url"
-        placeholder="https://.../track?bl={BL}"
+        placeholder="https://…/track?bl={BL}"
         disabled={disabled}
         value={value}
         aria-invalid={!valida || undefined}
