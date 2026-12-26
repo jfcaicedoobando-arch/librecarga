@@ -69,6 +69,7 @@ describe("RecotizarModal", () => {
 
     if (formaDeCerrar === "Escape") fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     else fireEvent.click(screen.getByRole("button", { name: formaDeCerrar }));
+    fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
     fireEvent.click(screen.getByRole("button", { name: "Reabrir" }));
 
     expect(screen.getByLabelText(/motivo/i)).toHaveValue("");

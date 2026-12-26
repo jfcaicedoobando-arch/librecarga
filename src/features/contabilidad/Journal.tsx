@@ -52,12 +52,14 @@ export function Journal({ org, metric, period }: { org: string; metric: Metric; 
       </SectionHeading>
       {!rows.length && <EmptyStateInline message="Sin registros para esta consulta." />}
       {rows.slice(0, 50).map((line, i) => <JournalEntry key={line.event_id + "-" + page + "-" + i} org={org} line={line} />)}
-      <div className="flex gap-2">
-        <Button variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Anteriores</Button>
-        <Button variant="outline" disabled={rows.length <= 50} onClick={() => setPage(page + 1)}>
-          Siguientes
-        </Button>
-      </div>
+      {(page > 0 || rows.length > 50) && (
+        <div className="flex gap-2">
+          <Button variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Anteriores</Button>
+          <Button variant="outline" disabled={rows.length <= 50} onClick={() => setPage(page + 1)}>
+            Siguientes
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

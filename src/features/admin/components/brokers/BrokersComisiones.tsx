@@ -20,6 +20,7 @@ const mxn = (n: number) => formatCurrency(Number(n), "MXN");
 
 export function BrokersComisiones() {
   const [periodo, setPeriodo] = useState(ymMx);
+  const [periodoInvalido, setPeriodoInvalido] = useState(false);
   const [pagar, setPagar] = useState<string | null>(null);
   const resumen = useResumenComisionesBroker();
   const liqs = useLiquidacionesBroker();
@@ -48,7 +49,7 @@ export function BrokersComisiones() {
     moneyColumn({ id: "pagado", header: "Pagado", accessor: (r) => Number(r.pagado_mxn) }),
     { id: "acciones", header: "Acciones", enableSorting: false, meta: { align: "right" },
       cell: ({ row: { original: r } }) => (
-        <Button size="sm" variant="outline" disabled={Number(r.devengado_mxn) <= 0 || !periodo || liquidar.isPending}
+        <Button size="sm" variant="outline" disabled={Number(r.devengado_mxn) <= 0 || !periodo || periodoInvalido || liquidar.isPending}
           onClick={() => liquidar.mutate({ brokerId: r.broker_id, periodo })}>Liquidar mes</Button>
       ) },
   ]);
@@ -63,7 +64,15 @@ export function BrokersComisiones() {
         </Button>
         <div className="flex flex-wrap items-center gap-2">
           <Label htmlFor="broker-periodo">Mes a liquidar</Label>
-          <MonthPickerMx id="broker-periodo" title="Mes a liquidar" className="w-full sm:w-48 md:w-40" value={periodo} onChange={setPeriodo} />
+          <MonthPickerMx
+            id="broker-periodo"
+            title="Mes a liquidar"
+            className="w-full sm:w-48 md:w-40"
+            value={periodo}
+            onChange={setPeriodo}
+            onInvalidChange={setPeriodoInvalido}
+            disabled={liquidar.isPending}
+          />
         </div>
         </div>
       </div>

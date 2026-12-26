@@ -22,7 +22,7 @@ describe("confirmación refacturación", () => {
     mocks.pending = true;
     render(<RefacturarProformaAccion proformaId="p1" numero="P1" habilitada />);
     fireEvent.click(screen.getByRole("button", { name: /Refacturar desde/ }));
-    expect(screen.getByRole("button", { name: "Preparando…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Procesando…" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancelar" })).toBeDisabled();
   });
   it("no ofrece refacturación si el guard del detalle la prohíbe", () => {

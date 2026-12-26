@@ -107,6 +107,7 @@ export function ProveedorCsfUpdateButton({ proveedor, onUpdate }: Props) {
     }
   };
 
+  const deshabilitado = csfLoading || !organizationId || proveedor.organization_id !== organizationId;
   return (
     <>
       <input
@@ -117,11 +118,11 @@ export function ProveedorCsfUpdateButton({ proveedor, onUpdate }: Props) {
         onChange={handleCsfFile}
       />
       <Hint label="Actualizar datos fiscales desde la Constancia de Situación Fiscal">
-        <span className="inline-flex" tabIndex={0}>
+        <span className="inline-flex" tabIndex={deshabilitado ? 0 : undefined}>
           <Button
             size="sm"
             variant="outline"
-            disabled={csfLoading || !organizationId || proveedor.organization_id !== organizationId}
+            disabled={deshabilitado}
             loading={csfLoading}
             onClick={() => csfInputRef.current?.click()}
           >

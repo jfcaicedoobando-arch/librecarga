@@ -188,7 +188,7 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
           <RevisarEvidencia
             key={activa.linea.id + activa.linea.versionLinea} cuenta={cuenta} linea={activa.linea} datos={q.data}
             ocupado={accion.isPending || q.isFetching}
-            enviar={(tipo, datos) => accion.mutate({ tipo, datos })}
+            enviar={async (tipo, datos) => { try { await accion.mutateAsync({ tipo, datos }); return true; } catch { return false; } }}
           />
         </section>
       )}

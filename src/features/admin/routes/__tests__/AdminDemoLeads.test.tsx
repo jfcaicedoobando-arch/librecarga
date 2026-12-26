@@ -1,10 +1,15 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import AdminDemoLeads from "../AdminDemoLeads";
 
 const ui = vi.hoisted(() => ({ ok: vi.fn(), error: vi.fn(), descargar: vi.fn(), mobile: false }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: ui.ok, notifyError: ui.error }));
 vi.mock("@/lib/downloadBlob", () => ({ descargarBlob: ui.descargar }));
+vi.mock("@/hooks/shared", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/shared")>();
+  return { ...actual, useIsMobile: () => ui.mobile };
+});
 vi.mock("@/hooks/shared/useIsMobile", () => ({ useIsMobile: () => ui.mobile }));
 vi.mock("@/features/admin/hooks", () => ({
   useDemoLeads: () => ({ data: Array.from({ length: 51 }, (_, i) => ({
@@ -18,7 +23,7 @@ afterEach(() => { ui.mobile = false; vi.unstubAllGlobals(); });
 it("distingue el total del bloque visible y avisa cuando no se pudo copiar", async () => {
   const writeText = vi.fn().mockRejectedValueOnce(new Error("denegado")).mockResolvedValue(undefined);
   vi.stubGlobal("navigator", { clipboard: { writeText } });
-  render(<AdminDemoLeads />);
+  render(<MemoryRouter><AdminDemoLeads /></MemoryRouter>);
   expect(screen.queryByText("Nombre 50")).toBeNull();
   fireEvent.click(screen.getByText(/Cargar más contactos/));
   expect(screen.getByText("Nombre 50")).toBeVisible();
@@ -40,7 +45,7 @@ it("renderiza tarjetas en móvil con botones de copiar y cargar más fuera del s
   const writeText = vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   ui.mobile = true;
-  render(<AdminDemoLeads />);
+  render(<MemoryRouter><AdminDemoLeads /></MemoryRouter>);
   expect(screen.queryByRole("table")).toBeNull();
   expect(screen.getByText("Nombre 0")).toBeVisible();
   expect(screen.getByText("ref: https://referrer.example/landing-campaign-long-url")).toBeVisible();

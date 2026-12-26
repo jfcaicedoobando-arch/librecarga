@@ -28,7 +28,7 @@ import { BrandLockup } from "@/components/layout/BrandLockup";
 import { adminGroups } from "./adminSidebarGroups";
 
 export function AdminSidebar() {
-  const { state } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
   const { user, signOut } = useAuth();
@@ -73,8 +73,10 @@ export function AdminSidebar() {
                           to={item.url}
                           end={item.url === "/admin"}
                           aria-label={item.title}
-                          className="hover:bg-sidebar-accent/50 focus-visible:ring-2 focus-visible:ring-ring"
-                          activeClassName="bg-primary/10 text-primary font-medium border-l-2 border-primary"
+                          onClick={() => { if (isMobile) setOpenMobile(false); }}
+                          className={`hover:bg-sidebar-accent/50 focus-visible:ring-2 focus-visible:ring-ring ${
+                            active ? "bg-primary/10 text-primary font-medium border-l-2 border-primary" : ""
+                          }`}
                         >
                           <item.icon className="size-4" />
                           {!collapsed && <span>{item.title}</span>}
@@ -94,7 +96,8 @@ export function AdminSidebar() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
-              className="w-full flex items-center gap-2 rounded-md px-2 py-2 hover:bg-sidebar-accent/50 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              type="button"
+              className="w-full min-h-11 flex items-center gap-2 rounded-md px-2 py-2 hover:bg-sidebar-accent/50 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Menú de usuario"
             >
               <div className="h-7 w-7 rounded-full bg-primary/15 text-primary flex items-center justify-center text-body-sm font-semibold shrink-0">
@@ -118,7 +121,7 @@ export function AdminSidebar() {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => { void signOutWithFeedback(signOut); }}
-              className="text-destructive focus:text-destructive"
+              className="text-destructive focus:bg-destructive/10 focus:text-destructive"
             >
               <LogOut className="size-4 mr-2" /> Cerrar sesión
             </DropdownMenuItem>

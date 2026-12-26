@@ -81,7 +81,7 @@ function Formulario({ documentos, registro, guardar }: {
       <Label htmlFor={fieldId + "-alcance"}>Servicio contratado y último compromiso cumplido</Label>
       <Textarea id={fieldId + "-alcance"} value={alcance} onChange={e => setAlcance(e.target.value)} required maxLength={400} />
       <Label htmlFor={fieldId + "-doc"}>Documento que acredita el cumplimiento</Label>
-      <Select value={documento} onValueChange={setDocumento} required>
+      <Select value={documento || undefined} onValueChange={setDocumento} required>
         <SelectTrigger id={fieldId + "-doc"} className="w-full" aria-required="true">
           <SelectValue placeholder="Selecciona un archivo adjunto" />
         </SelectTrigger>

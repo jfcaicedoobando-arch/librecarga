@@ -15,6 +15,7 @@ describe("AgenteProvisionalDialog", () => {
     expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Nombre *"), { target: { value: "Agente borrador" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Agente provisional" }));
     expect(screen.getByLabelText("Nombre *")).toHaveValue("Agente borrador");

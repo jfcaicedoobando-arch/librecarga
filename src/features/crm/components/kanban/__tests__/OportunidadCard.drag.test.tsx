@@ -58,4 +58,6 @@ it("actualiza el arrastre sin volver a renderizar el contenido de la tarjeta", (
   fireEvent.click(card);
   expect(onClick).toHaveBeenCalledTimes(1);
   expect(perfil.onRender).toHaveBeenCalledTimes(1);
+  expect(card).not.toHaveAttribute("role", "button");
+  expect(card).not.toHaveAttribute("tabindex");
 });

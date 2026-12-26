@@ -69,12 +69,9 @@ function computeReporteIsDirty(f: typeof VACIO, reporte?: CrmReporteRow | null):
 
 export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, onGuardar }: Props) {
   const [f, setF] = useState(VACIO);
+  const [inv, setInv] = useState({ d: false, h: false });
   const { data: etapas = [] } = useEtapasPipeline();
-
-  useEffect(() => {
-    if (!open) return;
-    setF(initialReporteValues(reporte));
-  }, [open, reporte]);
+  useEffect(() => { if (open) { setF(initialReporteValues(reporte)); setInv({ d: false, h: false }); } }, [open, reporte]);
 
   const agrupaciones = AGRUPACIONES[f.objeto];
   const medidas = useMemo(
@@ -92,8 +89,9 @@ export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, on
   };
 
   const rangoInvalido = !!f.desde && !!f.hasta && f.desde > f.hasta;
+  const fechasInvalidas = rangoInvalido || inv.d || inv.h;
   const guardar = () => {
-    if (rangoInvalido) return;
+    if (fechasInvalidas) return;
     const error = validarReporte({ nombre: f.nombre, objeto: f.objeto, medida: f.medida, agrupacion: f.agrupacion });
     if (error) {
       notifyError(undefined, { title: "Revisa el reporte", description: error, method: "CRM_REPORTE_VALIDAR" });
@@ -127,7 +125,7 @@ export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, on
           onConfirm={guardar}
           confirmLabel={guardando ? "Guardando…" : "Guardar reporte"}
           loading={guardando}
-          disabled={guardando || rangoInvalido}
+          disabled={guardando || fechasInvalidas}
         />
       )}
     >
@@ -168,11 +166,11 @@ export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, on
       <FormDialogSection title="Filtros opcionales">
         <div className="space-y-2">
           <Label htmlFor="rep-desde">Creados desde (opcional)</Label>
-          <DatePickerMx id="rep-desde" calendarLabel="Abrir calendario de fecha inicial" calendarMax={f.hasta || undefined} aria-invalid={rangoInvalido} aria-describedby={rangoInvalido ? "rep-rango-error" : undefined} value={f.desde} onChange={(v) => setF((p) => ({ ...p, desde: v }))} className="w-full" />
+          <DatePickerMx id="rep-desde" calendarLabel="Abrir calendario de fecha inicial" calendarMax={f.hasta || undefined} disabled={guardando} onInvalidChange={(d) => setInv((p) => (p.d === d ? p : { ...p, d }))} aria-invalid={rangoInvalido} aria-describedby={rangoInvalido ? "rep-rango-error" : undefined} value={f.desde} onChange={(v) => setF((p) => ({ ...p, desde: v }))} className="w-full" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="rep-hasta">Creados hasta (opcional)</Label>
-          <DatePickerMx id="rep-hasta" calendarLabel="Abrir calendario de fecha final" calendarMin={f.desde || undefined} aria-invalid={rangoInvalido} aria-describedby={rangoInvalido ? "rep-rango-error" : undefined} value={f.hasta} onChange={(v) => setF((p) => ({ ...p, hasta: v }))} className="w-full" />
+          <DatePickerMx id="rep-hasta" calendarLabel="Abrir calendario de fecha final" calendarMin={f.desde || undefined} disabled={guardando} onInvalidChange={(h) => setInv((p) => (p.h === h ? p : { ...p, h }))} aria-invalid={rangoInvalido} aria-describedby={rangoInvalido ? "rep-rango-error" : undefined} value={f.hasta} onChange={(v) => setF((p) => ({ ...p, hasta: v }))} className="w-full" />
         </div>
         {rangoInvalido && <p id="rep-rango-error" role="alert" className="text-body-sm text-destructive md:col-span-2">La fecha inicial debe ser anterior o igual a la final.</p>}
         {f.objeto === "oportunidad" && (

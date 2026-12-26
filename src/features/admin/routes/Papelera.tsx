@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, RotateCcw, X } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,11 +9,13 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
   SelectGroup, SelectLabel,
 } from "@/components/ui/select";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import PaginationControls from "@/components/shared/PaginationControls";
 import DoubleConfirmDeleteDialog from "@/components/shared/DoubleConfirmDeleteDialog";
 import { usePermissions, useDocumentTitle } from "@/hooks/shared";
 import { Navigate } from "react-router";
 import { usePapelera, type SoftTable, type TrashRow } from "@/features/admin/hooks";
+import { formatFechaSegura } from "@/lib/formatters";
 import { TABLAS, GRUPOS } from "./papelera/tablas";
 import { buildPapeleraColumns } from "./papelera/columns";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
@@ -32,31 +34,12 @@ function calcularPaginacionPapelera(args: {
   };
 }
 
-function PapeleraPaginacion({
-  page,
-  canNext,
-  isLoading,
-  onPrev,
-  onNext,
-}: {
-  page: number;
-  canNext: boolean;
-  isLoading: boolean;
-  onPrev: () => void;
-  onNext: () => void;
+function PapeleraPaginacion({ page, canNext, totalTabla, pageSize, isLoading, onChange }: {
+  page: number; canNext: boolean; totalTabla: number | null; pageSize: number; isLoading: boolean; onChange: (p: number) => void;
 }) {
-  if (page === 0 && !canNext) return null;
-  return (
-    <div className="flex items-center justify-end gap-2">
-      <span className="text-body-sm text-muted-foreground mr-2">Página {page + 1}</span>
-      <Button variant="outline" size="sm" disabled={page === 0 || isLoading} onClick={onPrev}>
-        Anterior
-      </Button>
-      <Button variant="outline" size="sm" disabled={!canNext || isLoading} onClick={onNext}>
-        Siguiente
-      </Button>
-    </div>
-  );
+  if (isLoading) return null;
+  const totalPages = totalTabla !== null ? Math.max(1, Math.ceil(totalTabla / pageSize)) : (canNext ? page + 2 : page + 1);
+  return <PaginationControls page={page} totalPages={totalPages} total={totalTabla ?? undefined} pageSize={pageSize} onPageChange={onChange} hideWhenSinglePage />;
 }
 
 export default function Papelera() {
@@ -93,14 +76,14 @@ export default function Papelera() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<Trash2 className="h-6 w-6" />}
+        icon={<Trash2 className="h-6 w-6 text-accent" />}
         title="Papelera"
         description="Registros eliminados. Restaura o purga definitivamente. Al restaurar un embarque, sus contenedores, documentos, notas, eventos, facturas, seguros y conceptos se recuperan juntos."
       />
 
       <div className="flex items-center gap-3 flex-wrap">
         <Select value={tabla} onValueChange={(v) => setTabla(v as SoftTable)}>
-          <SelectTrigger className="w-[320px]" aria-label="Categoría de la papelera">
+          <SelectTrigger className="w-full sm:w-80" aria-label="Categoría de la papelera">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -146,25 +129,39 @@ export default function Papelera() {
           {isError ? (
             <ErrorState className="m-4" onRetry={() => void refetch()} />
           ) : (
-          <DataTable
+          <ResponsiveDataTable
             columns={columns}
             data={rows}
             isLoading={isLoading}
             rowKey={(r) => r.id}
             emptyMessage={categoria ? `Sin registros eliminados en «${categoria}».` : "Sin registros eliminados en esta categoría."}
             density={TABLE_DENSITY.listado}
+            mobileCard={(r) => {
+              const ocupado = restore.isPending || purge.isPending;
+              return (
+                <div className="space-y-2 text-body-sm">
+                  <p className="font-medium break-words">{r.label}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
+                    <span className="tabular-nums">{formatFechaSegura(r.deleted_at, "dd/MM/yyyy HH:mm")}</span>
+                    <span className="truncate">{r.deleted_by_email ?? (r.deleted_by ? r.deleted_by.slice(0, 8) : "—")}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" className="min-h-11" onClick={() => { if (!ocupado) restore.mutate(r.id); }} disabled={ocupado}>
+                      <RotateCcw className="size-3.5 mr-1" /> Restaurar
+                    </Button>
+                    <Button size="sm" variant="destructive" className="min-h-11" onClick={() => setPurgeTarget(r)} disabled={ocupado}>
+                      <X className="size-3.5 mr-1" /> Purgar
+                    </Button>
+                  </div>
+                </div>
+              );
+            }}
           />
           )}
         </CardContent>
       </Card>
 
-      <PapeleraPaginacion
-        page={page}
-        canNext={canNext}
-        isLoading={isLoading}
-        onPrev={() => setPage((p) => Math.max(0, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
-      />
+      <PapeleraPaginacion page={page} canNext={canNext} totalTabla={totalTabla} pageSize={pageSize} isLoading={isLoading} onChange={setPage} />
 
       <DoubleConfirmDeleteDialog
         open={!!purgeTarget}

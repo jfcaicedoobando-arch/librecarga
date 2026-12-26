@@ -62,7 +62,15 @@ export function NumerosFields({ form, setForm, errores }: NumerosProps) {
   );
 }
 
-export function VigenciaFields({ form, setForm, errores }: NumerosProps) {
+interface VigenciaProps extends NumerosProps {
+  disabled?: boolean;
+  onDesdeInvalidChange?: (invalid: boolean) => void;
+  onHastaInvalidChange?: (invalid: boolean) => void;
+}
+
+export function VigenciaFields({
+  form, setForm, errores, disabled = false, onDesdeInvalidChange, onHastaInvalidChange,
+}: VigenciaProps) {
   const id = useId();
   const errorDesde = errores?.vigente_desde && !form.vigente_desde ? "Captura la fecha de inicio de vigencia." : null;
   const errorHasta = errores?.vigente_hasta
@@ -77,6 +85,8 @@ export function VigenciaFields({ form, setForm, errores }: NumerosProps) {
           calendarLabel="Elegir inicio de vigencia"
           value={form.vigente_desde}
           calendarMax={form.vigente_hasta || undefined}
+          disabled={disabled}
+          onInvalidChange={onDesdeInvalidChange}
           onChange={(v) => setForm({ ...form, vigente_desde: v })}
           errorText={errorDesde}
           className="w-full"
@@ -89,6 +99,8 @@ export function VigenciaFields({ form, setForm, errores }: NumerosProps) {
           calendarLabel="Elegir término de vigencia"
           value={form.vigente_hasta}
           calendarMin={form.vigente_desde || undefined}
+          disabled={disabled}
+          onInvalidChange={onHastaInvalidChange}
           onChange={(v) => setForm({ ...form, vigente_hasta: v })}
           errorText={errorHasta}
           className="w-full"

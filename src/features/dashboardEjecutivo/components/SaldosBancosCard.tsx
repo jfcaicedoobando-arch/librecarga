@@ -48,7 +48,7 @@ export function SaldosBancosCard({ cuentas }: Props) {
       ),
     },
     {
-      id: "saldo", header: "Saldo", meta: { width: COL_W.monto, align: "right" },
+      id: "saldo", header: "Saldo", meta: { width: COL_W.monto, align: "right", className: "tabular-nums" },
       cell: ({ row }) => formatCurrency(row.original.saldo, row.original.moneda),
     },
   ]);

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormField } from "@/components/shared/FormField";
 import {
@@ -70,6 +71,7 @@ export function DialogCategoria({ open, onOpenChange, categoria }: Props) {
     }
   };
 
+  const busy = crear.isPending || actualizar.isPending;
   const tipoActual = TIPO_CONTABLE_OPCIONES.find((o) => o.value === tipoContable);
   const isDirty = categoria
     ? (nombre !== categoria.nombre || orden !== categoria.orden || activa !== categoria.activa
@@ -85,20 +87,21 @@ export function DialogCategoria({ open, onOpenChange, categoria }: Props) {
       description="Categorías de gasto para el presupuesto y el cálculo de cobertura de gastos fijos del dashboard."
       size="lg"
       isDirty={isDirty}
+      busy={busy}
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button onClick={submit} disabled={crear.isPending || actualizar.isPending}>Guardar</Button>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={busy} />
+          <Button onClick={submit} disabled={busy} loading={busy}>Guardar</Button>
         </>
       }
     >
       <div className="space-y-3">
         <div>
           <Label htmlFor="categoria-nombre">Nombre *</Label>
-          <Input id="categoria-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej. Servicios profesionales" />
+          <Input id="categoria-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} disabled={busy} placeholder="Ej. Servicios profesionales" />
         </div>
         <FormField label="Tipo contable" required className="space-y-0">
-          <Select value={tipoContable} onValueChange={(v) => setTipoContable(v as TipoContable)}>
+          <Select value={tipoContable} onValueChange={(v) => setTipoContable(v as TipoContable)} disabled={busy}>
             <SelectTrigger aria-required aria-describedby={tipoActual ? tipoContableAyudaId : undefined}><SelectValue /></SelectTrigger>
             <SelectContent>
               {TIPO_CONTABLE_OPCIONES.map((o) => (
@@ -110,10 +113,10 @@ export function DialogCategoria({ open, onOpenChange, categoria }: Props) {
         </FormField>
         <div>
           <Label htmlFor="categoria-orden">Orden</Label>
-          <Input id="categoria-orden" type="number" inputMode="numeric" value={orden} onChange={(e) => setOrden(Number(e.target.value))} />
+          <Input id="categoria-orden" type="number" inputMode="numeric" value={orden} onChange={(e) => setOrden(Number(e.target.value))} disabled={busy} />
         </div>
         <div className="flex items-center gap-2">
-          <Checkbox id="categoria-activa" checked={activa} onCheckedChange={(v) => setActiva(!!v)} />
+          <Checkbox id="categoria-activa" checked={activa} onCheckedChange={(v) => setActiva(!!v)} disabled={busy} />
           <Label htmlFor="categoria-activa" size="sm">Activa</Label>
         </div>
       </div>

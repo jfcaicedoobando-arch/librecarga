@@ -40,15 +40,16 @@ export function PnlTcAlinearDialog({ embarqueId, fecha, tcActual, tcDof }: Props
         <AlertDialogHeader>
           <AlertDialogTitle>¿Alinear el tipo de cambio al DOF?</AlertDialogTitle>
           <AlertDialogDescription>
-            El T/C USD del embarque pasará de {tcActual.toFixed(4)} a {tcDof.toFixed(4)} (DOF del{" "}
+            El T/C USD del embarque pasará de <span className="tabular-nums">{tcActual.toFixed(4)}</span> a{" "}
+            <span className="tabular-nums">{tcDof.toFixed(4)}</span> (DOF del{" "}
             {formatFechaEs(fecha)}). Esto recalcula el P&L y todas las conversiones a pesos de este
             expediente. Queda registrado en la bitácora.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel disabled={alinear.isPending}>Cancelar</AlertDialogCancel>
           <AlertDialogAction onClick={() => alinear.mutate(fecha)} disabled={alinear.isPending}>
-            Sí, usar el del DOF
+            {alinear.isPending ? "Aplicando…" : "Sí, usar el del DOF"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

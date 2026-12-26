@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useForm, useWatch } from "react-hook-form";
 import type { CotizacionFormValues } from "@/features/cotizacion/hooks";
 import NoMaritimoFields from "../NoMaritimoFields";
@@ -27,6 +27,7 @@ function Harness() {
       <output data-testid="validez">
         {validez instanceof Date ? validez.toISOString().slice(0, 10) : "none"}
       </output>
+      <output data-testid="frecuencia">{useWatch({ control: ctx.control, name: "frecuencia" })}</output>
     </>
   );
 }
@@ -41,5 +42,12 @@ describe("NoMaritimoFields", () => {
 
     fireEvent.change(input, { target: { value: "" } });
     expect(screen.getByTestId("validez")).toHaveTextContent("none");
+  });
+
+  it("permite seleccionar la frecuencia", async () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.click(within(await screen.findByRole("listbox")).getByRole("option", { name: "Semanal" }));
+    expect(screen.getByTestId("frecuencia")).toHaveTextContent("Semanal");
   });
 });

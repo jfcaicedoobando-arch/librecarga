@@ -30,7 +30,7 @@ export default function AdminAuditoriaPlataforma() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<ShieldCheck className="h-6 w-6" />}
+        icon={<ShieldCheck className="h-6 w-6 text-accent" />}
         title="Auditoría de plataforma"
         description="Salud global de Libre Carga: uso por organización, errores e integridad cross-tenant."
       />

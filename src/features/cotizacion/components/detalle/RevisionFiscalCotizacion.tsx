@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { FileCheck2 } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -43,15 +44,18 @@ function DialogoRevision({ cotizacion, fiscal, cerrar }: Props & { cerrar: () =>
     <FormDialogShell
       open
       onOpenChange={(open) => { if (!open && !revision.isPending) cerrar(); }}
+      busy={revision.isPending}
+      isDirty={motivo.trim().length > 0}
       icon={FileCheck2}
       title="Revisión fiscal de la cotización"
       description="Compara el desglose aprobado con el vigente. La cotización volverá a borrador para autorizar los importes de nuevo."
       size="2xl"
       footer={
         <>
-          <Button variant="outline" onClick={cerrar} disabled={revision.isPending}>Cancelar</Button>
+          <FormDialogCancelarBoton onCancelar={cerrar} disabled={revision.isPending} />
           <Button
             disabled={!verificado || motivo.trim().length < 10 || revision.isPending}
+            loading={revision.isPending}
             onClick={() => revision.mutate(
               { cotizacionId: cotizacion.id, fingerprint: fiscal.conceptos_fingerprint, motivo: motivo.trim() },
               { onSuccess: cerrar },
@@ -75,7 +79,7 @@ function DialogoRevision({ cotizacion, fiscal, cerrar }: Props & { cerrar: () =>
         </div>
         <div className="space-y-2">
           <Label htmlFor="motivo-revision-isr">Motivo de la revisión (mínimo 10 caracteres)</Label>
-          <Textarea id="motivo-revision-isr" value={motivo} onChange={(event) => setMotivo(event.target.value)} />
+          <Textarea id="motivo-revision-isr" value={motivo} disabled={revision.isPending} onChange={(event) => setMotivo(event.target.value)} />
         </div>
       </div>
     </FormDialogShell>

@@ -26,6 +26,8 @@ type Props = {
   setCsdCargado: (v: boolean) => void;
   csdVence: string;
   setCsdVence: (v: string) => void;
+  disabled?: boolean;
+  onCsdFechaInvalidaChange?: (invalid: boolean) => void;
 };
 
 export default function FacturapiCredencialesForm(props: Props) {
@@ -33,7 +35,7 @@ export default function FacturapiCredencialesForm(props: Props) {
     orgId, ambiente, setAmbiente, facturapiOrgId, setFacturapiOrgId,
     sandboxLast4, liveLast4,
     datosFiscales, setDatosFiscales, csdCargado, setCsdCargado,
-    csdVence, setCsdVence,
+    csdVence, setCsdVence, disabled, onCsdFechaInvalidaChange,
   } = props;
 
   return (
@@ -100,7 +102,13 @@ export default function FacturapiCredencialesForm(props: Props) {
         </div>
         <div className="space-y-1">
           <Label htmlFor="csd_vence">CSD vence</Label>
-          <DatePickerMx id="csd_vence" value={csdVence} onChange={setCsdVence} />
+          <DatePickerMx
+            id="csd_vence"
+            value={csdVence}
+            onChange={setCsdVence}
+            onInvalidChange={onCsdFechaInvalidaChange}
+            disabled={disabled}
+          />
         </div>
       </div>
     </>

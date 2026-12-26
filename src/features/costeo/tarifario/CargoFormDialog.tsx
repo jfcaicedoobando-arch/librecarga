@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { listarEntidadesCargo, guardarCargo, type CargoTarifario, type TipoCargo } from "./cargosService";
@@ -70,7 +71,7 @@ function CargoEntidadField({
   return (
     <div className="space-y-1 md:col-span-2">
       <Label htmlFor="cargo-entidad">{tipo === "fob" ? "Agente" : "Naviera"}</Label>
-      <Select value={entidad} onValueChange={setEntidad} disabled={disabled}>
+      <Select value={entidad || undefined} onValueChange={setEntidad} disabled={disabled}>
         <SelectTrigger id="cargo-entidad" aria-invalid={invalida || undefined} aria-describedby={invalida ? "cargo-entidad-error" : undefined}>
           <SelectValue placeholder="Selecciona" />
         </SelectTrigger>
@@ -126,7 +127,7 @@ export function CargoFormDialog({ tipo, orgId, cargo, onClose, onSaved }: Props)
     <FormDialogShell open onOpenChange={(o) => { if (!o && !busy) onClose(); }} icon={Receipt} busy={busy} isDirty={isDirty}
       title={cargo ? "Editar cargo" : "Nuevo cargo"}
       footer={<>
-        <Button variant="outline" onClick={onClose} disabled={busy}>Cancelar</Button>
+        <FormDialogCancelarBoton onCancelar={onClose} disabled={busy} />
         <Button onClick={() => void guardar()} disabled={busy || (sinOpciones && !entidad)} loading={busy}>
           {busy ? "Guardando cargo…" : "Guardar"}
         </Button>

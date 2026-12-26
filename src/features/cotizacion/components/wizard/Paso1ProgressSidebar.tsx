@@ -77,7 +77,7 @@ export default function Paso1ProgressSidebar({ esMaritimo }: Props) {
           <ul className="mt-2 flex flex-wrap gap-1">
             {faltantes.map((seccion) => (
               <li key={seccion.id}>
-                <button type="button" className="rounded-md px-3 py-2 text-body-sm hover:bg-muted"
+                <button type="button" className="rounded-md px-3 py-2 text-body-sm hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={() => navigateTo(seccion.id, true)}>
                   {seccion.label}
                 </button>
@@ -122,7 +122,7 @@ export default function Paso1ProgressSidebar({ esMaritimo }: Props) {
                 // Estado accesible de "sección actual" (antes sólo era color).
                 aria-current={isActive ? "true" : undefined}
                 className={cn(
-                  "w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left text-body transition-colors",
+                  "w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left text-body transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                   "hover:bg-muted/60",
                   isActive && "bg-primary/10 text-primary font-medium",
                 )}

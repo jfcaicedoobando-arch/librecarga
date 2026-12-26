@@ -71,7 +71,7 @@ export function EditarPlantillaDialog({ plantilla, organizationId, open, onOpenC
       footer={
         <>
           <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={actualizar.isPending} />
-          <Button onClick={handleGuardar} disabled={!puede || actualizar.isPending}>
+          <Button onClick={handleGuardar} disabled={!puede || actualizar.isPending} loading={actualizar.isPending}>
             Guardar cambios
           </Button>
         </>
@@ -85,6 +85,7 @@ export function EditarPlantillaDialog({ plantilla, organizationId, open, onOpenC
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             maxLength={80}
+            disabled={actualizar.isPending}
             autoFocus
           />
         </div>
@@ -96,12 +97,13 @@ export function EditarPlantillaDialog({ plantilla, organizationId, open, onOpenC
             onChange={(e) => setDescripcion(e.target.value)}
             rows={2}
             maxLength={200}
+            disabled={actualizar.isPending}
           />
         </div>
       </FormDialogSection>
 
       <FormDialogSection title="Visibilidad" flat>
-        <RadioGroup value={visibilidad} onValueChange={(v) => setVisibilidad(v as PlantillaVisibilidad)}>
+        <RadioGroup value={visibilidad} disabled={actualizar.isPending} onValueChange={(v) => setVisibilidad(v as PlantillaVisibilidad)}>
           <div className="flex items-start gap-2">
             <RadioGroupItem value="yo" id="ep-vis-yo" className="mt-1" />
             <Label htmlFor="ep-vis-yo" className="font-normal cursor-pointer">

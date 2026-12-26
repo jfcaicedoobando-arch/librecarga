@@ -37,6 +37,8 @@ export function BitacoraTesoreriaToolbar({ filtros, onChange, usuarios }: Props)
           id="bitacora-tes-desde"
           value={filtros.desde}
           onChange={(iso) => set("desde", iso)}
+          max={filtros.hasta || undefined}
+          calendarMax={filtros.hasta || undefined}
         />
       </div>
 
@@ -46,6 +48,8 @@ export function BitacoraTesoreriaToolbar({ filtros, onChange, usuarios }: Props)
           id="bitacora-tes-hasta"
           value={filtros.hasta}
           onChange={(iso) => set("hasta", iso)}
+          min={filtros.desde || undefined}
+          calendarMin={filtros.desde || undefined}
         />
       </div>
 
@@ -55,7 +59,7 @@ export function BitacoraTesoreriaToolbar({ filtros, onChange, usuarios }: Props)
           value={filtros.tipo}
           onValueChange={(v) => set("tipo", v as TipoMovimientoBitacora)}
         >
-          <SelectTrigger id="bitacora-tes-tipo" className="h-9">
+          <SelectTrigger id="bitacora-tes-tipo">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -69,7 +73,7 @@ export function BitacoraTesoreriaToolbar({ filtros, onChange, usuarios }: Props)
       <div className="space-y-1">
         <Label htmlFor="bitacora-tes-usuario">Usuario / operador</Label>
         <Select value={filtros.usuario} onValueChange={(v) => set("usuario", v)}>
-          <SelectTrigger id="bitacora-tes-usuario" className="h-9">
+          <SelectTrigger id="bitacora-tes-usuario">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -87,7 +91,7 @@ export function BitacoraTesoreriaToolbar({ filtros, onChange, usuarios }: Props)
           value={filtros.orden}
           onValueChange={(v) => set("orden", v as OrdenBitacora)}
         >
-          <SelectTrigger id="bitacora-tes-orden" className="h-9">
+          <SelectTrigger id="bitacora-tes-orden">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -19,9 +19,10 @@ interface Props {
   form: LeadIcpForm;
   set: <K extends keyof LeadIcpForm>(k: K, v: LeadIcpForm[K]) => void;
   canEdit: boolean;
+  onFechaInvalidaChange?: (invalid: boolean) => void;
 }
 
-export default function LeadIcpFields({ form, set, canEdit }: Props) {
+export default function LeadIcpFields({ form, set, canEdit, onFechaInvalidaChange }: Props) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div className="space-y-1">
@@ -177,6 +178,7 @@ export default function LeadIcpFields({ form, set, canEdit }: Props) {
           calendarLabel="Abrir calendario de fecha de nutrición"
           value={form.fecha_nutricion}
           onChange={(v) => set("fecha_nutricion", v)}
+          onInvalidChange={onFechaInvalidaChange}
           disabled={!canEdit}
           className="w-full"
         />

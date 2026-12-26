@@ -79,7 +79,7 @@ export default function QuickCreateOportunidadDialog({ open, onOpenChange, onCre
             {etapasAbiertas.length === 0 ? (
               <p role="alert" className="text-body-sm text-destructive">{MSG_SIN_ETAPA_ABIERTA}</p>
             ) : (
-              <Select value={etapa?.id ?? ""} onValueChange={setEtapaId}>
+              <Select value={etapa?.id || undefined} onValueChange={setEtapaId}>
                 <SelectTrigger id="qc-oportunidad-etapa"><SelectValue placeholder="Selecciona una etapa" /></SelectTrigger>
                 <SelectContent>
                   {etapasAbiertas.map((e) => <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>)}

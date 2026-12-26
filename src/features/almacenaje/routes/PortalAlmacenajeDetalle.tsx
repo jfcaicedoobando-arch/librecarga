@@ -36,12 +36,13 @@ function SolicitarSalida({ servicio }: { servicio: PortalAlmacenaje }) {
   const [comentario, setComentario] = useState("");
   const pendiente = servicio.salida?.estado === "solicitada";
   const texto = !servicio.fecha_ingreso_real ? "Disponible al confirmar el ingreso" : pendiente ? "Salida ya solicitada" : "Enviar solicitud de salida";
+  const bloqueado = pendiente || !servicio.fecha_ingreso_real || solicitud.isPending;
   return <Card><CardHeader><CardTitle>Solicitar salida</CardTitle></CardHeader><CardContent className="space-y-3">
     <div className="grid gap-1.5"><Label htmlFor="fecha-salida-portal">Fecha deseada</Label>
-      <DatePickerMx id="fecha-salida-portal" calendarMin={hoyMx()} value={fecha} allowClear={false} disabled={solicitud.isPending} onInvalidChange={setFechaInvalida} onChange={(v) => setFecha(v)} /></div>
+      <DatePickerMx id="fecha-salida-portal" min={hoyMx()} value={fecha} allowClear={false} disabled={bloqueado} onInvalidChange={setFechaInvalida} onChange={(v) => setFecha(v)} /></div>
     <div className="grid gap-1.5"><Label htmlFor="comentario-salida-portal">Comentario para operaciones</Label>
-      <Textarea id="comentario-salida-portal" maxLength={500} value={comentario} onChange={(e) => setComentario(e.target.value)} /></div>
-    <Button disabled={!fecha || fechaInvalida || pendiente || !servicio.fecha_ingreso_real || solicitud.isPending}
+      <Textarea id="comentario-salida-portal" maxLength={500} value={comentario} disabled={bloqueado} onChange={(e) => setComentario(e.target.value)} /></div>
+    <Button loading={solicitud.isPending} disabled={!fecha || fechaInvalida || bloqueado}
       onClick={() => solicitud.mutate({ fecha, comentario: comentario.trim() })}>{texto}</Button>
   </CardContent></Card>;
 }
@@ -56,12 +57,12 @@ function Contenido({ servicio }: { servicio: PortalAlmacenaje }) {
         <p>{servicio.descripcion_mercancia ?? "Mercancía almacenada"}</p>
         <p>Ingreso: <strong>{servicio.fecha_ingreso_real ? formatDate(servicio.fecha_ingreso_real) : "Pendiente"}</strong></p>
         <p>Salida: <strong>{servicio.fecha_salida_real ? formatDate(servicio.fecha_salida_real) : "Pendiente"}</strong></p>
-        {servicio.dias_estadia != null && <p>Días transcurridos: <strong>{servicio.dias_estadia}</strong></p>}
+        {servicio.dias_estadia != null && <p className="tabular-nums">Días transcurridos: <strong>{servicio.dias_estadia}</strong></p>}
       </CardContent></Card>
       <UltimaSalida servicio={servicio} />
     </div>
     <Card><CardHeader><CardTitle>Cargos de venta</CardTitle></CardHeader><CardContent className="space-y-2">
-      {servicio.ventas.map((v, i) => <div key={`${v.descripcion}-${i}`} className="flex justify-between gap-3 border-b pb-2 last:border-0">
+      {servicio.ventas.map((v, i) => <div key={`${v.descripcion}-${i}`} className="flex justify-between gap-3 border-b pb-2 last:border-0 tabular-nums">
         <span>{v.descripcion} · {v.cantidad} × {formatCurrency(v.precio_unitario, v.moneda)}</span><strong>{formatCurrency(v.total, v.moneda)}</strong></div>)}
     </CardContent></Card>
     {!servicio.fecha_salida_real && <SolicitarSalida servicio={servicio} />}

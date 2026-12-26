@@ -5,6 +5,8 @@ export function useContenedorEstrecho(umbral: number) {
   const [estrecho, cambiar] = useState(false);
   const medir = useCallback((nodo: HTMLDivElement | null) => {
     if (!nodo) return;
+    const inicial = nodo.getBoundingClientRect().width;
+    if (inicial > 0) cambiar(inicial < umbral);
     const observador = new ResizeObserver(([entrada]) => {
       if (entrada.contentRect.width > 0) cambiar(entrada.contentRect.width < umbral);
     });

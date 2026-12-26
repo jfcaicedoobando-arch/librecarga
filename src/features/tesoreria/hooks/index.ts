@@ -25,7 +25,6 @@ export {
 } from "./useTesoreriaMovimientos";
 export { useResumenTesoreria } from "./useResumenTesoreria";
 export { useFlujoProyectado } from "./useFlujoProyectado";
-;
 export * from "./useMovimientosPendientes";
 export { usePagosProgramables } from "./usePagosProgramables";
 export type { VinculoPdfMovimiento } from "./useVinculosPdfPorMovimiento";

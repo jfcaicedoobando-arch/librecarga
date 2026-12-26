@@ -26,7 +26,7 @@ export default function CrmEmpresas() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<Building2 className="h-6 w-6 text-primary" />}
+        icon={<Building2 className="h-6 w-6 text-accent" />}
         title="Empresas"
         description="Empresas del CRM con sus contactos y oportunidades."
         actions={canEditCrm && <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Nueva empresa</Button>}

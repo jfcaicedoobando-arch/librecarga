@@ -91,6 +91,7 @@ export function RevalidarTarifaModal({
               variant="default"
               onClick={onSolicitarReaprobacion}
               disabled={loading}
+              loading={loading}
               aria-label="Solicitar re-aprobación a ventas"
             >
               Solicitar re-aprobación a ventas
@@ -110,8 +111,8 @@ export function RevalidarTarifaModal({
                   Elegir otra tarifa…
                 </Button>
               )}
-              <Button onClick={onRefrescar} disabled={loading || !puedeRefrescar}>
-                <RefreshCw className="h-4 w-4 mr-2" aria-hidden />
+              <Button onClick={onRefrescar} disabled={loading || !puedeRefrescar} loading={loading}>
+                {!loading && <RefreshCw className="h-4 w-4 mr-2" aria-hidden />}
                 Crear embarque con tarifa vigente
               </Button>
             </>

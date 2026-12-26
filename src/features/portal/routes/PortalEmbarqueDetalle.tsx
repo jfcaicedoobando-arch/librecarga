@@ -146,7 +146,7 @@ export default function PortalEmbarqueDetalle() {
       </div>
 
       <Tabs defaultValue="resumen" className="space-y-4">
-        <TabsList className="w-full sm:w-auto">
+        <TabsList className="w-full max-w-full justify-start overflow-x-auto whitespace-nowrap sm:w-auto">
           <TabsTrigger value="resumen">Resumen</TabsTrigger>
           <TabsTrigger value="tracking"><DetailTabLabel count={eventosVisiblesCount}>Tracking</DetailTabLabel></TabsTrigger>
           <TabsTrigger value="documentos">

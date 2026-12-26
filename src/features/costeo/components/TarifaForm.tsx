@@ -30,7 +30,13 @@ import { useTarifaSubmit } from "@/features/costeo/hooks/useTarifaSubmit";
 import type { TarifaInput, TarifaRecargoInput } from "@/features/costeo/services/tarifas";
 import type { TarifaFormProps } from "./TarifaForm.types";
 
+function formInicial(initial: TarifaFormProps["initial"], agenteIdFijo?: string): TarifaInput {
+  return buildInitialForm(agenteIdFijo ? { ...initial, agente_id: agenteIdFijo } : initial);
+}
 
+function esTarifaLista(avisoRutas: TarifaFormProps["avisoRutas"], vigInv: { desde: boolean; hasta: boolean }, form: TarifaInput, multiple: boolean, rutasCount: number): boolean {
+  return !avisoRutas && !vigInv.desde && !vigInv.hasta && computeValido(esFormValido(form, { skipRutaId: multiple }), multiple, rutasCount);
+}
 
 function instruccionGuardado(faltantes: string[], rutasBloqueadas: boolean): string | undefined {
   if (rutasBloqueadas) return "Espera a que estén disponibles las rutas.";
@@ -47,14 +53,13 @@ export function TarifaForm({ open, onOpenChange, onSaved, initial, tarifaId, age
   const agentes = agentesData;
   const rutas = rutasOverride ?? rutasData;
 
-  const [form, setForm] = useState<TarifaInput>(() =>
-    buildInitialForm(agenteIdFijo ? { ...initial, agente_id: agenteIdFijo } : initial),
-  );
+  const [form, setForm] = useState<TarifaInput>(() => formInicial(initial, agenteIdFijo));
   const [rutaIds, setRutaIds] = useState<string[]>(() => (initial?.ruta_id ? [initial.ruta_id] : []));
   const [intentoEnvio, setIntentoEnvio] = useState(false);
+  const [vigInv, setVigInv] = useState({ desde: false, hasta: false });
   // Fotografía al abrir: base para detectar captura sin guardar.
   const [baseline, setBaseline] = useState<{ form: TarifaInput; rutaIds: string[] }>(() => ({
-    form: buildInitialForm(agenteIdFijo ? { ...initial, agente_id: agenteIdFijo } : initial),
+    form: formInicial(initial, agenteIdFijo),
     rutaIds: initial?.ruta_id ? [initial.ruta_id] : [],
   }));
 
@@ -67,12 +72,13 @@ export function TarifaForm({ open, onOpenChange, onSaved, initial, tarifaId, age
     setRutaIds(rutasIniciales);
     setBaseline({ form: inicial, rutaIds: rutasIniciales });
     setIntentoEnvio(false);
+    setVigInv({ desde: false, hasta: false });
   }, []);
 
   useTarifaFormReset({ open, initial, agenteIdFijo, onReset: aplicarInicial });
 
   const totales = useMemo(() => calcularTotalesPorMoneda(form), [form]);
-  const valido = !avisoRutas && computeValido(esFormValido(form, { skipRutaId: multiple }), multiple, rutaIds.length);
+  const valido = esTarifaLista(avisoRutas, vigInv, form, multiple, rutaIds.length);
   const pendiente = [crear, crearMultiples, actualizar].some((m) => m.isPending);
   const sucio = esTarifaSucia(form, baseline.form, rutaIds, baseline.rutaIds);
 
@@ -125,10 +131,8 @@ export function TarifaForm({ open, onOpenChange, onSaved, initial, tarifaId, age
       open={open}
       onOpenChange={onOpenChange}
       icon={Tag}
-      // Al guardar, `onSuccess` cierra con `onOpenChange(false)` directo: no
-      // pasa por la guarda y por tanto no advierte.
+      // Al guardar, `onSuccess` cierra directo sin advertir.
       isDirty={sucio && !pendiente}
-      // P2-A5: mientras guarda, X / Escape / clic fuera no cierran el modal.
       busy={pendiente}
       title={getTituloModal(tituloOverride, esEdicion)}
       description={multiple
@@ -136,9 +140,7 @@ export function TarifaForm({ open, onOpenChange, onSaved, initial, tarifaId, age
         : "Captura o edita la tarifa marítima con sus costos y condiciones."}
       size="2xl"
       headerAside={<TarifaTotalAside totales={totales} />}
-      // El resumen de campos faltantes vive en el cuerpo desplazable (ver
-      // abajo): en pantallas angostas (≤390px) el footer sólo trae botones,
-      // así ninguno de los dos se comprime ni se corta.
+      // En pantallas angostas el footer sólo trae botones.
       footer={
         <TarifaFormFooter pendiente={pendiente} valido={valido} rutasBloqueadas={Boolean(avisoRutas)}
           tooltipFaltantes={tooltipFaltantes} guardarLabel={guardarLabel} onCerrar={() => onOpenChange(false)} />
@@ -169,7 +171,9 @@ export function TarifaForm({ open, onOpenChange, onSaved, initial, tarifaId, age
         />
         <NumerosFields form={form} setForm={setForm} errores={errores} />
         <TarifaPricingFields form={form} setForm={setForm} />
-        <VigenciaFields form={form} setForm={setForm} errores={errores} />
+        <VigenciaFields form={form} setForm={setForm} errores={errores} disabled={pendiente}
+          onDesdeInvalidChange={(inv) => setVigInv((p) => ({ ...p, desde: inv }))}
+          onHastaInvalidChange={(inv) => setVigInv((p) => ({ ...p, hasta: inv }))} />
 
         <TarifaRecargosEditor
           value={form.recargos}

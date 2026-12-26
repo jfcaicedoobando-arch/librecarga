@@ -6,7 +6,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import { KpiCard } from "@/components/shared/KpiCard";
+import { KpiStrip } from "@/components/shared/KpiStrip";
+import PaginationControls from "@/components/shared/PaginationControls";
 import { usePermissions, useDocumentTitle } from "@/hooks/shared";
 import { useIdempotenciaLog, type FnFilter } from "@/features/admin/hooks";
 import type { IdempotenciaRow } from "@/features/admin/services";
@@ -60,6 +64,12 @@ export default function Idempotencia() {
     }
   };
 
+  const badgeResultado = (r: IdempotenciaRow) => r.pending
+    ? <Badge variant="outline">Pendiente</Badge>
+    : r.hits === 0
+      ? <Badge variant="success">Creado</Badge>
+      : <Badge variant="warning">Respuesta cacheada</Badge>;
+
   const columns: ColumnDef<IdempotenciaRow, unknown>[] = defineColumns<IdempotenciaRow>([
     {
       id: "created_at",
@@ -103,22 +113,13 @@ export default function Idempotencia() {
         </span>
       ),
     },
-    {
-      id: "result",
-      header: "Resultado",
-      cell: ({ row }) => {
-        const r = row.original;
-        if (r.pending) return <Badge variant="outline">Pendiente</Badge>;
-        if (r.hits === 0) return <Badge variant="success">Creado</Badge>;
-        return <Badge variant="warning">Respuesta cacheada</Badge>;
-      },
-    },
+    { id: "result", header: "Resultado", cell: ({ row }) => badgeResultado(row.original) },
   ]);
 
   return (
     <PageContainer>
       <PageHeader
-        icon={<Repeat2 className="h-6 w-6" />}
+        icon={<Repeat2 className="h-6 w-6 text-accent" />}
         title="Idempotencia"
         description="Auditoría de mutaciones críticas: requestId, operación y resultado (creado vs respuesta cacheada)."
         actions={
@@ -129,24 +130,15 @@ export default function Idempotencia() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card><CardContent className="p-4">
-          <div className="text-body-sm text-muted-foreground">Registros creados</div>
-          <div className="text-kpi tabular-nums">{totales.totalCreados}</div>
-        </CardContent></Card>
-        <Card><CardContent className="p-4">
-          <div className="text-body-sm text-muted-foreground">Respuestas cacheadas</div>
-          <div className="text-kpi tabular-nums">{totales.totalCacheados}</div>
-        </CardContent></Card>
-        <Card><CardContent className="p-4">
-          <div className="text-body-sm text-muted-foreground">Duplicados bloqueados</div>
-          <div className="text-kpi tabular-nums">{totales.totalDuplicadosBloqueados}</div>
-        </CardContent></Card>
-      </div>
+      <KpiStrip desktopCols={3} mobileStack>
+        <KpiCard label="Registros creados" value={totales.totalCreados} />
+        <KpiCard label="Respuestas cacheadas" value={totales.totalCacheados} />
+        <KpiCard label="Duplicados bloqueados" value={totales.totalDuplicadosBloqueados} />
+      </KpiStrip>
 
       <div className="flex items-center gap-3 flex-wrap">
         <Select value={filtroFn} onValueChange={(v) => setFiltroFn(v as FnFilter)}>
-          <SelectTrigger aria-label="Filtrar por función" className="w-[260px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Filtrar por función" className="w-full sm:w-[260px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {FN_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
           </SelectContent>
@@ -161,38 +153,44 @@ export default function Idempotencia() {
           {isError ? (
             <ErrorState className="m-4" onRetry={() => void refetch()} />
           ) : (
-          <DataTable
+          <ResponsiveDataTable
             columns={columns}
             data={rows}
             isLoading={isLoading}
             rowKey={(r) => r.key}
             emptyMessage="Sin claves de idempotencia recientes"
             density={TABLE_DENSITY.listado}
+            mobileCard={(r) => (
+              <div className="space-y-1.5 text-body-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-foreground">{FN_LABEL[r.fn] ?? r.fn}</span>
+                  {badgeResultado(r)}
+                </div>
+                <div className="flex items-center justify-between gap-2 text-muted-foreground">
+                  <span className="tabular-nums">{formatFechaSegura(r.created_at, "dd/MM/yyyy HH:mm:ss")}</span>
+                  <span className="tabular-nums">Reintentos: {r.hits}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <code className="font-mono text-label text-muted-foreground">{r.key.slice(0, 8)}…{r.key.slice(-4)}</code>
+                  <Button size="icon" variant="ghost" className="min-h-11 min-w-11" onClick={() => copyKey(r.key)} aria-label="Copiar requestId completo">
+                    <Copy className="size-3.5" />
+                  </Button>
+                </div>
+                <p className="text-label text-muted-foreground truncate">{r.user_email ?? (r.user_id ? r.user_id.slice(0, 8) : "—")}</p>
+              </div>
+            )}
           />
           )}
         </CardContent>
       </Card>
 
-      {(page > 0 || hasNextPage) && (
-        <div className="flex items-center justify-end gap-2">
-          <span className="text-body-sm text-muted-foreground mr-2">Página {page + 1}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page === 0 || isLoading}
-            onClick={() => setPage((p) => Math.max(0, p - 1))}
-          >
-            Anterior
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!hasNextPage || isLoading}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Siguiente
-          </Button>
-        </div>
+      {!isLoading && !isError && (
+        <PaginationControls
+          page={page}
+          totalPages={hasNextPage ? page + 2 : page + 1}
+          onPageChange={setPage}
+          hideWhenSinglePage
+        />
       )}
     </PageContainer>
   );

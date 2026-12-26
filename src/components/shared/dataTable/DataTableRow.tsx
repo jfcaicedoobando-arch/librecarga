@@ -18,9 +18,9 @@ import {
 import { handleRowLinkAuxClick, handleRowLinkClick, handleRowLinkKeyDown } from "./rowNav";
 import "./columnMeta";
 
-const STICKY_LEFT = "sticky left-0 z-sticky bg-background border-r border-border/60";
-const STICKY_RIGHT = "sticky right-0 z-sticky bg-background border-l border-border/60";
-const STICKY_HOVER = "[tr:hover_&]:bg-[color-mix(in_srgb,hsl(var(--primary))_5%,hsl(var(--background)))]";
+const STICKY_LEFT = "sticky left-0 z-sticky bg-card border-r border-border/60";
+const STICKY_RIGHT = "sticky right-0 z-sticky bg-card border-l border-border/60";
+const STICKY_HOVER = "[tr:hover_&]:bg-[color-mix(in_srgb,hsl(var(--primary))_5%,hsl(var(--card)))]";
 const ROW_ACTION_CLASS =
   "sr-only focus:not-sr-only focus:mr-1.5 focus:inline-flex focus:items-center focus:rounded-sm focus:bg-primary focus:px-1.5 focus:py-0.5 focus:text-label focus:font-medium focus:text-primary-foreground focus:outline-hidden focus:ring-2 focus:ring-ring";
 

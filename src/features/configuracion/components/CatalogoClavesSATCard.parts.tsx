@@ -10,6 +10,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { FormField } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
@@ -101,8 +102,12 @@ export function EditRow({ draft, setDraft, onCancel, onSave, busy, valid, tipoIv
   const acciones = (
     <>
       <div className="flex flex-wrap justify-end gap-1">
-        <Button size="sm" variant="ghost" onClick={onCancel} disabled={busy} aria-label="Cancelar edición">Cancelar</Button>
-        <Button size="sm" onClick={onSave} disabled={busy || !guardable}
+        {dialogTitle ? (
+          <FormDialogCancelarBoton onCancelar={onCancel} disabled={busy} />
+        ) : (
+          <Button size="sm" variant="ghost" onClick={onCancel} disabled={busy} aria-label="Cancelar edición">Cancelar</Button>
+        )}
+        <Button size="sm" onClick={onSave} disabled={busy || !guardable} loading={busy}
           aria-label="Guardar producto" aria-describedby={!guardable && pendiente ? ayudaId : undefined}>Guardar producto</Button>
       </div>
       {!guardable && pendiente && <p id={ayudaId} className="mt-1 text-label text-muted-foreground">{pendiente}</p>}

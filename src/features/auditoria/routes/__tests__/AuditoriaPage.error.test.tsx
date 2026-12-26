@@ -2,14 +2,23 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import Auditoria from "../AuditoriaPage";
 
-const mocks = vi.hoisted(() => ({ refetch: vi.fn(), tab: "ejecutivo" }));
+const mocks = vi.hoisted(() => ({
+  refetch: vi.fn(),
+  exportCsv: vi.fn(),
+  tab: "ejecutivo",
+  isError: true,
+}));
 vi.mock("@/features/auditoria/hooks", () => ({
   useAuditoriaPageController: () => ({
-    isError: true,
+    isError: mocks.isError,
+    isLoading: false,
     hallazgosFiltrados: [{ id: "dato-de-cache" }],
     refetch: mocks.refetch,
   }),
   useAuditoriaEjecutivo: () => ({}),
+}));
+vi.mock("@/features/auditoria/domain/csv", () => ({
+  exportHallazgosCsv: mocks.exportCsv,
 }));
 vi.mock("@/hooks/shared/useTabsParam", () => ({ useTabsParam: () => ({ activeTab: mocks.tab }) }));
 vi.mock("@/hooks/shared", () => ({
@@ -27,6 +36,7 @@ vi.mock("@/features/auditoria/components/AuditoriaPorReglaTab", () => ({
 }));
 
 it.each(["ejecutivo", "tabla", "por_regla"])("muestra el error y conserva el reintento en %s", (tab) => {
+  mocks.isError = true;
   mocks.tab = tab;
   mocks.refetch.mockClear();
   render(<Auditoria />);
@@ -36,4 +46,14 @@ it.each(["ejecutivo", "tabla", "por_regla"])("muestra el error y conserva el rei
   expect(screen.getByRole("button", { name: "Exportar CSV" })).toBeDisabled();
   fireEvent.click(within(panel).getByRole("button", { name: "Reintentar" }));
   expect(mocks.refetch).toHaveBeenCalledOnce();
+});
+
+it("exporta los hallazgos filtrados a CSV cuando el reporte carga", () => {
+  mocks.isError = false;
+  mocks.tab = "ejecutivo";
+  mocks.exportCsv.mockClear();
+  render(<Auditoria />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Exportar CSV" }));
+  expect(mocks.exportCsv).toHaveBeenCalledWith([{ id: "dato-de-cache" }]);
 });

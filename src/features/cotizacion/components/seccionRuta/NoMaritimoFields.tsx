@@ -33,7 +33,7 @@ export default function NoMaritimoFields({ ctx, tarifaCtx, tarifaHasta }: Props)
       <TransitoField ctx={ctx} tarifaCtx={tarifaCtx} />
 
       <FormField label="Frecuencia">
-        <Select value={watch("frecuencia")} onValueChange={v => setValue("frecuencia", v)}>
+        <Select value={watch("frecuencia") || undefined} onValueChange={v => setValue("frecuencia", v)}>
           <SelectTrigger><SelectValue placeholder="Seleccionar frecuencia" /></SelectTrigger>
           <SelectContent>
             {FRECUENCIAS_COTIZACION.map((f) => (
@@ -53,6 +53,8 @@ export default function NoMaritimoFields({ ctx, tarifaCtx, tarifaHasta }: Props)
           onChange={(iso) => setValue("validezPropuesta", iso ? isoToDate(iso) : undefined, { shouldValidate: true, shouldDirty: true })}
           calendarMin={dateToIso(hoy)}
           calendarMax={tarifaHasta ? dateToIso(tarifaHasta) : undefined}
+          min={dateToIso(hoy)}
+          max={tarifaHasta ? dateToIso(tarifaHasta) : undefined}
           calendarLabel="Elegir validez de la propuesta"
           className="w-full"
         />

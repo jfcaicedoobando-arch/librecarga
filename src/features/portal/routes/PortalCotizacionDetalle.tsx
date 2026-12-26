@@ -76,7 +76,7 @@ export default function PortalCotizacionDetalle() {
   const fechaVencida = fechaDeCotizacionVencida(cot);
 
   return (
-    <PortalPageShell>
+    <PortalPageShell className={cot.estado === "Enviada" ? "pb-20 md:pb-0" : undefined}>
       <PortalCotizacionHeader
         folio={cot.folio}
         estado={cot.estado}

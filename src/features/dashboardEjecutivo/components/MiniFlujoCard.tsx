@@ -1,5 +1,5 @@
 import { ChartTooltip } from "@/components/shared/ChartTooltip";
-import { CHART_TICK } from "@/lib/chartTokens";
+import { CHART, CHART_TICK } from "@/lib/chartTokens";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid,
@@ -40,11 +40,11 @@ export function MiniFlujoCard({ flujo }: Props) {
                 <XAxis dataKey="semana" tick={CHART_TICK} />
                 <YAxis tick={CHART_TICK} tickFormatter={(v) => formatCompactNumber(v)} />
                 <Tooltip content={<ChartTooltip formatValue={(v) => formatCompactNumber(v)} />} />
-                <ReferenceLine y={0} stroke="hsl(var(--destructive))" strokeDasharray="3 3" />
+                <ReferenceLine y={0} stroke={CHART.destructive} strokeDasharray="3 3" />
                 <Line
                   type="monotone"
                   dataKey="saldo"
-                  stroke="hsl(var(--primary))"
+                  stroke={CHART.primary}
                   strokeWidth={2}
                   dot={{ r: 3 }}
                   isAnimationActive={false}

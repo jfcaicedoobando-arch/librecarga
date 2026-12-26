@@ -55,7 +55,7 @@ function ComboboxBase({
       </PopoverTrigger>
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
         <Command shouldFilter={false}>
-          <CommandInput placeholder="Buscar…" aria-label={ariaLabel ? `Buscar ${ariaLabel.toLowerCase()}` : undefined}
+          <CommandInput placeholder="Buscar…" aria-label={ariaLabel ? `Buscar ${ariaLabel.toLowerCase()}` : placeholder}
             value={search} onValueChange={onSearchChange} />
           <CommandList>
             {!onRetry && <CommandEmpty>{isLoading ? "Buscando…" : emptyLabel}</CommandEmpty>}
@@ -112,8 +112,10 @@ function useEtiquetaSincronizada(value: string) {
 
 /** Selector de Lead con búsqueda server-side (no carga la lista completa). */
 export function LeadComboboxCrm({
-  value, onChange, placeholder = "Selecciona un lead…", estadoIn,
+  id, ariaLabel, value, onChange, placeholder = "Selecciona un lead…", estadoIn,
 }: Omit<ComboProps, "onChange"> & {
+  id?: string;
+  ariaLabel?: string;
   estadoIn?: CrmLeadEstado[];
   onChange: (id: string, label: string, meta?: LeadComboboxMeta) => void;
 }) {
@@ -125,6 +127,8 @@ export function LeadComboboxCrm({
   const opciones: Opcion[] = filas.map((l) => ({ id: l.id, label: l.empresa }));
   return (
     <ComboboxBase
+      id={id}
+      ariaLabel={ariaLabel}
       value={value}
       selectedLabel={etiqueta}
       placeholder={placeholder}

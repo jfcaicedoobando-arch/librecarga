@@ -113,7 +113,7 @@ function EditorCuenta({ detalle }: Props) {
     <p>{pago.contraparte} · {formatDate(pago.fecha)} · {formatCurrency(pago.monto, pago.moneda)}</p>
     <p>Cuenta actual · {actual}</p>
     <Label htmlFor="cuenta-cobro-correccion">Cuenta donde se recibió el depósito</Label>
-    <Select value={banco} disabled={ocupado || !!version || cuentas.isError} onValueChange={id => { elegir(id); advertir(""); }}>
+    <Select value={banco || undefined} disabled={ocupado || !!version || cuentas.isError} onValueChange={id => { elegir(id); advertir(""); }}>
       <SelectTrigger id="cuenta-cobro-correccion"><SelectValue placeholder="Selecciona una cuenta" /></SelectTrigger>
       <SelectContent>{opciones.map(c => <SelectItem key={c.id} value={c.id}>{etiquetaCuenta(c)}</SelectItem>)}</SelectContent>
     </Select>

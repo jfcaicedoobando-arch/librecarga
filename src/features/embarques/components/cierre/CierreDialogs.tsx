@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { CIERRE_MOTIVO_MIN } from "@/features/embarques/hooks/useCierreDialog";
 
 interface CerrarDialogProps {
@@ -37,6 +38,7 @@ export function CerrarEmbarqueDialog({
       open={open}
       onOpenChange={onOpenChange}
       busy={isPending}
+      isDirty={confirmText.trim().length > 0}
       icon={Lock}
       title={forzado ? "Confirmar cierre forzado" : "Confirmar cierre del embarque"}
       description={
@@ -49,10 +51,10 @@ export function CerrarEmbarqueDialog({
       size="md"
       footer={
         <>
-          <Button variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={isPending} />
           <Button
             variant={forzado ? "destructive" : "default"}
-            disabled={!puedeConfirmar}
+            disabled={!puedeConfirmar || isPending}
             loading={isPending}
             onClick={onConfirm}
           >
@@ -105,14 +107,15 @@ export function ReabrirEmbarqueDialog({
       open={open}
       onOpenChange={onOpenChange}
       busy={isPending}
+      isDirty={motivo.trim().length > 0}
       icon={RotateCcw}
       title="Reabrir embarque cerrado"
       description={`Describe el motivo (mínimo ${CIERRE_MOTIVO_MIN} caracteres). Quedará registrado en bitácora.`}
       size="md"
       footer={
         <>
-          <Button variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button disabled={!puedeConfirmar} loading={isPending} onClick={onConfirm}>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={isPending} />
+          <Button disabled={!puedeConfirmar || isPending} loading={isPending} onClick={onConfirm}>
             Reabrir
           </Button>
         </>

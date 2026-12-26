@@ -4,7 +4,6 @@
  *
  * v12.6.0
  */
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { FiltroContenedor } from "@/features/embarques/domain/conceptosPorContenedor";
 import type { EmbarqueContenedor } from "@/features/embarques/types/contenedor";
@@ -33,17 +32,20 @@ export function FiltroContenedorChips({ contenedores, value, onChange }: Props) 
       {opciones.map((op) => {
         const active = value === op.id;
         return (
-          <Badge
+          <button
             key={op.id}
-            variant={active ? "default" : "outline"}
+            type="button"
+            aria-pressed={active}
             className={cn(
-              "cursor-pointer text-body-sm",
-              active ? "" : "hover:bg-muted",
+              "inline-flex min-h-11 items-center rounded-full border px-2.5 py-0.5 text-body-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:min-h-0",
+              active
+                ? "border-transparent bg-primary text-primary-foreground hover:bg-primary/80"
+                : "border-input text-foreground hover:bg-muted",
             )}
             onClick={() => onChange(op.id)}
           >
             {op.label}
-          </Badge>
+          </button>
         );
       })}
     </div>

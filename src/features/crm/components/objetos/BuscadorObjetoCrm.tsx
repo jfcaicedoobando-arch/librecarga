@@ -39,7 +39,7 @@ export function BuscadorObjetoCrm({ objeto, excluir, onElegir, disabled }: Props
       </PopoverTrigger>
       <PopoverContent className="p-0 w-72" align="end">
         <Command shouldFilter={false}>
-          <CommandInput placeholder={`Buscar ${objeto}…`} value={texto} onValueChange={setTexto} />
+          <CommandInput aria-label={`Buscar ${objeto}`} placeholder={`Buscar ${objeto}…`} value={texto} onValueChange={setTexto} />
           <CommandList>
             {!q.isError && <CommandEmpty>{q.isFetching ? "Buscando…" : "Sin resultados"}</CommandEmpty>}
             <CommandGroup>

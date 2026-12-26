@@ -45,13 +45,13 @@ export default function SeccionDatosGeneralesCotizacion({ complete }: { complete
   return (
     <WizardSection title="Datos generales" columns={3} complete={complete}>
       <FormField label="Modo de transporte" required error={errors.modo?.message}>
-        <Select value={modo} onValueChange={v => { setValue("modo", v, { shouldValidate: true, shouldDirty: true }); clearErrors("modo"); }}>
+        <Select value={modo || undefined} onValueChange={v => { setValue("modo", v, { shouldValidate: true, shouldDirty: true }); clearErrors("modo"); }}>
           <SelectTrigger aria-label="Modo de transporte" aria-invalid={!!errors.modo}><SelectValue placeholder="Seleccionar…" /></SelectTrigger>
           <SelectContent>{MODOS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
         </Select>
       </FormField>
       <FormField label="Tipo de operación" required error={errors.tipo?.message}>
-        <Select value={tipo} onValueChange={v => { setValue("tipo", v, { shouldValidate: true, shouldDirty: true }); clearErrors("tipo"); }}>
+        <Select value={tipo || undefined} onValueChange={v => { setValue("tipo", v, { shouldValidate: true, shouldDirty: true }); clearErrors("tipo"); }}>
           <SelectTrigger aria-label="Tipo de operación" aria-invalid={!!errors.tipo}><SelectValue placeholder="Seleccionar…" /></SelectTrigger>
           <SelectContent>
             {tiposDisponibles.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}

@@ -46,6 +46,6 @@ describe("PortalUsuariosTab y UsuariosToolbar (Ola 5)", () => {
       />,
     );
     const input = screen.getByRole("searchbox", { name: "Buscar por correo" });
-    expect(input.parentElement).toHaveClass("min-w-[220px]", "flex-1");
+    expect(input.parentElement).toHaveClass("sm:min-w-56", "flex-1", "w-full");
   });
 });

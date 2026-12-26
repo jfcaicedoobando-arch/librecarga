@@ -130,7 +130,7 @@ export function useDateTimePickerMxValor(
     const raw = e.target.value;
     const pos = e.target.selectionStart ?? raw.length;
     const alFinal = pos >= raw.length;
-    const masked = aplicarMascaraFechaHora(raw);
+    const masked = aplicarMascaraFechaHora(raw, alFinal);
     setText(masked);
     const caret = alFinal ? masked.length : caretTrasMascara(masked, raw.slice(0, pos).replace(/\D/g, "").length);
     requestAnimationFrame(() => {

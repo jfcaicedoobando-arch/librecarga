@@ -30,6 +30,7 @@ export default function Cartera() {
   const [recordatorio, setRecordatorio] = useState<FacturaRecordatorio | null>(null);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [loteOpen, setLoteOpen] = useState(false);
+  const [fechasInv, setFechasInv] = useState({ from: false, to: false });
   const { canRegistrarCobro, canRegistrarCobroLote } = usePermissions();
   const {
     data,
@@ -121,11 +122,13 @@ export default function Cartera() {
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="cartera-from">{rangoLabel("Vencimiento", "desde")}</Label>
-              <DatePickerMx id="cartera-from" value={paged.dateFrom} onChange={paged.setDateFrom} />
+              <DatePickerMx id="cartera-from" value={paged.dateFrom} max={paged.dateTo || undefined} disabled={paged.isLoading}
+                onInvalidChange={(inv) => setFechasInv((c) => ({ ...c, from: inv }))} onChange={(v) => { if (!fechasInv.from || !v) paged.setDateFrom(v); }} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="cartera-to">{rangoLabel("Vencimiento", "hasta")}</Label>
-              <DatePickerMx id="cartera-to" value={paged.dateTo} onChange={paged.setDateTo} />
+              <DatePickerMx id="cartera-to" value={paged.dateTo} min={paged.dateFrom || undefined} disabled={paged.isLoading}
+                onInvalidChange={(inv) => setFechasInv((c) => ({ ...c, to: inv }))} onChange={(v) => { if (!fechasInv.to || !v) paged.setDateTo(v); }} />
             </div>
           </div>
         }

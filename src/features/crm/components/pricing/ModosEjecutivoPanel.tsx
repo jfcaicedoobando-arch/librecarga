@@ -3,6 +3,7 @@
  * Si un modo no tiene a nadie, los avisos llegan a todo Pricing.
  */
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { ChevronDown } from "lucide-react";
@@ -41,11 +42,11 @@ export function ModosEjecutivoPanel() {
             {MODOS.map((modo) => {
               const id = `modo-${u.user_id}-${modo}`;
               return (
-                <label key={modo} htmlFor={id} className="flex items-center gap-2 text-body-sm">
+                <Label key={modo} htmlFor={id} size="sm" className="flex items-center gap-2 font-normal">
                   <Checkbox id={id} checked={de(u.user_id).includes(modo)} disabled={guardar.isPending}
                     onCheckedChange={(v) => alternar(u.user_id, modo, v === true)} />
                   {modo}
-                </label>
+                </Label>
               );
             })}
           </div>

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { FormDialogShell } from '@/components/shared/FormDialogShell';
+import { FormDialogCancelarBoton } from '@/components/shared/FormDialogCancelarBoton';
 import { FormDialogSection } from '@/components/shared/FormDialogSection';
 import { MargenBorradorResumen } from './MargenBorradorResumen';
 import type { AprobacionMargen } from '../services/aprobacionMargen';
@@ -19,7 +20,7 @@ export function AprobarMargenBorradorDialog({ data, busy, onClose, onApprove }: 
     title="Aprobar margen del borrador" size="md" busy={busy} isDirty={motivo.length > 0}
     formId="aprobar-margen-borrador" onSubmit={(e) => { e.preventDefault(); if (valido && !busy) onApprove(motivo); }}
     footer={<>
-      <Button variant="outline" onClick={onClose} disabled={busy}>Cancelar</Button>
+      <FormDialogCancelarBoton onCancelar={onClose} disabled={busy} />
       <Button type="submit" form="aprobar-margen-borrador" disabled={!valido || !data.snapshot.calculable} loading={busy}>
         <ShieldCheck className="mr-2 h-4 w-4" /> Aprobar margen
       </Button>

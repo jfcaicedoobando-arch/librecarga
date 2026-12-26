@@ -35,7 +35,7 @@ export function SelectContenedorConcepto({
       onValueChange={(v) => onChange(v === GENERAL_VALUE ? null : v)}
       disabled={disabled || isLoading}
     >
-      <SelectTrigger className={className}>
+      <SelectTrigger aria-label="Contenedor" className={className}>
         <SelectValue placeholder="Contenedor" />
       </SelectTrigger>
       <SelectContent>

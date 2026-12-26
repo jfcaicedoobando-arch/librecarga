@@ -76,7 +76,7 @@ export function HistorialBancario({ linea, moneda, cuenta, movimientos }: {
               || apuntes?.find((mov) => mov.id === registro.movimiento)?.concepto);
             return (
               <div key={registro.id} className="space-y-1 border-t py-2 [overflow-wrap:anywhere]">
-                <p className="font-medium">
+                <p className="font-medium tabular-nums">
                   {registro.reverso ? `Reversión de ${registro.reverso.slice(0, 8)}` : `Vínculo ${registro.id.slice(0, 8)}`}
                   {" · "}{monto(registro.importe, moneda)}
                 </p>

@@ -5,6 +5,7 @@
  *
  * P1-B: datos/estado/exportación viven en `useComprasReportesController`.
  */
+import { useState } from "react";
 import {
   AlertCircle, BarChart3, Download, TrendingUp, Banknote, Coins,
 } from "lucide-react";
@@ -41,6 +42,10 @@ export default function ComprasReportes() {
     topProveedores, facturasSinTipoCambio, evolucion, handleExport,
   } = useComprasReportesController();
 
+  const [desdeInvalida, setDesdeInvalida] = useState(false);
+  const [hastaInvalida, setHastaInvalida] = useState(false);
+  const fechaInvalida = desdeInvalida || hastaInvalida;
+
   return (
     <PageContainer>
       <PageHeader
@@ -48,7 +53,7 @@ export default function ComprasReportes() {
         title="Reportes de compras"
         description="Importe facturado bruto, sin IVA y antes de notas de crédito. Por proveedor y período de emisión de la factura."
         actions={
-          <Button variant="outline" size="sm" onClick={handleExport} disabled={!!errorRango || isLoading || isError || topProveedores.length === 0}>
+          <Button variant="outline" size="sm" onClick={handleExport} disabled={!!errorRango || fechaInvalida || isLoading || isError || topProveedores.length === 0}>
             <Download className="size-4 mr-1.5" /> Exportar CSV Top 10 proveedores
           </Button>
         }
@@ -62,11 +67,11 @@ export default function ComprasReportes() {
         <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
             <Label htmlFor="rep-desde">{RANGO_DESDE_LABEL}</Label>
-            <DatePickerMx id="rep-desde" value={desde} onChange={setDesde} />
+            <DatePickerMx id="rep-desde" value={desde} onChange={setDesde} calendarMax={hasta || undefined} onInvalidChange={setDesdeInvalida} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="rep-hasta">{RANGO_HASTA_LABEL}</Label>
-            <DatePickerMx id="rep-hasta" value={hasta} onChange={setHasta} errorText={errorRango} />
+            <DatePickerMx id="rep-hasta" value={hasta} onChange={setHasta} calendarMin={desde || undefined} onInvalidChange={setHastaInvalida} errorText={errorRango} />
           </div>
         </CardContent>
       </Card>

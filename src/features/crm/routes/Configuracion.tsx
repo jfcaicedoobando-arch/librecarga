@@ -27,7 +27,7 @@ export default function CrmConfiguracion() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<Settings className="h-6 w-6 text-primary" />}
+        icon={<Settings className="h-6 w-6 text-accent" />}
         title="Configuración del CRM"
         description="Etapas del pipeline, motivos de pérdida, presupuesto, metas de actividad y plantillas de mensajes."
       />

@@ -79,7 +79,7 @@ export function CxpPorCapturarToolbar({
         />
 
         <Select value={state.ordenarPor} onValueChange={(v) => set("ordenarPor", v as OrdenarPor)}>
-          <SelectTrigger className="h-9 w-[180px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-[180px]" aria-label="Ordenar embarques"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="antiguedad">Antigüedad</SelectItem>
             <SelectItem value="expediente">Expediente</SelectItem>

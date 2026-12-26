@@ -1,6 +1,6 @@
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ChartTooltip } from "@/components/shared/ChartTooltip";
-import { CHART_TICK, CHART_LEGEND_STYLE } from "@/lib/chartTokens";
+import { CHART, CHART_BAR_RADIUS, CHART_TICK, CHART_LEGEND_STYLE } from "@/lib/chartTokens";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis,
@@ -36,18 +36,18 @@ export function GraficoEERR12m({ data }: Props) {
           <div className="h-64" role="img" aria-label="Gráfica de estado de resultados de los últimos 12 meses en MXN">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART.border} />
                 <XAxis dataKey="periodo" tick={CHART_TICK} tickLine={false} />
                 <YAxis tick={CHART_TICK} tickLine={false} width={56} tickFormatter={(v) => formatCompactNumber(v)} />
                 <Tooltip content={<ChartTooltip formatValue={(v) => formatCompactNumber(v)} />} />
                 <Legend itemSorter={(item) => ["ingresos", "costos", "utilidad"].findIndex((key) => key === item.dataKey)} wrapperStyle={CHART_LEGEND_STYLE} />
-                <Bar dataKey="ingresos" name="Ingresos" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                <Bar dataKey="costos" name="Costos" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="ingresos" name="Ingresos" fill={CHART.primary} radius={CHART_BAR_RADIUS} isAnimationActive={false} />
+                <Bar dataKey="costos" name="Costos" fill={CHART.destructive} radius={CHART_BAR_RADIUS} isAnimationActive={false} />
                 <Line
                   type="monotone"
                   dataKey="utilidad"
                   name="Utilidad"
-                  stroke="hsl(var(--accent))"
+                  stroke={CHART.accent}
                   strokeWidth={2.5}
                   dot={{ r: 3 }}
                   activeDot={{ r: 5 }}

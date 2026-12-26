@@ -22,7 +22,7 @@ export default function CrmContactos() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<UserRound className="h-6 w-6 text-primary" />}
+        icon={<UserRound className="h-6 w-6 text-accent" />}
         title="Contactos"
         description="Personas del CRM y las empresas donde trabajan."
         actions={canEditCrm && <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Nuevo contacto</Button>}

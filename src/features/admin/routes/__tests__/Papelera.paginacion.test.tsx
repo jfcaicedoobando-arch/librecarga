@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const setPage = vi.fn();
@@ -7,6 +8,7 @@ const usePapeleraMock = vi.fn();
 vi.mock("@/hooks/shared", () => ({
   usePermissions: () => ({ isAdmin: true }),
   useDocumentTitle: vi.fn(),
+  useIsMobile: () => false,
 }));
 
 vi.mock("@/features/admin/hooks", () => ({
@@ -45,7 +47,7 @@ beforeEach(() => {
 describe("Papelera pagination (RBAC/Admin)", () => {
   it("oculta los controles de paginación en página 0 sin siguiente", () => {
     usePapeleraMock.mockReturnValue(baseState());
-    render(<Papelera />);
+    render(<MemoryRouter><Papelera /></MemoryRouter>);
     expect(screen.queryByRole("button", { name: "Anterior" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Siguiente" })).not.toBeInTheDocument();
   });
@@ -58,14 +60,12 @@ describe("Papelera pagination (RBAC/Admin)", () => {
         counts: [{ tabla: "embarques", total: 120 }],
       }),
     );
-    render(<Papelera />);
+    render(<MemoryRouter><Papelera /></MemoryRouter>);
     expect(screen.getByText(/120 registros en esta tabla/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Anterior" }));
     fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
     expect(setPage).toHaveBeenCalledTimes(2);
-    const prevUpdater = setPage.mock.calls[0][0] as (p: number) => number;
-    const nextUpdater = setPage.mock.calls[1][0] as (p: number) => number;
-    expect(prevUpdater(1)).toBe(0);
-    expect(nextUpdater(1)).toBe(2);
+    expect(setPage).toHaveBeenNthCalledWith(1, 0);
+    expect(setPage).toHaveBeenNthCalledWith(2, 2);
   });
 });

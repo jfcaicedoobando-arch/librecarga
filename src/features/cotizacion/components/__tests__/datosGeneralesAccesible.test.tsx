@@ -3,7 +3,7 @@
  * tener nombre accesible, no un combobox anónimo.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { useForm, FormProvider } from "react-hook-form";
 import type { CotizacionFormValues } from "@/features/cotizacion/hooks";
 import SeccionDatosGeneralesCotizacion from "../SeccionDatosGeneralesCotizacion";
@@ -52,5 +52,18 @@ describe("SeccionDatosGeneralesCotizacion · accesibilidad", () => {
     permisos.canReasignarVendedorCrm = false;
     render(<Wrapper />);
     expect(screen.queryByRole("combobox", { name: "Comercial" })).not.toBeInTheDocument();
+  });
+
+  it("permite cambiar el modo de transporte y el tipo de operación", async () => {
+    render(<Wrapper />);
+    const modo = screen.getByRole("combobox", { name: "Modo de transporte" });
+    fireEvent.click(modo);
+    fireEvent.click(within(await screen.findByRole("listbox")).getByRole("option", { name: "Aéreo" }));
+    expect(modo).toHaveTextContent("Aéreo");
+
+    const tipo = screen.getByRole("combobox", { name: "Tipo de operación" });
+    fireEvent.click(tipo);
+    fireEvent.click(within(await screen.findByRole("listbox")).getByRole("option", { name: "Exportación" }));
+    expect(tipo).toHaveTextContent("Exportación");
   });
 });

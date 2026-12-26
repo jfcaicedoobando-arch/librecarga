@@ -141,7 +141,7 @@ export function WizardShell({
         <div className={cn(widthClass, "mx-auto space-y-6")}>{children}</div>
       </div>
 
-      <div className="flex-none border-t bg-background p-4">
+      <div className="flex-none border-t bg-background px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
         <div className={cn(widthClass, "mx-auto")}>
           {footer ?? (defaultFooter ? (
             <div className="flex justify-between gap-2">

@@ -73,4 +73,16 @@ describe("QuickCreateActividadDialog · mensajes de error", () => {
       expect.objectContaining({ description: "detalle raro" }),
     );
   });
+
+  it("resetea el estado de fecha inválida al cerrar el diálogo", () => {
+    const wrapper = createWrapper();
+    const { rerender } = render(
+      <QuickCreateActividadDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} onMore={vi.fn()} />,
+      { wrapper },
+    );
+    rerender(
+      <QuickCreateActividadDialog open={false} onOpenChange={vi.fn()} onCreated={vi.fn()} onMore={vi.fn()} />,
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 });

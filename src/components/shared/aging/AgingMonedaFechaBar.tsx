@@ -4,6 +4,7 @@
  */
 import { Button } from "@/components/ui/button";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { hoyMx } from "@/lib/date/mx";
 
@@ -41,9 +42,9 @@ export function AgingMonedaFechaBar({
         ))}
       </div>
       <div className="w-full sm:w-[200px]">
-        <label className="text-body-sm text-muted-foreground mb-1 block" htmlFor={idFecha}>
+        <Label size="sm" className="text-muted-foreground mb-1 block" htmlFor={idFecha}>
           {fechaLabel}
-        </label>
+        </Label>
         <DatePickerMx
           id={idFecha}
           title={fechaLabel}

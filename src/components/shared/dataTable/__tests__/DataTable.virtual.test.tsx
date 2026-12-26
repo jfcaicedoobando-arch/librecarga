@@ -100,7 +100,7 @@ describe("DataTable — meta visual aplicado al header", () => {
     expect(cls).toMatch(/text-right|justify-end/);
     expect(cls).toMatch(/sticky/);
     const stickyCell = screen.getAllByRole("cell")[0];
-    expect(stickyCell.className).toContain("bg-background");
+    expect(stickyCell.className).toContain("bg-card");
     expect(stickyCell.className).not.toContain("bg-inherit");
   });
 });

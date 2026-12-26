@@ -76,7 +76,7 @@ export function NuevoContactoDialog({ open, onOpenChange }: Props) {
     return (
       <div key={`${p.id}-${version}`} className="space-y-1.5">
         <Label htmlFor={`prop-${p.id}`}>{p.etiqueta}</Label>
-        <CampoPropiedad prop={p} valor={valor} disabled={crear.isPending}
+        <CampoPropiedad capturaLocal={String(v ?? "")} prop={p} valor={valor} disabled={crear.isPending}
           onGuardar={(nv) => setValores((s) => ({ ...s, [p.id]: nv }))} />
       </div>
     );

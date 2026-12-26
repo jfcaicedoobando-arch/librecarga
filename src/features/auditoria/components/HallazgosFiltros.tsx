@@ -110,7 +110,7 @@ export function HallazgosFiltros({ filtros: props, conteo }: Props) {
             props.restoreSelection(prev.selectedIds);
           }}
         >
-          <div className="space-y-3 [&>*]:!w-full [&_button]:!w-full">
+          <div className="space-y-3 [&>*]:!w-full [&_[role=combobox]]:w-full">
             <HallazgosFiltrosSelects
               filtroRegla={props.filtroRegla}
               filtroSev={props.filtroSev}

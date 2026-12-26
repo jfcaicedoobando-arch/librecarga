@@ -100,7 +100,7 @@ export default function TabPortalCliente({
           <div className="flex items-center gap-1">
             {mostrarReenviar && (
               <Hint label="Reenviar invitación">
-                <span className="inline-flex" tabIndex={0}>
+                <span className="inline-flex" tabIndex={resendMutation.isPending ? 0 : undefined}>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -115,7 +115,7 @@ export default function TabPortalCliente({
             )}
             {puedeRevocar && (
               <Hint label="Revocar acceso">
-                <span className="inline-flex" tabIndex={0}>
+                <span className="inline-flex" tabIndex={revokeMutation.isPending ? 0 : undefined}>
                   <Button
                     variant="ghost"
                     size="sm"

@@ -4,6 +4,7 @@
  */
 import { Loader2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { UploadStep, PreviewStep } from "@/components/shared/BulkImportSteps";
 import type { ImportPreview } from "@/lib/csv/importSchemas";
 
@@ -104,9 +105,9 @@ export function BulkImportFooter<T>({
   }
   if (step === "upload" || step === "done") {
     return (
-      <Button variant="outline" onClick={onClose}>
+      <FormDialogCancelarBoton onCancelar={onClose}>
         {step === "done" ? "Cerrar" : "Cancelar"}
-      </Button>
+      </FormDialogCancelarBoton>
     );
   }
   return null;

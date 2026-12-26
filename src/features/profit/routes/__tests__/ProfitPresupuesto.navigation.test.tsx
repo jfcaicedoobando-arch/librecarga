@@ -96,7 +96,7 @@ describe("80: consultas de presupuesto persistentes", () => {
 
   it("Ver presupuesto completo abre Vs Real del mismo periodo del panel", () => {
     mostrar("/profit/dashboard");
-    fireEvent.click(screen.getByRole("button", { name: "Ver presupuesto completo" }));
+    fireEvent.click(screen.getByRole("link", { name: "Ver presupuesto completo" }));
     expect(screen.getByText("Comparativo 2026-09")).toBeVisible();
     expect(screen.getByTestId("location")).toHaveTextContent("tab=vs-real");
     expect(screen.queryByText("Cuadrícula editable")).not.toBeInTheDocument();

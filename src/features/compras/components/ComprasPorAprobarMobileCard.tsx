@@ -5,7 +5,7 @@
  */
 import { MoneyCell } from "@/components/shared/MoneyCell";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Hint } from "@/components/shared/Hint";
 import { formatCurrency, formatDate, toTitleCase } from "@/lib/formatters";
 import type { FacturaCxP } from "@/features/cxp/services";
 import { Info } from "lucide-react";
@@ -35,18 +35,15 @@ export function ComprasPorAprobarMobileCard({
             onCheckedChange={(v) => onSelectedChange?.(v === true)}
           />
           {bloqueada && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={`Por qué no se puede aprobar: ${motivoBloqueo}`}
-                  className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Info className="size-3.5" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent className="max-w-xs">{motivoBloqueo}</TooltipContent>
-            </Tooltip>
+            <Hint label={motivoBloqueo} className="max-w-xs">
+              <button
+                type="button"
+                aria-label={`Por qué no se puede aprobar: ${motivoBloqueo}`}
+                className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Info className="size-3.5" />
+              </button>
+            </Hint>
           )}
         </div>
       )}

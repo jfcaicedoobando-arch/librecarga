@@ -9,6 +9,18 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 const updateOwnPasswordMock = vi.fn();
 const sonnerErrorMock = vi.fn();
 const sonnerSuccessMock = vi.fn();
+const cerrarState = vi.hoisted(() => ({ sinContexto: false }));
+
+vi.mock("@/components/shared/formDialogCloseContext", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/shared/formDialogCloseContext")>();
+  return {
+    ...actual,
+    useFormDialogCerrar: () => {
+      const real = actual.useFormDialogCerrar();
+      return cerrarState.sinContexto ? null : real;
+    },
+  };
+});
 
 vi.mock("@/lib/auth/changePassword", () => ({
   updateOwnPassword: (p: string) => updateOwnPasswordMock(p),
@@ -114,5 +126,17 @@ describe("CambiarPasswordDialog", () => {
       JSON.stringify(c).match(expected),
     );
     expect(found).toBe(true);
+  });
+
+  it("CambiarPasswordDialog ejecuta el fallback onCancelar cuando no hay cierre guardado del shell", () => {
+    const onOpenChange = vi.fn();
+    cerrarState.sinContexto = true;
+    try {
+      renderDialog(onOpenChange);
+      fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    } finally {
+      cerrarState.sinContexto = false;
+    }
   });
 });

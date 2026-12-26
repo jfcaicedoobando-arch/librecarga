@@ -54,10 +54,10 @@ export function UsuariosToolbar({
           placeholder="Buscar por correo…"
           value={busqueda}
           onChange={onBusquedaChange}
-          className="min-w-[220px] flex-1 sm:max-w-sm"
+          className="w-full sm:max-w-sm sm:min-w-56 flex-1"
         />
         <Select value={filtroRol} onValueChange={onFiltroRolChange}>
-          <SelectTrigger className="sm:w-[220px]" aria-label="Filtrar por rol">
+          <SelectTrigger className="w-full sm:w-[220px]" aria-label="Filtrar por rol">
             <SelectValue placeholder="Filtrar por rol" />
           </SelectTrigger>
           <SelectContent>
@@ -77,7 +77,7 @@ export function UsuariosToolbar({
           </SelectContent>
         </Select>
         <Select value={filtroEstado} onValueChange={onFiltroEstadoChange}>
-          <SelectTrigger className="sm:w-[200px]" aria-label="Filtrar por estado">
+          <SelectTrigger className="w-full sm:w-[200px]" aria-label="Filtrar por estado">
             <SelectValue placeholder="Filtrar por estado" />
           </SelectTrigger>
           <SelectContent>

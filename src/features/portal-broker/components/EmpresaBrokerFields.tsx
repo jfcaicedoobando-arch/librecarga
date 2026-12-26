@@ -50,12 +50,15 @@ export default function EmpresaBrokerFields({ value, onChange, problema }: Props
       <fieldset className="space-y-1.5" aria-describedby={problema?.campo === "transporte" ? "broker-transporte-error" : undefined}>
         <legend className="text-body-sm font-medium">Tipo de transporte *</legend>
         <div className="flex flex-wrap gap-4">
-          {TRANSPORTES.map((t) => (
-            <label key={t} className="flex items-center gap-2 text-body-sm">
-              <Checkbox checked={value.transporte.includes(t)} onCheckedChange={(c) => toggle(t, c === true)} />
-              {t}
-            </label>
-          ))}
+          {TRANSPORTES.map((t) => {
+            const checkId = `emp-transporte-${t.toLowerCase().replace(/\s+/g, "-")}`;
+            return (
+              <Label key={t} htmlFor={checkId} size="sm" className="flex items-center gap-2 font-normal">
+                <Checkbox id={checkId} checked={value.transporte.includes(t)} onCheckedChange={(c) => toggle(t, c === true)} />
+                {t}
+              </Label>
+            );
+          })}
         </div>
         {problema?.campo === "transporte" && <p id="broker-transporte-error" className="text-body-sm text-destructive">{problema.mensaje}</p>}
       </fieldset>

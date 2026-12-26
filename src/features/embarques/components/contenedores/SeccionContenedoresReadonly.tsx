@@ -11,6 +11,7 @@ import { resolveTipoContenedorNombre } from "@/lib/domain/tipoContenedor";
 import { formatNumber } from "@/lib/formatters";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
+import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import {
   esMarcadorContenedor,
   mostrarColumnaCarga,
@@ -155,7 +156,8 @@ export function SeccionContenedoresReadonly({ embarqueId }: Props) {
             <DataTable
               data={lista}
               rowKey={(c) => c.id}
-              tableClassName="w-full max-w-3xl text-body"
+              density={TABLE_DENSITY.embebida}
+              tableClassName="min-w-max w-full max-w-3xl text-body"
               columns={defineColumns<Contenedor>([
                 { id: "numero", header: "Número", cell: ({ row }) => row.original.numero_contenedor || <span className="text-body-sm text-warning">Pendiente de captura</span> },
                 { id: "tipo", header: "Tipo", cell: ({ row }) => row.original.tipo_contenedor

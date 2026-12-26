@@ -72,7 +72,7 @@ export function RegistrarAnticipoPagoFields({
           control={control}
           name="cuentaBancariaId"
           render={({ field }) => (
-            <Select value={field.value ?? ""} onValueChange={field.onChange}>
+            <Select value={field.value || undefined} onValueChange={field.onChange}>
               <SelectTrigger id="ant-cuenta">
                 <SelectValue placeholder="Selecciona la cuenta de donde sale el dinero" />
               </SelectTrigger>

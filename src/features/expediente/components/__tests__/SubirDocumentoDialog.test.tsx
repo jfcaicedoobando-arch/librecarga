@@ -29,3 +29,12 @@ it("pide confirmación al cancelar con notas y conserva la captura al continuar"
   fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
   expect(fixture.onOpenChange).toHaveBeenCalledWith(false);
 });
+
+it("permite seleccionar el tipo de documento y habilita guardar", async () => {
+  const fixture = props();
+  render(<SubirDocumentoDialog {...fixture} />);
+  expect(screen.getByRole("button", { name: "Guardar documento" })).toBeDisabled();
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "Tipo de documento" }), { key: "ArrowDown" });
+  fireEvent.click(await screen.findByRole("option", { name: "Otro" }));
+  expect(screen.getByRole("button", { name: "Guardar documento" })).toBeEnabled();
+});

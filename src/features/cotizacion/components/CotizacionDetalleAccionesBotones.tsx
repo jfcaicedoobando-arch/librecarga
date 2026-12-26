@@ -2,8 +2,10 @@
  * Subcomponentes de botones usados por `CotizacionDetalleAcciones`.
  * Extraídos para mantener el archivo principal bajo el límite de líneas.
  */
+import { useState } from "react";
 import { Check, Info, Pencil, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { Link } from "react-router";
 import { CrearEmbarqueConRevalidacion } from "@/features/cotizacion/components/revalidacion/CrearEmbarqueConRevalidacion";
 
@@ -62,19 +64,34 @@ export function AccionesBorradorOEnviada({
   puedeAceptar: boolean;
   puedeRechazar: boolean;
 }) {
+  const [confirmRechazarOpen, setConfirmRechazarOpen] = useState(false);
   if (!puedeAceptar && !puedeRechazar) return null;
   return (
     <>
       {puedeRechazar && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="text-destructive border-destructive/30 hover:bg-destructive/10"
-          onClick={() => onCambiarEstado("Rechazada")}
-        >
-          <X className="size-3.5 mr-1.5" aria-hidden />
-          Rechazar
-        </Button>
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-destructive border-destructive/30 hover:bg-destructive/10"
+            onClick={() => setConfirmRechazarOpen(true)}
+          >
+            <X className="size-3.5 mr-1.5" aria-hidden />
+            Rechazar
+          </Button>
+          <ConfirmActionDialog
+            open={confirmRechazarOpen}
+            onOpenChange={setConfirmRechazarOpen}
+            title="¿Rechazar esta cotización?"
+            description="La cotización quedará marcada como rechazada."
+            confirmLabel="Confirmar rechazo"
+            variant="destructive"
+            onConfirm={() => {
+              onCambiarEstado("Rechazada");
+              setConfirmRechazarOpen(false);
+            }}
+          />
+        </>
       )}
       {puedeAceptar && (
         <Button size="sm" onClick={() => onCambiarEstado("Aceptada")}>

@@ -28,18 +28,18 @@ Command.displayName = CommandPrimitive.displayName;
  * `loop` permite que las flechas ↑/↓ den la vuelta al llegar al primer/último
  * resultado, para operar el buscador sin mouse.
  */
-type CommandDialogProps = DialogProps & { shouldFilter?: boolean; loop?: boolean; inputLabel?: string };
+type CommandDialogProps = DialogProps & { shouldFilter?: boolean; loop?: boolean; inputLabel?: string; title?: string };
 
-const CommandDialog = ({ children, shouldFilter, loop, inputLabel, ...props }: CommandDialogProps) => {
+const CommandDialog = ({ children, shouldFilter, loop, inputLabel, title = "Búsqueda global", ...props }: CommandDialogProps) => {
   return (
     <Dialog {...props}>
       <DialogContent
         overlayClassName="animate-none duration-0 data-[state=open]:animate-none data-[state=closed]:animate-none"
-        className={`overflow-hidden p-0 shadow-lg animate-none duration-0 data-[state=open]:animate-none data-[state=closed]:animate-none ${dialogSize["2xl"]} top-[5%] sm:top-[12%] translate-y-0 data-[state=open]:top-[5%] sm:data-[state=open]:top-[12%]`}
+        className={`overflow-hidden p-0 shadow-overlay animate-none duration-0 data-[state=open]:animate-none data-[state=closed]:animate-none ${dialogSize["2xl"]} top-[5%] sm:top-[12%] translate-y-0 data-[state=open]:top-[5%] sm:data-[state=open]:top-[12%]`}
       >
-        <DialogTitle className="sr-only">Búsqueda global</DialogTitle>
+        <DialogTitle className="sr-only">{title}</DialogTitle>
         <DialogDescription className="sr-only">Busca embarques, clientes, proveedores y facturas</DialogDescription>
-        <Command shouldFilter={shouldFilter} loop={loop} label={inputLabel} className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
+        <Command shouldFilter={shouldFilter} loop={loop} label={inputLabel} className="[&_[cmdk-input-wrapper]]:pr-14 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
 
           {children}
         </Command>

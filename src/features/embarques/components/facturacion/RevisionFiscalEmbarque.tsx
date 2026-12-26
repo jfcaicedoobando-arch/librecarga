@@ -2,6 +2,7 @@ import { useState } from "react";
 import Decimal from "decimal.js";
 import { FileCheck2 } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,12 +31,15 @@ function DialogoRevisionFiscalEmbarque({ propuesta, clientes, responder }: Props
     <FormDialogShell
       open
       onOpenChange={(open) => { if (!open) responder(null); }}
+      isDirty={puede_autorizar && motivo.trim().length > 0}
       icon={FileCheck2}
       title="Revisión fiscal del embarque"
       description="Compara el desglose guardado con el de los cambios que vas a aplicar."
       size="2xl"
       footer={<>
-        <Button type="button" variant="outline" onClick={() => responder(null)}>{puede_autorizar ? "Cancelar" : "Cerrar"}</Button>
+        {puede_autorizar
+          ? <FormDialogCancelarBoton onCancelar={() => responder(null)} />
+          : <Button type="button" variant="outline" onClick={() => responder(null)}>Cerrar</Button>}
         {puede_autorizar && <Button type="button" disabled={motivo.trim().length < 10}
           onClick={() => responder(motivo.trim())}>Autorizar y guardar</Button>}
       </>}

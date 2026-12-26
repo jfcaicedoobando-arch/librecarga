@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/table";
 import { DetailTableHead, DetailTableRow } from "@/components/shared/DetailTable";
 import { Plus, Trash2, Ruler } from "lucide-react";
+import { formatNumber } from "@/lib/formatters";
 import type { DimensionLCL } from "@/features/cotizacion/hooks";
 import SeccionMercanciaWrapper from "./SeccionMercanciaWrapper";
 import type { CotizacionFormValues } from "@/features/cotizacion/hooks";
@@ -113,10 +114,10 @@ export default function SeccionMercanciaMaritimaLCL({ msdsFile, setMsdsFile }: P
                 />
               </div>
             </div>
-            <div className="flex gap-6 text-body font-semibold">
-              <span>Piezas: {totalPiezas}</span>
-              <span>Volumen: {totalVolumen.toFixed(4)} m³</span>
-              <span className="text-primary">W/M: {wm.toFixed(3)}</span>
+            <div className="flex gap-6 text-body font-semibold tabular-nums">
+              <span>Piezas: {formatNumber(totalPiezas)}</span>
+              <span>Volumen: {formatNumber(totalVolumen, { decimals: 4 })} m³</span>
+              <span className="text-primary">W/M: {formatNumber(wm, { decimals: 3 })}</span>
             </div>
           </div>
         </CardContent>

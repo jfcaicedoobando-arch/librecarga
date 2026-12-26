@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import FacturapiCredencialesCard from "../FacturapiCredencialesCard";
 
-const mocks = vi.hoisted(() => ({ query: vi.fn(), refetch: vi.fn(), canEmitirFactura: true }));
+const mocks = vi.hoisted(() => ({ query: vi.fn(), refetch: vi.fn(), upsert: vi.fn(), canEmitirFactura: true }));
 vi.mock("@/lib/contexts/OrganizationContext", () => ({
   useOrganization: () => ({ organization: { id: "org-test" } }),
 }));
@@ -12,7 +12,7 @@ vi.mock("@/hooks/shared/usePermissions", () => ({
 vi.mock("@/hooks/shared", () => ({ useCopyText: () => vi.fn() }));
 vi.mock("@/features/configuracion/hooks/useFacturapiCredenciales", () => ({
   useFacturapiCredenciales: mocks.query,
-  useUpsertFacturapiCredenciales: () => ({ mutateAsync: vi.fn() }),
+  useUpsertFacturapiCredenciales: () => ({ mutateAsync: mocks.upsert }),
 }));
 vi.mock("../FacturapiWebhookUrlSection", () => ({ FacturapiWebhookUrlSection: () => null }));
 vi.mock("../FacturapiOnboardingWizard", () => ({ default: () => null }));
@@ -57,4 +57,18 @@ it("no renderiza ni consulta credenciales si el usuario no puede emitir facturas
   const { container } = render(<FacturapiCredencialesCard />);
   expect(container).toBeEmptyDOMElement();
   expect(mocks.query).toHaveBeenCalledWith(null);
+});
+
+it("guarda con fecha válida y bloquea Guardar configuración si CSD vence es inválida", async () => {
+  mocks.upsert.mockResolvedValueOnce(undefined);
+  render(<FacturapiCredencialesCard />);
+  fireEvent.click(screen.getByText("Modo avanzado — editar campos manualmente"));
+  const btn = screen.getByRole("button", { name: "Guardar configuración" });
+  fireEvent.click(btn);
+  expect(mocks.upsert).toHaveBeenCalledOnce();
+  const csd = screen.getByLabelText("CSD vence");
+  fireEvent.change(csd, { target: { value: "99/99/2026" } });
+  fireEvent.blur(csd);
+  expect(csd).toHaveAttribute("aria-invalid", "true");
+  expect(btn).toBeDisabled();
 });

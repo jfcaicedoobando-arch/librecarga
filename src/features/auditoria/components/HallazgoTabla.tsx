@@ -1,23 +1,25 @@
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import { HallazgoSeveridadBadge } from "./HallazgoSeveridadBadge";
+import { HallazgoMobileCard } from "./HallazgoMobileCard";
 import { Button } from "@/components/ui/button";
-import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import type { HallazgoAuditoria } from "@/features/auditoria/types";
 import { HallazgoDetalleCell } from "./HallazgoDetalleCell";
 import { COL_W } from "@/components/shared/dataTable/columnWidths";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Hint } from "@/components/shared/Hint";
+import { formatDate } from "@/lib/formatters";
 import { reglaToTab } from "./hallazgosTablaConfig";
 
 interface Props {
   hallazgos: HallazgoAuditoria[];
 }
 
-function formatEta(eta: string | null): string {
-  if (!eta) return "—";
-  const [y, m, d] = eta.split("-");
-  return `${d}/${m}/${y}`;
+function abrirEmbarque(h: HallazgoAuditoria) {
+  const url = `${window.location.origin}/embarques/${h.embarque_id}?tab=${reglaToTab[h.regla]}`;
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 export function HallazgoTabla({ hallazgos }: Props) {
@@ -32,15 +34,13 @@ export function HallazgoTabla({ hallazgos }: Props) {
         </Hint>
       ) },
     { id: "estado", header: "Estado", meta: { width: COL_W.fecha, className: "text-body-sm text-muted-foreground" }, cell: ({ row }) => row.original.estado },
-    { id: "eta", header: "ETA", meta: { width: COL_W.fecha, className: "text-body-sm tabular-nums text-muted-foreground" }, cell: ({ row }) => formatEta(row.original.eta) },
+    { id: "eta", header: "ETA", meta: { width: COL_W.fecha, className: "text-body-sm tabular-nums text-muted-foreground" },
+      cell: ({ row }) => (row.original.eta ? formatDate(row.original.eta) : "—") },
     { id: "detalle", header: "Detalle", meta: { className: "text-body" },
-      cell: ({ row }) => {
-        return <HallazgoDetalleCell hallazgo={row.original} />;
-      } },
+      cell: ({ row }) => <HallazgoDetalleCell hallazgo={row.original} /> },
     { id: "acc", header: "", meta: { width: COL_W.short },
       cell: ({ row }) => {
         const h = row.original;
-        const url = `${window.location.origin}/embarques/${h.embarque_id}?tab=${reglaToTab[h.regla]}`;
         return (
           <Hint label={`Abrir embarque ${h.expediente} en nueva pestaña`}>
             <Button
@@ -48,7 +48,7 @@ export function HallazgoTabla({ hallazgos }: Props) {
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                window.open(url, "_blank", "noopener,noreferrer");
+                abrirEmbarque(h);
               }}
               onMouseDown={(e) => e.stopPropagation()}
               aria-label={`Abrir embarque ${h.expediente} en nueva pestaña`}
@@ -66,11 +66,23 @@ export function HallazgoTabla({ hallazgos }: Props) {
 
   return (
     <div className="rounded-md border overflow-hidden">
-      <DataTable
+      <ResponsiveDataTable
         columns={cols}
         data={hallazgos}
         rowKey={(h) => `${h.embarque_id}-${h.regla}`}
         density={TABLE_DENSITY.embebida}
+        mobileCard={(h) => (
+          <HallazgoMobileCard
+            hallazgo={h}
+            id={`${h.embarque_id}::${h.regla}`}
+            revision={null}
+            canWriteRevisiones={false}
+            selected={false}
+            onToggleSelected={() => {}}
+            onMarcarRevisado={() => {}}
+            onAbrirEmbarque={abrirEmbarque}
+          />
+        )}
       />
     </div>
   );

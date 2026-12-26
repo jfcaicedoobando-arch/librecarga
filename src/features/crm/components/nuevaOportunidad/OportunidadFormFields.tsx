@@ -42,6 +42,8 @@ interface Props {
   origenEmpresa?: OrigenClienteForzado;
   autoActividad: boolean;
   setAutoActividad: (v: boolean) => void;
+  disabled?: boolean;
+  onFechaInvalidaChange?: (invalid: boolean) => void;
 }
 
 function origenBloqueado(isEdit: boolean, origenEmpresa?: OrigenClienteForzado) {
@@ -50,6 +52,7 @@ function origenBloqueado(isEdit: boolean, origenEmpresa?: OrigenClienteForzado) 
 
 export default function OportunidadFormFields({
   form, setForm, set, etapas, clientes, isEdit, margenBloqueado = false, origenEmpresa, autoActividad, setAutoActividad,
+  disabled, onFechaInvalidaChange,
 }: Props) {
   const etapaSel = etapas.find((e) => e.id === form.etapa_id);
   const esGanada = etapaSel?.tipo === "ganada";
@@ -144,7 +147,7 @@ export default function OportunidadFormFields({
         )}
       </div>
 
-      <OportunidadMontosFields form={form} set={set} esGanada={esGanada} />
+      <OportunidadMontosFields form={form} set={set} esGanada={esGanada} disabled={disabled} onFechaInvalidaChange={onFechaInvalidaChange} />
       <OportunidadRutaFields form={form} set={set} setForm={setForm} />
       <OportunidadMetasFields form={form} set={set} margenBloqueado={margenBloqueado} />
       <div className="sm:col-span-2">

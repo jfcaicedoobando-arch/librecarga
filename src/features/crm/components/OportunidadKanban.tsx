@@ -10,6 +10,8 @@ import {
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { HorizontalScrollFades } from "@/components/shared/dataTable/HorizontalScrollFades";
+import { useHorizontalScrollEdges } from "@/components/shared/dataTable/useHorizontalScrollEdges";
 import { useProximasActividades, type ProximaActividad } from "@/features/crm/hooks";
 import { useAvanceCriterios } from "@/features/crm/hooks/useCriteriosEtapa";
 import ColumnaEtapa from "./kanban/ColumnaEtapa";
@@ -57,6 +59,7 @@ interface Props {
 }
 
 export default function OportunidadKanban({ etapas, oportunidades, onMover, onClickCard, onNuevo, puedeMover }: Props) {
+  const { ref: kanbanScrollRef, overflowing, atStart, atEnd } = useHorizontalScrollEdges<HTMLDivElement>();
   const puedeMoverOp = (op: CrmOportunidadRow) => (puedeMover ? puedeMover(op) : true);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -134,6 +137,7 @@ export default function OportunidadKanban({ etapas, oportunidades, onMover, onCl
         </p>
         <DndContext sensors={sensors} onDragEnd={handleDragEnd} accessibility={accesibilidadKanban}>
           <div
+            ref={kanbanScrollRef}
             className="kanban-scroll flex gap-3 overflow-x-auto overflow-y-visible pb-3 items-start snap-x"
             role="group"
             aria-label="Etapas del pipeline (desplazamiento horizontal)"
@@ -166,9 +170,10 @@ export default function OportunidadKanban({ etapas, oportunidades, onMover, onCl
             ))}
           </div>
         </DndContext>
-        <div
-          aria-hidden
-          className="pointer-events-none absolute right-0 top-0 bottom-3 w-8 bg-linear-to-l/srgb from-background to-transparent"
+        <HorizontalScrollFades
+          overflowing={overflowing}
+          atStart={atStart}
+          atEnd={atEnd}
         />
       </div>
     </div>

@@ -49,7 +49,7 @@ export default function PortalCotizacionHeader({
                 className="border-destructive text-destructive hover:bg-destructive/10"
                 onClick={onRechazar}
               >
-                <XCircle className="h-4 w-4 mr-2" />
+                <XCircle className="size-4 mr-2" />
                 Rechazar
               </Button>
               <Button
@@ -57,7 +57,7 @@ export default function PortalCotizacionHeader({
                 disabled={aceptacionBloqueada}
                 onClick={onAceptar}
               >
-                <CheckCircle2 className="h-4 w-4 mr-2" />
+                <CheckCircle2 className="size-4 mr-2" />
                 Aceptar Cotización
               </Button>
             </div>
@@ -68,8 +68,7 @@ export default function PortalCotizacionHeader({
 
       {showActions && (
         <div
-          className="md:hidden fixed inset-x-0 z-40 border-t bg-card/95 backdrop-blur-sm supports-[backdrop-filter]:bg-card/85 px-4 py-3"
-          style={{ bottom: "calc(3.5rem + env(safe-area-inset-bottom, 0px))" }}
+          className="md:hidden fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-40 border-t bg-card/95 backdrop-blur-sm supports-[backdrop-filter]:bg-card/85 px-4 py-3"
         >
           <div className="flex gap-2 max-w-3xl mx-auto">
             <Button
@@ -77,7 +76,7 @@ export default function PortalCotizacionHeader({
               className="flex-1 border-destructive text-destructive hover:bg-destructive/10"
               onClick={onRechazar}
             >
-              <XCircle className="h-4 w-4 mr-2" />
+              <XCircle className="size-4 mr-2" />
               Rechazar
             </Button>
             <Button
@@ -85,7 +84,7 @@ export default function PortalCotizacionHeader({
               disabled={aceptacionBloqueada}
               onClick={onAceptar}
             >
-              <CheckCircle2 className="h-4 w-4 mr-2" />
+              <CheckCircle2 className="size-4 mr-2" />
               Aceptar
             </Button>
           </div>

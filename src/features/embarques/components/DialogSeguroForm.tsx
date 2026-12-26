@@ -45,6 +45,8 @@ export function DialogSeguroForm({ open, onOpenChange, embarqueId, seguro, tipoC
   const [form, setForm] = useState<FormState>(emptyState());
   const [inicial, setInicial] = useState(form);
   const [sumaInvalida, setSumaInvalida] = useState(false);
+  const [vigInv, setVigInv] = useState({ desde: false, hasta: false });
+  const fechaInvalida = vigInv.desde || vigInv.hasta;
   const sumaRef = useRef<HTMLInputElement>(null);
   const create = useCreateSeguro(embarqueId);
   const update = useUpdateSeguro(embarqueId);
@@ -73,6 +75,7 @@ export function DialogSeguroForm({ open, onOpenChange, embarqueId, seguro, tipoC
     setInicial(valores);
     setForm(valores);
     setSumaInvalida(false);
+    setVigInv({ desde: false, hasta: false });
   }, [open, seguro, embarqueId]);
 
   const setField = <K extends keyof FormState>(k: K, v: FormState[K]) => {
@@ -86,7 +89,7 @@ export function DialogSeguroForm({ open, onOpenChange, embarqueId, seguro, tipoC
   };
 
   const handleSubmit = async () => {
-    if (busy || !validarSeguroForm(form, isEdit, indicarSumaRequerida)) return;
+    if (busy || fechaInvalida || !validarSeguroForm(form, isEdit, indicarSumaRequerida)) return;
     try {
       if (isEdit && seguro) {
         await update.mutateAsync({ id: seguro.id, patch: form });
@@ -113,12 +116,16 @@ export function DialogSeguroForm({ open, onOpenChange, embarqueId, seguro, tipoC
       footer={
         <>
           <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={busy} />
-          <Button onClick={handleSubmit} loading={busy}>{isEdit ? "Guardar cambios" : "Registrar póliza"}</Button>
+          <Button onClick={handleSubmit} disabled={busy || fechaInvalida} loading={busy}>{isEdit ? "Guardar cambios" : "Registrar póliza"}</Button>
         </>
       }
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <SeguroFormCamposPrincipales form={form} setField={setField} />
+        <SeguroFormCamposPrincipales
+          form={form} setField={setField} disabled={busy}
+          onDesdeInvalidChange={(inv) => setVigInv((p) => ({ ...p, desde: inv }))}
+          onHastaInvalidChange={(inv) => setVigInv((p) => ({ ...p, hasta: inv }))}
+        />
         <SeguroFormCamposAdicionales form={form} setField={setField}
           sumaRequerida={!isEdit} sumaInvalida={sumaInvalida} sumaRef={sumaRef} />
         <SeguroFacturaProveedorSelect embarqueId={embarqueId} value={form.proveedor_factura_id}

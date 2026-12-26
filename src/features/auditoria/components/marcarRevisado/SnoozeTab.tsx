@@ -30,6 +30,7 @@ export function SnoozeTab({ ctrl }: Props) {
             onChange={ctrl.setSnoozeHasta}
             onInvalidChange={setFechaInvalida}
             min={hoyMx()}
+            disabled={ctrl.cargando}
             className="w-full text-body"
           />
         </div>
@@ -45,6 +46,7 @@ export function SnoozeTab({ ctrl }: Props) {
           onChange={(e) => ctrl.setSnoozeMotivo(e.target.value)}
           rows={2}
           maxLength={300}
+          disabled={ctrl.cargando}
           className="text-body"
         />
       </div>

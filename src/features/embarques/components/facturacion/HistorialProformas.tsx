@@ -72,7 +72,7 @@ export function HistorialProformas({
     {
       id: "credito",
       header: "Días Crédito",
-      meta: { align: "right", className: "text-body" },
+      meta: { align: "right", className: "text-body tabular-nums" },
       cell: ({ row }) => formatDiasCredito(row.original.dias_credito),
     },
     {
@@ -128,7 +128,7 @@ export function HistorialProformas({
       <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2">
         <CardTitle>Proformas Generadas</CardTitle>
         {proformas.length > 0 && (
-          <span className="text-body-sm text-muted-foreground">
+          <span className="text-body-sm text-muted-foreground tabular-nums">
             {proformas.length} proforma{proformas.length === 1 ? "" : "s"}
             {facturadasCount > 0 && <> · {facturadasCount} facturada{facturadasCount === 1 ? "" : "s"}</>}
             {convertidasCount - facturadasCount > 0 && (

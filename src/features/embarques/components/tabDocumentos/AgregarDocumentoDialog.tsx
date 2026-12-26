@@ -103,7 +103,7 @@ export function AgregarDocumentoDialog({ open, onOpenChange, embarqueId, modo, d
     >
       <div className="space-y-1.5">
         <Label htmlFor="doc-nombre">Tipo de documento</Label>
-        <Select value={nombreSel} onValueChange={(v) => { setNombreSel(v); setIntentoGuardar(false); }}>
+        <Select value={nombreSel || undefined} onValueChange={(v) => { setNombreSel(v); setIntentoGuardar(false); }}>
           <SelectTrigger id="doc-nombre" ref={tipoRef} className="min-h-10" aria-required="true"
             aria-invalid={faltaTipo || undefined}
             aria-describedby={faltaTipo ? "doc-tipo-error" : undefined}>

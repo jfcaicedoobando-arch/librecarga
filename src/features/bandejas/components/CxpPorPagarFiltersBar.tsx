@@ -30,13 +30,14 @@ export function CxpPorPagarFiltersBar(props: CxpPorPagarFiltersBarProps) {
     dateFrom: props.dateFrom, dateTo: props.dateTo,
   };
   const [draft, setDraft] = useState(applied);
+  const [fechasInv, setFechasInv] = useState({ from: false, to: false });
   const updateDraft = (key: keyof typeof draft, value: string) =>
     setDraft((current) => ({ ...current, [key]: value }));
   const apply = () => {
     if (draft.vencidas !== props.vencidas) props.onVencidasChange(draft.vencidas);
     if (draft.moneda !== props.moneda) props.onMonedaChange(draft.moneda);
-    if (draft.dateFrom !== props.dateFrom) props.onDateFromChange(draft.dateFrom);
-    if (draft.dateTo !== props.dateTo) props.onDateToChange(draft.dateTo);
+    if (!fechasInv.from && draft.dateFrom !== props.dateFrom) props.onDateFromChange(draft.dateFrom);
+    if (!fechasInv.to && draft.dateTo !== props.dateTo) props.onDateToChange(draft.dateTo);
   };
 
   return (
@@ -58,17 +59,24 @@ export function CxpPorPagarFiltersBar(props: CxpPorPagarFiltersBarProps) {
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor="cxp-from">{rangoLabel("Vencimiento", "desde")}</Label>
-            <DatePickerMx id="cxp-from" value={draft.dateFrom} onChange={(v) => updateDraft("dateFrom", v)} />
+            <DatePickerMx id="cxp-from" value={draft.dateFrom} max={draft.dateTo || undefined}
+              onInvalidChange={(inv) => setFechasInv((c) => ({ ...c, from: inv }))}
+              onChange={(v) => updateDraft("dateFrom", v)} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="cxp-to">{rangoLabel("Vencimiento", "hasta")}</Label>
-            <DatePickerMx id="cxp-to" value={draft.dateTo} onChange={(v) => updateDraft("dateTo", v)} />
+            <DatePickerMx id="cxp-to" value={draft.dateTo} min={draft.dateFrom || undefined}
+              onInvalidChange={(inv) => setFechasInv((c) => ({ ...c, to: inv }))}
+              onChange={(v) => updateDraft("dateTo", v)} />
           </div>
         </div>
       }
-      onSheetOpenChange={(open) => { if (open) setDraft(applied); }}
+      onSheetOpenChange={(open) => { if (open) { setDraft(applied); setFechasInv({ from: false, to: false }); } }}
       onApply={apply}
-      onSheetClearAll={() => setDraft({ vencidas: "todas", moneda: "todas", dateFrom: "", dateTo: "" })}
+      onSheetClearAll={() => {
+        setDraft({ vencidas: "todas", moneda: "todas", dateFrom: "", dateTo: "" });
+        setFechasInv({ from: false, to: false });
+      }}
       sheetActiveCount={Number(draft.vencidas !== "todas") + Number(draft.moneda !== "todas") +
         Number(Boolean(draft.dateFrom)) + Number(Boolean(draft.dateTo))}
       chips={props.chips}

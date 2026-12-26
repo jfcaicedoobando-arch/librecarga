@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { useRecotizarCotizacion } from "@/features/cotizacion/hooks/useVersionadoCotizacion";
 
 interface Props {
@@ -60,16 +61,15 @@ export function RecotizarModal({
       open={open}
       onOpenChange={handleOpenChange}
       busy={mut.isPending}
+      isDirty={motivo.trim().length > 0 || confirmacion.trim().length > 0}
       icon={RefreshCw}
       title={`Re-cotizar (crear v${versionActual + 1})`}
       description={`La versión actual (v${versionActual}) quedará archivada como referencia histórica. El cliente deberá aceptar la nueva versión.`}
       size="2xl"
       footer={
         <>
-          <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={mut.isPending}>
-            Cancelar
-          </Button>
-          <Button onClick={handleSubmit} disabled={!canSubmit || mut.isPending}>
+          <FormDialogCancelarBoton onCancelar={() => handleOpenChange(false)} disabled={mut.isPending} />
+          <Button onClick={handleSubmit} disabled={!canSubmit || mut.isPending} loading={mut.isPending}>
             {mut.isPending ? "Re-cotizando…" : "Confirmar re-cotización"}
           </Button>
         </>
@@ -88,6 +88,7 @@ export function RecotizarModal({
           <Textarea
             id="motivo-recotizar"
             value={motivo}
+            disabled={mut.isPending}
             onChange={(e) => setMotivo(e.target.value)}
             placeholder="Ej. Cliente solicitó cambio de origen y nueva tarifa naviera."
             rows={3}
@@ -100,6 +101,7 @@ export function RecotizarModal({
           <Input
             id="conf-recotizar"
             value={confirmacion}
+            disabled={mut.isPending}
             onChange={(e) => setConfirmacion(e.target.value)}
             placeholder="RECOTIZAR"
           />

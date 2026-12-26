@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Send } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import {
@@ -67,28 +68,18 @@ function EnviarDocumentoForm({
     copiaSoloContacto: soloContactosRegistrados,
     scope,
   });
-  const permitidos = useMemo(() => soloContactosRegistrados
-    ? new Set(form.contactos.map(({ email }) => email.trim().toLowerCase()))
-    : undefined, [soloContactosRegistrados, form.contactos]);
+  const permitidos = useMemo(() => (soloContactosRegistrados ? new Set(form.contactos.map(({ email }) => email.trim().toLowerCase())) : undefined), [soloContactosRegistrados, form.contactos]);
   const chips = useEnvioChips(form, permitidos);
   const contactosNoDisponibles = form.loadingContactos || form.errorContactos;
   const hayCorreosInvalidos = soloContactosRegistrados && [...chips.paraChips, ...chips.ccChips].some((chip) => chip.invalid);
-  const puedeEnviar = form.destinatarios.length > 0 && !loading
-    && !(soloContactosRegistrados && contactosNoDisponibles) && !hayCorreosInvalidos;
+  const puedeEnviar = form.destinatarios.length > 0 && !loading && !(soloContactosRegistrados && contactosNoDisponibles) && !hayCorreosInvalidos;
 
   const handleSubmit = async () => {
     if (!puedeEnviar || !scope.isCurrent()) return;
-    await onEnviar(
-      {
-        destinatarios: form.destinatarios,
-        cc: form.ccEmails,
-        asunto: form.asunto,
-        mensaje: form.mensaje,
-        marcarEnviada: form.marcarEnviada,
-      },
-      form,
-    );
+    await onEnviar({ destinatarios: form.destinatarios, cc: form.ccEmails, asunto: form.asunto, mensaje: form.mensaje, marcarEnviada: form.marcarEnviada }, form);
   };
+
+  const isDirty = envioEsDirty(form, ccInicial);
 
   return (
     <FormDialogShell
@@ -98,13 +89,13 @@ function EnviarDocumentoForm({
       title={titulo}
       description={descripcion ?? "Envía el documento al cliente por correo con la imagen de tu empresa."}
       size="xl"
+      busy={!!loading}
+      isDirty={isDirty}
       footer={
         <>
           <ConteoDestinatarios destinatarios={form.destinatarios.length} copias={form.ccEmails.length} />
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
-            Cancelar
-          </Button>
-          <Button onClick={handleSubmit} disabled={!puedeEnviar} loading={loading}>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={loading} />
+          <Button type="button" onClick={handleSubmit} disabled={!puedeEnviar} loading={loading}>
             {esReenvio ? labelBotonReenviar : labelBotonEnviar}
           </Button>
         </>
@@ -163,17 +154,29 @@ function EnviarDocumentoForm({
       </div>
 
       {mostrarMarcarEnviada && (
-        <label className="flex items-center gap-2">
-          <Checkbox checked={form.marcarEnviada} onCheckedChange={(v) => form.setMarcarEnviada(!!v)} />
-          <span className="text-body">
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="envio-marcar-enviada"
+            checked={form.marcarEnviada}
+            onCheckedChange={(v) => form.setMarcarEnviada(!!v)}
+          />
+          <Label htmlFor="envio-marcar-enviada" className="text-body font-normal cursor-pointer">
             {labelMarcarEnviada ?? <>Marcar el documento como <strong>Enviado</strong></>}
-          </span>
-        </label>
+          </Label>
+        </div>
       )}
     </FormDialogShell>
   );
 }
 
+function envioEsDirty(
+  f: Pick<EnvioFormState, "mensaje" | "ccEmails" | "userEmail" | "emailManual" | "ccManual">,
+  ccInicial?: string[] | null,
+): boolean {
+  const base = new Set((ccInicial ?? []).map((e) => e.trim().toLowerCase()));
+  if (f.userEmail) base.add(f.userEmail.trim().toLowerCase());
+  return Boolean(f.mensaje.trim() || f.emailManual.trim() || f.ccManual.trim() || f.ccEmails.some((e) => !base.has(e.trim().toLowerCase())));
+}
 function ConteoDestinatarios({ destinatarios, copias }: { destinatarios: number; copias: number }) {
   return (
     <div className="mr-auto text-body-sm text-muted-foreground">
@@ -182,12 +185,10 @@ function ConteoDestinatarios({ destinatarios, copias }: { destinatarios: number;
     </div>
   );
 }
-
 function chipCopiaPropia(email: string | null, soloContactosRegistrados?: boolean) {
   if (!email) return [];
   return [{
-    email,
-    label: `${email} (tú)`,
+    email, label: `${email} (tú)`,
     tooltip: soloContactosRegistrados ? "Tu correo está registrado en el cliente" : "Siempre se agrega tu correo",
   }];
 }

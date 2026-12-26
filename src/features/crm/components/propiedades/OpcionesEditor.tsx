@@ -35,7 +35,7 @@ export function OpcionesEditor({ prop }: { prop: PropiedadCrm }) {
           />
           {o.archivada && <span className="text-label text-muted-foreground">Archivada</span>}
           <Button
-            size="icon" variant="ghost" className="h-8 w-8" disabled={accion.isPending}
+            size="icon" variant="ghost" className="min-h-11 min-w-11 md:min-h-0 md:min-w-0 md:h-8 md:w-8" disabled={accion.isPending}
             aria-label={o.archivada ? `Restaurar ${o.etiqueta}` : `Archivar ${o.etiqueta}`}
             onClick={() => accion.mutate({ tipo: "archivar", id: o.id, archivada: !o.archivada })}
           >
@@ -49,10 +49,10 @@ export function OpcionesEditor({ prop }: { prop: PropiedadCrm }) {
           className="h-8 max-w-xs" maxLength={120}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); agregar(); } }}
         />
-        <Button size="sm" variant="outline" onClick={agregar} disabled={!nueva.trim() || accion.isPending}>
+        <Button size="sm" variant="outline" className="min-h-11 md:min-h-0" onClick={agregar} disabled={!nueva.trim() || accion.isPending}>
           <Plus className="size-4" /> Agregar
         </Button>
-        <Button size="sm" variant="link" onClick={() => setVerArchivadas((v) => !v)}>
+        <Button size="sm" variant="link" className="min-h-11 md:min-h-0" onClick={() => setVerArchivadas((v) => !v)}>
           {verArchivadas ? "Ocultar archivadas" : "Ver archivadas"}
         </Button>
       </div>

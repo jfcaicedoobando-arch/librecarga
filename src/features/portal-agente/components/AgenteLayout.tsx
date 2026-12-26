@@ -177,7 +177,7 @@ export default function AgenteLayout() {
         <PortalBreadcrumbsBar breadcrumbs={breadcrumbs} />
       </div>
 
-      <main id="agente-main" tabIndex={-1} className="flex-1">
+      <main id="agente-main" tabIndex={-1} className="flex-1 focus:outline-hidden">
         <PageContainer noSpacing>
           <ErrorBoundary resetKey={location.pathname}>
             <Outlet />

@@ -2,7 +2,17 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { MarcarCapturadaDialog } from "../MarcarCapturadaDialog";
 
-const consulta = vi.hoisted(() => ({ fallida: true, refetch: vi.fn() }));
+const consulta = vi.hoisted(() => ({ fallida: true, refetch: vi.fn(), forceNullClose: false }));
+vi.mock("@/components/shared/formDialogCloseContext", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/shared/formDialogCloseContext")>();
+  return {
+    ...actual,
+    useFormDialogCerrar: () => {
+      const real = actual.useFormDialogCerrar();
+      return consulta.forceNullClose ? null : real;
+    },
+  };
+});
 vi.mock("@/features/cxp/hooks", () => ({
   useFacturasVinculablesEntrante: () => ({
     data: consulta.fallida ? undefined : [{ id: "factura-local", folio_interno: "FP-010", total: 250, moneda: "MXN" }],
@@ -24,4 +34,13 @@ it("distingue una falla de consulta y recupera las candidatas sin confirmar el m
   fireEvent.click(await screen.findByRole("option", { name: /FP-010/ }));
   expect(screen.getByRole("button", { name: "Marcar como capturada" })).toBeEnabled();
   expect(props.onConfirm).not.toHaveBeenCalled();
+});
+
+it("MarcarCapturadaDialog cierra el diálogo al presionar Cancelar", () => {
+  consulta.forceNullClose = true;
+  const props = { open: true, onOpenChange: vi.fn(), onConfirm: vi.fn(), pendiente: false, embarqueId: "embarque-local" };
+  render(<MarcarCapturadaDialog {...props} />);
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(props.onOpenChange).toHaveBeenCalledWith(false);
+  consulta.forceNullClose = false;
 });

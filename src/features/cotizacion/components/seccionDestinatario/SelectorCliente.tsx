@@ -22,7 +22,7 @@ export function SelectorCliente({ clientes, consulta, clienteId, disabled, error
   return (
     <>
       <FormField label="Cliente" required error={error}>
-        <Select value={clienteId} disabled={disabled || !hayClientes} onValueChange={onChange}>
+        <Select value={clienteId || undefined} disabled={disabled || !hayClientes} onValueChange={onChange}>
           <SelectTrigger aria-label="Cliente">
             <SelectValue placeholder="Seleccionar cliente">
               {clienteFueraDelCatalogo ? "Cliente seleccionado" : undefined}

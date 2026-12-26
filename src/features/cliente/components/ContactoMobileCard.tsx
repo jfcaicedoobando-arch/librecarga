@@ -47,7 +47,7 @@ export function ContactoMobileCard({ contacto: c, canEdit, onEdit, onDelete }: P
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9"
+            className="h-11 w-11 md:h-9 md:w-9"
             onClick={(e) => { e.stopPropagation(); onEdit(c); }}
             aria-label={`Editar contacto ${c.nombre}`}
           >
@@ -56,7 +56,7 @@ export function ContactoMobileCard({ contacto: c, canEdit, onEdit, onDelete }: P
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-destructive"
+            className="h-11 w-11 md:h-9 md:w-9 text-destructive"
             onClick={(e) => { e.stopPropagation(); onDelete(c.id); }}
             aria-label={`Eliminar contacto ${c.nombre}`}
           >

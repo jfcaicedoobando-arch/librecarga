@@ -19,6 +19,7 @@ interface SelectorEntidadProps {
 
 export default function SelectorEntidadActividad({ entidadTipo, entidadId, error, onTipo, onId }: SelectorEntidadProps) {
   const esLead = entidadTipo === "lead";
+  const entidadLabel = esLead ? "Lead" : "Oportunidad";
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div className="space-y-1">
@@ -32,15 +33,15 @@ export default function SelectorEntidadActividad({ entidadTipo, entidadId, error
         </Select>
       </div>
       <div className="space-y-1">
-        <span className="flex items-center text-body-sm font-medium leading-none">
-          {esLead ? "Lead" : "Oportunidad"}
+        <Label htmlFor="nueva-actividad-entidad-id" className="flex items-center">
+          {entidadLabel}
           <span className="text-destructive ml-0.5">*</span>
-        </span>
+        </Label>
         <div aria-describedby={error ? "nueva-actividad-entidad-error" : undefined}>
           {esLead ? (
-            <LeadComboboxCrm value={entidadId} onChange={onId} />
+            <LeadComboboxCrm id="nueva-actividad-entidad-id" ariaLabel={entidadLabel} value={entidadId} onChange={onId} />
           ) : (
-            <OportunidadComboboxCrm value={entidadId} onChange={onId} />
+            <OportunidadComboboxCrm id="nueva-actividad-entidad-id" ariaLabel={entidadLabel} value={entidadId} onChange={onId} />
           )}
         </div>
         {error && (

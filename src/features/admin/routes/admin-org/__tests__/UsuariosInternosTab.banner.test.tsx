@@ -37,8 +37,8 @@ vi.mock("@/lib/observability/reportCaughtError", () => ({
 }));
 
 // La tabla y la toolbar tienen dependencias propias fuera del alcance.
-vi.mock("@/components/shared/DataTable", () => ({
-  DataTable: () => null,
+vi.mock("@/components/shared/dataTable/ResponsiveDataTable", () => ({
+  ResponsiveDataTable: () => null,
 }));
 vi.mock("../UsuariosToolbar", () => ({
   TODOS: "todos",

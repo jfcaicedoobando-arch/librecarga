@@ -4,7 +4,7 @@
  * P1-B: filtros, consulta, KPIs y exportación viven en
  * `useComprasNotasCreditoController`.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ReceiptText, Download, Banknote, Coins, Euro, ListFilter, SearchX, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
@@ -33,6 +33,12 @@ import {
   type MonedaFiltro,
 } from "../hooks/useComprasNotasCreditoController";
 
+function sinExportacion(p: {
+  errorRango: string | null; fechaInvalida: boolean; empty: boolean; isError: boolean; isLoading: boolean;
+}) {
+  return !!p.errorRango || p.fechaInvalida || p.empty || p.isError || p.isLoading;
+}
+
 export default function ComprasNotasCredito() {
   useDocumentTitle("Notas de crédito de proveedor");
   const {
@@ -42,6 +48,10 @@ export default function ComprasNotasCredito() {
     totalMxn, totalUsd, totalEur, handleExport,
   } = useComprasNotasCreditoController();
 
+  const [desdeInvalida, setDesdeInvalida] = useState(false);
+  const [hastaInvalida, setHastaInvalida] = useState(false);
+  const fechaInvalida = desdeInvalida || hastaInvalida;
+  const kpiValor = (v: string) => (isError ? "No disponible" : v);
   const columns = useMemo(() => buildNotasCreditoColumns(), []);
   const filtrosActivos = moneda !== "todas" || estado !== "todos" || Boolean(search.trim());
   const limpiarFiltros = () => { setMoneda("todas"); setEstado("todos"); setSearch(""); };
@@ -53,7 +63,7 @@ export default function ComprasNotasCredito() {
         title="Notas de crédito de proveedor"
         description="Listado global de notas de crédito. Sólo las Aplicadas reducen el saldo a pagar."
         actions={
-          <Button variant="outline" size="sm" onClick={handleExport} disabled={!!errorRango || rows.length === 0 || isError || isLoading}>
+          <Button variant="outline" size="sm" onClick={handleExport} disabled={sinExportacion({ errorRango, fechaInvalida, empty: rows.length === 0, isError, isLoading })}>
             <Download className="size-4 mr-1.5" /> Exportar CSV
           </Button>
         }
@@ -68,10 +78,10 @@ export default function ComprasNotasCredito() {
 
       {!errorRango && (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-          <KpiCard label="NC en el período" value={isError ? "No disponible" : String(rows.length)} loading={isLoading} icon={ListFilter} />
-          <KpiCard label="Aplicadas MXN" value={isError ? "No disponible" : formatCurrency(totalMxn, "MXN")} loading={isLoading} icon={Banknote} variant="success" />
-          <KpiCard label="Aplicadas USD" value={isError ? "No disponible" : formatCurrency(totalUsd, "USD")} loading={isLoading} icon={Coins} variant="success" />
-          <KpiCard label="Aplicadas EUR" value={isError ? "No disponible" : formatCurrency(totalEur, "EUR")} loading={isLoading} icon={Euro} variant="success" />
+          <KpiCard label="NC en el período" value={kpiValor(String(rows.length))} loading={isLoading} icon={ListFilter} />
+          <KpiCard label="Aplicadas MXN" value={kpiValor(formatCurrency(totalMxn, "MXN"))} loading={isLoading} icon={Banknote} variant="success" />
+          <KpiCard label="Aplicadas USD" value={kpiValor(formatCurrency(totalUsd, "USD"))} loading={isLoading} icon={Coins} variant="success" />
+          <KpiCard label="Aplicadas EUR" value={kpiValor(formatCurrency(totalEur, "EUR"))} loading={isLoading} icon={Euro} variant="success" />
         </div>
       )}
 
@@ -79,11 +89,11 @@ export default function ComprasNotasCredito() {
         <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="space-y-1">
             <Label htmlFor="nc-desde">{RANGO_DESDE_LABEL}</Label>
-            <DatePickerMx id="nc-desde" value={desde} onChange={setDesde} />
+            <DatePickerMx id="nc-desde" value={desde} onChange={setDesde} calendarMax={hasta || undefined} onInvalidChange={setDesdeInvalida} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="nc-hasta">{RANGO_HASTA_LABEL}</Label>
-            <DatePickerMx id="nc-hasta" value={hasta} onChange={setHasta} errorText={errorRango} />
+            <DatePickerMx id="nc-hasta" value={hasta} onChange={setHasta} calendarMin={desde || undefined} onInvalidChange={setHastaInvalida} errorText={errorRango} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="nc-moneda">Moneda</Label>

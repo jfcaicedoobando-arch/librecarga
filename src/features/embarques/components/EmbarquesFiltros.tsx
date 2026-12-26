@@ -178,10 +178,10 @@ export default function EmbarquesFiltros(props: Props) {
             </Select>
           </FieldGroup>
           <FieldGroup label={rangoLabel("ETD", "desde")} htmlFor={etdId}>
-            <DatePickerMx id={etdId} value={borrador.fechaDesde} calendarMax={borrador.fechaHasta || undefined} onChange={(v) => setBorradorCampo("fechaDesde", v)} className="w-full" />
+            <DatePickerMx id={etdId} value={borrador.fechaDesde} calendarMax={borrador.fechaHasta || undefined} max={borrador.fechaHasta || undefined} onChange={(v) => setBorradorCampo("fechaDesde", v)} className="w-full" />
           </FieldGroup>
           <FieldGroup label={rangoLabel("ETA", "hasta")} htmlFor={etaId}>
-            <DatePickerMx id={etaId} value={borrador.fechaHasta} calendarMin={borrador.fechaDesde || undefined} onChange={(v) => setBorradorCampo("fechaHasta", v)} className="w-full" />
+            <DatePickerMx id={etaId} value={borrador.fechaHasta} calendarMin={borrador.fechaDesde || undefined} min={borrador.fechaDesde || undefined} onChange={(v) => setBorradorCampo("fechaHasta", v)} className="w-full" />
           </FieldGroup>
         </div>
       }

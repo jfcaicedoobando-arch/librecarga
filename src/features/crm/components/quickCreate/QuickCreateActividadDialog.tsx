@@ -47,6 +47,7 @@ export default function QuickCreateActividadDialog({ open, onOpenChange, onCreat
   const enviandoRef = useRef(false);
   const [asunto, setAsunto] = useState("");
   const [fecha, setFecha] = useState(defaultFecha());
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const [entidadId, setEntidadId] = useState<string>("");
   // Fecha inicial de ESTA apertura: sirve de referencia para saber si el
   // usuario capturó algo (isDirty) sin considerar el default como captura.
@@ -60,6 +61,7 @@ export default function QuickCreateActividadDialog({ open, onOpenChange, onCreat
     if (abiertoAntes.current && !open) {
       setAsunto("");
       setEntidadId("");
+      setFechaInvalida(false);
       const nueva = defaultFecha();
       setFecha(nueva);
       setFechaInicial(nueva);
@@ -78,7 +80,7 @@ export default function QuickCreateActividadDialog({ open, onOpenChange, onCreat
 
 
   const submit = async () => {
-    if (crear.isPending || enviandoRef.current) return;
+    if (crear.isPending || enviandoRef.current || fechaInvalida) return;
     const a = asunto.trim();
     if (!a) {
       notifyError(undefined, { title: "Asunto requerido", method: "FEATURES_CRM_COMPONENTS_QUICKCREATE_QUICKCREATEACTIVIDADDIALOG_1" });
@@ -134,6 +136,7 @@ export default function QuickCreateActividadDialog({ open, onOpenChange, onCreat
           onCancel={() => onOpenChange(false)}
           confirmLabel="Crear"
           loading={crear.isPending}
+          disabled={fechaInvalida}
           extra={
             <Button
               type="button"
@@ -166,7 +169,13 @@ export default function QuickCreateActividadDialog({ open, onOpenChange, onCreat
           </div>
           <div className="space-y-1">
             <Label htmlFor={fechaId}>Fecha</Label>
-            <DateTimePickerMx id={fechaId} value={fecha} onChange={setFecha} />
+            <DateTimePickerMx
+              id={fechaId}
+              value={fecha}
+              onChange={setFecha}
+              onInvalidChange={setFechaInvalida}
+              disabled={crear.isPending}
+            />
           </div>
         </div>
       </FormDialogSection>

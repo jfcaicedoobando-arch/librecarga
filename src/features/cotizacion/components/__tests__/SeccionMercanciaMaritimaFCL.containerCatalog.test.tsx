@@ -18,7 +18,7 @@ const HC = '00000000-0000-4000-8000-000000000004';
 const LCL = '00000000-0000-4000-8000-000000000005';
 function Form({ initial = '' }: { initial?: string }) {
   const methods = useForm<CotizacionFormValues>({ defaultValues: { ...COTIZACION_FORM_DEFAULTS, tipoContenedor: initial } });
-  return <FormProvider {...methods}><SeccionMercanciaMaritimaFCL msdsFile={null} setMsdsFile={vi.fn()} /><output data-testid="persistido">{methods.watch('tipoContenedor')}</output></FormProvider>;
+  return <FormProvider {...methods}><SeccionMercanciaMaritimaFCL msdsFile={null} setMsdsFile={vi.fn()} /><output data-testid="persistido">{methods.watch('tipoContenedor')}</output><output data-testid="peso">{methods.watch('tipoPeso')}</output></FormProvider>;
 }
 async function openTipos() {
   fireEvent.click(screen.getAllByRole('combobox')[0]);
@@ -103,5 +103,12 @@ describe('FCL comparte el catálogo activo y conserva datos guardados', () => {
     expect(screen.getAllByRole('combobox')[0]).toHaveTextContent("20' GP");
     expect(screen.getByTestId('persistido')).toHaveTextContent(GP);
     expect((await openTipos()).getAllByRole('option', { name: "20' GP" })).toHaveLength(1);
+  });
+
+  it('permite seleccionar el tipo de peso', async () => {
+    render(<Form />);
+    fireEvent.click(screen.getByLabelText('Peso'));
+    fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: 'Sobrepeso' }));
+    expect(screen.getByTestId('peso')).toHaveTextContent('Sobrepeso');
   });
 });

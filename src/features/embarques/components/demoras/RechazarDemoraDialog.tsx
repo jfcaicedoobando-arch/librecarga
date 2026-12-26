@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { MOTIVO_RECHAZO_MAX, MOTIVO_RECHAZO_MIN, motivoRechazoValido } from "../../domain/demorasAutorizacion";
 
@@ -16,7 +17,7 @@ export function RechazarDemoraDialog({ descripcion, busy, onClose, onReject }: P
     title="Rechazar demora" size="md" busy={busy} isDirty={motivo.length > 0} formId="rechazar-demora"
     onSubmit={(e) => { e.preventDefault(); if (valido && !busy) onReject(motivo.trim()); }}
     footer={<>
-      <Button variant="outline" onClick={onClose} disabled={busy}>Cancelar</Button>
+      <FormDialogCancelarBoton onCancelar={onClose} disabled={busy} />
       <Button type="submit" form="rechazar-demora" variant="destructive" disabled={!valido} loading={busy}>
         Rechazar demora
       </Button>

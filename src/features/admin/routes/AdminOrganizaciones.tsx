@@ -1,8 +1,10 @@
 import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Building2, Plus } from "lucide-react";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import { toTitleCase } from "@/lib/formatters";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { useAdminOrganizacionesController } from "@/features/admin/hooks";
@@ -51,7 +53,7 @@ export default function AdminOrganizaciones() {
         {data.isError ? (
           <ErrorState className="m-4" onRetry={() => void data.refetch()} />
         ) : (
-        <DataTable
+        <ResponsiveDataTable
           columns={columns}
           data={data.filtered}
           isLoading={data.isLoading}
@@ -59,6 +61,18 @@ export default function AdminOrganizaciones() {
           rowKey={(o) => o.id}
           density={TABLE_DENSITY.listado}
           getRowHref={(o) => `/admin/organizaciones/${o.id}`}
+          mobileCard={(o) => (
+            <div className="space-y-1 text-body-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium truncate">{toTitleCase(o.nombre)}</span>
+                <Badge variant={o.activo ? "success" : "neutral"}>{o.activo ? "Activa" : "Inactiva"}</Badge>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-label text-muted-foreground">
+                <span className="font-mono">{o.rfc?.toUpperCase() || "—"}</span>
+                <Badge variant="outline">{o.plan}</Badge>
+              </div>
+            </div>
+          )}
         />
         )}
       </div>

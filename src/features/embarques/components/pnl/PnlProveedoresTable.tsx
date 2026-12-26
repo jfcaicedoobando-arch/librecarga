@@ -19,7 +19,7 @@ export function PnlProveedoresTable({ proveedores }: Props) {
         <CardTitle>Desglose por proveedor</CardTitle>
       </CardHeader>
       <CardContent>
-        <Table>
+        <Table className="min-w-[540px]">
           <TableHeader>
             <TableRow>
               <DetailTableHead>Proveedor</DetailTableHead>

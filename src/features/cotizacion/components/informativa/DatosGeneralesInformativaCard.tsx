@@ -45,7 +45,7 @@ export function DatosGeneralesInformativaCard({
       <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-3">
           <Label htmlFor={`${formId}-cliente`}>Cliente *</Label>
-          <Select value={clienteId} onValueChange={onClienteChange} disabled={loadingClientes}>
+          <Select value={clienteId || undefined} onValueChange={onClienteChange} disabled={loadingClientes}>
             <SelectTrigger
               id={`${formId}-cliente`}
               aria-required="true"
@@ -79,24 +79,24 @@ export function DatosGeneralesInformativaCard({
           <DatePickerMx
             id={`${formId}-desde`}
             value={vigenciaDesde}
+            calendarMax={vigenciaHasta || undefined}
             onChange={onVigenciaDesdeChange}
             errorText={errores.desde}
             aria-required
             className="w-full"
           />
-          {errores.desde && <p role="alert" className="sr-only">{errores.desde}</p>}
         </div>
         <div>
           <Label htmlFor={`${formId}-hasta`}>Vigencia hasta *</Label>
           <DatePickerMx
             id={`${formId}-hasta`}
             value={vigenciaHasta}
+            calendarMin={vigenciaDesde || undefined}
             onChange={onVigenciaHastaChange}
             errorText={errores.hasta}
             aria-required
             className="w-full"
           />
-          {errores.hasta && <p role="alert" className="sr-only">{errores.hasta}</p>}
         </div>
       </CardContent>
     </Card>

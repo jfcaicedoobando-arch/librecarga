@@ -52,7 +52,7 @@ function EvidenciaEntrega({ fieldId, embarqueId, documentos, documento, setDocum
   const elegibles = documentosConArchivo(documentos);
   return <>
     <Label htmlFor={`${fieldId}-doc`}>Evidencia de entrega</Label>
-    <Select value={documento} onValueChange={setDocumento} disabled={!documentos.isSuccess || elegibles.length === 0} required>
+    <Select value={documento || undefined} onValueChange={setDocumento} disabled={!documentos.isSuccess || elegibles.length === 0} required>
       <SelectTrigger id={`${fieldId}-doc`} className="w-full" aria-required="true">
         <SelectValue placeholder="Selecciona un documento adjunto" />
       </SelectTrigger>
@@ -112,7 +112,7 @@ export function FechaEntregaCard({ embarqueId, llegada }: { embarqueId: string; 
             mutation.mutate({ fecha, motivo: motivo.trim(), documento }, { onSuccess: limpiar });
           }}>
             <Label htmlFor={`${fieldId}-fecha`}>Fecha propuesta</Label>
-            <DatePickerMx id={`${fieldId}-fecha`} value={fecha} onChange={setFecha} onInvalidChange={setFechaInvalida} min={llegada ?? undefined} max={hoy} />
+            <DatePickerMx id={`${fieldId}-fecha`} value={fecha} onChange={setFecha} onInvalidChange={setFechaInvalida} disabled={mutation.isPending} min={llegada ?? undefined} max={hoy} />
             <EvidenciaEntrega fieldId={fieldId} embarqueId={embarqueId} documentos={documentos} documento={documento} setDocumento={setDocumento} />
             <Label htmlFor={`${fieldId}-motivo`}>Motivo de la solicitud</Label>
             <Textarea id={`${fieldId}-motivo`} value={motivo} onChange={(event) => setMotivo(event.target.value)} aria-describedby={fieldId + "-ayuda"} minLength={10} maxLength={1000} required />
@@ -130,7 +130,7 @@ export function FechaEntregaCard({ embarqueId, llegada }: { embarqueId: string; 
             <p id={fieldId + "-ayuda"} className="text-body-sm text-muted-foreground">Escribe al menos 10 caracteres para resolver la corrección.</p>
             <div className="flex flex-wrap gap-2">
               {[true, false].map((aprobar) => (
-                <Button key={String(aprobar)} variant={aprobar ? "default" : "outline"} disabled={!motivoValido || mutation.isPending}
+                <Button key={String(aprobar)} variant={aprobar ? "default" : "destructive"} disabled={!motivoValido || mutation.isPending}
                   onClick={() => mutation.mutate({ solicitud: pendiente.id, motivo: motivo.trim(), aprobar }, { onSuccess: limpiar })}>
                   {aprobar ? "Aprobar corrección" : "Rechazar corrección"}
                 </Button>

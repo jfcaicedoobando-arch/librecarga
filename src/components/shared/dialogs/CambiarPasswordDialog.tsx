@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { KeyRound } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { updateOwnPassword } from "@/lib/auth/changePassword";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { validarPassword, PASSWORD_MIN, PASSWORD_MAX } from "@/lib/passwords/policy";
@@ -142,12 +143,11 @@ export function CambiarPasswordDialog({
         e.preventDefault();
         void handleSubmit();
       }}
+      busy={isPending}
       isDirty={isDirty}
       footer={
         <>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-            Cancelar
-          </Button>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={isPending} />
           <Button type="submit" form={formId} loading={isPending}>
             Guardar
           </Button>

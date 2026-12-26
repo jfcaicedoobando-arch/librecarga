@@ -63,11 +63,8 @@ describe("<DetailHeader />", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Nova Trading" })).toBeInTheDocument();
   });
 
-  it("expone el título completo en tooltip cuando es texto", () => {
+  it("no duplica el título en un atributo title nativo cuando es texto", () => {
     renderInRouter(<DetailHeader title="Razón social muy larga SA de CV" />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveAttribute(
-      "title",
-      "Razón social muy larga SA de CV",
-    );
+    expect(screen.getByRole("heading", { level: 1 })).not.toHaveAttribute("title");
   });
 });

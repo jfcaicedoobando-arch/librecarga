@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { ClienteFiscalSelects } from "@/features/cliente";
 import {
@@ -84,9 +85,7 @@ export default function DialogConvertirProspecto({
       busy={isPending}
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-            Cancelar
-          </Button>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={isPending} />
           <Button onClick={intentarConvertir} disabled={isPending}>
             {isPending ? "Convirtiendo…" : "Convertir a cliente"}
           </Button>

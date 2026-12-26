@@ -8,6 +8,7 @@
  */
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Hint } from "@/components/shared/Hint";
 import { FacturaEntranteAcciones } from "@/features/bandejas/components/FacturaEntranteAcciones";
 import {
   ImporteEntrante,
@@ -91,16 +92,22 @@ export function FacturaEntranteRow({
           </div>
         </div>
 
-        <button type="button" onClick={() => onVer(row)} className="min-w-0 flex-1 text-left">
-          <ProveedorEntrante
-            row={row}
-            sinXml={entranteSinXml(row)}
-            yaCapturado={!soloLectura && facturaExistenteId !== null}
-            folioExistente={facturaExistenteFolio}
-            canceladaExistente={facturaExistenteCancelada}
-          />
-          <MetaEntrante row={row} />
-        </button>
+        <Hint label="Ver vista previa del documento">
+          <button
+            type="button"
+            onClick={() => onVer(row)}
+            className="min-w-0 flex-1 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ProveedorEntrante
+              row={row}
+              sinXml={entranteSinXml(row)}
+              yaCapturado={!soloLectura && facturaExistenteId !== null}
+              folioExistente={facturaExistenteFolio}
+              canceladaExistente={facturaExistenteCancelada}
+            />
+            <MetaEntrante row={row} />
+          </button>
+        </Hint>
 
         <ImporteEntrante
           row={row}

@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -58,15 +59,14 @@ export function MarcarRevisadosBulkDialog({ open, hallazgos, onOpenChange, onSuc
       open={open}
       onOpenChange={onOpenChange}
       busy={bulk.isPending}
+      isDirty={Boolean(trimmed) || pendientes !== null}
       icon={CheckCircle2}
       title="Marcar hallazgos como revisados"
       description={`Vas a marcar ${total} hallazgo${total === 1 ? "" : "s"} con la misma acción tomada.`}
       size="2xl"
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={bulk.isPending}>
-            Cancelar
-          </Button>
+          <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={bulk.isPending} />
           <Button onClick={handleConfirmar} disabled={!puedeConfirmar} loading={bulk.isPending} className="gap-1">
             {!bulk.isPending && <CheckCircle2 className="h-4 w-4" />}
             {pendientes ? "Reintentar pendientes" : "Confirmar"} ({total})

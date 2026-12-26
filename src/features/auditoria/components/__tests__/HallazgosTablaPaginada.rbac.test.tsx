@@ -135,4 +135,20 @@ describe("HallazgosTablaPaginada RBAC", () => {
     fireEvent.click(screen.getByRole("button", { name: "cerrar-asignar" }));
     expect(screen.getByTestId("asignar-dialog")).toHaveAttribute("data-open", "false");
   });
+
+  it("permite quitar el filtro de ETA vencida desde la insignia", () => {
+    authState.effectiveRole = "viewer";
+    revisionesState.data = new Map();
+    render(
+      <MemoryRouter>
+        <HallazgosTablaPaginada
+          hallazgos={[{ ...hallazgo, eta: "2020-01-01" }]}
+          initialFilters={{ soloVencidos: true }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("ETA vencida")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Quitar filtro de ETA vencida" }));
+    expect(screen.queryByText("ETA vencida")).not.toBeInTheDocument();
+  });
 });

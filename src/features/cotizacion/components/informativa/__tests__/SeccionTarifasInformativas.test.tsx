@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import type { TarifaInformativa } from "@/features/cotizacion/types";
@@ -44,5 +44,16 @@ describe("SeccionTarifasInformativas", () => {
     expect(intermedio).toHaveValue("Puebla");
     expect(destino).toHaveValue("Monterrey");
     expect(notas).toHaveValue("Actualizada");
+  });
+
+  it("permite cambiar la modalidad de equipo en tarifa terrestre", async () => {
+    render(<Harness />);
+    const modalidad = screen.getByRole("combobox", { name: "Modalidad de la tarifa 1" });
+    fireEvent.click(modalidad);
+    const options = within(await screen.findByRole("listbox")).getAllByRole("option");
+    const target = options.find((opt) => opt.textContent !== "Porta Contenedor");
+    expect(target).toBeDefined();
+    fireEvent.click(target!);
+    expect(modalidad).toHaveTextContent(target!.textContent ?? "");
   });
 });

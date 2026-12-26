@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PortalPageShell } from "@/components/layout/portal/PortalPageShell";
+import { DetailTabLabel } from "@/components/shared/DetailTabLabel";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { useAgenteTarifas } from "@/features/portal-agente/hooks";
 import { AgenteTarifaForm } from "@/features/portal-agente/components/AgenteTarifaForm";
@@ -144,7 +145,7 @@ export default function AgenteTarifas() {
         <TabsList variant="seccion" className="h-auto flex flex-wrap justify-start gap-1">
           {FILTROS_TARIFAS_AGENTE.map(({ value, label }) => (
             <TabsTrigger variant="seccion" key={value} value={value}>
-              {label} ({value === "todas" ? tarifas.length : clasificadas.filter((t) => t.filtro === value).length})
+              <DetailTabLabel count={value === "todas" ? tarifas.length : clasificadas.filter((t) => t.filtro === value).length}>{label}</DetailTabLabel>
             </TabsTrigger>
           ))}
         </TabsList>

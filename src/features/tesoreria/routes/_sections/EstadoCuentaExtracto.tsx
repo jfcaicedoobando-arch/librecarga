@@ -38,7 +38,7 @@ export function EstadoCuentaExtracto({ consulta, visibles, onAbrirPago, onLimpia
       errorTitle="No se pudo cargar el estado de cuenta"
       errorDescription="Los saldos y movimientos no están disponibles. Reintenta para consultar la misma cuenta y periodo."
     >
-      {estado && (
+      {estado ? (
         <>
           <EstadoCuentaResumen estado={estado} isLoading={false} />
           <div className="space-y-1">
@@ -75,6 +75,8 @@ export function EstadoCuentaExtracto({ consulta, visibles, onAbrirPago, onLimpia
             />
           </div>
         </>
+      ) : !isLoading && !isError && (
+        <EmptyStateInline message="Selecciona una cuenta y un periodo válido para consultar el estado de cuenta." />
       )}
     </AsyncBoundary>
   );

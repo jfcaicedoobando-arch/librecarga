@@ -3,6 +3,7 @@ import { ShieldAlert, RefreshCw, Download } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/shared/Hint";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AuditoriaEjecutivoTab } from "@/features/auditoria/components/AuditoriaEjecutivoTab";
 import { AuditoriaHallazgosTab } from "@/features/auditoria/components/AuditoriaHallazgosTab";
@@ -72,16 +73,17 @@ export default function Auditoria() {
           }
           actions={
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => exportHallazgosCsv(filasCsv)}
-                disabled={c.isLoading || c.isError || filasCsv.length === 0}
-                title="Exportar la lista filtrada a CSV"
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Exportar CSV
-              </Button>
+              <Hint label="Exportar la lista filtrada a CSV">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => exportHallazgosCsv(filasCsv)}
+                  disabled={c.isLoading || c.isError || filasCsv.length === 0}
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  Exportar CSV
+                </Button>
+              </Hint>
               <Button
                 variant="outline"
                 size="sm"

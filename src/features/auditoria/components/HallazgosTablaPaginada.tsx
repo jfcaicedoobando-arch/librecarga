@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Hint } from "@/components/shared/Hint";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { EDITAR_AUDITORIA_REVISIONES, hasRole } from "@/lib/access/permissionMatrix";
 import type { AppRole } from "@/types/appRole";
@@ -58,14 +59,16 @@ export function HallazgosTablaPaginada({
         <div className="flex items-center gap-2">
           <Badge variant="destructive" className="gap-1.5">
             ETA vencida
-            <button
-              type="button"
-              aria-label="Quitar filtro de ETA vencida"
-              onClick={() => state.setSoloEtaVencida(false)}
-              className="rounded-sm opacity-80 hover:opacity-100"
-            >
-              <X className="h-3 w-3" />
-            </button>
+            <Hint label="Quitar filtro de ETA vencida">
+              <button
+                type="button"
+                aria-label="Quitar filtro de ETA vencida"
+                onClick={() => state.setSoloEtaVencida(false)}
+                className="rounded-sm opacity-80 hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Hint>
           </Badge>
           <span className="text-body-sm text-muted-foreground">
             Mostrando sólo hallazgos pendientes de embarques cuyo ETA ya pasó.

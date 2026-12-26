@@ -6,7 +6,7 @@
  */
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ChartTooltip } from "@/components/shared/ChartTooltip";
-import { CHART_TICK, CHART_LEGEND_STYLE } from "@/lib/chartTokens";
+import { CHART, CHART_BAR_RADIUS, CHART_TICK, CHART_LEGEND_STYLE } from "@/lib/chartTokens";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   ResponsiveContainer, ComposedChart, Bar, Line, Area, XAxis, YAxis,
@@ -51,7 +51,7 @@ export function ForecastMultiMesChart({ historico, mesesAdelante = 3 }: Props) {
             <div className="h-64" role="img" aria-label={`Gráfica de forecast de ingresos para los próximos ${mesesAdelante} meses en MXN`}>
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <CartesianGrid strokeDasharray="3 3" stroke={CHART.border} />
                   <XAxis dataKey="periodo" tick={CHART_TICK} tickLine={false} />
                   <YAxis tick={CHART_TICK} tickLine={false} width={56} tickFormatter={(v) => formatCompactNumber(v)} />
                   <Tooltip content={<ChartTooltip formatValue={(v) => formatCompactNumber(v)} />} />
@@ -60,7 +60,7 @@ export function ForecastMultiMesChart({ historico, mesesAdelante = 3 }: Props) {
                     type="monotone"
                     dataKey="banda_max"
                     stroke="none"
-                    fill="hsl(var(--accent))"
+                    fill={CHART.accent}
                     fillOpacity={0.18}
                     name="Banda +15%"
                     isAnimationActive={false}
@@ -74,12 +74,12 @@ export function ForecastMultiMesChart({ historico, mesesAdelante = 3 }: Props) {
                     name="Banda -15%"
                     isAnimationActive={false}
                   />
-                  <Bar dataKey="ingresos" name="Ingresos reales" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="ingresos" name="Ingresos reales" fill={CHART.primary} radius={CHART_BAR_RADIUS} isAnimationActive={false} />
                   <Line
                     type="monotone"
                     dataKey="proyeccion"
                     name="Proyección"
-                    stroke="hsl(var(--accent))"
+                    stroke={CHART.accent}
                     strokeWidth={2.5}
                     strokeDasharray="4 4"
                     dot={{ r: 3 }}

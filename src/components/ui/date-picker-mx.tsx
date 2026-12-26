@@ -10,6 +10,7 @@ import {
 import { manejarTeclaFecha } from "./date-picker-mx-keys";
 import { PATRON_FECHA } from "./date-picker-mx-segmentos";
 import { manejarAtajosSegmento } from "./date-picker-mx-teclado";
+import { usePopoverCloseAutoFocus } from "./picker-mx-focus";
 import { motivoInhabilMx } from "@/lib/date/festivosMx";
 import {
   MENSAJE_FECHA_INVALIDA, PLACEHOLDER_FECHA, pickerAvisoClass,
@@ -80,6 +81,7 @@ export function DatePickerMx({
   const describedBy = [showError ? errorId : null, aviso ? avisoId : null, ariaDescribedBy]
     .filter(Boolean).join(" ") || undefined;
   const isOpen = open && !readOnly && !disabled;
+  const onCloseAutoFocus = usePopoverCloseAutoFocus(isOpen, inputRef);
 
   return (
     <div className={cn(pickerRootClass, className)}>
@@ -176,6 +178,7 @@ export function DatePickerMx({
             setOpen(false);
             inputRef.current?.focus();
           }}
+          onCloseAutoFocus={onCloseAutoFocus}
         />
       </Popover>
 

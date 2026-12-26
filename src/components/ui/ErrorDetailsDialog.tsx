@@ -58,8 +58,8 @@ export function ErrorDetailsDialog() {
   return (
     <>
       {!report && recoverable && (
-        <Button size="sm" variant="outline" className="fixed top-3 left-1/2 -translate-x-1/2 z-40 rounded-full bg-background shadow-raised focus-visible:ring-2 focus-visible:ring-ring"
-          onClick={() => openErrorReport(recoverable)}><FileJson className="size-4 mr-2" aria-hidden="true" />Ver último diagnóstico</Button>
+        <Button size="sm" variant="outline" className="fixed top-16 left-1/2 -translate-x-1/2 z-sentry rounded-full bg-background shadow-raised focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => openErrorReport(recoverable)}><FileJson className="size-4" aria-hidden="true" />Ver último diagnóstico</Button>
       )}
       <Dialog open={report !== null} onOpenChange={(open) => { if (!open) closeErrorReport(); }}>
         {report && <ErrorDetailsContent key={report.clientReportId ?? report.requestId} report={report} />}

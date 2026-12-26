@@ -50,6 +50,7 @@ export default function NuevaActividadDialog({ open, onOpenChange, defaultEntida
   const [asunto, setAsunto] = useState(ini.asunto);
   const [desc, setDesc] = useState("");
   const [fecha, setFecha] = useState(ini.fecha);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const [contactoEfectivo, setContactoEfectivo] = useState(false);
   const [reunionCalificada, setReunionCalificada] = useState(false);
 
@@ -65,6 +66,7 @@ export default function NuevaActividadDialog({ open, onOpenChange, defaultEntida
     setEntidadId(defId);
     setTipo("tarea"); setAsunto(iniAsunto); setDesc(""); setFecha(iniFecha);
     setContactoEfectivo(false); setReunionCalificada(false);
+    setFechaInvalida(false);
     setIntentado(false);
   }, [open, defTipo, defId, iniAsunto, iniFecha]);
 
@@ -87,7 +89,7 @@ export default function NuevaActividadDialog({ open, onOpenChange, defaultEntida
 
   const handleSubmit = async () => {
     setIntentado(true);
-    if (crear.isPending || enviandoRef.current) return;
+    if (crear.isPending || enviandoRef.current || fechaInvalida) return;
     if (!entidadId) return notifyError(undefined, { title: "Selecciona la entidad", method: "HANDLE_SUBMIT", errorCode: ERROR_CODES.VALIDATION_FAILED });
     if (!asunto.trim()) return notifyError(undefined, { title: "Asunto requerido", method: "HANDLE_SUBMIT", errorCode: ERROR_CODES.VALIDATION_FAILED });
     enviandoRef.current = true;
@@ -117,7 +119,7 @@ export default function NuevaActividadDialog({ open, onOpenChange, defaultEntida
       onCancel={() => onOpenChange(false)}
       onConfirm={handleSubmit}
       confirmLabel="Crear"
-      disabled={incompleto}
+      disabled={incompleto || fechaInvalida}
       loading={crear.isPending}
     />
   );
@@ -151,6 +153,8 @@ export default function NuevaActividadDialog({ open, onOpenChange, defaultEntida
         onTipo={setTipo}
         fecha={fecha}
         onFecha={setFecha}
+        onFechaInvalidaChange={setFechaInvalida}
+        disabled={crear.isPending}
         asunto={asunto}
         onAsunto={setAsunto}
         errorAsunto={errorAsunto}

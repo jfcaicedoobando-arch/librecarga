@@ -49,9 +49,9 @@ export default function SeccionMercanciaMaritimaFCL({ msdsFile, setMsdsFile }: P
           </Select>
         </div>
         <div>
-          <Label>Peso</Label>
-          <Select value={watch("tipoPeso")} onValueChange={v => setValue("tipoPeso", v)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+          <Label htmlFor="cotizacion-tipo-peso">Peso</Label>
+          <Select value={watch("tipoPeso") || undefined} onValueChange={v => setValue("tipoPeso", v)}>
+            <SelectTrigger id="cotizacion-tipo-peso"><SelectValue /></SelectTrigger>
             <SelectContent>{TIPOS_PESO.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
           </Select>
         </div>

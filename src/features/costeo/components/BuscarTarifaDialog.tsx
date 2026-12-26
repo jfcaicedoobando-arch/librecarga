@@ -3,6 +3,7 @@
  * devolver la elegida al caller (usado en /costeo/buscar y en wizard cotización).
  * Etapa 1 rutas globales: acepta cualquier par de puertos del catálogo.
  */
+import { useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -29,13 +30,14 @@ export function BuscarTarifaDialog({
 }: Props) {
   const { origen, setOrigen, destino, setDestino, tipo, setTipo, fecha, setFecha, mismoPuerto } =
     useFiltrosTarifa(open, initial);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
 
   const {
     data: tarifas = [], isFetching, error, refetch, isRefetching,
     tipoContenedorIds = [],
   } = useTopTarifas({
     puertoOrigenId: origen,
-    puertoDestinoId: mismoPuerto ? "" : destino,
+    puertoDestinoId: mismoPuerto || fechaInvalida ? "" : destino,
     tipoContenedorId: tipo,
     fecha,
   });
@@ -45,7 +47,7 @@ export function BuscarTarifaDialog({
     puertoOrigenId: origen,
     puertoDestinoId: mismoPuerto ? "" : destino,
     tipoContenedorIds,
-    enabled: !mismoPuerto && !isFetching && !error && tarifas.length === 0,
+    enabled: !mismoPuerto && !fechaInvalida && !isFetching && !error && tarifas.length === 0,
   });
 
   return (
@@ -88,7 +90,7 @@ export function BuscarTarifaDialog({
         </div>
         <div>
           <Label htmlFor="td-fecha">Fecha de vigencia</Label>
-          <DatePickerMx id="td-fecha" value={fecha} onChange={setFecha} className="w-full" aria-describedby="td-fecha-ayuda" />
+          <DatePickerMx id="td-fecha" value={fecha} onChange={setFecha} onInvalidChange={setFechaInvalida} className="w-full" aria-describedby="td-fecha-ayuda" />
           <p id="td-fecha-ayuda" className="mt-1 text-label text-muted-foreground">Si se deja vacía, se consulta la fecha de hoy.</p>
         </div>
       </div>

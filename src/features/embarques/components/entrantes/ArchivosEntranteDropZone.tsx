@@ -40,7 +40,7 @@ export function ArchivosEntranteDropZone({
           onArchivos(Array.from(e.dataTransfer.files));
         }}
         className={cn(
-          "flex w-full flex-col items-center gap-1 rounded-md border border-dashed p-5 text-center transition-colors",
+          "flex w-full flex-col items-center gap-1 rounded-md border border-dashed p-5 text-center transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
           sobre ? "border-primary bg-primary/10" : "hover:bg-muted/50",
         )}
       >

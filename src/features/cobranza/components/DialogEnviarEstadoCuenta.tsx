@@ -146,6 +146,7 @@ export function DialogEnviarEstadoCuenta({
           <Input
             id="email-estado-cuenta"
             type="email"
+            spellCheck={false}
             placeholder="contacto@cliente.com"
             value={isPending ? enviandoA : email}
             disabled={isPending}
@@ -158,7 +159,7 @@ export function DialogEnviarEstadoCuenta({
               {ayuda}
             </p>
           ) : (
-            <p id="email-estado-cuenta-error" className="text-label text-destructive">
+            <p id="email-estado-cuenta-error" role="alert" className="text-label text-destructive">
               Ingresa un correo válido, por ejemplo contacto@cliente.com.
             </p>
           )}

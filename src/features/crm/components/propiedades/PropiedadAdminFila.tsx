@@ -5,6 +5,7 @@
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useActualizarPropiedad } from "@/features/crm/hooks/usePropiedadesCrm";
@@ -39,11 +40,11 @@ export function PropiedadAdminFila({ prop, anterior, siguiente }: Props) {
         />
         <Badge variant="outline">{ETIQUETA_TIPO[prop.tipo]}</Badge>
         {prop.archivada && <Badge variant="secondary">Archivada</Badge>}
-        <label className="flex items-center gap-2 text-body-sm">
+        <Label size="sm" className="flex items-center gap-2 font-normal">
           <Switch checked={prop.obligatoria} disabled={prop.archivada || ocupado}
             onCheckedChange={(c) => actualizar.mutate({ id: prop.id, cambio: { obligatoria: c } })} />
           Obligatoria
-        </label>
+        </Label>
         <div className="ml-auto flex items-center gap-1">
           <Button size="icon" variant="ghost" className="h-11 w-11 sm:h-8 sm:w-8" aria-label="Subir" disabled={!anterior || ocupado}
             onClick={() => anterior && intercambiar(anterior)}><ArrowUp className="size-4" /></Button>

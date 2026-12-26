@@ -18,7 +18,7 @@ it("abre el alta móvil en un diálogo y conserva sus validaciones", () => {
   expect(screen.getByRole("dialog", { name: "Nuevo producto" })).toBeVisible();
   expect(screen.getByRole("combobox", { name: /Unidad SAT/ })).toBeVisible();
   expect(screen.getByRole("button", { name: "Guardar producto" })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Cancelar edición" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   mocks.mobile.mockReturnValue(false);
 });

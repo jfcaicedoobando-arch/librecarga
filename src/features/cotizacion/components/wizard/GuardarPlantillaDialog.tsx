@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { useGuardarPlantilla, type PlantillaVisibilidad } from "@/features/cotizacion/hooks/useCotizacionPlantillas";
 import type { CotizacionFormValues } from "@/features/cotizacion/domain/mappers/cotizacionForm";
@@ -36,8 +37,10 @@ export function GuardarPlantillaDialog({
   const guardar = useGuardarPlantilla();
 
   const puede = !!organizationId && !!usuarioId && nombre.trim().length >= 3;
+  const isDirty = nombre.trim().length > 0 || descripcion.trim().length > 0 || visibilidad !== "yo";
 
   const handleClose = (o: boolean) => {
+    if (guardar.isPending) return;
     if (!o) {
       setNombre("");
       setDescripcion("");
@@ -73,16 +76,16 @@ export function GuardarPlantillaDialog({
     <FormDialogShell
       open={open}
       onOpenChange={handleClose}
+      busy={guardar.isPending}
+      isDirty={isDirty}
       icon={BookmarkPlus}
       title="Guardar como plantilla"
       description="Reutiliza esta cotización como base para cotizaciones futuras. Se guarda ruta, cliente, incoterms y conceptos base (no folios ni fechas)."
       size="md"
       footer={
         <>
-          <Button variant="outline" onClick={() => handleClose(false)} disabled={guardar.isPending}>
-            Cancelar
-          </Button>
-          <Button onClick={handleGuardar} disabled={!puede} loading={guardar.isPending}>
+          <FormDialogCancelarBoton onCancelar={() => handleClose(false)} disabled={guardar.isPending} />
+          <Button onClick={handleGuardar} disabled={!puede || guardar.isPending} loading={guardar.isPending}>
             Guardar plantilla
           </Button>
         </>
@@ -99,6 +102,7 @@ export function GuardarPlantillaDialog({
             onChange={(e) => setNombre(e.target.value)}
             placeholder="Shanghái → Manzanillo 40'HC"
             maxLength={80}
+            disabled={guardar.isPending}
             autoFocus
           />
           <p className="text-body-sm text-muted-foreground">Mínimo 3 caracteres.</p>
@@ -113,12 +117,13 @@ export function GuardarPlantillaDialog({
             placeholder="Opcional — cuándo usar esta plantilla"
             rows={2}
             maxLength={200}
+            disabled={guardar.isPending}
           />
         </div>
       </FormDialogSection>
 
       <FormDialogSection title="Visibilidad" flat>
-        <RadioGroup value={visibilidad} onValueChange={(v) => setVisibilidad(v as PlantillaVisibilidad)}>
+        <RadioGroup value={visibilidad} disabled={guardar.isPending} onValueChange={(v) => setVisibilidad(v as PlantillaVisibilidad)}>
           <div className="flex items-start gap-2">
             <RadioGroupItem value="yo" id="vis-yo" className="mt-1" />
             <Label htmlFor="vis-yo" className="font-normal cursor-pointer">

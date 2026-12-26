@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Input } from "@/components/ui/input";
@@ -43,12 +44,19 @@ function ConnectedSettings({ org, link, canManage, busy, run }: {
       ) : <p>Falta la fecha de inicio para revisar los históricos.</p>}
       {canManage && (
         <div className="space-y-2">
-          {confirmRevoke && <p>Se detendrán los envíos y se revocará la credencial de esta empresa.</p>}
-          <Button variant="outline" disabled={busy}
-            onClick={() => confirmRevoke ? run.mutate({ action: "revoke" }) : setConfirmRevoke(true)}>
-            {confirmRevoke ? "Confirmar desvinculación" : "Desvincular empresa"}
+          <Button variant="outline" disabled={busy} onClick={() => setConfirmRevoke(true)}>
+            Desvincular empresa
           </Button>
-          {confirmRevoke && <Button variant="ghost" onClick={() => setConfirmRevoke(false)}>Cancelar</Button>}
+          <ConfirmActionDialog
+            open={confirmRevoke}
+            onOpenChange={(o) => { if (!busy) setConfirmRevoke(o); }}
+            title="Desvincular empresa"
+            description="Se detendrán los envíos y se revocará la credencial de esta empresa."
+            confirmLabel="Confirmar desvinculación"
+            variant="destructive"
+            isPending={busy}
+            onConfirm={() => { setConfirmRevoke(false); run.mutate({ action: "revoke" }); }}
+          />
         </div>
       )}
     </>

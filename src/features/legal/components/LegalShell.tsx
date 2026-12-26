@@ -44,7 +44,7 @@ export function LegalShell({
         </div>
       </header>
 
-      <main id="legal-main" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <main id="legal-main" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-12 sm:px-6 focus:outline-hidden">
         {/* O3.5: la micro-etiqueta en mayúsculas usa el token canónico
             text-overline; recomponerla a mano está prohibido y cuenta
             como deuda en el ratchet de O3.5. */}
