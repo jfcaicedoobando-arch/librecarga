@@ -22,7 +22,7 @@
     "scripts/ci/h14-integrity/scale-equivalence.sql": "a0d26352b08a1ff2923486223caa6e69e9e4e522e63f00a4b8fcddaf2c4cb3a4",
     "scripts/ci/h14-integrity/pre_migration_history.sql": "261e49ad1043c574c9dc30c84ac4e57ec7509927f434b6193fb35367bf9796d7",
     "scripts/ci/h14-integrity/ci_run.py": "386e0d1c2624908fb40b8e3dfa880c713eb25b5d86119c5ffa4e280e7a26a8bc",
-    "scripts/ci/h14-integrity/test_static.py": "b81bfbdae0bbf09fb11a44c13dea163cd4d93be1f1c5a8f647f423a383c5a7d8",
+    "scripts/ci/h14-integrity/test_static.py": "1cb7c5565527b4b56bb7ad5f4af76126cef836c8035da60a0f41d24e8be97999",
     "supabase/migrations/20261103100000_h14_baja_embarque_integridad_financiera.sql": "e926236c6a54d353c905477677ae31f5ff1800caed1734c9cf2a65ee457c087e",
     "supabase/tests/rls/_ci_post_migrate.sql": "a3cf8df150c834587c62f0a947db0ccb4fe907476ccc1f1df9189e8c6fbdf016",
     "scripts/ci/h14-integrity/reader-budget.sql": "f744ee012858e5875d06cbed9a82e2560d37293e3cf3fcd11e89c278aa66d0a4",
