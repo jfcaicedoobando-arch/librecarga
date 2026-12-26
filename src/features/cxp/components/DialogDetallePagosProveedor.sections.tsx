@@ -58,7 +58,8 @@ function PagosList({ pagos, canEdit, pilotoBancario, onEliminarPago, onEditarPag
 >) {
   const { medir, estrecho } = useContenedorEstrecho(940);
   const mobile = useIsMobile() || estrecho;
-  const conCambio = pagos.some(p => p.tipo_cambio_usd != null || p.diferencia_cambiaria_mxn != null);
+  const conCambio = pagos.some(p => p.moneda !== "MXN" ||
+    (p.tipo_cambio_usd != null && Number(p.tipo_cambio_usd) !== 1) || Number(p.diferencia_cambiaria_mxn ?? 0) !== 0);
   const { data: cuentas = [] } = useCuentasBancarias(false);
   const ids = pilotoBancario ? pagos.flatMap(pago =>
     (pago.lote_id ? pago.pagos_proveedor_lote?.bbva_movimientos : pago.bbva_movimientos)

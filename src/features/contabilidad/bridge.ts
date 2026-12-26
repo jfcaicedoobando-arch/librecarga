@@ -167,3 +167,7 @@ export function movementLabel(kind: string, source?: string, pilotStart?: string
   if (!pilotStart || !source?.startsWith("opening:")) return label(kind);
   return kind === "payment" ? "Apertura bancaria con saldo negativo" : "Apertura bancaria";
 }
+
+export function isLinked(link: Overview["link"]): link is NonNullable<Overview["link"]> {
+  return !!link && ["paused", "active"].includes(link.state);
+}

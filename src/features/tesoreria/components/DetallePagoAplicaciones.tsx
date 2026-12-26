@@ -28,7 +28,7 @@ export function BloqueAplicaciones({ aplicaciones }: { aplicaciones: AplicacionP
       <SectionHeading
         as="h3"
         variant="subsection"
-        actions={
+        actions={aplicaciones.length > 1 && aplicaciones.every(a => a.moneda === aplicaciones[0].moneda) &&
           <span className="text-body-sm text-muted-foreground tabular-nums">
             Total aplicado {formatCurrency(totalAplicado(aplicaciones), aplicaciones[0].moneda)}
           </span>

@@ -220,7 +220,7 @@ async function check(browser, repo) {
       await page.getByText(/Aplicado USD 37\.25.*Pendiente USD 0\.00/).waitFor();
       assert.equal(writes[1].p_datos.partidas[0].movimiento, "11110000-1000-4000-8000-000000000006");
       const detalle = page.getByRole("region", { name: "Detalle de la línea bancaria" });
-      await detalle.getByText("Conciliación bancaria confirmada").waitFor();
+      await detalle.getByText("Vínculo bancario confirmado en LibreCarga").waitFor();
       assert.equal(await detalle.getByRole("textbox", { name: /Justificación/ }).isVisible(), false);
       assert.equal(await page.getByText("Seleccionar exactas").isDisabled(), true);
       await detalle.getByRole("button", { name: "Revertir vínculo" }).click();

@@ -5,6 +5,7 @@
  * monedas.
  */
 import { describe, it, expect } from "vitest";
+import { buildKpisFacturaProveedor } from "../../domain/facturaProveedorKpis";
 import { resumirTarjetasCxP } from "@/features/cxp/services/cxpKpiConteos";
 import type { FacturaCxP } from "@/features/cxp/services/proveedorFacturas";
 
@@ -18,6 +19,14 @@ const f = (over: Partial<FacturaCxP>): FacturaCxP => ({
   fecha_programada_pago: null,
   ...over,
 } as FacturaCxP);
+
+it("conserva importes distintos y no repite pago ni vencimiento de una factura liquidada", () => {
+  const labels = (saldo: number, pagado: number) =>
+    buildKpisFacturaProveedor(f({ estado: "Pagada", saldo, pagado })).map(k => k.label);
+  expect(labels(0, 100)).toEqual(["Total", "Importe pendiente"]);
+  expect(labels(0, 90)).toContain("Pagado");
+  expect(labels(5, 95)).toContain("Vence el");
+});
 
 describe("resumirTarjetasCxP", () => {
   it("clasifica por fecha real: vencida, vence en 7d (incluida), 8d (fuera), sin fecha", () => {

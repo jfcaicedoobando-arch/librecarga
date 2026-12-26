@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, fireEvent } from "@testing-library/react";
 import { formatCurrency } from "@/lib/formatters";
 import type { EventoHistorialFactura } from "@/features/cxp/services/historialFactura";
 
@@ -34,6 +34,18 @@ function rechazoLegacy(motivo: unknown): EventoHistorialFactura {
 }
 
 describe("HistorialFacturaSection: snapshots históricos", () => {
+  it("resume los avisos y conserva la procedencia al abrir la bitácora", () => {
+    state.eventos = [evento({ monto: null, moneda: null,
+      detalles: { snapshot_historico_disponible: false, procedencia_verificada: false } })];
+    render(<HistorialFacturaSection facturaId="compacta" compacto />);
+    expect(screen.getByText("Sin importe o moneda · 1")).toBeVisible();
+    expect(screen.getByText("Procedencia sin verificar · 1")).toBeVisible();
+    const fila = screen.getByText("Factura capturada");
+    expect(fila).not.toBeVisible();
+    fireEvent.click(screen.getByText("Ver historial completo"));
+    expect(fila).toBeVisible();
+    expect(screen.getByText("Importe o moneda de este evento no disponibles.")).toBeVisible();
+  });
   beforeEach(() => { state.eventos = []; });
 
   it("separa datos declarados MXN de una decisión verificada USD y conserva la actividad legacy", () => {
