@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { MapPin } from "lucide-react";
 import { todayLocalISO } from "@/lib/date/today";
@@ -80,7 +81,7 @@ export function MarcarLlegadaForm({
             </p>
           )}
           <div className="space-y-2">
-            <label htmlFor="marcar-llegada-fecha" className="text-body font-medium">Fecha de llegada real *</label>
+            <Label htmlFor="marcar-llegada-fecha">Fecha de llegada real *</Label>
             <Controller
               control={control}
               name="fecha"
@@ -100,7 +101,7 @@ export function MarcarLlegadaForm({
             />
           </div>
           <div className="space-y-2">
-            <label htmlFor="marcar-llegada-ubicacion" className="text-body font-medium">Ubicación de llegada</label>
+            <Label htmlFor="marcar-llegada-ubicacion">Ubicación de llegada</Label>
             <Controller
               control={control}
               name="ubicacion"

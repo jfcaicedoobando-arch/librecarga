@@ -84,7 +84,7 @@ export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
   const { consulta, decidir } = useDetalleMcp(sesion, id);
   const [motivo, escribir] = useState("");
   const [revisada, revisar] = useState(false);
-  if (consulta.isError) return <p role="alert">No se puede consultar la propuesta. Verifica empresa, cuenta, permisos y vigencia del enlace.</p>;
+  if (consulta.isError) return <p role="alert" className="text-body-sm text-destructive">No se puede consultar la propuesta. Verifica empresa, cuenta, permisos y vigencia del enlace.</p>;
   const propuesta = consulta.data;
   if (!propuesta) return <p role="status">Consultando propuesta…</p>;
   const bloqueada = decidir.isPending || consulta.isFetching || !motivo.trim();
@@ -112,7 +112,7 @@ export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
             <Button type="button" variant="outline" disabled={bloqueada} onClick={() =>
               decidir.mutate({ accion: "devolver", id, version: propuesta.version, motivo })}>Devolver</Button>
           </div>
-          {decidir.error && <p role="alert">{decidir.error.message}</p>}
+          {decidir.error && <p role="alert" className="text-body-sm text-destructive">{decidir.error.message}</p>}
         </div>
       )}
       <Button type="button" size="sm" variant="outline" disabled={consulta.isFetching || decidir.isPending}

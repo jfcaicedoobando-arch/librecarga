@@ -12,7 +12,9 @@ import { PATRON_PERIODO } from "./date-picker-mx-segmentos";
 import { manejarAtajosSegmento } from "./date-picker-mx-teclado";
 import { MonthPickerMxPanel } from "./month-picker-mx-panel";
 import { Hint } from "@/components/ui/hint";
-import { useMonthPickerMxValor, ymADisplay } from "./month-picker-mx-valor";
+import {
+  MENSAJE_PERIODO_INVALIDO, useMonthPickerMxValor, ymADisplay,
+} from "./month-picker-mx-valor";
 
 interface MonthPickerMxAria {
   "aria-label"?: string;
@@ -55,7 +57,7 @@ export function MonthPickerMx({
   const [open, setOpen] = useState(false);
   if (disabled && open) setOpen(false);
   const {
-    text, invalid, inputRef, commit, handleChange, handlePaste, emitir, limpiar,
+    text, invalid, internalError, inputRef, commit, handleChange, handlePaste, emitir, limpiar,
   } = useMonthPickerMxValor(value, onChange, { min, max, clearable, disabled, onInvalidChange });
 
   const showError = invalid || !!errorText;
@@ -147,6 +149,7 @@ export function MonthPickerMx({
 
             <Hint
               label="Abrir selector de mes (Alt + Flecha abajo)"
+              suppressed={isOpen}
               className="max-w-[min(24rem,calc(100vw-2rem))] whitespace-normal [overflow-wrap:anywhere]"
             >
               <PopoverTrigger asChild>
@@ -182,7 +185,7 @@ export function MonthPickerMx({
       </Popover>
       {showError && (
         <span id={errorId} role="alert" className={pickerErrorClass}>
-          {errorText ?? "Periodo inválido. Usa MM/AAAA."}
+          {errorText ?? internalError ?? MENSAJE_PERIODO_INVALIDO}
         </span>
       )}
     </div>

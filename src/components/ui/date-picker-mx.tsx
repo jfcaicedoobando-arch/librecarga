@@ -160,6 +160,7 @@ export function DatePickerMx({
             <DatePickerMxCalendarTrigger
               ariaLabel={calendarLabel}
               disabled={disabled || readOnly}
+              suppressed={isOpen}
             />
           </div>
         </PopoverAnchor>

@@ -23,8 +23,8 @@ export function OpeningReview({ data }: { data: Detail }) {
   if (!data.date || data.state === "pending") return <p>Fecha e importe de apertura por verificar.</p>;
   const late = data.date > pilotStart;
   return (
-    <Alert>
-      <AlertTriangle className="size-4 text-warning" aria-hidden />
+    <Alert variant="warning">
+      <AlertTriangle className="size-4" aria-hidden />
       <AlertTitle>Apertura de la cuenta al {late ? data.date : pilotStart}</AlertTitle>
       <AlertDescription className="space-y-1">
         {late && <p>

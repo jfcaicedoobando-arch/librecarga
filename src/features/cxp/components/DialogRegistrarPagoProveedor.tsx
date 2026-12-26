@@ -120,9 +120,11 @@ export function DialogRegistrarPagoProveedor({ open, onOpenChange, factura: fact
           captura en curso pide confirmación en vez de descartar directo. */}
       <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={guardando} />
       <Hint label={boton.title}>
-        <Button onClick={submit} disabled={boton.disabled || !disponible} loading={guardando}>
-          {boton.label}
-        </Button>
+        <span className="inline-flex">
+          <Button onClick={submit} disabled={boton.disabled || !disponible} loading={guardando}>
+            {boton.label}
+          </Button>
+        </span>
       </Hint>
     </>
   );

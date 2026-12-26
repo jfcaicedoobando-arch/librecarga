@@ -66,6 +66,7 @@ function ExpedienteForm({
                   value={finServicio}
                   onChange={setFinServicio}
                   onInvalidChange={setFechaInvalida}
+                  disabled={!editar || guardar.isPending}
                   aria-required={required}
                   className="w-full"
                 />
@@ -100,9 +101,9 @@ function ExpedienteForm({
         </Alert>
       )}
       {guardar.isSuccess && (
-        <Alert>
-          <CheckCircle2 className="size-4 text-success" aria-hidden />
-          <AlertDescription role="status">Versión guardada.</AlertDescription>
+        <Alert variant="success" role="status">
+          <CheckCircle2 className="size-4" aria-hidden />
+          <AlertDescription>Versión guardada.</AlertDescription>
         </Alert>
       )}
     </form>

@@ -6,7 +6,6 @@
  * La captura de emails manuales y los CC ahora viven en `EmailChipsField`
  * (chip input unificado) para dar congruencia al modal.
  */
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -61,9 +60,9 @@ export function DestinatariosPicker({
 
   return (
     <div className="space-y-1">
-      <Label className="text-overline">
+      <span className="block text-overline">
         Contactos del cliente
-      </Label>
+      </span>
       <div className="rounded-md border bg-muted/20 p-1 max-h-48 overflow-auto">
         {clienteContactos.map((c) => (
           <ContactoRow

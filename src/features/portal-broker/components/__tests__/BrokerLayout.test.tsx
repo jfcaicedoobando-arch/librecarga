@@ -71,6 +71,7 @@ describe("BrokerLayout", () => {
     expect(screen.getByRole("navigation", { name: "Portal de Brokers" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /Breadcrumb|Migas/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Saltar al contenido principal" })).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
     expect(screen.getByRole("link", { name: "Mis empresas" }).className).toContain("bg-accent/10");
     expect(screen.getByText(/Agencia Demo · Portal de Brokers/)).toBeInTheDocument();
   });

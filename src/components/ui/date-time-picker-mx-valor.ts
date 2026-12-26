@@ -3,40 +3,16 @@
  * ↔ valor `YYYY-MM-DDTHH:mm`.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { caretTrasMascara, parseDisplay, parseFlexible } from "./date-picker-mx-helpers";
+import { caretTrasMascara, parseFlexible } from "./date-picker-mx-helpers";
+import {
+  HORA_DEFAULT, MENSAJE_FECHA_HORA_INVALIDA, aplicarMascaraFechaHora,
+  parsearFechaHora, validarRangoFechaHora, valorADisplay,
+} from "./date-time-picker-mx-helpers";
 
-export const HORA_DEFAULT = "09:00";
-
-/** `YYYY-MM-DDTHH:mm` → `DD/MM/AAAA HH:MM`. */
-export function valorADisplay(v: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}/.test(v)) return "";
-  const fecha = `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`;
-  const hora = v.slice(11, 16);
-  return hora ? `${fecha} ${hora}` : fecha;
-}
-
-/** Máscara `DD/MM/AAAA HH:MM` a partir de los dígitos capturados. */
-export function aplicarMascaraFechaHora(raw: string): string {
-  const d = raw.replace(/\D/g, "").slice(0, 12);
-  let out = d.slice(0, 2);
-  if (d.length > 2) out += `/${d.slice(2, 4)}`;
-  if (d.length > 4) out += `/${d.slice(4, 8)}`;
-  if (d.length > 8) out += ` ${d.slice(8, 10)}`;
-  if (d.length > 10) out += `:${d.slice(10, 12)}`;
-  return out;
-}
-
-/** `DD/MM/AAAA HH:MM` → `YYYY-MM-DDTHH:mm`, o `null` si es inválido. */
-export function parsearFechaHora(texto: string): string | null {
-  const m = texto.trim().match(/^(\d{2}\/\d{2}\/\d{4})(?:[ T](\d{1,2})(?::(\d{2}))?)?$/);
-  if (!m) return null;
-  const iso = parseDisplay(m[1]);
-  if (!iso) return null;
-  const hh = m[2] === undefined ? 9 : Number(m[2]);
-  const mi = m[3] === undefined ? 0 : Number(m[3]);
-  if (hh > 23 || mi > 59) return null;
-  return `${iso}T${String(hh).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
-}
+export {
+  HORA_DEFAULT, MENSAJE_FECHA_HORA_INVALIDA, aplicarMascaraFechaHora,
+  parsearFechaHora, valorADisplay,
+};
 
 export interface DateTimePickerValorOptions {
   disabled: boolean;
@@ -44,14 +20,6 @@ export interface DateTimePickerValorOptions {
   allowClear?: boolean;
   min?: string;
   max?: string;
-}
-
-function enRango(dt: string, min?: string, max?: string): boolean {
-  const cmpMin = min ? (min.length === 10 ? `${min}T00:00` : min.slice(0, 16)) : undefined;
-  const cmpMax = max ? (max.length === 10 ? `${max}T23:59` : max.slice(0, 16)) : undefined;
-  if (cmpMin && dt < cmpMin) return false;
-  if (cmpMax && dt > cmpMax) return false;
-  return true;
 }
 
 export function useDateTimePickerMxValor(
@@ -63,17 +31,20 @@ export function useDateTimePickerMxValor(
   const bloqueado = disabled || readOnly;
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(() => valorADisplay(value));
-  const [invalid, setInvalid] = useState(false);
+  const [internalError, setInternalError] = useState<string | null>(null);
   const [horaPendiente, setHoraPendiente] = useState(HORA_DEFAULT);
   const [horaDraft, setHoraDraft] = useState<string | null>(null);
+  const [fechaDraft, setFechaDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const purgingRef = useRef(false);
+  const invalid = Boolean(internalError);
 
-  if (bloqueado && (open || invalid || horaDraft !== null || text !== valorADisplay(value))) {
+  if (bloqueado && (open || internalError || horaDraft !== null || fechaDraft || text !== valorADisplay(value))) {
     setOpen(false);
     setText(valorADisplay(value));
-    setInvalid(false);
+    setInternalError(null);
     setHoraDraft(null);
+    setFechaDraft("");
   }
 
   useEffect(() => {
@@ -83,29 +54,30 @@ export function useDateTimePickerMxValor(
     }
     if (document.activeElement !== inputRef.current) {
       setText(valorADisplay(value));
-      setInvalid(false);
+      setInternalError(null);
       setHoraDraft(null);
+      setFechaDraft("");
     }
   }, [value]);
 
   const purgarSiAplica = useCallback(() => {
-    if (value && allowClear) {
-      purgingRef.current = true;
-      onChange("");
-    }
+    if (value && allowClear) { purgingRef.current = true; onChange(""); }
   }, [allowClear, onChange, value]);
 
   const emitir = useCallback((v: string) => {
-    if (!enRango(v, min, max)) {
+    const rangoError = validarRangoFechaHora(v, min, max);
+    if (rangoError) {
       setText(valorADisplay(v));
-      setInvalid(true);
+      setInternalError(rangoError);
+      setFechaDraft(v.slice(0, 10));
       purgarSiAplica();
       return;
     }
     purgingRef.current = false;
     setText(valorADisplay(v));
-    setInvalid(false);
+    setInternalError(null);
     setHoraDraft(null);
+    setFechaDraft("");
     if (v !== value) onChange(v);
   }, [max, min, onChange, purgarSiAplica, value]);
 
@@ -114,14 +86,16 @@ export function useDateTimePickerMxValor(
     const trimmed = raw.trim();
     if (!trimmed) {
       purgingRef.current = false;
-      setInvalid(false);
+      setInternalError(null);
+      setFechaDraft("");
       if (!allowClear) setText(valorADisplay(value));
       else if (value) onChange("");
       return;
     }
     const v = parsearFechaHora(trimmed);
     if (v) { emitir(v); return; }
-    setInvalid(true);
+    setInternalError(MENSAJE_FECHA_HORA_INVALIDA);
+    setFechaDraft("");
     purgarSiAplica();
   }, [allowClear, bloqueado, emitir, onChange, purgarSiAplica, value]);
 
@@ -143,11 +117,12 @@ export function useDateTimePickerMxValor(
       ? masked.length
       : caretTrasMascara(masked, raw.slice(0, pos).replace(/\D/g, "").length));
     purgingRef.current = false;
-    if (invalid) setInvalid(false);
+    if (internalError) setInternalError(null);
     if (masked.length === 16) {
       const v = parsearFechaHora(masked);
       if (v) emitir(v);
     } else if (masked.length === 0 && value && allowClear) {
+      setFechaDraft("");
       onChange("");
     }
   };
@@ -158,7 +133,12 @@ export function useDateTimePickerMxValor(
     const pegado = e.clipboardData.getData("text");
     if (!pegado.trim()) return;
     const isoFecha = parseFlexible(pegado);
-    if (!isoFecha) { setInvalid(true); purgarSiAplica(); return; }
+    if (!isoFecha) {
+      setInternalError(MENSAJE_FECHA_HORA_INVALIDA);
+      setFechaDraft("");
+      purgarSiAplica();
+      return;
+    }
     const h = pegado.match(/(\d{1,2}):(\d{2})/);
     const hh = h ? Math.min(Number(h[1]), 23) : Number(HORA_DEFAULT.slice(0, 2));
     const mi = h ? Math.min(Number(h[2]), 59) : 0;
@@ -169,9 +149,10 @@ export function useDateTimePickerMxValor(
     if (!allowClear || bloqueado) return;
     purgingRef.current = false;
     setText("");
-    setInvalid(false);
+    setInternalError(null);
     setHoraPendiente(HORA_DEFAULT);
     setHoraDraft(null);
+    setFechaDraft("");
     onChange("");
   };
 
@@ -182,11 +163,12 @@ export function useDateTimePickerMxValor(
     if (bloqueado) return;
     setHoraPendiente(nuevaHora);
     setHoraDraft(nuevaHora === "" ? "" : null);
-    if (iso && nuevaHora) emitir(`${iso}T${nuevaHora}`);
+    const baseFecha = iso || fechaDraft;
+    if (baseFecha && nuevaHora) emitir(`${baseFecha}T${nuevaHora}`);
   };
 
   return {
-    text, invalid, open, setOpen, inputRef, iso, hora, cambiarHora,
+    text, invalid, internalError, open, setOpen, inputRef, iso, hora, cambiarHora,
     commit, handleChange, handlePaste, emitir, limpiar,
   };
 }

@@ -95,14 +95,16 @@ export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, vincul
                 {s.sustitutaTimbrada ? "Ver sustituta" : "Volver al borrador"}
               </Button>
               <Hint label={!s.sustitutaTimbrada ? "La sustituta debe estar timbrada" : undefined}>
-                <Button
-                  variant="destructive"
-                  onClick={handleCancelarOriginal}
-                  disabled={cancelar.isPending || !s.sustitutaTimbrada}
-                >
-                  <Ban className="h-4 w-4 mr-1" />
-                  {cancelar.isPending ? "Cancelando…" : "Cancelar original"}
-                </Button>
+                <span className="inline-flex">
+                  <Button
+                    variant="destructive"
+                    onClick={handleCancelarOriginal}
+                    disabled={cancelar.isPending || !s.sustitutaTimbrada}
+                  >
+                    <Ban className="size-4 mr-1" />
+                    {cancelar.isPending ? "Cancelando…" : "Cancelar original"}
+                  </Button>
+                </span>
               </Hint>
             </>
           )}

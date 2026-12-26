@@ -54,7 +54,7 @@ function AvisoTipoCambio({ moneda, fecha, consulta }: { moneda: string; fecha: s
     ? `Consultando el tipo de cambio de ${moneda} para el ${dia}…`
     : consulta?.isError ? `No se pudo consultar el tipo de cambio de ${moneda} para el ${dia}.`
     : `Sin tipo de cambio de ${moneda} disponible para el ${dia}.`;
-  return <Alert className="border-warning/40 bg-warning/5 mb-3">
+  return <Alert variant="warning" className="mb-3">
     <AlertDescription className="text-body-sm">
       {mensaje}
       {fecha && consulta && !consulta.isFetching && (

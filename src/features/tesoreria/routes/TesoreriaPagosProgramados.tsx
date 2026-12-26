@@ -11,6 +11,7 @@ import { agruparPorSemana, puedeEjecutarPago, type FacturaProgramable } from "@/
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { LoadingState } from "@/components/shared/states/LoadingState";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCuentasBancarias } from "@/features/tesoreria/hooks/useTesoreriaCuentas";
 import { useEjecutarPagoProgramado } from "@/features/tesoreria/hooks/useEjecutarPagoProgramado";
@@ -159,7 +160,7 @@ export default function TesoreriaPagosProgramados() {
       {/* B-030: filtro explícito y visible. Default: "Todas" para no ocultar
           facturas silenciosamente como hacía la RPC anterior. */}
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="mostrar-pagos-programados" className="text-body text-muted-foreground">Mostrar:</label>
+        <Label htmlFor="mostrar-pagos-programados" className="font-normal text-muted-foreground">Mostrar:</Label>
         <Select value={filtro} onValueChange={(v) => setFiltro(v as FiltroBandeja)}>
           <SelectTrigger id="mostrar-pagos-programados" className={`${FILTRO_ANCHO.lg} sm:min-w-[20rem]`}
             aria-describedby={filtro === "treinta_dias" ? "criterio-pagos-30-dias" : undefined}><SelectValue /></SelectTrigger>

@@ -95,8 +95,12 @@ export default function TabPuertos() {
           <FormField label="País" className="space-y-1">
             <Input className="w-40" placeholder="México" value={nuevoCountry} onChange={(e) => setNuevoCountry(e.target.value)} />
           </FormField>
-          <Button size="sm" onClick={handleAgregarPuerto} disabled={agregarPuerto.isPending}>
-            <Plus className="h-4 w-4 mr-1" /> Agregar
+          <Button
+            size="sm"
+            onClick={handleAgregarPuerto}
+            disabled={agregarPuerto.isPending || !nuevoCode.trim() || !nuevoName.trim() || !nuevoCountry.trim()}
+          >
+            <Plus className="size-4 mr-1" /> Agregar
           </Button>
         </div>
         )}

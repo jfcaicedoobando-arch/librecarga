@@ -29,7 +29,7 @@ export function HistorialCotejoPdf({ cuenta, id }: { cuenta: string; id: string 
     <>
       <Button type="button" size="sm" variant="outline" disabled={ocupado} aria-expanded={!!datos}
         onClick={() => void obtener()}>{datos ? "Ocultar historial del cotejo" : "Ver historial del cotejo"}</Button>
-      {error && <p role="alert">No se pudo consultar el historial. Actualiza la lista y revisa tus permisos.</p>}
+      {error && <p role="alert" className="text-body-sm text-destructive">No se pudo consultar el historial. Actualiza la lista y revisa tus permisos.</p>}
       {datos?.length === 0 && <p>No hay cotejos registrados para este PDF.</p>}
       {datos && datos.length > 0 && <ol className="space-y-2" aria-label="Historial del cotejo">
         {datos.map(({ version, autor, fecha, evaluacion, confirmada, motivo }) => (

@@ -32,14 +32,14 @@ export function CarteraCxcHistorica() {
   return (
     <section className="space-y-4" aria-label="Cortes de cuentas por cobrar">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1.5">
+        <div className="w-full sm:w-auto space-y-1.5">
           <Label htmlFor="cartera-mes-historico">Mes del corte</Label>
           <MonthPickerMx
             id="cartera-mes-historico"
             max={hoy.slice(0, 7)}
             value={mes}
             onChange={setMes}
-            className="w-44"
+            className="w-full sm:w-48 md:w-44"
           />
         </div>
         <Button variant="outline" disabled={!exportable}

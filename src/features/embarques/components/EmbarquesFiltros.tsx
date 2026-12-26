@@ -6,6 +6,7 @@
  * Chips activos generados de los valores actuales del filtro.
  */
 import { useId, useState } from "react";
+import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -191,7 +192,7 @@ export default function EmbarquesFiltros(props: Props) {
 function FieldGroup({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="text-body-sm font-medium text-muted-foreground">{label}</label>
+      <Label htmlFor={htmlFor} className="text-body-sm font-medium text-muted-foreground">{label}</Label>
       {children}
     </div>
   );

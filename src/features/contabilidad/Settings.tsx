@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { todayLocalISO } from "@/lib/date/today";
 import type { Overview } from "./bridge";
 import type { BridgeRun } from "./LibrePaq";
@@ -75,9 +76,10 @@ export function Settings({ org, result, busy, run }: { org: string; result: Over
               run.mutate({ action: "connect", options: { code: code.trim(), cutoff: fechaElegida } });
             }}
           >
-            <label className="block">
-              Código temporal de LibrePaq
+            <div className="space-y-1">
+              <Label htmlFor="librepaq-codigo-temporal">Código temporal de LibrePaq</Label>
               <Input
+                id="librepaq-codigo-temporal"
                 aria-label="Código temporal de LibrePaq"
                 type="password"
                 required
@@ -85,9 +87,9 @@ export function Settings({ org, result, busy, run }: { org: string; result: Over
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
               />
-            </label>
+            </div>
             <div className="block space-y-1">
-              <label htmlFor="librepaq-inicio-integracion" className="block text-body-sm font-medium">Fecha de inicio de la integración</label>
+              <Label htmlFor="librepaq-inicio-integracion">Fecha de inicio de la integración</Label>
               <DatePickerMx
                 id="librepaq-inicio-integracion"
                 aria-label="Fecha de inicio de la integración"

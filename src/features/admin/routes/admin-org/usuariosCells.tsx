@@ -115,10 +115,12 @@ export function ChangeRoleCell({ user, isSelf, onPendingRole }: ChangeRoleCellPr
           contenido del `SelectItem` (etiqueta + descripción) y desbordaba la
           celda encimando el texto entre filas (auditoría visual 1366×768). */}
       <Hint label={ROLE_LABELS[user.role]}>
-        <SelectTrigger className="w-full min-w-[160px] max-w-[260px]"
-          aria-label={`Rol de ${user.email}`} aria-describedby={rolActualId}>
-          <span id={rolActualId} className="truncate text-left">{ROLE_LABELS[user.role]}</span>
-        </SelectTrigger>
+        <span className="inline-flex w-full min-w-[160px] max-w-[260px]">
+          <SelectTrigger className="w-full"
+            aria-label={`Rol de ${user.email}`} aria-describedby={rolActualId}>
+            <span id={rolActualId} className="truncate text-left">{ROLE_LABELS[user.role]}</span>
+          </SelectTrigger>
+        </span>
       </Hint>
 
       <SelectContent>

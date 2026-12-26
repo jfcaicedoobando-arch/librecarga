@@ -11,18 +11,21 @@ import { Hint } from "@/components/ui/hint";
 interface TriggerProps {
   ariaLabel?: string;
   disabled?: boolean;
+  suppressed?: boolean;
 }
 
 /** Botón disparador del calendario embebido en `DatePickerMx`. */
 export function DatePickerMxCalendarTrigger({
   ariaLabel = "Abrir calendario",
   disabled,
+  suppressed = false,
 }: TriggerProps) {
   return (
     /* Hint va POR FUERA de PopoverTrigger: `asChild` clona props (onClick, ref)
        en su hijo directo, y `Hint` no las reenvía. */
     <Hint
       label="Abrir calendario (Alt + Flecha abajo)"
+      suppressed={suppressed}
       className="max-w-[min(24rem,calc(100vw-2rem))] whitespace-normal [overflow-wrap:anywhere]"
     >
       <PopoverTrigger asChild>

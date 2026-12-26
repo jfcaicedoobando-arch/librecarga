@@ -39,10 +39,10 @@ export function SelectorSustituta({
   }
   if (sustitutasTimbradas.length === 0) {
     return (
-      <Alert className="border-warning/30 bg-warning/10">
-        <Info className="h-4 w-4 text-warning" />
-        <AlertTitle className="text-warning">No hay sustituta timbrada</AlertTitle>
-        <AlertDescription className="text-foreground space-y-2">
+      <Alert variant="warning">
+        <Info className="size-4" />
+        <AlertTitle>No hay sustituta timbrada</AlertTitle>
+        <AlertDescription className="space-y-2">
           <p>
             El motivo 01 requiere que primero timbres una factura sustituta con relación 04.
             Usa el asistente de sustitución para crearla, editarla y timbrarla; después regresa a cancelar.

@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { SectionHeading } from "@/components/shared/SectionHeading";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
@@ -28,7 +29,13 @@ function Historial({ vigente, historial }: RegistroServicio) {
   if (!actual) return <p>Pendiente de documentar.</p>;
   return <>
     <p role="status">Versión {actual.revision} · {formatDate(actual.fecha)} · {actual.alcance} · {actual.documento}</p>
-    {!vigente && <p role="alert">El soporte cambió o se retiró. Revisa el archivo y registra una corrección para recuperar el margen.</p>}
+    {!vigente && (
+      <Alert variant="destructive">
+        <AlertDescription>
+          El soporte cambió o se retiró. Revisa el archivo y registra una corrección para recuperar el margen.
+        </AlertDescription>
+      </Alert>
+    )}
     <details>
       <summary>Historial y motivos</summary>
       <ul className="space-y-2 py-2">{historial.map(v => (
@@ -68,7 +75,7 @@ function Formulario({ documentos, registro, guardar }: {
   }}>
     <fieldset disabled={guardar.isPending} className="grid gap-2">
       <Label htmlFor={fieldId + "-fecha"}>Fecha efectiva de terminación</Label>
-      <DatePickerMx id={fieldId + "-fecha"} value={fecha} onChange={setFecha} onInvalidChange={setFechaInvalida} max={hoy} aria-required />
+      <DatePickerMx id={fieldId + "-fecha"} value={fecha} onChange={setFecha} onInvalidChange={setFechaInvalida} max={hoy} disabled={guardar.isPending} aria-required />
       <Label htmlFor={fieldId + "-alcance"}>Servicio contratado y último compromiso cumplido</Label>
       <Textarea id={fieldId + "-alcance"} value={alcance} onChange={e => setAlcance(e.target.value)} required maxLength={400} />
       <Label htmlFor={fieldId + "-doc"}>Documento que acredita el cumplimiento</Label>
@@ -99,9 +106,14 @@ function Registro({ sesion, id, documentos, adjuntos }: {
   if (!consulta.data) return <p role="status">Consultando servicio…</p>;
   return <>
     <Historial {...consulta.data} />
-    {guardar.isError && <p role="alert">{guardar.error.message}{" "}
-      <Button type="button" variant="outline" onClick={() => void consulta.refetch()}>Actualizar</Button>
-    </p>}
+    {guardar.isError && (
+      <Alert variant="destructive">
+        <AlertDescription className="flex flex-wrap items-center gap-2">
+          <span>{guardar.error.message}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void consulta.refetch()}>Actualizar</Button>
+        </AlertDescription>
+      </Alert>
+    )}
     <Formulario key={consulta.data.historial[0]?.id ?? "inicial"} documentos={documentos} registro={consulta.data} guardar={guardar} />
   </>;
 }

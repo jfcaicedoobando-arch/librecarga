@@ -13,7 +13,7 @@ export function Equivalences({ org }: { org: string }) {
   });
   if (catalog.error) return (
     <div className="space-y-2">
-      <p role="alert">{catalog.error.message}</p>
+      <p role="alert" className="text-body-sm text-destructive">{catalog.error.message}</p>
       <Button variant="outline" onClick={() => void catalog.refetch()}>Reintentar consulta de equivalencias</Button>
     </div>
   );

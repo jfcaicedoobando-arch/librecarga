@@ -42,12 +42,12 @@ export function ProformaInconsistenteAlert({
   const n = conceptosPendientes.length;
 
   return (
-    <Alert className="border-warning/40 bg-warning/10">
-      <AlertTriangle className="h-4 w-4 text-warning" />
-      <AlertTitle className="text-warning">
+    <Alert variant="warning">
+      <AlertTriangle className="size-4" />
+      <AlertTitle>
         Proforma {proformaBorrador.numero} está vacía
       </AlertTitle>
-      <AlertDescription className="text-warning/90">
+      <AlertDescription>
         <p className="mb-3">
           Hay {n} concepto{n !== 1 ? "s" : ""} de venta pendiente{n !== 1 ? "s" : ""} sin
           asignar y este borrador no tiene conceptos. Asígnalos a esta proforma o

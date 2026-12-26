@@ -26,7 +26,7 @@ export function FaltantesHint({ items, className }: Props) {
       role="status"
       aria-live="polite"
     >
-      <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+      <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden="true" />
       <span>
         <span className="font-medium">Falta:</span>{" "}
         {items.join(" · ")}

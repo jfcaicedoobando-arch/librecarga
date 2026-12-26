@@ -66,14 +66,14 @@ export default function SeccionMercanciaAerea({ msdsFile, setMsdsFile }: Props) 
             <CardTitle className="text-body font-semibold flex items-center gap-2">
               <Ruler className="h-4 w-4 text-primary" /> Dimensiones Aéreas
             </CardTitle>
-            <Button variant="outline" size="sm" onClick={agregarFila}>
-              <Plus className="h-4 w-4 mr-1" /> Agregar medidas
+            <Button type="button" variant="outline" size="sm" onClick={agregarFila}>
+              <Plus className="size-4 mr-1" /> Agregar medidas
             </Button>
           </div>
         </CardHeader>
         <CardContent className="pt-0">
           <div className="border rounded-md overflow-auto bg-background">
-            <Table>
+            <Table className="min-w-[540px]">
               <TableHeader>
                 <TableRow>
                   <DetailTableHead className="w-20">Piezas</DetailTableHead>

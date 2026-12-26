@@ -94,11 +94,13 @@ export function EditorEstadoPdf({ cuenta, estado, ocupado, obsoleto, guardar, ce
             datos={datos}
             cambiar={cambiar}
             paginasFijas={!!paginasDetectadas}
+            disabled={ocupado}
             onFechaInvalida={(campo, inv) => setFechasInvalidas((prev) => ({ ...prev, [campo]: inv }))}
           />
           <MovimientosEstadoPdf
             lineas={datos.lines}
             cambiar={(lines) => cambiar({ lines })}
+            disabled={ocupado}
             onInvalidChange={(inv) => setFechasInvalidas((prev) => ({ ...prev, lines: inv }))}
           />
           <div className="space-y-3 rounded-md bg-muted/40 p-3 text-body-sm">
@@ -109,7 +111,7 @@ export function EditorEstadoPdf({ cuenta, estado, ocupado, obsoleto, guardar, ce
               <Alert variant="destructive">
                 <AlertCircle className="size-4" aria-hidden />
                 <AlertDescription>
-                  <ul role="alert" className="list-disc space-y-1 pl-4">
+                  <ul className="list-disc space-y-1 pl-4">
                     {errores.map((aviso) => <li key={aviso}>{aviso}</li>)}
                   </ul>
                 </AlertDescription>

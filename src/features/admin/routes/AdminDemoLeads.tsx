@@ -25,6 +25,24 @@ import { Hint } from "@/components/shared/Hint";
 
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { DetailTableHead } from "@/components/shared/DetailTable";
+function LeadCopyButtons({ email, telefono, onCopy }: { email: string; telefono: string; onCopy: (text: string) => void }) {
+  const telFmt = formatPhoneMx(telefono);
+  return (
+    <div className="flex flex-col gap-0.5 text-body-sm">
+      <Button type="button" variant="ghost" aria-label={`Copiar email ${email}`}
+        className="h-auto justify-start gap-1 p-0 text-left font-normal hover:bg-transparent hover:text-accent"
+        onClick={() => onCopy(email)}>
+        <Copy className="size-3" /> {email}
+      </Button>
+      <Button type="button" variant="ghost" aria-label={`Copiar teléfono ${telFmt}`}
+        className="h-auto justify-start gap-1 p-0 text-left font-normal hover:bg-transparent hover:text-accent"
+        onClick={() => onCopy(telefono)}>
+        <Copy className="size-3" /> {telFmt}
+      </Button>
+    </div>
+  );
+}
+
 export default function AdminDemoLeads() {
   useDocumentTitle('Leads de la demo');
   const { data, isLoading, isError, refetch } = useDemoLeads();
@@ -92,7 +110,7 @@ export default function AdminDemoLeads() {
                       </span>
                     </div>
                     <p className="text-muted-foreground">{r.empresa}</p>
-                    <p className="break-all">{r.email} · {formatPhoneMx(r.telefono_e164)}</p>
+                    <LeadCopyButtons email={r.email} telefono={r.telefono_e164} onCopy={(t) => void copy(t)} />
                     {r.utm_source ? <p className="text-label text-muted-foreground">{r.utm_source} · {r.utm_medium ?? "—"} · {r.utm_campaign ?? "—"}</p>
                       : r.referrer ? <p className="break-all text-label text-muted-foreground">ref: {r.referrer}</p> : <p className="text-label text-muted-foreground">directo</p>}
                   </CardContent>
@@ -126,28 +144,7 @@ export default function AdminDemoLeads() {
                     <TableCell className="font-medium">{r.nombre}</TableCell>
                     <TableCell>{r.empresa}</TableCell>
                     <TableCell>
-                      <div className="flex flex-col gap-0.5 text-body-sm">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          aria-label={`Copiar email ${r.email}`}
-                          className="h-auto justify-start gap-1 p-0 text-left font-normal hover:bg-transparent hover:text-accent"
-                          onClick={() => copy(r.email)}
-                        >
-                          <Copy className="size-3" />
-                          {r.email}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          aria-label={`Copiar teléfono ${formatPhoneMx(r.telefono_e164)}`}
-                          className="h-auto justify-start gap-1 p-0 text-left font-normal hover:bg-transparent hover:text-accent"
-                          onClick={() => copy(r.telefono_e164)}
-                        >
-                          <Copy className="size-3" />
-                          {formatPhoneMx(r.telefono_e164)}
-                        </Button>
-                      </div>
+                      <LeadCopyButtons email={r.email} telefono={r.telefono_e164} onCopy={(t) => void copy(t)} />
                     </TableCell>
                     <TableCell className="text-body-sm text-muted-foreground">
                       {r.utm_source ? (

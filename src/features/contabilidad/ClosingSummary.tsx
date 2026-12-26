@@ -33,7 +33,7 @@ function Share({ org, period, closing }: { org: string; period: string; closing:
           {share.isPending ? "Compartiendo…" : "Compartir corte"}
         </Button>
       ) : <p>Para compartir el corte se necesita una conexión activa en ambos ERP.</p>}
-      {share.error && <p role="alert">{share.error.message}</p>}
+      {share.error && <p role="alert" className="text-body-sm text-destructive">{share.error.message}</p>}
     </div>
   );
 }

@@ -4,6 +4,7 @@
  */
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { NumericInput } from "@/components/shared/NumericInput";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, Tags } from "lucide-react";
@@ -60,17 +61,17 @@ export default function SeccionTarifasInformativas({ tarifas, onChange, validar 
               <p id={`tarifa-${t.id}-titulo`} className="text-body-sm font-medium">Tarifa {idx + 1}</p>
               <div className="grid grid-cols-12 gap-2">
                 <div className="col-span-12 md:col-span-2">
-                  <label className="text-body-sm text-muted-foreground">Modo</label>
+                  <Label htmlFor={`tarifa-${t.id}-modo`} size="sm" className="text-muted-foreground">Modo</Label>
                   <Select value={t.modo} onValueChange={(v) => update(idx, { modo: v })}>
-                    <SelectTrigger className="h-9" aria-label={`Modo de la tarifa ${idx + 1}`}><SelectValue /></SelectTrigger>
+                    <SelectTrigger id={`tarifa-${t.id}-modo`} aria-label={`Modo de la tarifa ${idx + 1}`}><SelectValue /></SelectTrigger>
                     <SelectContent>{MODOS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 {esTerrestre && (
                   <div className="col-span-12 md:col-span-3">
-                    <label className="text-body-sm text-muted-foreground">Modalidad</label>
+                    <Label htmlFor={`tarifa-${t.id}-modalidad`} size="sm" className="text-muted-foreground">Modalidad</Label>
                     <Select value={t.modalidad_equipo || ""} onValueChange={(v) => update(idx, { modalidad_equipo: v })}>
-                      <SelectTrigger className="h-9" aria-label={`Modalidad de la tarifa ${idx + 1}`}><SelectValue placeholder="Seleccionar…" /></SelectTrigger>
+                      <SelectTrigger id={`tarifa-${t.id}-modalidad`} aria-label={`Modalidad de la tarifa ${idx + 1}`}><SelectValue placeholder="Seleccionar…" /></SelectTrigger>
                       <SelectContent>
                         {MODALIDADES_EQUIPO_TERRESTRE.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
                       </SelectContent>
@@ -78,39 +79,39 @@ export default function SeccionTarifasInformativas({ tarifas, onChange, validar 
                   </div>
                 )}
                 <div className="col-span-12 md:col-span-3">
-                  <label className="text-body-sm text-muted-foreground">Origen</label>
-                  <Input {...validarCampo("origen")} value={t.origen} onChange={(e) => update(idx, { origen: e.target.value })} className="h-9" aria-label={`Origen de la tarifa ${idx + 1}`} />
+                  <Label htmlFor={`tarifa-${t.id}-origen`} size="sm" className="text-muted-foreground">Origen</Label>
+                  <Input id={`tarifa-${t.id}-origen`} {...validarCampo("origen")} value={t.origen} onChange={(e) => update(idx, { origen: e.target.value })} aria-label={`Origen de la tarifa ${idx + 1}`} />
                   {errorCampo("origen")}
                 </div>
                 {esPortaCont && (
                   <div className="col-span-12 md:col-span-2">
-                    <label className="text-body-sm text-muted-foreground">Carga/Descarga</label>
-                    <Input value={t.punto_intermedio || ""} onChange={(e) => update(idx, { punto_intermedio: e.target.value })} className="h-9" aria-label={`Carga/Descarga de la tarifa ${idx + 1}`} />
+                    <Label htmlFor={`tarifa-${t.id}-intermedio`} size="sm" className="text-muted-foreground">Carga/Descarga</Label>
+                    <Input id={`tarifa-${t.id}-intermedio`} value={t.punto_intermedio || ""} onChange={(e) => update(idx, { punto_intermedio: e.target.value })} aria-label={`Carga/Descarga de la tarifa ${idx + 1}`} />
                   </div>
                 )}
                 <div className="col-span-12 md:col-span-3">
-                  <label className="text-body-sm text-muted-foreground">Destino</label>
-                  <Input {...validarCampo("destino")} value={t.destino} onChange={(e) => update(idx, { destino: e.target.value })} className="h-9" aria-label={`Destino de la tarifa ${idx + 1}`} />
+                  <Label htmlFor={`tarifa-${t.id}-destino`} size="sm" className="text-muted-foreground">Destino</Label>
+                  <Input id={`tarifa-${t.id}-destino`} {...validarCampo("destino")} value={t.destino} onChange={(e) => update(idx, { destino: e.target.value })} aria-label={`Destino de la tarifa ${idx + 1}`} />
                   {errorCampo("destino")}
                 </div>
                 <div className="col-span-6 md:col-span-2">
-                  <label className="text-body-sm text-muted-foreground">Unidad</label>
+                  <Label htmlFor={`tarifa-${t.id}-unidad`} size="sm" className="text-muted-foreground">Unidad</Label>
                   <Select value={t.unidad_medida} onValueChange={(v) => update(idx, { unidad_medida: v })}>
-                    <SelectTrigger className="h-9" aria-label={`Unidad de la tarifa ${idx + 1}`}><SelectValue /></SelectTrigger>
+                    <SelectTrigger id={`tarifa-${t.id}-unidad`} aria-label={`Unidad de la tarifa ${idx + 1}`}><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {UNIDADES_MEDIDA_TARIFARIO.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="col-span-6 md:col-span-2">
-                  <label className="text-body-sm text-muted-foreground">Precio</label>
-                  <NumericInput {...validarCampo("precio")} decimals maxDecimals={2} value={t.precio} onChange={(n) => update(idx, { precio: n })} className="h-9" aria-label={`Precio de la tarifa ${idx + 1}`} />
+                  <Label htmlFor={`tarifa-${t.id}-precio`} size="sm" className="text-muted-foreground">Precio</Label>
+                  <NumericInput id={`tarifa-${t.id}-precio`} {...validarCampo("precio")} decimals maxDecimals={2} value={t.precio} onChange={(n) => update(idx, { precio: n })} aria-label={`Precio de la tarifa ${idx + 1}`} />
                   {errorCampo("precio")}
                 </div>
                 <div className="col-span-6 md:col-span-2">
-                  <label className="text-body-sm text-muted-foreground">Moneda</label>
+                  <Label htmlFor={`tarifa-${t.id}-moneda`} size="sm" className="text-muted-foreground">Moneda</Label>
                   <Select value={t.moneda} onValueChange={(v) => update(idx, { moneda: v })}>
-                    <SelectTrigger className="h-9" aria-label={`Moneda de la tarifa ${idx + 1}`} {...validarCampo("moneda")}><SelectValue /></SelectTrigger>
+                    <SelectTrigger id={`tarifa-${t.id}-moneda`} aria-label={`Moneda de la tarifa ${idx + 1}`} {...validarCampo("moneda")}><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {MONEDAS_TARIFARIO.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
                     </SelectContent>
@@ -118,8 +119,8 @@ export default function SeccionTarifasInformativas({ tarifas, onChange, validar 
                   {errorCampo("moneda")}
                 </div>
                 <div className="col-span-12 md:col-span-5">
-                  <label className="text-body-sm text-muted-foreground">Notas</label>
-                  <Input value={t.notas || ""} onChange={(e) => update(idx, { notas: e.target.value })} className="h-9" placeholder="Observaciones de esta tarifa" aria-label={`Notas de la tarifa ${idx + 1}`} />
+                  <Label htmlFor={`tarifa-${t.id}-notas`} size="sm" className="text-muted-foreground">Notas</Label>
+                  <Input id={`tarifa-${t.id}-notas`} value={t.notas || ""} onChange={(e) => update(idx, { notas: e.target.value })} placeholder="Observaciones de esta tarifa" aria-label={`Notas de la tarifa ${idx + 1}`} />
                 </div>
                 <div className="col-span-12 md:col-span-1 flex md:items-end justify-end">
                   <Button type="button" size="icon" variant="ghost" onClick={() => remove(idx)} disabled={tarifas.length <= 1} aria-label={`Eliminar tarifa ${idx + 1}`}>

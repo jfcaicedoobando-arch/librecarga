@@ -105,9 +105,9 @@ function Controls({ org, row, manage, owners, userId }: Props) {
       </Alert>
     )}
     {mutation.isSuccess && (
-      <Alert>
-        <CheckCircle2 className="size-4 text-success" aria-hidden />
-        <AlertDescription role="status">Seguimiento actualizado.</AlertDescription>
+      <Alert variant="success" role="status">
+        <CheckCircle2 className="size-4" aria-hidden />
+        <AlertDescription>Seguimiento actualizado.</AlertDescription>
       </Alert>
     )}
   </>;

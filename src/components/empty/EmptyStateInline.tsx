@@ -62,7 +62,7 @@ export function EmptyStateInline({
     >
       {loading ? (
         <Loader2
-          className={cn("animate-spin opacity-75", compact ? "h-4 w-4" : "h-6 w-6")}
+          className={cn("animate-spin opacity-75", compact ? "size-4" : "h-6 w-6")}
           aria-hidden="true"
         />
       ) : Icon ? (
@@ -72,13 +72,13 @@ export function EmptyStateInline({
           aria-hidden="true"
         />
       ) : null}
-      <p className={compact ? "text-xs" : "text-sm"}>{message}</p>
-      {hint && <p className="text-xs max-w-xs">{hint}</p>}
+      <p className={compact ? "text-body-sm" : "text-body"}>{message}</p>
+      {hint && <p className="text-label max-w-xs">{hint}</p>}
       {action && (
         <Button
           variant="outline"
           size="sm"
-          className={compact ? "mt-1 h-7 text-xs" : "mt-2"}
+          className={compact ? "mt-1 min-h-11 md:min-h-0 md:h-7 text-label" : "mt-2"}
           onClick={action.to ? undefined : action.onClick}
           asChild={!!action.to}
         >

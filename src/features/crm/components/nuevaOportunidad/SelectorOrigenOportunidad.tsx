@@ -74,12 +74,12 @@ export default function SelectorOrigenOportunidad({
 
   return (
     <div className="sm:col-span-2 space-y-2 rounded-md border border-border p-3">
-      <Label>Origen de la oportunidad *</Label>
+      <Label htmlFor="op-origen-trigger">Origen de la oportunidad *</Label>
       <Tabs
         value={origenTipo}
         onValueChange={(v) => { onOrigenTipoChange(v as OportunidadOrigenTipo); setBusqueda(""); }}
       >
-        <TabsList>
+        <TabsList aria-label="Tipo de origen de la oportunidad">
           <TabsTrigger value="prospecto">Prospecto</TabsTrigger>
           <TabsTrigger value="cliente">Cliente actual</TabsTrigger>
         </TabsList>
@@ -88,13 +88,15 @@ export default function SelectorOrigenOportunidad({
       <Popover modal open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            id="op-origen-trigger"
             variant="outline"
             role="combobox"
             aria-expanded={open}
+            aria-label={`Origen de la oportunidad: ${etiqueta}`}
             className={cn("w-full justify-between", sinSeleccion && "text-muted-foreground")}
           >
             {etiqueta}
-            <ChevronsUpDown className="h-4 w-4 opacity-50" />
+            <ChevronsUpDown className="size-4 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">

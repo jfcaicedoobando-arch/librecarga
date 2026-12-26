@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { CalendarClock } from "lucide-react";
 import { formatDate } from "@/lib/formatters";
@@ -52,7 +53,7 @@ export function ActualizarEtaForm({ etaActual, isPending, onSubmit, onCancel, on
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2">
-          <CalendarClock className="h-4 w-4 text-primary" /> Actualizar ETA
+          <CalendarClock className="size-4 text-primary" /> Actualizar ETA
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -62,7 +63,7 @@ export function ActualizarEtaForm({ etaActual, isPending, onSubmit, onCancel, on
           className="grid grid-cols-1 md:grid-cols-2 gap-4"
         >
           <div className="space-y-2">
-            <label htmlFor="actualizar-eta-fecha" className="text-body font-medium">Nuevo ETA *</label>
+            <Label htmlFor="actualizar-eta-fecha">Nuevo ETA *</Label>
             <Controller
               control={control}
               name="fecha"
@@ -82,7 +83,7 @@ export function ActualizarEtaForm({ etaActual, isPending, onSubmit, onCancel, on
             </p>
           </div>
           <div className="space-y-2">
-            <label htmlFor="actualizar-eta-fuente" className="text-body font-medium">Motivo o fuente (obligatorio)</label>
+            <Label htmlFor="actualizar-eta-fuente">Motivo o fuente (obligatorio)</Label>
             <Controller
               control={control}
               name="fuente"

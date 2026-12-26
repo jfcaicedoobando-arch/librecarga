@@ -37,7 +37,7 @@ export function ExplicarHallazgoButton({ hallazgo }: Props) {
     <Popover open={open} onOpenChange={handleOpen}>
       {/* Hint por fuera: `asChild` clona props en su hijo directo y `Hint` no
           las reenvía; invertido, el botón perdía el handler del popover. */}
-      <Hint label="Explicar este hallazgo con IA">
+      <Hint label="Explicar este hallazgo con IA" suppressed={open}>
         <PopoverTrigger asChild>
           <Button
             size="icon"

@@ -110,7 +110,7 @@ export default function TabTipoCambioDof() {
           <div className="flex flex-wrap items-end gap-2 rounded-md border border-dashed p-3">
             <div className="space-y-1">
               <Label htmlFor="fecha-publicacion-dof">Fecha</Label>
-              <DatePickerMx id="fecha-publicacion-dof" aria-label="Fecha de publicación del tipo de cambio" className="w-48 max-w-full md:w-40" value={fecha} onChange={setFecha} />
+              <DatePickerMx id="fecha-publicacion-dof" aria-label="Fecha de publicación del tipo de cambio" className="w-full sm:w-52 md:w-40" value={fecha} onChange={setFecha} />
             </div>
             <FormField label="USD / MXN" className="space-y-1">
               <Input className="w-32" inputMode="decimal" placeholder="17.4312" value={usd} onChange={(e) => setUsd(e.target.value)} />
@@ -118,7 +118,7 @@ export default function TabTipoCambioDof() {
             <FormField label="EUR / MXN" hint="opcional" className="space-y-1">
               <Input className="w-32" inputMode="decimal" placeholder="19.9389" value={eur} onChange={(e) => setEur(e.target.value)} />
             </FormField>
-            <Button size="sm" onClick={handleGuardar} disabled={!usd} loading={upsert.isPending}>
+            <Button size="sm" onClick={handleGuardar} disabled={!usd || !fecha} loading={upsert.isPending}>
               {!upsert.isPending && <Save className="size-4 mr-1" />} Guardar captura manual
             </Button>
           </div>
@@ -129,7 +129,7 @@ export default function TabTipoCambioDof() {
           </p>
         )}
 
-        <div className="max-h-[calc(100vh-24rem)] min-h-[280px] overflow-auto rounded-md border">
+        <div className="max-h-[calc(100dvh-24rem)] min-h-[280px] overflow-auto rounded-md border">
           <DataTable
             columns={columns}
             data={historial}

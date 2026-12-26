@@ -95,7 +95,7 @@ export function DemorasTarifaEditor({ navieraCondicionId }: Props) {
         variant="destructive"
         onConfirm={() => { if (tipoPendiente) setTipoSel(tipoPendiente); setTipoPendiente(null); }}
       />
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="w-64">
           <Label htmlFor="demoras-tipo" className="sr-only">Tipo de contenedor</Label>
           <Select value={tipoSel} onValueChange={cambiarTipo} disabled={!listo}>
@@ -118,7 +118,7 @@ export function DemorasTarifaEditor({ navieraCondicionId }: Props) {
       </div>
 
       {listo && monedasMixtas && <p role="alert" className="text-body-sm text-destructive">{MENSAJE_MONEDAS_DEMORAS}</p>}
-      <Table>
+      <Table className="min-w-[540px]">
         <TableHeader>
           <TableRow>
             <DetailTableHead className="w-24">Desde día</DetailTableHead>

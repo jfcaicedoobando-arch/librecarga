@@ -39,11 +39,14 @@ export interface ProformasFiltrosCamposProps {
 }
 
 export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
+  const estadoId = useId();
+  const clienteId = useId();
+  const operadorId = useId();
   const desdeId = useId();
   const hastaId = useId();
   const EstadoSelect = (
     <Select value={props.filtroEstado} onValueChange={props.onFiltroEstadoChange}>
-      <SelectTrigger className="w-full md:w-[180px]" title="Filtrar por estado" aria-label="Estado de la proforma">
+      <SelectTrigger id={estadoId} className="w-full md:w-[180px]" title="Filtrar por estado" aria-label="Estado de la proforma">
         <SelectValue placeholder="Estado" className="truncate" />
       </SelectTrigger>
       <SelectContent>
@@ -57,7 +60,7 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
 
   const ClienteSelect = (
     <Select value={props.filtroCliente} onValueChange={props.onFiltroClienteChange}>
-      <SelectTrigger className="w-full md:w-[210px]" title="Filtrar por cliente" aria-label="Cliente">
+      <SelectTrigger id={clienteId} className="w-full md:w-[210px]" title="Filtrar por cliente" aria-label="Cliente">
         <SelectValue placeholder="Cliente" className="truncate" />
       </SelectTrigger>
       <SelectContent>
@@ -73,7 +76,7 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
 
   const OperadorSelect = (
     <Select value={props.filtroOperador} onValueChange={props.onFiltroOperadorChange}>
-      <SelectTrigger className="w-full" title="Filtrar por operador" aria-label="Operador">
+      <SelectTrigger id={operadorId} className="w-full" title="Filtrar por operador" aria-label="Operador">
         <SelectValue placeholder="Operador" className="truncate" />
       </SelectTrigger>
       <SelectContent>
@@ -121,7 +124,7 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
   if (props.layout === "stacked-secondary") {
     return (
       <div className="space-y-4">
-        <FieldGroup label="Operador">{OperadorSelect}</FieldGroup>
+        <FieldGroup htmlFor={operadorId} label="Operador">{OperadorSelect}</FieldGroup>
         <FieldGroup htmlFor={desdeId} label={rangoLabel("Emisión", "desde")}>{FechaDesde}</FieldGroup>
         <FieldGroup htmlFor={hastaId} label={rangoLabel("Emisión", "hasta")}>{FechaHasta}</FieldGroup>
       </div>
@@ -130,9 +133,9 @@ export function ProformasFiltrosCampos(props: ProformasFiltrosCamposProps) {
 
   return (
     <div className="space-y-4">
-      <FieldGroup label="Estado">{EstadoSelect}</FieldGroup>
-      <FieldGroup label="Cliente">{ClienteSelect}</FieldGroup>
-      <FieldGroup label="Operador">{OperadorSelect}</FieldGroup>
+      <FieldGroup htmlFor={estadoId} label="Estado">{EstadoSelect}</FieldGroup>
+      <FieldGroup htmlFor={clienteId} label="Cliente">{ClienteSelect}</FieldGroup>
+      <FieldGroup htmlFor={operadorId} label="Operador">{OperadorSelect}</FieldGroup>
       <FieldGroup htmlFor={desdeId} label={rangoLabel("Emisión", "desde")}>{FechaDesde}</FieldGroup>
       <FieldGroup htmlFor={hastaId} label={rangoLabel("Emisión", "hasta")}>{FechaHasta}</FieldGroup>
     </div>

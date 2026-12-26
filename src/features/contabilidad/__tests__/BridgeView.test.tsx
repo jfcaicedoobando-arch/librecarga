@@ -291,7 +291,7 @@ it("reintenta el auxiliar del mismo periodo y conserva su filtro al avanzar y vo
   render(<QueryClientProvider client={cache}>
     <Journal org="a" metric="exceptions" period="2026-10-31" />
   </QueryClientProvider>);
-  fireEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Reintentar auxiliar" }));
   await screen.findByText(/Registro-50/);
   expect(screen.queryByText(/Registro-51/)).toBeNull();
   expect(boton("Anteriores")).toBeDisabled();

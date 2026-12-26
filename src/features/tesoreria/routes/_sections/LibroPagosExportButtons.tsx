@@ -83,22 +83,26 @@ export function LibroPagosExportButtons({ pagos, rango, totales, organizationId,
   return (
     <div className="flex items-center gap-2">
       <Hint label={sinDatos ? "No hay pagos para exportar" : undefined}>
-        <Button
-          type="button" variant="outline" size="sm"
-          onClick={descargarCsv} disabled={sinDatos}
-        >
-          <FileSpreadsheet className="h-4 w-4" aria-hidden />
-          CSV
-        </Button>
+        <span className="inline-flex">
+          <Button
+            type="button" variant="outline" size="sm"
+            onClick={descargarCsv} disabled={sinDatos}
+          >
+            <FileSpreadsheet className="size-4" aria-hidden />
+            CSV
+          </Button>
+        </span>
       </Hint>
       <Hint label={sinDatos ? "No hay pagos para exportar" : undefined}>
-        <Button
-          type="button" variant="outline" size="sm"
-          onClick={descargarPdfPagos} disabled={sinDatos} loading={generandoPdf}
-        >
-          <FileText className="h-4 w-4" aria-hidden />
-          {generandoPdf ? "Generando…" : "Exportar PDF"}
-        </Button>
+        <span className="inline-flex">
+          <Button
+            type="button" variant="outline" size="sm"
+            onClick={descargarPdfPagos} disabled={sinDatos} loading={generandoPdf}
+          >
+            <FileText className="size-4" aria-hidden />
+            {generandoPdf ? "Generando…" : "Exportar PDF"}
+          </Button>
+        </span>
       </Hint>
     </div>
   );

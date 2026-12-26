@@ -11,9 +11,10 @@ import { MAX_LINEAS_PDF, MAX_PAGINAS_PDF, type LecturaPdf } from "../domain/esta
 type Linea = LecturaPdf["lines"][number];
 const TAMANO = 20;
 
-export function MovimientosEstadoPdf({ lineas, cambiar, onInvalidChange }: {
+export function MovimientosEstadoPdf({ lineas, cambiar, disabled, onInvalidChange }: {
   lineas: Linea[];
   cambiar: (lineas: Linea[]) => void;
+  disabled?: boolean;
   onInvalidChange?: (invalida: boolean) => void;
 }) {
   const [pagina, ir] = useState(0);
@@ -80,14 +81,14 @@ export function MovimientosEstadoPdf({ lineas, cambiar, onInvalidChange }: {
                       onChange={(e) => modificar(index, { page: Number(e.target.value) })} />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor={`${linea.id}-date`}>Operación</Label>
-                    <DatePickerMx id={`${linea.id}-date`} aria-label="Fecha" value={linea.date}
+                    <Label htmlFor={`${linea.id}-date`}>Fecha</Label>
+                    <DatePickerMx id={`${linea.id}-date`} value={linea.date} disabled={disabled}
                       onInvalidChange={(inv) => marcarInvalida(`${linea.id}-date`, inv)}
                       onChange={(v) => modificar(index, { date: v })} />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor={`${linea.id}-settlement`}>Liquidación</Label>
-                    <DatePickerMx id={`${linea.id}-settlement`} aria-label="Fecha de liquidación" value={linea.settlementDate ?? ""}
+                    <Label htmlFor={`${linea.id}-settlement`}>Fecha de liquidación</Label>
+                    <DatePickerMx id={`${linea.id}-settlement`} value={linea.settlementDate ?? ""} disabled={disabled}
                       onInvalidChange={(inv) => marcarInvalida(`${linea.id}-settlement`, inv)}
                       onChange={(v) => modificar(index, { settlementDate: v || undefined })} />
                   </div>

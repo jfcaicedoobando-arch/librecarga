@@ -87,31 +87,36 @@ export default function LeadDatosCard({ form, set, canEdit, dirty, isSaving, onS
             <Input id="lead-datos-interes-modo" value={form.interes_modo} onChange={(e) => set("interes_modo", e.target.value)} disabled={!canEdit} />
           </div>
           <div className="space-y-1">
-            <Label>Origen</Label>
+            <Label htmlFor="lead-datos-origen">Origen</Label>
             <Select value={form.fuente} onValueChange={(v) => set("fuente", v as CrmLeadFuente)} disabled={!canEdit}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id="lead-datos-origen"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {LEAD_FUENTES.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1">
-            <Label>Estado</Label>
             {esEstadoDerivado(form.estado) ? (
-              // v13.823.62: estado administrado por el ERP → sólo lectura.
-              <div className="flex h-10 items-center gap-2">
-                <Badge variant="outline">{form.estado}</Badge>
-                <span className="text-body-sm text-muted-foreground">
-                  {LEAD_ESTADO_DERIVADO_AYUDA}
-                </span>
-              </div>
+              <>
+                <span className="text-body-sm font-medium leading-none">Estado</span>
+                {/* v13.823.62: estado administrado por el ERP → sólo lectura. */}
+                <div className="flex h-10 items-center gap-2">
+                  <Badge variant="outline">{form.estado}</Badge>
+                  <span className="text-body-sm text-muted-foreground">
+                    {LEAD_ESTADO_DERIVADO_AYUDA}
+                  </span>
+                </div>
+              </>
             ) : (
-              <Select value={form.estado} onValueChange={(v) => set("estado", v as CrmLeadEstado)} disabled={!canEdit}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {LEAD_ESTADOS_MANUALES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <>
+                <Label htmlFor="lead-datos-estado">Estado</Label>
+                <Select value={form.estado} onValueChange={(v) => set("estado", v as CrmLeadEstado)} disabled={!canEdit}>
+                  <SelectTrigger id="lead-datos-estado"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {LEAD_ESTADOS_MANUALES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </>
             )}
           </div>
           <div className="space-y-1">
