@@ -82,7 +82,7 @@ export function classifyFiles(files, guards, sqlSupport) {
       else if (file === 'scripts/ci/dependency-inventory.test.mjs'
         || file === 'scripts/ci/dependency-maintenance.test.mjs') lane = 'node-dependency-maintenance';
       else if (file === 'scripts/ci/verify-sentry-sourcemaps.test.mjs') lane = 'node-sentry-sourcemaps';
-      else if (file === 'scripts/puente/local-evidence.test.mjs' || file === 'scripts/ci/puente.test.mjs') lane = 'node-puente-contable';
+      else if (file === 'scripts/puente/local-evidence.test.mjs' || file === 'scripts/ci/puente.test.mjs' || file === 'scripts/ci/images.test.mjs') lane = 'node-puente-contable';
       else if (file === 'scripts/ci/package-scripts.test.mjs') lane = 'node-package-scripts';
       else if (file === 'scripts/tests/dependency-security.test.mjs'
         || file === 'scripts/tests/supabase-sdk-contracts.test.mjs'
