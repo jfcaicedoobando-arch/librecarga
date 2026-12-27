@@ -46,6 +46,15 @@ function Resumen({ periodo, estado, actualizando = false }: { periodo: string; e
   </>;
 }
 
+it("muestra ambos saldos disponibles sin inventar conteos mientras se carga el resumen", () => {
+  const { container } = render(<ResumenConciliacionCards saldo={19} cierrePdf={{ fecha: "2026-08-31", saldo: 20 }}
+    moneda="MXN" isLoading isError={false} retrying={false} onRetry={vi.fn()} />);
+  expect(screen.getByText("MXN 19.00")).toBeVisible();
+  expect(screen.getByText("MXN 20.00")).toBeVisible();
+  expect(container.querySelector('[aria-busy="true"]')?.children).toHaveLength(6);
+  expect(screen.queryByText("Sin pago asociado")).toBeNull();
+});
+
 it("separa saldo y cierre incluso en cero y retira el cierre al cambiar de mes, refrescar o desmontar la lista", () => {
   const { rerender } = render(<Resumen periodo={mes} estado={pdf} />);
   expect(screen.getByText(/Saldo actual del auxiliar/)).toBeVisible();
