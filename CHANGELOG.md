@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.136] - 2026-12-27
+
+- **Tesorería y Facturación.** Las aclaraciones de apertura conservan su filtro y permiten ampliar el soporte. El selector anticipa las fechas de corte y enlaza al estado bancario. El auxiliar identifica los cobros vinculados por folio y cliente, conserva el concepto original y permite consultar la reasignación. Desde Cobros se puede abrir el pago en Tesorería según los permisos. Las acciones de cancelación y eliminación quedan agrupadas.
+
 ## [13.824.135] - 2026-12-26
 
 - **Tesorería.** La revisión manual conserva el aviso de comisión o IVA y permite volver al cargo directo. El resumen distingue el saldo actual del auxiliar del cierre del PDF verificado del mes elegido.

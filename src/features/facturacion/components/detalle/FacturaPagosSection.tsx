@@ -25,6 +25,7 @@ import { esEstadoInconsistente } from "./facturaEstadoInconsistente";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Receipt } from "lucide-react";
+import { SinCobrosVigentes } from "../refacturacion/TrazabilidadCobro";
 
 interface Props {
   facturaId: string;
@@ -50,6 +51,12 @@ function mensajeBaja(lote?: string | null) {
   return lote
     ? "Este pago pertenece a un lote. Si quedan cobros vigentes, revisa el depósito completo en Conciliación. Al eliminar el último, se retira el abono generado o se libera el depósito importado."
     : "¿Estás seguro? Esto recalculará el estado de la factura.";
+}
+
+function HistorialVacio({ facturaId, soloLectura, estadoFactura }: Pick<Props, "facturaId" | "soloLectura" | "estadoFactura">) {
+  return soloLectura || estadoFactura === "Cancelada"
+    ? <SinCobrosVigentes factura={facturaId} />
+    : <EmptyStateInline icon={Receipt} message="Aún no se han registrado pagos para esta factura." className="py-4" />;
 }
 
 export function FacturaPagosSection({
@@ -132,14 +139,10 @@ export function FacturaPagosSection({
               <div aria-hidden><ListSkeleton rows={3} /></div>
             </div>
           ) : !hayPagos ? (
-            <EmptyStateInline
-              icon={Receipt}
-              message="Aún no se han registrado pagos para esta factura."
-              className="py-4"
-            />
+            <HistorialVacio facturaId={facturaId} soloLectura={soloLectura} estadoFactura={estadoFactura} />
           ) : (
             <FacturaPagosTabla
-              pagos={pagos} facturaId={facturaId} organizationId={organizationId}
+              pagos={pagos} facturaId={facturaId} facturaNumero={facturaNumero} organizationId={organizationId}
               clienteNombre={clienteNombre} rfcCliente={rfcCliente}
               moneda={moneda} canEdit={canEdit} soloLectura={soloLectura}
               onEliminar={setPagoAEliminar} onCancelarRep={setPagoACancelar}

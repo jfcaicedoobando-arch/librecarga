@@ -131,7 +131,7 @@ it("clasifica y guarda una aclaración sin confundir soporte con deducibilidad",
   fireEvent.keyDown(await screen.findByRole("option", { name: "Invoice extranjera" }), { key: "Enter" });
   fireEvent.click(screen.getByLabelText("En aclaración"));
   fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: "Orden" } });
-  click(/Guardar clasificación/);
+  click(/Guardar aclaración/);
   await screen.findByText("Clasificación guardada.");
   expect(rpc.mock.calls[1][1].p_datos).toMatchObject({
     aclaracion: true,

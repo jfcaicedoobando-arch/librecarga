@@ -40,10 +40,11 @@ describe("REP: vigencia propagada por tabla y tarjeta móvil", () => {
     expect(screen.getAllByRole("button", { name: "Descargar pdf" })).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "Descargar xml" })).toHaveLength(2);
   });
-  it("permite eliminar pago sin REP vivo y actualizar estado SAT cuando está en trámite", () => {
+  it("permite eliminar pago sin REP vivo y actualizar estado SAT cuando está en trámite", async () => {
     const onEliminar = vi.fn();
     const { rerender } = render(tabla("Pendiente", false, undefined, onEliminar));
-    fireEvent.click(screen.getAllByRole("button", { name: "Eliminar pago" })[0]);
+    fireEvent.keyDown(screen.getAllByRole("button", { name: "Más acciones del pago" })[0], { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Eliminar pago" }));
     expect(onEliminar).toHaveBeenCalledWith("p1");
     rerender(tabla("Timbrado", false, "verifying", onEliminar));
     fireEvent.click(screen.getAllByRole("button", { name: "Actualizar estado ante el SAT" })[0]);

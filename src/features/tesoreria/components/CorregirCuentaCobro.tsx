@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ROUTES } from "@/constants/routes";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -44,9 +45,9 @@ function useOpciones(pago: PagoDetalle["pago"], banco: string) {
   const destino = cuentas.data?.find(c => c.id === banco);
   const original = cuentas.data?.find(c => c.id === pago.cuenta_bancaria_id);
   const opciones = cuentas.data?.filter(c => c.id !== pago.cuenta_bancaria_id && c.moneda === pago.moneda) ?? [];
-  const previo = [original, destino].some(c => esAnteriorAlCorte(pago.fecha, c?.fecha_saldo_inicial));
+  const previo = [destino, original].find(c => esAnteriorAlCorte(pago.fecha, c?.fecha_saldo_inicial));
   const actual = original ? etiquetaCuenta(original) : pago.cuenta_alias || "Por identificar";
-  return { cuentas, destino, opciones, previo, actual };
+  return { cuentas, destino, opciones, previo, actual, sinOpciones: cuentas.isSuccess && !opciones.length };
 }
 
 function puedeEnviar(ocupado: boolean, opciones: ReturnType<typeof useOpciones>, version: string, motivo: string) {
@@ -114,13 +115,25 @@ function EditorCuenta({ detalle }: Props) {
     <p>Cuenta actual · {actual}</p>
     <Label htmlFor="cuenta-cobro-correccion">Cuenta donde se recibió el depósito</Label>
     <Select value={banco || undefined} disabled={ocupado || !!version || cuentas.isError} onValueChange={id => { elegir(id); advertir(""); }}>
-      <SelectTrigger id="cuenta-cobro-correccion"><SelectValue placeholder="Selecciona una cuenta" /></SelectTrigger>
-      <SelectContent>{opciones.map(c => <SelectItem key={c.id} value={c.id}>{etiquetaCuenta(c)}</SelectItem>)}</SelectContent>
+      <SelectTrigger id="cuenta-cobro-correccion" className="h-auto min-h-11 text-left [&>span]:line-clamp-none">
+        <SelectValue placeholder="Selecciona una cuenta" />
+      </SelectTrigger>
+      <SelectContent>{opciones.map(c => <SelectItem key={c.id} value={c.id}>
+        {etiquetaCuenta(c)}{c.fecha_saldo_inicial && ` · Inicia el ${formatDate(c.fecha_saldo_inicial)}`}
+        {esAnteriorAlCorte(pago.fecha, c.fecha_saldo_inicial) && " · Posterior al cobro"}
+      </SelectItem>)}</SelectContent>
     </Select>
     {cuentas.isError && <Button variant="outline" onClick={() => void cuentas.refetch()}>Reintentar cuentas</Button>}
-    {cuentas.isSuccess && !opciones.length && <p>No hay otra cuenta activa de esa moneda.</p>}
-    {previo && <p role="alert" className="text-body-sm text-destructive">El cobro es anterior al inicio de la cuenta. No registres otro abono. Pide al despacho cotejar el depósito histórico en LibrePaq y el saldo de apertura antes de corregir la cuenta.</p>}
-    {version && <div className="space-y-2">
+    {consulta.sinOpciones && <p>No hay otra cuenta activa de esa moneda.</p>}
+    {previo && <div role="alert" className="space-y-2 rounded-md bg-muted p-3">
+      <p>El cobro del {formatDate(pago.fecha)} es anterior a la apertura de {etiquetaCuenta(previo)} del {formatDate(previo.fecha_saldo_inicial)}.
+        {" "}No registres otro abono. Envía el soporte a Contabilidad para cotejar en LibrePaq el saldo de apertura.</p>
+      <a className="inline-block font-medium underline underline-offset-4" target="_blank" rel="noopener noreferrer"
+        href={`${ROUTES.TESORERIA_CONCILIACION}?${new URLSearchParams({ cuenta: previo.id, mes: pago.fecha.slice(0, 7) })}`}>
+        Ver {formatDate(pago.fecha, "MMMM")} en {etiquetaCuenta(previo)} (nueva pestaña)
+      </a>
+    </div>}
+    {version && !previo && <div className="space-y-2">
       <p role="status">{pago.cuenta_bancaria_id ? "Se retirará el abono de la cuenta actual y se registrará" : "Se registrará un abono"} en {destino && etiquetaCuenta(destino)}. El importe, la factura y el complemento se conservan.</p>
       <Label htmlFor="motivo-cuenta-cobro">Motivo y referencia del comprobante</Label>
       <Textarea id="motivo-cuenta-cobro" minLength={10} maxLength={500} disabled={ocupado} value={motivo} onChange={e => anotar(e.target.value)} />

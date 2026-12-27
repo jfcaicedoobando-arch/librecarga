@@ -8,6 +8,7 @@ import { estadoPagoVisible } from "@/features/tesoreria/domain/conciliacionPago"
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Hint } from "@/components/shared/Hint";
+import { NotaPago } from "../../components/ConceptoCobro";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { FORMAS_PAGO_SAT, labelDeCatalogo } from "@/constants/catalogosSAT";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
@@ -53,9 +54,9 @@ export function libroPagosColumns(): ColumnDef<PagoLibro, unknown>[] {
             <span className="block truncate">{row.original.contraparte ?? "—"}</span>
           </Hint>
           {row.original.notas ? (
-            <Hint label={row.original.notas}>
-              <span className="block truncate text-label text-muted-foreground">{row.original.notas}</span>
-            </Hint>
+            <span className="line-clamp-2 break-words text-label text-muted-foreground">
+              <NotaPago notas={row.original.notas} compacto />
+            </span>
           ) : null}
         </div>
       ),

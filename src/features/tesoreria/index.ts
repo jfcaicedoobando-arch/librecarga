@@ -16,3 +16,7 @@ import { lazy } from "react";
 export const PagoOrigenBancario = lazy(async () => ({
   default: (await import("./components/PagoOrigenBancario")).PagoOrigenBancario,
 }));
+
+export const CobroEnTesoreria = lazy(async () => ({
+  default: (await import("./components/CobroEnTesoreria")).CobroEnTesoreria,
+}));

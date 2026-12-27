@@ -6,10 +6,13 @@
  * Sin dependencias de red ni de React.
  */
 
+import type { CobroVigente } from "./cobroVigente";
+
 export type TipoMovimientoEstadoCuenta = "todos" | "entradas" | "salidas";
 export type CoberturaHistoricaEstadoCuenta = "completa" | "parcial" | "sin_cobertura";
 
 export interface MovimientoEstadoCuenta {
+  cobroVigente?: CobroVigente;
   id: string;
   fecha: string;
   concepto: string | null;
@@ -110,7 +113,7 @@ export function filtrarMovimientos(
     if (tipo === "entradas" && !(m.abono > 0)) return false;
     if (tipo === "salidas" && !(m.cargo > 0)) return false;
     if (!q) return true;
-    const campo = normalizarTexto(`${m.concepto ?? ""} ${m.referencia ?? ""}`);
+    const campo = normalizarTexto([m.concepto, m.referencia, m.cobroVigente?.folio, m.cobroVigente?.cliente].join(" "));
     return campo.includes(q);
   });
 }

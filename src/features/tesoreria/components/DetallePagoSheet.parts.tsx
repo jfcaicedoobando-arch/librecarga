@@ -17,6 +17,8 @@ import {
   type MovimientoConciliado, type PagoDetalleEncabezado,
 } from "@/features/tesoreria/domain/pagoDetalle";
 import { MovimientoAusente, MovimientoAjusteHistorico } from "@/features/tesoreria/components/DetallePagoSheet.movimiento";
+import { ConceptoCobro, NotaPago } from "./ConceptoCobro";
+import type { CobroVigente } from "../domain/cobroVigente";
 
 /**
  * El banco guarda el importe en la moneda de la cuenta; sólo la conocemos con
@@ -36,7 +38,7 @@ function Dato({ label, children }: { label: string; children: React.ReactNode })
   return (
     <div className="min-w-0 space-y-0.5">
       <p className="text-overline text-muted-foreground">{label}</p>
-      <p className="min-w-0 break-words text-body">{children}</p>
+      <div className="min-w-0 break-words text-body">{children}</div>
     </div>
   );
 }
@@ -100,13 +102,14 @@ export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
           </Dato>
         )}
       </div>
-      {pago.notas ? <Dato label="Notas">{pago.notas}</Dato> : null}
+      {pago.notas ? <Dato label="Notas"><NotaPago notas={pago.notas} /></Dato> : null}
     </section>
   );
 }
 
 export function BloqueMovimiento({
   movimiento,
+  cobro,
   cerrar,
   volverAlAuxiliar,
   cuentaId,
@@ -116,6 +119,7 @@ export function BloqueMovimiento({
   esAjuste,
 }: {
   movimiento: MovimientoConciliado | null;
+  cobro?: CobroVigente;
   cerrar?: () => void;
   volverAlAuxiliar?: () => void;
   cuentaId: string | null;
@@ -157,7 +161,9 @@ export function BloqueMovimiento({
       <div className="space-y-2 rounded-md border p-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-body font-medium [overflow-wrap:anywhere]">{movimiento.concepto ?? "Movimiento del banco"}</p>
+            <ConceptoCobro cobro={cobro} concepto={movimiento.concepto}>
+              <p className="text-body font-medium [overflow-wrap:anywhere]">{movimiento.concepto ?? "Movimiento del banco"}</p>
+            </ConceptoCobro>
             <p className="text-body-sm text-muted-foreground">
               {formatDate(movimiento.fecha)} · {movimiento.cuenta_alias ?? "Cuenta"} ·{" "}
               {esCargo ? "Cargo" : "Abono"}

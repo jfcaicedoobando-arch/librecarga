@@ -18,6 +18,7 @@ import {
   BloquePago,
 } from "./DetallePagoSheet.parts";
 import { CorregirCuentaCobro } from "./CorregirCuentaCobro";
+import { cobroDeDetalle } from "../domain/cobroVigente";
 import { BloqueAplicaciones } from "./DetallePagoAplicaciones";
 import { DetalleTraspasoSheet } from "./DetalleTraspasoSheet";
 
@@ -70,6 +71,7 @@ function DetallePagoConvencional({ ref_pago, onOpenChange, desdeAuxiliar }: Prop
                 cerrar={() => onOpenChange(false)}
                 volverAlAuxiliar={desdeAuxiliar ? () => onOpenChange(false) : undefined}
                 movimiento={data.movimiento}
+                cobro={cobroDeDetalle(data)}
                 cuentaId={data.movimiento?.cuenta_bancaria_id ?? data.pago.cuenta_bancaria_id}
                 monedaCuentaPago={data.pago.moneda}
                 cuentaBancariaPagoId={data.pago.cuenta_bancaria_id}
