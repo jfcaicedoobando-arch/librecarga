@@ -69,7 +69,7 @@ export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, 
             : items.map((it) => (
                 <div key={it.label}>
                   <p className="text-overline text-muted-foreground">{it.label}</p>
-                  <p className={`mt-1 text-lg font-semibold tabular-nums ${it.tone ?? ""}`}>{it.valor}</p>
+                  <p className={`mt-1 text-kpi tabular-nums ${it.tone ?? ""}`}>{it.valor}</p>
                 </div>
               ))}
         </div>
