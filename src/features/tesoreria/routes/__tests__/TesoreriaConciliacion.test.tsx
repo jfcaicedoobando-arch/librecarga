@@ -191,7 +191,8 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     const ver = screen.getByRole("link", { name: "Ver evidencia bancaria" });
     expect(ver).toHaveAttribute("href", "/pdf");
     fireEvent.click(ver);
-    expect(screen.getByTestId("panel-conciliacion")).toHaveTextContent("sin-seleccion");
+    expect(screen.queryByRole("dialog", { name: "Detalle del movimiento" })).toBeNull();
+    if (!mobile) expect(screen.getByTestId("panel-conciliacion")).toHaveTextContent("sin-seleccion");
   });
 
   it("rechaza una confirmación visual cuando falla la consulta PDF y permite reintentar", () => {
@@ -299,6 +300,9 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
       fireEvent.click(abrir);
       const dialogo = within(screen.getByRole("dialog", { name: "Registrar movimiento manual" }));
       expect(dialogo.queryByText(/Captura la fecha|Captura el concepto|El importe debe/)).toBeNull();
+      fireEvent.blur(dialogo.getByRole("textbox", { name: /Fecha/ }));
+      fireEvent.blur(dialogo.getByRole("textbox", { name: /Importe/ }));
+      expect(dialogo.getByText(/El importe debe/)).toBeVisible();
       fireEvent.blur(dialogo.getByRole("textbox", { name: /Concepto/ }));
       expect(dialogo.getByText(/Captura el concepto/)).toBeVisible();
       fireEvent.change(dialogo.getByRole("textbox", { name: /Fecha/ }), { target: { value: "10/09/2026" } });

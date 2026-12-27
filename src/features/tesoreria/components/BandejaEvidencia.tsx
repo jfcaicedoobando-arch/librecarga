@@ -79,7 +79,7 @@ export function BandejaEvidencia({ cuenta, periodo, datosCuenta, cambiarPeriodo,
 }
 
 const avisosExito: Record<AccionBanco, string> = {
-  clasificar: "Clasificación guardada. Revisa el importe por aplicar al PDF.",
+  clasificar: "Clasificación guardada.",
   confirmar: "Cruce bancario confirmado.",
   revertir: "Vínculo revertido.",
   traspasar: "Traspaso relacionado.",
