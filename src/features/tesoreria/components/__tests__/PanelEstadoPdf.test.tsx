@@ -45,6 +45,21 @@ beforeEach(() => {
   api.reenviarEstadoPdf.mockImplementation(async () => estado = { ...original, deliveredVersion: 1 });
 });
 
+it("comparte solo el cierre comprobado sin otra descarga y lo descarta si falla la actualización", async () => {
+  estado = { ...original, status: "verified", version: 3, deliveredVersion: 3, lectura: { ...lectura, status: "verified" } };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const onCierre = vi.fn();
+  render(<QueryClientProvider client={client}>
+    <PanelEstadoPdf cuenta={cuenta} mes="2026-03" onCierre={onCierre} />
+  </QueryClientProvider>);
+  await waitFor(() => expect(onCierre).toHaveBeenLastCalledWith({ fecha: "2026-03-31", saldo: 20 }));
+  expect(api.listarEstadosPdf).toHaveBeenCalledTimes(1);
+  api.listarEstadosPdf.mockRejectedValueOnce(new Error("Sin acceso"));
+  click("Actualizar lista");
+  await screen.findByText(/No se pudo consultar la lista/);
+  expect(onCierre).toHaveBeenLastCalledWith(undefined);
+});
+
 function mostrar(banco = cuenta.banco) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(<QueryClientProvider client={client}><PanelEstadoPdf cuenta={{ ...cuenta, banco }} mes="2026-03" /></QueryClientProvider>);

@@ -6,6 +6,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { formatCurrency } from "@/lib/formatters/numbers";
+import { formatFechaLarga } from "@/lib/formatters/dates";
+import type { CierrePdf } from "../hooks/useCierrePdf";
 import type { ConciliacionResumen } from "@/features/tesoreria/services";
 
 interface Props {
@@ -17,10 +19,11 @@ interface Props {
   onRetry: () => void;
   /** Saldo actual de la cuenta (saldo inicial + abonos - cargos). */
   saldo?: number;
+  cierrePdf?: CierrePdf;
   directos?: readonly { cargo: number | null }[];
 }
 
-export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, retrying, onRetry, saldo, directos = [] }: Props) {
+export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, retrying, onRetry, saldo, cierrePdf, directos = [] }: Props) {
   if (isError) {
     return (
       <ErrorStateInline
@@ -34,11 +37,6 @@ export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, 
 
   const items: Array<{ label: string; valor: string; tone?: string }> = resumen
     ? [
-        {
-          label: "Saldo actual",
-          valor: saldo === undefined ? "—" : formatCurrency(saldo, moneda),
-          tone: saldo !== undefined && saldo < 0 ? "text-destructive" : undefined,
-        },
         { label: "Movimientos", valor: String(resumen.total_movimientos) },
         { label: "Sin pago asociado", valor: String(resumen.pendientes), tone: "text-warning" },
         { label: "Registrados o vinculados", valor: String(resumen.conciliados) },
@@ -50,15 +48,31 @@ export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, 
 
   return (
     <Card>
-      <CardContent density="compact" className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
-        {isLoading || !resumen
-          ? Array.from({ length: 7 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
-          : items.map((it) => (
-              <div key={it.label}>
-                <p className="text-overline text-muted-foreground">{it.label}</p>
-                <p className={`mt-1 text-kpi tabular-nums ${it.tone ?? ""}`}>{it.valor}</p>
-              </div>
-            ))}
+      <CardContent density="compact" className="space-y-4">
+        <div className="grid gap-3 border-b pb-3 sm:grid-cols-2">
+          <div>
+            <p className="text-body-sm text-muted-foreground">Saldo actual del auxiliar · Todos los periodos</p>
+            <p className={`text-kpi tabular-nums ${saldo !== undefined && saldo < 0 ? "text-destructive" : ""}`}>
+              {saldo === undefined ? "—" : formatCurrency(saldo, moneda)}
+            </p>
+          </div>
+          {cierrePdf && <div className="sm:border-l sm:pl-4">
+            <p className="text-body-sm text-muted-foreground">Cierre del PDF · {formatFechaLarga(
+              cierrePdf.fecha, { month: "long", year: "numeric" }, false,
+            )}</p>
+            <p className="text-kpi tabular-nums">{formatCurrency(cierrePdf.saldo, moneda)}</p>
+          </div>}
+        </div>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+          {isLoading || !resumen
+            ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
+            : items.map((it) => (
+                <div key={it.label}>
+                  <p className="text-overline text-muted-foreground">{it.label}</p>
+                  <p className={`mt-1 text-lg font-semibold tabular-nums ${it.tone ?? ""}`}>{it.valor}</p>
+                </div>
+              ))}
+        </div>
       </CardContent>
       {!!directos.length && (
         <p className="border-t px-4 py-3 text-body-sm">

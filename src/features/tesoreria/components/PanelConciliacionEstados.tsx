@@ -90,6 +90,7 @@ export function EstadoIgnorado({
 }
 
 interface ListaCandidatosProps extends EstadoConsultaCandidatosProps {
+  cargoDirecto?: boolean;
   movimiento?: MovimientoBBVA;
   candidatos: readonly Candidato[];
   /** MNY-P2.6: `true` = la búsqueda quedó recortada, puede haber más pagos. */
@@ -100,16 +101,28 @@ interface ListaCandidatosProps extends EstadoConsultaCandidatosProps {
   eliminar?: React.ReactNode;
 }
 
+function sinPagos(truncado: boolean, cargoDirecto?: boolean) {
+  if (truncado) return "La búsqueda se detuvo antes de revisar todos los pagos: puede haber coincidencias que no se alcanzaron a leer. Acota la fecha o busca el pago desde CxC/CxP.";
+  if (cargoDirecto) return "Sin pagos compatibles. Puedes volver al cargo directo.";
+  return "No encontramos pagos compatibles de forma individual. Si la transferencia cubre varias facturas, busca pagos múltiples. Revisa en Cobranza o Compras si el pago ya está registrado y comprueba su moneda, fecha e importe.";
+}
+
 export function ListaCandidatos({
-  movimiento,
-  candidatos,
-  truncado = false,
+  movimiento, candidatos, truncado = false,
   hasData, isLoading, isFetching, isError, onRetry,
   isPending,
   onConciliar,
-  onIgnorar, eliminar,
+  onIgnorar, eliminar, cargoDirecto,
 }: ListaCandidatosProps) {
   const mostrarDatos = hasData && !isLoading;
+  const finalizada = mostrarDatos && !isError && !isFetching;
+  const multiples = movimiento && finalizada && (
+    <PagosMultiples
+      key={JSON.stringify([movimiento.organization_id, movimiento.id, movimiento.cuenta_bancaria_id,
+        movimiento.estado_conciliacion, movimiento.fecha, movimiento.referencia, movimiento.cargo, movimiento.abono])}
+      movimiento={movimiento}
+    />
+  );
   return (
     <>
       <div className="space-y-2">
@@ -117,12 +130,8 @@ export function ListaCandidatos({
           Pagos compatibles (±5 días)
         </SectionHeading>
         <EstadoConsultaCandidatos {...{ hasData, isLoading, isFetching, isError, onRetry }} />
-        {mostrarDatos && !isError && candidatos.length === 0 ? (
-          <p className="text-body-sm text-muted-foreground">
-            {truncado
-              ? "La búsqueda se detuvo antes de revisar todos los pagos: puede haber coincidencias que no se alcanzaron a leer. Acota la fecha o busca el pago desde CxC/CxP."
-              : "No encontramos pagos compatibles de forma individual. Si la transferencia cubre varias facturas, busca pagos múltiples. Revisa en Cobranza o Compras si el pago ya está registrado y comprueba su moneda, fecha e importe."}
-          </p>
+        {finalizada && candidatos.length === 0 ? (
+          <p className="text-body-sm text-muted-foreground">{sinPagos(truncado, cargoDirecto)}</p>
         ) : null}
         {mostrarDatos && truncado && candidatos.length > 0 ? (
           <p className="text-body-sm text-muted-foreground mb-2">
@@ -158,15 +167,10 @@ export function ListaCandidatos({
         ) : null}
       </div>
 
-      {movimiento && mostrarDatos && !isError && !isFetching && (
-        <PagosMultiples
-          key={JSON.stringify([movimiento.organization_id, movimiento.id, movimiento.cuenta_bancaria_id,
-            movimiento.estado_conciliacion, movimiento.fecha, movimiento.referencia, movimiento.cargo, movimiento.abono])}
-          movimiento={movimiento}
-        />
-      )}
+      {!cargoDirecto && multiples}
       <details className="space-y-2 border-t pt-2">
         <summary className="cursor-pointer py-2 text-body-sm font-medium">Otras acciones</summary>
+        {cargoDirecto && multiples}
         <p className="text-body-sm text-muted-foreground">
           Ignorar puede excluir este movimiento de los envíos a LibrePaq. Conserva los cargos respaldados por el PDF.
         </p>

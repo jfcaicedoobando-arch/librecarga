@@ -51,6 +51,33 @@ it("mantiene la búsqueda opcional para comisiones documentadas", async () => {
   expect(leerCandidatos).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Revisar asociación a un pago"));
   expect(await screen.findByText("Cliente de prueba")).toBeVisible();
+  expect(screen.getByText(/Evita registrar otro pago/)).toBeVisible();
+  const volver = screen.getByRole("button", { name: "Volver al cargo directo" });
+  expect(volver).toHaveAttribute("aria-expanded", "true");
+  fireEvent.click(volver);
+  expect(screen.queryByText("Cliente de prueba")).toBeNull();
+  expect(screen.getByRole("button", { name: "Revisar asociación a un pago" })).toHaveAttribute("aria-expanded", "false");
+});
+
+it("mantiene el aviso y oculta el vacío anterior durante el refresco de un cargo directo", async () => {
+  leerCandidatos.mockResolvedValueOnce({ candidatos: [], truncado: false });
+  render(<QueryClientProvider client={client}>
+    <PanelConciliacionMovimiento movimiento={{ ...movimiento, cargo: 4, abono: 0 }}
+      onClose={vi.fn()} vinculo={{ estado: "vinculado", directo: true }} />
+  </QueryClientProvider>);
+  fireEvent.click(screen.getByText("Revisar asociación a un pago"));
+  expect(await screen.findByText(/Sin pagos compatibles/)).toBeVisible();
+  expect(screen.queryByText(/busca pagos múltiples/)).toBeNull();
+  expect(screen.getByText("Buscar pagos múltiples")).not.toBeVisible();
+  fireEvent.click(screen.getByText("Otras acciones"));
+  expect(screen.getByText("Buscar pagos múltiples")).toBeVisible();
+  leerCandidatos.mockReturnValueOnce(new Promise(() => {}));
+  void client.refetchQueries();
+  await screen.findByText(/Actualizando pagos candidatos/);
+  expect(screen.queryByText(/Sin pagos compatibles/)).toBeNull();
+  expect(screen.getByText(/Evita registrar otro pago/)).toBeVisible();
+  fireEvent.click(screen.getByText("Volver al cargo directo"));
+  expect(screen.queryByText(/Actualizando pagos candidatos/)).toBeNull();
 });
 
 function montar(mov = movimiento) {

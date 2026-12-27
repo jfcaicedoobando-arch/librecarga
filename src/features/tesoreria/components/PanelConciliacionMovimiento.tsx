@@ -43,7 +43,7 @@ function puedeEliminar(m: MovimientoBBVA, permiso: boolean) {
 
 export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, moneda = "MXN" }: Props) {
   const { canCapturarMovimientoBancario: puedeCapturar } = usePermissions();
-  const { directo, mostrarPago, consulta } = useRevisionPago(movimiento, vinculo);
+  const { cargoDirecto, mostrarCandidatos, alternar, consulta } = useRevisionPago(movimiento, vinculo);
   const { data: sugerencias, isLoading, isFetching, isError, refetch } = consulta;
   const { candidatos, truncado } = desempacarSugerencias(sugerencias);
   const conciliar = useConciliarPago();
@@ -125,8 +125,9 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
         </KpiCard>
 
         {vinculo && <EstadoVinculoMovimiento pagos movimiento={movimiento} vinculo={vinculo} cerrar={onClose} />}
-        {directo ? <PanelCargoDirecto revisar={() => mostrarPago(movimiento.id)} /> :
-          <EstadoPanelConciliacion eliminar={eliminarManual} movimiento={movimiento} refPago={refPago}
+        {cargoDirecto && <PanelCargoDirecto abierto={mostrarCandidatos} revisar={alternar} />}
+        {mostrarCandidatos && (
+          <EstadoPanelConciliacion cargoDirecto={cargoDirecto} eliminar={eliminarManual} movimiento={movimiento} refPago={refPago}
             onVerPago={() => setVerPago(true)} onDesconciliar={onDesconciliar}
             candidatos={candidatos}
             truncado={truncado}
@@ -138,7 +139,8 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
             isPending={conciliar.isPending}
             onConciliar={onConciliar}
             onIgnorar={() => setOpenIgnorar(true)}
-          />}
+          />
+        )}
 
         {movimiento.estado_conciliacion === "Ignorado" && eliminarManual}
       </CardContent>

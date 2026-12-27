@@ -15,6 +15,7 @@ import { ymMx } from "@/lib/date/mx";
 import type { CuentaPdf } from "../domain/estadoPdf";
 import { clavePropuesta, etiquetaEstado, partida, propuestas, type Linea } from "../domain/evidencia";
 import { useRevisionMes } from "../hooks/useRevisionMes";
+import type { AvisoCierre } from "../hooks/useCierrePdf";
 import { AvisosRevision, ResumenApertura } from "./ResumenRevisionBancaria";
 import { PanelEstadoPdf } from "./PanelEstadoPdf";
 import { RevisarEvidencia } from "./RevisarEvidencia";
@@ -25,7 +26,7 @@ const ESTADOS = ["Pendiente", "Propuesta", "Aclaración", "Parcial", "Vinculada"
 
 type Captura = (linea: Linea, bloqueado: boolean) => ReactNode;
 
-export function EvidenciaCuenta({ cuenta, permiso, recibido, datosCuenta, periodo, cambiarPeriodo, linea, captura }: {
+export function EvidenciaCuenta({ cuenta, permiso, recibido, datosCuenta, periodo, cambiarPeriodo, linea, captura, onCierre }: AvisoCierre & {
   captura?: Captura;
   datosCuenta?: CuentaPdf; cuenta: string; permiso: boolean;
   recibido?: { cuenta: string; mes: string; revision: number };
@@ -39,6 +40,7 @@ export function EvidenciaCuenta({ cuenta, permiso, recibido, datosCuenta, period
       key={cuenta + String(recibido?.revision)}
       cuenta={cuenta}
       datosCuenta={datosCuenta}
+      onCierre={onCierre}
       periodo={periodo ?? (recibido?.cuenta === cuenta ? recibido.mes : undefined)}
       cambiarPeriodo={cambiarPeriodo}
       linea={linea} captura={captura}
@@ -46,7 +48,7 @@ export function EvidenciaCuenta({ cuenta, permiso, recibido, datosCuenta, period
   );
 }
 
-export function BandejaEvidencia({ cuenta, periodo, datosCuenta, cambiarPeriodo, linea, captura }: {
+export function BandejaEvidencia({ cuenta, periodo, datosCuenta, cambiarPeriodo, linea, captura, onCierre }: AvisoCierre & {
   captura?: Captura;
   cuenta: string; periodo?: string; datosCuenta?: CuentaPdf;
   cambiarPeriodo?: (mes: string) => void;
@@ -69,7 +71,7 @@ export function BandejaEvidencia({ cuenta, periodo, datosCuenta, cambiarPeriodo,
           </div>
         </div>
         {!periodoInvalido && mes && datosCuenta?.id === cuenta && (
-          <PanelEstadoPdf key={datosCuenta.organization_id + cuenta + mes} cuenta={datosCuenta} mes={mes} />
+          <PanelEstadoPdf key={datosCuenta.organization_id + cuenta + mes} cuenta={datosCuenta} mes={mes} onCierre={onCierre} />
         )}
         {!periodoInvalido && mes &&
           <RevisionMes key={`${cuenta}:${mes}:${linea ?? ""}`} cuenta={cuenta} mes={mes} lineaInicial={linea} captura={captura} />}
