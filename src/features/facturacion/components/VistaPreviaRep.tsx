@@ -18,9 +18,9 @@ export function VistaPreviaRep({ blob, url, title }: Props) {
     let vigente = true;
     const actual = () => vigente && sesion.isCurrent();
     async function cargar() {
-      const [{ getDocument }, data] = await Promise.all([import("./vendor-pdfjs"), blob.arrayBuffer()]);
+      const [{ cargarDocumento }, data] = await Promise.all([import("./vendor-pdfjs"), blob.arrayBuffer()]);
       if (!actual()) return;
-      tarea = getDocument({ data: new Uint8Array(data), useWorkerFetch: false, useWasm: false });
+      tarea = cargarDocumento(data);
       const doc = await tarea.promise;
       if (actual()) setPdf(doc);
     }

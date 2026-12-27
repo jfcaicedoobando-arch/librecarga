@@ -1,2 +1,6 @@
-// Se descarga únicamente al abrir un REP. No envía el documento a un visor externo.
-export { getDocument } from "unpdf/pdfjs";
+import { getDocument } from "unpdf/pdfjs";
+
+// El lector se carga al abrir un REP. Los bytes se procesan sin recursos externos.
+export function cargarDocumento(data: ArrayBuffer) {
+  return getDocument({ data: new Uint8Array(data), useWorkerFetch: false, useWasm: false });
+}

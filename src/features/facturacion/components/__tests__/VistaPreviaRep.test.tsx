@@ -5,7 +5,7 @@ import { VistaPreviaRep } from "../VistaPreviaRep";
 const h = vi.hoisted(() => ({
   sesion: true, cargar: vi.fn(), hoja: vi.fn(), pintar: vi.fn(), cancelar: vi.fn(), cerrar: vi.fn(),
 }));
-vi.mock("../vendor-pdfjs", () => ({ getDocument: h.cargar }));
+vi.mock("unpdf/pdfjs", () => ({ getDocument: h.cargar }));
 vi.mock("@/lib/auth/authOperationScope", () => ({ captureAuthOperationScope: () => ({ isCurrent: () => h.sesion }) }));
 
 function abrir() {
@@ -33,6 +33,7 @@ it("muestra el REP sin lector nativo, pagina y libera el documento al cerrar", a
   fireEvent.click(screen.getByRole("button", { name: "Página anterior" }));
   expect(await screen.findByRole("img", { name: /Página 1/ })).toBeVisible();
   expect(h.cargar).toHaveBeenCalledOnce();
+  expect(h.cargar).toHaveBeenCalledWith({ data: new Uint8Array(3), useWorkerFetch: false, useWasm: false });
   expect(h.hoja.mock.calls.map(c => c[0])).toEqual([1, 2, 1]);
   unmount();
   expect(h.cerrar).toHaveBeenCalledOnce();
