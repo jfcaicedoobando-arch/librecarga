@@ -1,7 +1,3 @@
-/**
- * Diálogo de captura de movimiento manual (conciliación bancaria).
- * Extraído de `TesoreriaConciliacion` para bajar su complejidad y tamaño.
- */
 import { useState } from "react";
 import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { Landmark } from "lucide-react";
@@ -40,12 +36,7 @@ const FORM_ID = "form-movimiento-manual";
 
 /** MNY P2.5: mensaje inline de un campo requerido (también si está vacío). */
 function ErrorCampo({ id, mensaje }: { id: string; mensaje?: string }) {
-  if (!mensaje) return null;
-  return (
-    <p id={id} className="mt-1 text-body-sm text-destructive">
-      {mensaje}
-    </p>
-  );
+  return mensaje ? <p id={id} className="mt-1 text-body-sm text-destructive">{mensaje}</p> : null;
 }
 
 function visibles(errores: ReturnType<typeof validarMovimientoManual>, tocados: Record<string, boolean>, manualForm: Props["manualForm"]) {
@@ -99,7 +90,6 @@ export function MovimientoManualDialog(props: Props) {
       onOpenChange={onOpenChange}
       isDirty={texto.sucio}
       busy={isPending}
-
       icon={Landmark}
       title={texto.titulo}
       description={texto.descripcion}
@@ -196,8 +186,7 @@ export function MovimientoManualDialog(props: Props) {
           aria-describedby={erroresManual.monto ? "mov-importe-error" : undefined}
         />
         <ErrorCampo id="mov-importe-error" mensaje={erroresManual.monto} />
-    </div>
+      </div>
     </FormDialogShell>
-
   );
 }

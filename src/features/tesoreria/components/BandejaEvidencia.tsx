@@ -13,9 +13,9 @@ import {
 } from "@/components/ui/select";
 import { ymMx } from "@/lib/date/mx";
 import type { CuentaPdf } from "../domain/estadoPdf";
-import { clavePropuesta, etiquetaEstado, partida, propuestas, type Bandeja, type Linea, type AccionBanco } from "../domain/evidencia";
+import { clavePropuesta, etiquetaEstado, partida, propuestas, type Linea } from "../domain/evidencia";
 import { useRevisionMes } from "../hooks/useRevisionMes";
-import { AperturaBancaria } from "./ControlBanco";
+import { AvisosRevision, ResumenApertura } from "./ResumenRevisionBancaria";
 import { PanelEstadoPdf } from "./PanelEstadoPdf";
 import { RevisarEvidencia } from "./RevisarEvidencia";
 import { TablaEvidencia } from "./TablaEvidencia";
@@ -78,42 +78,8 @@ export function BandejaEvidencia({ cuenta, periodo, datosCuenta, cambiarPeriodo,
   );
 }
 
-const avisosExito: Record<AccionBanco, string> = {
-  clasificar: "Clasificación guardada.",
-  confirmar: "Cruce bancario confirmado.",
-  revertir: "Vínculo revertido.",
-  traspasar: "Traspaso relacionado.",
-  separar: "Traspaso separado.",
-};
-
-function AvisosRevision({ desactualizado, isError, completada, error, errorDescarga }: {
-  desactualizado: boolean; isError: boolean; completada?: AccionBanco; error?: string; errorDescarga: boolean;
-}) {
-  return (
-    <>
-      {desactualizado && <p role="alert" className="text-body-sm text-destructive">Cambió una propuesta. Selecciona de nuevo las coincidencias.</p>}
-      {isError && <p role="alert" className="text-body-sm text-destructive">No se confirmó la operación. {error}</p>}
-      {completada && <p role="status" className="text-body-sm text-success">{avisosExito[completada]}</p>}
-      {errorDescarga && <p role="alert" className="text-body-sm text-destructive">No se pudo descargar el original.</p>}
-    </>
-  );
-}
-
 function puedeConfirmarSeleccion(elegidas: number, marcados: number, cargando: boolean, guardando: boolean) {
   return elegidas > 0 && elegidas === marcados && !cargando && !guardando && elegidas <= 500;
-}
-
-function ResumenApertura({ datos }: { datos: Bandeja }) {
-  const sinDiferencia = datos.aperturas?.length && datos.aperturas.every(item =>
-    item.auxiliar === item.banco && item.alCorte == null);
-  const apertura = <AperturaBancaria datos={datos} />;
-  if (!sinDiferencia) return apertura;
-  return (
-    <details className="text-body-sm">
-      <summary className="cursor-pointer py-2 font-medium">Apertura sin diferencia · Ver saldos y fechas</summary>
-      {apertura}
-    </details>
-  );
 }
 
 function RevisionMes({ cuenta, mes, lineaInicial, captura }: { captura?: Captura; cuenta: string; mes: string; lineaInicial?: string }) {
