@@ -17,8 +17,9 @@ function agrupar(opciones: Bandeja["movimientos"], l: Linea, montos: Record<stri
 }
 
 function etiqueta(total: number, saldo: number, cantidad: number, importe: number, moneda: string) {
+  if (total === 0) return "Confirmar distribución";
   const monto = formatoImporteRevision(total / 100, moneda);
-  return total > 0 && saldo === 0 && cantidad === 1
+  return saldo === 0 && cantidad === 1
     ? `Vincular ${importe < 0 ? "cargo" : "abono"} por ${monto}`
     : `Confirmar distribución de ${monto}`;
 }
@@ -74,12 +75,15 @@ export function DistribuirEvidencia({
     <section className="space-y-2 rounded-md border p-3" aria-label="Vincular con el auxiliar">
       <SectionHeading as="h3" variant="subsection">Vincular con el auxiliar</SectionHeading>
       <p className="font-medium [overflow-wrap:anywhere]">
-        {l.concepto} · {formatDate(l.fecha)} · {l.importe < 0 ? "Cargo" : "Abono"} {formatoImporteRevision(Math.abs(l.importe), datos.moneda)}
+        {l.concepto} · {formatDate(l.fecha)} ·{" "}
+        <span className="whitespace-nowrap tabular-nums">
+          {l.importe < 0 ? "Cargo" : "Abono"} {formatoImporteRevision(Math.abs(l.importe), datos.moneda)}
+        </span>
       </p>
-      <p>Comprueba la referencia y la contraparte. Puedes distribuir el importe entre varios apuntes.</p>
+      <p>Revisa la referencia y la contraparte antes de elegir uno o varios apuntes.</p>
       {primeras.length > 0 && (
         <p className="text-body-sm font-medium">
-          Misma fecha e importe disponible · {primeras.length}. Revisa antes de vincular.
+          Misma fecha e importe disponible · {primeras.length}
         </p>
       )}
       {puedeCrear(primeras.length, invalida, total) && captura}
@@ -127,7 +131,7 @@ export function DistribuirEvidencia({
       )}
       <p className="tabular-nums">Por aplicar {formatoImporteRevision(saldo / 100, datos.moneda)}</p>
       <AyudaConfirmar total={total} detalle={detalle} />
-      <Button type="button"
+      <Button type="button" className="h-auto min-h-11 max-w-full whitespace-normal"
         disabled={invalida || !detalle.trim() || !total || saldo < 0}
         onClick={() => enviar("confirmar", { modo: "remesa", partidas })}
       >

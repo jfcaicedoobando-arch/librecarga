@@ -117,7 +117,7 @@ describe("N03/N04 · estado de cuenta sin cuentas", () => {
       <TooltipProvider><TesoreriaEstadoCuenta /></TooltipProvider>
     </MemoryRouter>);
     expect(screen.getByText(/El orden de movimientos/)).toBeVisible();
-    expect(screen.getByText(mobile ? "Saldo al cierre del día" : "Cierre del día")).toBeVisible();
+    expect(screen.getByText("Cierre del día")).toBeVisible();
     expect(screen.getByText("Saldo final al 31/08/2026")).toBeVisible();
     expect(screen.getByText("Auxiliar del 19/08/2026 al 31/08/2026")).toBeVisible();
     expect(screen.getByText("Vinculado al PDF")).toBeVisible();

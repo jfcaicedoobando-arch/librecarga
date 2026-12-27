@@ -96,16 +96,16 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
 
 
   const eliminarManual = puedeCapturar && esMovimientoManual(movimiento) && movimiento.estado_conciliacion !== "Conciliado" && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOpenEliminar(true)}
-            className="w-full text-destructive hover:text-destructive"
-          >
-            <Trash2 className="h-4 w-4 mr-2" />
-            Eliminar movimiento manual
-          </Button>
-        );
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => setOpenEliminar(true)}
+      className="w-full text-destructive hover:text-destructive"
+    >
+      <Trash2 className="h-4 w-4 mr-2" />
+      Eliminar movimiento manual
+    </Button>
+  );
   return (
     <Card>
       <CardContent className="p-4 space-y-3">

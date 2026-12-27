@@ -77,6 +77,15 @@ it("presenta empates sin elegir, protege el remanente y mantiene la justificaciÃ
   expect(rpc).toHaveBeenCalledTimes(1);
 });
 
+it("resume la apertura solo si el auxiliar y el banco coinciden y conserva las fechas", async () => {
+  rpc.mockResolvedValueOnce({ data: { ...bandeja, aperturas: [{ desde: fecha, banco: 8, auxiliar: 8 }] } });
+  mostrar();
+  const resumen = await screen.findByText(/Apertura sin diferencia/);
+  expect(screen.getByText(/Apertura al 05/)).not.toBeVisible();
+  fireEvent.click(resumen);
+  expect(screen.getByText(/Apertura al 05/)).toBeVisible();
+});
+
 it("abre el periodo indicado y muestra la diferencia de apertura sin registrar movimientos", async () => {
   mostrar();
   expect(await screen.findByText(/diferencia banco menos auxiliar USD 24.60/)).toBeInTheDocument();

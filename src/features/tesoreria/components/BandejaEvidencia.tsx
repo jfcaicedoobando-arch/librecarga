@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import { ymMx } from "@/lib/date/mx";
 import type { CuentaPdf } from "../domain/estadoPdf";
-import { clavePropuesta, etiquetaEstado, partida, propuestas, type Linea, type AccionBanco } from "../domain/evidencia";
+import { clavePropuesta, etiquetaEstado, partida, propuestas, type Bandeja, type Linea, type AccionBanco } from "../domain/evidencia";
 import { useRevisionMes } from "../hooks/useRevisionMes";
 import { AperturaBancaria } from "./ControlBanco";
 import { PanelEstadoPdf } from "./PanelEstadoPdf";
@@ -103,6 +103,19 @@ function puedeConfirmarSeleccion(elegidas: number, marcados: number, cargando: b
   return elegidas > 0 && elegidas === marcados && !cargando && !guardando && elegidas <= 500;
 }
 
+function ResumenApertura({ datos }: { datos: Bandeja }) {
+  const sinDiferencia = datos.aperturas?.length && datos.aperturas.every(item =>
+    item.auxiliar === item.banco && item.alCorte == null);
+  const apertura = <AperturaBancaria datos={datos} />;
+  if (!sinDiferencia) return apertura;
+  return (
+    <details className="text-body-sm">
+      <summary className="cursor-pointer py-2 font-medium">Apertura sin diferencia · Ver saldos y fechas</summary>
+      {apertura}
+    </details>
+  );
+}
+
 function RevisionMes({ cuenta, mes, lineaInicial, captura }: { captura?: Captura; cuenta: string; mes: string; lineaInicial?: string }) {
   const filtroId = useId();
   const detalleId = useId();
@@ -138,7 +151,7 @@ function RevisionMes({ cuenta, mes, lineaInicial, captura }: { captura?: Captura
   );
   return (
     <>
-      <AperturaBancaria datos={q.data} />
+      <ResumenApertura datos={q.data} />
       {filas.some((x) => x.estado === "Revisar baja") && (
         <Alert variant="warning">
           <AlertTriangle className="size-4" aria-hidden />
