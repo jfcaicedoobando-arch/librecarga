@@ -53,10 +53,10 @@ const botonManual = (cuentaId: string, onAbrirManual: () => void) => (
     </span>
   </Hint>
 );
-const botonImportar = (cuentaId: string, importando: boolean, fileRef: RefObject<HTMLInputElement | null>) => (
+const botonImportar = (cuentaId: string, importando: boolean, fileRef: RefObject<HTMLInputElement | null>, secundaria = false) => (
   <Hint label={!cuentaId ? "Selecciona una cuenta bancaria para importar movimientos." : undefined}>
     <span className="inline-flex" tabIndex={!cuentaId || importando ? 0 : undefined}>
-      <Button variant={!cuentaId || importando ? "outline" : "default"} onClick={() => fileRef.current?.click()} disabled={!cuentaId || importando} loading={importando}>
+      <Button variant={secundaria || !cuentaId || importando ? "outline" : "default"} onClick={() => fileRef.current?.click()} disabled={!cuentaId || importando} loading={importando}>
         <Upload className="size-4 mr-2" />{importando ? "Importando…" : "Importar XLSX/CSV"}
       </Button>
     </span>
@@ -109,7 +109,7 @@ export function ConciliacionToolbar({
           <>
             {botonManual(cuentaId, onAbrirManual)}
             {permiteImportar(piloto, puedeRevisar) && (
-              <><input ref={fileRef} type="file" accept=".xlsx,.csv" onChange={onFile} className="hidden" />{botonImportar(cuentaId, importando, fileRef)}</>
+              <><input ref={fileRef} type="file" accept=".xlsx,.csv" onChange={onFile} className="hidden" />{botonImportar(cuentaId, importando, fileRef, enAuxiliar)}</>
             )}
           </>
         ) : (
@@ -168,7 +168,7 @@ function ConciliarCoincidencias({
       </Hint>
       {filtroOcultaPendientes && (
         <p id="conciliacion-filtro-pendientes" className="text-body-sm text-muted-foreground">
-          Cambia el filtro a Pendientes para revisar coincidencias.
+          Cambia el filtro a Sin pago asociado para revisar coincidencias.
         </p>
       )}
       <ConfirmActionDialog

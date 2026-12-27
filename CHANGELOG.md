@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.133] - 2026-12-26
+
+- **Tesorería.** Conciliación distingue los vínculos al PDF de los pagos asociados y da prioridad a los apuntes de la misma fecha e importe disponible. Puedes crear un apunte desde la línea bancaria y confirmar el vínculo por separado.
+- **Estado de cuenta.** Identifica el saldo al cierre del día cuando hay varios movimientos y aclara las diferencias de orden con el PDF. Las tarjetas muestran el concepto y la evidencia en pantallas medianas.
+
 ## [13.824.132] - 2026-12-25
 
 - **Compras.** La pestaña Pagos queda a la vista en móvil. El detalle se adapta al ancho disponible y protege los pagos con vínculo bancario total o parcial. Las cuentas con alias estándar muestran una sola vez el banco, la terminación y la moneda.

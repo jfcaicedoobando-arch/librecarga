@@ -3,7 +3,8 @@
  * Extraído de `TesoreriaConciliacion.tsx` (v13.317.9).
  */
 import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
-import { StatusBadge } from "@/components/shared/StatusBadge";
+import { EstadoVinculoMovimiento } from "../../components/EstadoVinculoMovimiento";
+import type { VinculoPdfMovimiento } from "../../hooks/useVinculosPdfPorMovimiento";
 import { Hint } from "@/components/shared/Hint";
 import { BotonVerPago } from "@/features/tesoreria/components/BotonVerPago";
 import type { RefPago } from "@/features/tesoreria/domain/pagoDetalle";
@@ -19,6 +20,7 @@ import type { MovimientoBBVA } from "@/features/tesoreria/services";
 export function crearMovimientoColumns(
   onVerPago: (ref: RefPago) => void,
   moneda: string = "MXN",
+  vinculos?: ReadonlyMap<string, VinculoPdfMovimiento>,
 ): ColumnDef<MovimientoBBVA, unknown>[] {
   return defineColumns<MovimientoBBVA>([
   {
@@ -37,7 +39,7 @@ export function crearMovimientoColumns(
       const concepto = limpiarConceptoBancario(row.original.concepto);
       return (
         <Hint label={concepto}>
-          <span className="block max-w-[280px] truncate">
+          <span className="line-clamp-2 max-w-[280px] whitespace-normal break-words">
             {concepto}
           </span>
         </Hint>
@@ -70,12 +72,9 @@ export function crearMovimientoColumns(
     id: "estado",
     header: "Estado",
     accessorFn: (m) => estadoAuxiliar(m),
-    meta: { width: "w-24" },
+    meta: { width: "w-40" },
     cell: ({ row }) => (
-      <StatusBadge
-        domain="conciliacion"
-        status={estadoAuxiliar(row.original)}
-      />
+      <EstadoVinculoMovimiento pagos movimiento={row.original} vinculo={vinculos?.get(row.original.id)} />
     ),
   },
     {

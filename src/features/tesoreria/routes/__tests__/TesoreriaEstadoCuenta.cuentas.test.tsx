@@ -50,7 +50,7 @@ describe("N03/N04 · estado de cuenta sin cuentas", () => {
     const fila = screen.getByText("Cobro de flete").closest("li");
     expect(fila).not.toBeNull();
     const tarjeta = within(fila!);
-    expect(tarjeta.getByText("Saldo")).toBeVisible();
+    expect(tarjeta.getByText("Saldo del auxiliar")).toBeVisible();
     expect(tarjeta.getByText("Registrado").closest("[data-domain]")).toHaveAttribute("data-domain", "conciliacion");
     expect(tarjeta.queryByText("Conciliado")).toBeNull();
     expect(tarjeta.getByText(/MXN.*140\.00/)).toBeVisible();
@@ -100,19 +100,24 @@ describe("N03/N04 · estado de cuenta sin cuentas", () => {
       "href", `/tesoreria/conciliacion?cuenta=c1&mes=${anio}-01`,
     );
   });
-  it("muestra el vínculo vigente del PDF y fecha del saldo final en el auxiliar", () => {
+  it.each([true, false])("muestra vínculo al PDF y cierre intradía en móvil %s", (mobile) => {
+    mock.mobile.mockReturnValue(mobile);
     const href = "/tesoreria/conciliacion?cuenta=c1&mes=2026-08&linea=l1";
     mock.cuentas.mockReturnValue({ data: [{ id: "c1", alias: "BBVA", banco: "BBVA", moneda: "MXN" }] });
     mock.vinculos.mockReturnValue({ data: new Map([["m1", { estado: "vinculado", href }]]) });
     mock.estado.mockReturnValue({ data: {
       cuenta_id: "c1", alias: "BBVA", moneda: "MXN", desde: "2026-08-19", hasta: "2026-08-31",
       desde_solicitado: "2026-08-01", cobertura_historica: "parcial", saldo_inicial: 100, saldo_final: 60,
-      movimientos: [{ id: "m1", fecha: "2026-08-28", concepto: "Pago de proveedor", cargo: 40, abono: 0,
+      movimientos: [{ id: "m0", fecha: "2026-08-28", concepto: "Salida", cargo: 110, abono: 0,
+        saldo_corrido: -10, estado_conciliacion: "Pendiente" },
+        { id: "m1", fecha: "2026-08-28", concepto: "Entrada posterior", cargo: 0, abono: 70,
         saldo_corrido: 60, estado_conciliacion: "Conciliado" }],
     } });
     render(<MemoryRouter initialEntries={["/tesoreria/estado-cuenta?cuenta=c1&mes=2026-08"]}>
       <TooltipProvider><TesoreriaEstadoCuenta /></TooltipProvider>
     </MemoryRouter>);
+    expect(screen.getByText(/El orden de movimientos/)).toBeVisible();
+    expect(screen.getByText("Cierre del día")).toBeVisible();
     expect(screen.getByText("Saldo final al 31/08/2026")).toBeVisible();
     expect(screen.getByText("Auxiliar del 19/08/2026 al 31/08/2026")).toBeVisible();
     expect(screen.getByText("Vinculado al PDF")).toBeVisible();

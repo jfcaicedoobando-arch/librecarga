@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
 import { FileSpreadsheet } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { usePilotoBancario } from "@/hooks/shared/usePilotoBancario";
 import { revisaBanco } from "@/lib/conciliacion2027";
 import { EvidenciaCuenta } from "../../components/BandejaEvidencia";
 import { SolicitudesMcp } from "../../components/mcp/SolicitudesMcp";
 import { EncabezadoConciliacion } from "./EncabezadoConciliacion";
-import type { MovimientoManualInput } from "@/features/tesoreria/domain/movimientoManual";
-import { useCuentasBancarias, useMovimientos, useConciliarPago, useConciliacionResumen, useRegistrarMovimientoManual, useSaldosCuentas } from "@/features/tesoreria/hooks";
+import { useCuentasBancarias, useMovimientos, useConciliarPago, useConciliacionResumen, useSaldosCuentas } from "@/features/tesoreria/hooks";
 import { useAutoConciliarExactos } from "@/features/tesoreria/hooks/useAutoConciliarExactos";
 import { ResumenConciliacionCards } from "@/features/tesoreria/components/ResumenConciliacionCards";
 import { PanelConciliacionMovimiento } from "@/features/tesoreria/components/PanelConciliacionMovimiento";
@@ -17,19 +17,36 @@ import { SectionHeading } from "@/components/shared/SectionHeading";
 import { VirtualDataTable } from "@/components/shared/VirtualDataTable";
 import { crearMovimientoColumns } from "./movimientoColumns";
 import { DetallePagoSheet } from "@/features/tesoreria/components/DetallePagoSheet";
-import { MovimientoManualDialog } from "./MovimientoManualDialog";
+import { CapturaManual, CapturaDesdeLinea } from "./CapturaManual";
+import { resto } from "../../domain/evidencia";
+import { useVinculosPdfPorMovimiento } from "../../hooks/useVinculosPdfPorMovimiento";
 import { ConciliacionToolbar, FiltroEstadoAuxiliar } from "./ConciliacionToolbar";
 import { auxiliarVacio } from "@/features/tesoreria/domain/conciliacionPago";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useFiltroUrl } from "@/hooks/shared/useFiltroUrl";
 import { useImportarEstadoCuenta } from "@/features/tesoreria/hooks/useImportarEstadoCuenta";
-import { usePayloadRequestId, scopeDePayload } from "@/lib/idempotency";
 import { ImportacionRevisionDialog } from "@/features/tesoreria/components/ImportacionRevisionDialog";
 import { useCuentaConciliacion } from "@/features/tesoreria/hooks/useCuentaConciliacion";
 import { useIsMobile } from "@/hooks/shared/useIsMobile";
 import { ConciliacionMovimientosMobile } from "./ConciliacionMovimientosMobile";
 
 const ESTADOS_MOVIMIENTO = ["Pendiente", "Conciliado", "Ignorado", "todos"] as const;
+const puedeCapturar = <T,>(cuenta: T, permiso: boolean) => permiso ? cuenta : undefined;
+const filtroMovs = (id: string, estado: typeof ESTADOS_MOVIMIENTO[number]) => id ? { cuenta_bancaria_id: id, estado } : null;
+const permitePdf = (piloto: boolean | null, role: Parameters<typeof revisaBanco>[0]) => piloto === true && revisaBanco(role);
+const idsParaEvidencia = (puede: boolean, movs: { id: string }[]) => puede ? movs.map(m => m.id) : [];
+const cantidad = (n: number) => n === 1 ? "1 movimiento" : `${n} movimientos`;
+function ErrorEvidencia({ pdf }: { pdf: ReturnType<typeof useVinculosPdfPorMovimiento> }) {
+  if (!pdf.isError) return null;
+  return (
+    <p role="alert" className="text-body-sm text-destructive">Evidencia bancaria no disponible.
+      <Button variant="link" size="sm" onClick={() => void pdf.refetch()}>Reintentar</Button>
+    </p>
+  );
+}
+const vinculoSeleccionado = (pdf: ReturnType<typeof useVinculosPdfPorMovimiento>, m: { id: string } | null) =>
+  m ? pdf.data?.get(m.id) : undefined;
+
 export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, periodo, cambiarPeriodo, linea }: {
   cuentaId: string; cambiarCuenta: (id: string) => void;
   periodo?: string; cambiarPeriodo?: (mes: string) => void; linea?: string;
@@ -46,49 +63,20 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
     "Pendiente",
   );
   const [manualOpen, setManualOpen] = useState(false);
-  const [manualForm, setManualForm] = useState<Partial<MovimientoManualInput>>({
-    tipo: "cargo",
-  });
-  const claveManual = usePayloadRequestId();
+  const actual = cuentas.find((c) => c.id === cuentaId);
 
-  const { data: movs = [], isLoading, isError: movsError, refetch: refetchMovs } = useMovimientos(cuentaId ? { cuenta_bancaria_id: cuentaId, estado } : null);
+  const { data: movs = [], isLoading, isError: movsError, refetch: refetchMovs } = useMovimientos(filtroMovs(cuentaId, estado));
   const resumen = useConciliacionResumen(cuentaId || null);
   const { data: saldos = [] } = useSaldosCuentas();
   const conciliarPago = useConciliarPago();
-  const registrarManual = useRegistrarMovimientoManual();
   const [intentoPiloto, verificarPiloto] = useState(0);
   const piloto = usePilotoBancario(intentoPiloto);
-  const puedeRevisarPdf = piloto === true && revisaBanco(role);
+  const puedeRevisarPdf = permitePdf(piloto, role);
   const importacion = useImportarEstadoCuenta(cuentaId, piloto, cambiarPeriodo);
-  const columns = useMemo(() => crearMovimientoColumns(setRefPago, moneda), [setRefPago, moneda]);
+  const pdf = useVinculosPdfPorMovimiento(idsParaEvidencia(puedeRevisarPdf, movs));
+  const vinculos = pdf.data;
+  const columns = useMemo(() => crearMovimientoColumns(setRefPago, moneda, vinculos), [setRefPago, moneda, vinculos]);
   const { isAutoConciliando, handleConciliarExactos } = useAutoConciliarExactos(movs, conciliarPago.mutateAsync);
-
-  const abrirModalManual = () => {
-    setManualForm({ cuentaBancariaId: cuentaId || undefined, fecha: undefined, concepto: "", referencia: "", tipo: "cargo", monto: undefined });
-    claveManual.reset();
-    setManualOpen(true);
-  };
-
-  const setManualField = <K extends keyof MovimientoManualInput>(key: K, value: MovimientoManualInput[K]) =>
-    setManualForm((prev) => ({ ...prev, [key]: value }));
-
-  const handleGuardarManual = () => {
-    const { cuentaBancariaId, fecha, concepto, referencia, tipo, monto } = manualForm as MovimientoManualInput;
-    registrarManual.mutate({
-      cuentaBancariaId,
-      fecha,
-      concepto,
-      referencia,
-      cargo: tipo === "cargo" ? monto : 0,
-      abono: tipo === "abono" ? monto : 0,
-      claveIdempotencia: claveManual.get(scopeDePayload([cuentaBancariaId, fecha, concepto, tipo, monto])),
-    }, {
-      onSuccess: () => {
-        claveManual.reset();
-        setManualOpen(false);
-      },
-    });
-  };
 
   const pendientesCount = movs.filter((m) => m.estado_conciliacion === "Pendiente").length;
 
@@ -108,7 +96,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
         pendientesCuenta={resumen.isError ? undefined : resumen.data?.pendientes}
         isAutoConciliando={isAutoConciliando}
         onConciliarExactos={handleConciliarExactos}
-        onAbrirManual={abrirModalManual}
+        onAbrirManual={() => setManualOpen(true)}
         fileRef={importacion.fileRef}
         onFile={importacion.handleFile}
         importando={importacion.importando}
@@ -127,11 +115,14 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
         <>
         <EvidenciaCuenta
           cuenta={cuentaId}
-          datosCuenta={cuentas.find((c) => c.id === cuentaId)}
+          datosCuenta={actual}
+          captura={(fila, bloqueado) => <CapturaDesdeLinea key={resto(fila)} cuenta={puedeCapturar(actual, canCapturarMovimientoBancario)}
+            linea={fila} bloqueado={bloqueado} />}
           permiso={puedeRevisarPdf}
           recibido={importacion.recibido} periodo={periodo} cambiarPeriodo={cambiarPeriodo} linea={linea}
         />
-        <SectionHeading description="Resumen de todos los periodos de esta cuenta.">Auxiliar de la cuenta</SectionHeading>
+        <SectionHeading description="Todos los periodos de esta cuenta. El vínculo al PDF se revisa por separado.">Asociación a pagos</SectionHeading>
+        <ErrorEvidencia pdf={pdf} />
         <ResumenConciliacionCards
           resumen={resumen.data}
           moneda={moneda}
@@ -143,13 +134,13 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
         />
         {puedeRevisarPdf && <FiltroEstadoAuxiliar estado={estado} onEstadoChange={setEstado} />}
         {mobile ? (
-          <ConciliacionMovimientosMobile columns={columns} movimientos={movs} isLoading={isLoading}
+          <ConciliacionMovimientosMobile columns={columns} vinculos={vinculos} movimientos={movs} isLoading={isLoading}
             isError={movsError} onRetry={() => void refetchMovs()} seleccionado={movimientoSeleccionado}
             onSeleccionar={seleccionarMovimiento} onCerrar={cerrarMovimiento} onVerPago={setRefPago}
             moneda={moneda} alias={alias} mensajeVacio={auxiliarVacio(estado)} />
         ) : <div className="grid lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2 space-y-1">
-            <p className="px-1 text-body-sm text-muted-foreground">{movs.length} movimientos · {alias}</p>
+            <p className="px-1 text-body-sm text-muted-foreground">{cantidad(movs.length)} · {alias}</p>
             <VirtualDataTable
               columns={columns}
               data={movs}
@@ -167,6 +158,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
             <PanelConciliacionMovimiento
               key={panelKey}
               movimiento={movimientoSeleccionado}
+              vinculo={vinculoSeleccionado(pdf, movimientoSeleccionado)}
               onClose={cerrarMovimiento}
               moneda={moneda}
             />
@@ -175,15 +167,8 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
         </>
       )}
 
-      <MovimientoManualDialog
-        open={manualOpen}
-        onOpenChange={setManualOpen}
-        cuentas={cuentas}
-        manualForm={manualForm}
-        setManualField={setManualField}
-        onGuardar={handleGuardarManual}
-        isPending={registrarManual.isPending}
-      />
+      {manualOpen && canCapturarMovimientoBancario && <CapturaManual key={cuentaId} cuentas={cuentas}
+        cerrar={() => setManualOpen(false)} inicial={{ cuentaBancariaId: cuentaId, tipo: "cargo" }} />}
       <ImportacionRevisionDialog revision={importacion.revision} confirmando={importacion.confirmando}
         onConfirm={() => void importacion.confirmarRevision()} onCancel={importacion.cancelarRevision} />
 

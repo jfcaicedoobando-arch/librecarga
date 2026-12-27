@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { EstadoVinculoMovimiento } from "./EstadoVinculoMovimiento";
+import type { VinculoPdfMovimiento } from "../hooks/useVinculosPdfPorMovimiento";
 import { EyeOff, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { KpiCard } from "@/components/shared/KpiCard";
@@ -25,6 +27,7 @@ interface Props {
   onClose: () => void;
   /** Moneda de la cuenta bancaria del movimiento (presentación). */
   moneda?: string;
+  vinculo?: VinculoPdfMovimiento;
 }
 
 /** MNY-P2.6: valores por omisión de las sugerencias (lista + señal `truncado`). */
@@ -36,7 +39,7 @@ function movimientoParaCandidatos(movimiento: MovimientoBBVA | null) {
   return movimiento?.traspaso_id ? null : movimiento;
 }
 
-export function PanelConciliacionMovimiento({ movimiento, onClose, moneda = "MXN" }: Props) {
+export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, moneda = "MXN" }: Props) {
   const { canCapturarMovimientoBancario: puedeCapturar } = usePermissions();
   const { data: sugerencias, isLoading, isFetching, isError, refetch } = useSugerirCandidatos(movimientoParaCandidatos(movimiento));
   const { candidatos, truncado } = desempacarSugerencias(sugerencias);
@@ -92,6 +95,17 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, moneda = "MXN
   };
 
 
+  const eliminarManual = puedeCapturar && esMovimientoManual(movimiento) && movimiento.estado_conciliacion !== "Conciliado" && (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => setOpenEliminar(true)}
+      className="w-full text-destructive hover:text-destructive"
+    >
+      <Trash2 className="h-4 w-4 mr-2" />
+      Eliminar movimiento manual
+    </Button>
+  );
   return (
     <Card>
       <CardContent className="p-4 space-y-3">
@@ -107,7 +121,8 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, moneda = "MXN
           )}
         </KpiCard>
 
-        <EstadoPanelConciliacion movimiento={movimiento} refPago={refPago}
+        {vinculo && <EstadoVinculoMovimiento pagos movimiento={movimiento} vinculo={vinculo} cerrar={onClose} />}
+        <EstadoPanelConciliacion eliminar={eliminarManual} movimiento={movimiento} refPago={refPago}
             onVerPago={() => setVerPago(true)} onDesconciliar={onDesconciliar}
             candidatos={candidatos}
             truncado={truncado}
@@ -121,17 +136,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, moneda = "MXN
             onIgnorar={() => setOpenIgnorar(true)}
           />
 
-        {puedeCapturar && esMovimientoManual(movimiento) && movimiento.estado_conciliacion !== "Conciliado" && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOpenEliminar(true)}
-            className="w-full text-destructive hover:text-destructive"
-          >
-            <Trash2 className="h-4 w-4 mr-2" />
-            Eliminar movimiento manual
-          </Button>
-        )}
+        {movimiento.estado_conciliacion === "Ignorado" && eliminarManual}
       </CardContent>
 
       <DetallePagoSheet
@@ -146,7 +151,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, moneda = "MXN
         busy={ignorar.isPending}
         icon={EyeOff}
         title="Ignorar movimiento"
-        description="Confirma que el movimiento será ignorado en la conciliación."
+        description="El movimiento dejará de figurar entre los pendientes y puede quedar fuera de los envíos a LibrePaq."
         size="md"
         footer={
           <>

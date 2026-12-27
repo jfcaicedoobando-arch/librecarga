@@ -1,10 +1,10 @@
-import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
+import type { VinculoPdfMovimiento } from "../../hooks/useVinculosPdfPorMovimiento";
 import { useRef } from "react";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { MoneyCell } from "@/components/shared/MoneyCell";
-import { StatusBadge } from "@/components/shared/StatusBadge";
+import { EstadoVinculoMovimiento } from "../../components/EstadoVinculoMovimiento";
 import { BotonVerPago } from "@/features/tesoreria/components/BotonVerPago";
 import { PanelConciliacionMovimiento } from "@/features/tesoreria/components/PanelConciliacionMovimiento";
 import { formatCurrency, formatDate } from "@/lib/formatters";
@@ -16,6 +16,7 @@ import type { crearMovimientoColumns } from "./movimientoColumns";
 interface Props {
   columns: ReturnType<typeof crearMovimientoColumns>;
   movimientos: MovimientoBBVA[];
+  vinculos?: ReadonlyMap<string, VinculoPdfMovimiento>;
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
@@ -28,7 +29,7 @@ interface Props {
   mensajeVacio: string;
 }
 
-export function ConciliacionMovimientosMobile({ columns, movimientos, isLoading, isError, onRetry, seleccionado,
+export function ConciliacionMovimientosMobile({ columns, movimientos, vinculos, isLoading, isError, onRetry, seleccionado,
   onSeleccionar, onCerrar, onVerPago, moneda, alias, mensajeVacio }: Props) {
   const filaActiva = useRef<HTMLButtonElement>(null);
   const listaMovimientos = useRef<HTMLParagraphElement>(null);
@@ -36,7 +37,7 @@ export function ConciliacionMovimientosMobile({ columns, movimientos, isLoading,
   return (
     <div className="space-y-1">
       <p ref={listaMovimientos} tabIndex={-1} className="px-1 text-body-sm text-muted-foreground">
-        {movimientos.length} movimientos · {alias}
+        {movimientos.length} {movimientos.length === 1 ? "movimiento" : "movimientos"} · {alias}
       </p>
       <ResponsiveDataTable columns={columns} data={movimientos} rowKey={(m) => m.id}
         isLoading={isLoading} isError={isError} onRetry={onRetry} emptyMessage={mensajeVacio}
@@ -44,7 +45,7 @@ export function ConciliacionMovimientosMobile({ columns, movimientos, isLoading,
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-body-sm text-muted-foreground">{formatDate(m.fecha)}</span>
-              <StatusBadge domain="conciliacion" status={estadoAuxiliar(m)} />
+              <EstadoVinculoMovimiento pagos movimiento={m} vinculo={vinculos?.get(m.id)} />
             </div>
             <p className="break-words font-medium">{limpiarConceptoBancario(m.concepto)}</p>
             {m.referencia && <p className="break-words text-body-sm text-muted-foreground">Ref. {m.referencia}</p>}
@@ -71,7 +72,7 @@ export function ConciliacionMovimientosMobile({ columns, movimientos, isLoading,
             <SheetDescription>Movimiento bancario y su conciliación.</SheetDescription>
           </SheetHeader>
           {seleccionado && <PanelConciliacionMovimiento key={seleccionado.id}
-            movimiento={seleccionado} onClose={onCerrar} moneda={moneda} />}
+            movimiento={seleccionado} vinculo={vinculos?.get(seleccionado.id)} onClose={onCerrar} moneda={moneda} />}
         </SheetContent>
       </Sheet>
     </div>

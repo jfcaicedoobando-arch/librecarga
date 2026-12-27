@@ -63,6 +63,29 @@ beforeEach(() => {
   });
 });
 
+it("presenta empates sin elegir, protege el remanente y mantiene la justificación obligatoria", async () => {
+  const segundo = { ...apunte, id: "m2", concepto: "Otro depósito" };
+  rpc.mockResolvedValueOnce({ data: { ...bandeja, movimientos: [apunte, segundo] } });
+  mostrar(linea.id);
+  expect(await screen.findByText(/Misma fecha e importe disponible · 2/)).toBeVisible();
+  const opciones = screen.getAllByRole("button", { name: "Aplicar USD 100.00" });
+  expect(opciones).toHaveLength(2);
+  for (const campo of screen.getAllByRole("spinbutton")) expect(campo).toHaveValue(null);
+  fireEvent.click(opciones[1]);
+  expect(boton(/Vincular abono/)).toBeDisabled();
+  expect(screen.getByText(/Escribe la justificación/)).toBeVisible();
+  expect(rpc).toHaveBeenCalledTimes(1);
+});
+
+it("resume la apertura solo si el auxiliar y el banco coinciden y conserva las fechas", async () => {
+  rpc.mockResolvedValueOnce({ data: { ...bandeja, aperturas: [{ desde: fecha, banco: 8, auxiliar: 8 }] } });
+  mostrar();
+  const resumen = await screen.findByText(/Apertura sin diferencia/);
+  expect(screen.getByText(/Apertura al 05/)).not.toBeVisible();
+  fireEvent.click(resumen);
+  expect(screen.getByText(/Apertura al 05/)).toBeVisible();
+});
+
 it("abre el periodo indicado y muestra la diferencia de apertura sin registrar movimientos", async () => {
   mostrar();
   expect(await screen.findByText(/diferencia banco menos auxiliar USD 24.60/)).toBeInTheDocument();
@@ -268,7 +291,7 @@ it("precarga sin escribir y conserva el detalle del vínculo confirmado", async 
 
   mostrar(cargo.id);
   expect(await screen.findByRole("region", { name: "Detalle de la línea bancaria" })).toHaveFocus();
-  fireEvent.click(boton(/Usar importe disponible/));
+  fireEvent.click(boton(/Aplicar USD 100.00/));
   expect(screen.getByRole("spinbutton")).toHaveValue(100);
   expect(screen.getByText("Por aplicar USD 0.00")).toBeVisible();
   expect(rpc).toHaveBeenCalledTimes(1);

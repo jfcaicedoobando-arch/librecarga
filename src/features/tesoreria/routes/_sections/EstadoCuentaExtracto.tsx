@@ -1,3 +1,4 @@
+import { useMediaQuery } from "usehooks-ts";
 import { useMemo, useState } from "react";
 import { AsyncBoundary } from "@/components/shared/states/AsyncBoundary";
 import { KpiGridSkeleton } from "@/components/shared/skeletons";
@@ -18,7 +19,8 @@ import { estadoCuentaColumns } from "./estadoCuentaColumns";
 
 const PAGE_SIZE = 50;
 
-function ExtractoMobileCard({ movimiento, moneda, vinculo, onAbrirPago }: {
+function ExtractoMobileCard({ movimiento, moneda, cierre, vinculo, onAbrirPago }: {
+  cierre: boolean;
   movimiento: MovimientoEstadoCuenta;
   moneda: string;
   vinculo?: VinculoPdfMovimiento;
@@ -34,7 +36,7 @@ function ExtractoMobileCard({ movimiento, moneda, vinculo, onAbrirPago }: {
       {movimiento.referencia && <p className="break-words text-body-sm text-muted-foreground">Ref. <span className="font-mono">{movimiento.referencia}</span></p>}
       <div className="grid grid-cols-2 gap-2">
         <MoneyCell label={movimiento.cargo > 0 ? "Salida" : "Entrada"} value={formatCurrency(movimiento.cargo || movimiento.abono, moneda)} />
-        <MoneyCell label="Saldo" value={formatCurrency(movimiento.saldo_corrido, moneda)} highlight />
+        <MoneyCell label={cierre ? "Cierre del día" : "Saldo del auxiliar"} value={formatCurrency(movimiento.saldo_corrido, moneda)} highlight />
       </div>
       <BotonVerPago movimiento={movimiento} onVerPago={onAbrirPago} />
     </div>
@@ -61,8 +63,13 @@ export function EstadoCuentaExtracto({ consulta, visibles, onAbrirPago, onLimpia
     () => visibles.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
     [visibles, page],
   );
-  const { data: vinculosPdf } = useVinculosPdfPorMovimiento(paginaActual.map((movimiento) => movimiento.id));
-  const columns = useMemo(() => estadoCuentaColumns(moneda, onAbrirPago, vinculosPdf), [moneda, onAbrirPago, vinculosPdf]);
+  const compacto = useMediaQuery("(max-width: 1279px)", { initializeWithValue: false });
+  const cierres = useMemo(() => {
+    const filas = estado?.movimientos ?? [];
+    return new Set(filas.filter((m, i) => m.fecha === filas[i - 1]?.fecha && m.fecha !== filas[i + 1]?.fecha).map(m => m.id));
+  }, [estado]);
+  const { data: vinculosPdf, isError: errorPdf } = useVinculosPdfPorMovimiento(paginaActual.map((movimiento) => movimiento.id));
+  const columns = useMemo(() => estadoCuentaColumns(moneda, onAbrirPago, vinculosPdf, cierres), [moneda, onAbrirPago, vinculosPdf, cierres]);
   const sinCobertura = estado?.cobertura_historica === "sin_cobertura";
   const filtradoSinResultados = !!estado?.movimientos.length && visibles.length === 0 && !sinCobertura;
 
@@ -80,7 +87,12 @@ export function EstadoCuentaExtracto({ consulta, visibles, onAbrirPago, onLimpia
           <EstadoCuentaResumen estado={estado} isLoading={false} />
           <div className="space-y-1">
             <EstadoCuentaMovimientosResumen estado={estado} visibles={visibles} moneda={moneda} />
+            {cierres.size > 0 && <p className="px-1 text-body-sm text-muted-foreground">
+              El orden de movimientos del mismo día puede diferir del PDF. Compara los saldos al cierre del día.
+            </p>}
+            {errorPdf && <p role="alert" className="text-body-sm text-destructive">Evidencia bancaria no disponible.</p>}
             <ResponsiveDataTable
+              preferCards={compacto}
               columns={columns}
               data={paginaActual}
               rowKey={(m) => m.id}
@@ -90,7 +102,7 @@ export function EstadoCuentaExtracto({ consulta, visibles, onAbrirPago, onLimpia
                 onPageChange: (next) => setPaginaEstado({ key: clave, page: next }),
               }}
               mobileCard={(movimiento) => (
-                <ExtractoMobileCard movimiento={movimiento} moneda={moneda} vinculo={vinculosPdf?.get(movimiento.id)} onAbrirPago={onAbrirPago} />
+                <ExtractoMobileCard movimiento={movimiento} cierre={cierres.has(movimiento.id)} moneda={moneda} vinculo={vinculosPdf?.get(movimiento.id)} onAbrirPago={onAbrirPago} />
               )}
               striped
               stickyHeader

@@ -214,7 +214,7 @@ async function check(browser, repo) {
       const tarjeta = page.getByRole("listitem").filter({ hasText: "T-UX-37" });
       await tarjeta.getByRole("button", { name: "Detalle", exact: true }).click();
       await page.getByRole("textbox", { name: /Justificación/ }).fill("Orden bancaria T-UX-37 cotejada con el pago UX-37.");
-      await page.getByRole("button", { name: /Usar importe disponible/ }).click();
+      await page.getByRole("button", { name: "Aplicar USD 37.25", exact: true }).click();
       assert.equal(writes.length, 1);
       await page.getByRole("button", { name: /Vincular cargo por USD 37\.25/ }).click();
       await page.getByText(/Aplicado USD 37\.25.*Pendiente USD 0\.00/).waitFor();

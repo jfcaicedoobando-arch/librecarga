@@ -97,6 +97,7 @@ interface ListaCandidatosProps extends EstadoConsultaCandidatosProps {
   isPending: boolean;
   onConciliar: (tipo: "cxc" | "cxp", pagoId: string) => void;
   onIgnorar: () => void;
+  eliminar?: React.ReactNode;
 }
 
 export function ListaCandidatos({
@@ -106,14 +107,14 @@ export function ListaCandidatos({
   hasData, isLoading, isFetching, isError, onRetry,
   isPending,
   onConciliar,
-  onIgnorar,
+  onIgnorar, eliminar,
 }: ListaCandidatosProps) {
   const mostrarDatos = hasData && !isLoading;
   return (
     <>
       <div className="space-y-2">
         <SectionHeading as="h3" variant="overline" className="mb-2">
-          Candidatos (±5 días)
+          Pagos compatibles (±5 días)
         </SectionHeading>
         <EstadoConsultaCandidatos {...{ hasData, isLoading, isFetching, isError, onRetry }} />
         {mostrarDatos && !isError && candidatos.length === 0 ? (
@@ -164,9 +165,14 @@ export function ListaCandidatos({
           movimiento={movimiento}
         />
       )}
-      <Button variant="outline" size="sm" onClick={onIgnorar} className="w-full">
-        Ignorar (comisión, traspaso, etc.)
-      </Button>
+      <details className="space-y-2 border-t pt-2">
+        <summary className="cursor-pointer py-2 text-body-sm font-medium">Otras acciones</summary>
+        <p className="text-body-sm text-muted-foreground">
+          Ignorar puede excluir este movimiento de los envíos a LibrePaq. Conserva los cargos respaldados por el PDF.
+        </p>
+        <Button variant="outline" size="sm" onClick={onIgnorar} className="w-full">Ignorar movimiento</Button>
+        {eliminar}
+      </details>
     </>
   );
 }

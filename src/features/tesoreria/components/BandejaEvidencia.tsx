@@ -1,4 +1,4 @@
-import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { SectionHeading } from "@/components/shared/SectionHeading";
@@ -13,9 +13,9 @@ import {
 } from "@/components/ui/select";
 import { ymMx } from "@/lib/date/mx";
 import type { CuentaPdf } from "../domain/estadoPdf";
-import { clavePropuesta, etiquetaEstado, partida, propuestas, type AccionBanco } from "../domain/evidencia";
+import { clavePropuesta, etiquetaEstado, partida, propuestas, type Linea } from "../domain/evidencia";
 import { useRevisionMes } from "../hooks/useRevisionMes";
-import { AperturaBancaria } from "./ControlBanco";
+import { AvisosRevision, ResumenApertura } from "./ResumenRevisionBancaria";
 import { PanelEstadoPdf } from "./PanelEstadoPdf";
 import { RevisarEvidencia } from "./RevisarEvidencia";
 import { TablaEvidencia } from "./TablaEvidencia";
@@ -23,7 +23,10 @@ import { TablaEvidencia } from "./TablaEvidencia";
 const TODOS = "__todos__";
 const ESTADOS = ["Pendiente", "Propuesta", "Aclaración", "Parcial", "Vinculada", "Histórica", "Revisar baja"];
 
-export function EvidenciaCuenta({ cuenta, permiso, recibido, datosCuenta, periodo, cambiarPeriodo, linea }: {
+type Captura = (linea: Linea, bloqueado: boolean) => ReactNode;
+
+export function EvidenciaCuenta({ cuenta, permiso, recibido, datosCuenta, periodo, cambiarPeriodo, linea, captura }: {
+  captura?: Captura;
   datosCuenta?: CuentaPdf; cuenta: string; permiso: boolean;
   recibido?: { cuenta: string; mes: string; revision: number };
   periodo?: string;
@@ -38,12 +41,13 @@ export function EvidenciaCuenta({ cuenta, permiso, recibido, datosCuenta, period
       datosCuenta={datosCuenta}
       periodo={periodo ?? (recibido?.cuenta === cuenta ? recibido.mes : undefined)}
       cambiarPeriodo={cambiarPeriodo}
-      linea={linea}
+      linea={linea} captura={captura}
     />
   );
 }
 
-export function BandejaEvidencia({ cuenta, periodo, datosCuenta, cambiarPeriodo, linea }: {
+export function BandejaEvidencia({ cuenta, periodo, datosCuenta, cambiarPeriodo, linea, captura }: {
+  captura?: Captura;
   cuenta: string; periodo?: string; datosCuenta?: CuentaPdf;
   cambiarPeriodo?: (mes: string) => void;
   linea?: string;
@@ -56,43 +60,21 @@ export function BandejaEvidencia({ cuenta, periodo, datosCuenta, cambiarPeriodo,
   return (
     <Card className="my-4">
       <CardContent className="space-y-3 p-4">
-        <SectionHeading>Estado bancario original</SectionHeading>
-        <p className="text-body-sm text-muted-foreground">
-          Vincula las líneas del estado bancario con los movimientos del auxiliar. El despacho revisa las pólizas en LibrePaq.
-        </p>
-        <div className="max-w-xs space-y-1">
-          <Label htmlFor={periodoId}>Periodo</Label>
-          <MonthPickerMx id={periodoId} value={mes} clearable={false} max={mesActual} calendarMax={mesActual}
-            onInvalidChange={setPeriodoInvalido} onChange={cambiarPeriodo ?? setMesLocal} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <SectionHeading>Estado bancario original</SectionHeading>
+          <div className="flex max-w-full items-center gap-2">
+            <Label htmlFor={periodoId}>Periodo</Label>
+            <MonthPickerMx id={periodoId} value={mes} clearable={false} max={mesActual} calendarMax={mesActual}
+              onInvalidChange={setPeriodoInvalido} onChange={cambiarPeriodo ?? setMesLocal} />
+          </div>
         </div>
         {!periodoInvalido && mes && datosCuenta?.id === cuenta && (
           <PanelEstadoPdf key={datosCuenta.organization_id + cuenta + mes} cuenta={datosCuenta} mes={mes} />
         )}
         {!periodoInvalido && mes &&
-          <RevisionMes key={`${cuenta}:${mes}:${linea ?? ""}`} cuenta={cuenta} mes={mes} lineaInicial={linea} />}
+          <RevisionMes key={`${cuenta}:${mes}:${linea ?? ""}`} cuenta={cuenta} mes={mes} lineaInicial={linea} captura={captura} />}
       </CardContent>
     </Card>
-  );
-}
-
-const avisosExito: Record<AccionBanco, string> = {
-  clasificar: "Clasificación guardada.",
-  confirmar: "Cruce bancario confirmado.",
-  revertir: "Vínculo revertido.",
-  traspasar: "Traspaso relacionado.",
-  separar: "Traspaso separado.",
-};
-
-function AvisosRevision({ desactualizado, isError, completada, error, errorDescarga }: {
-  desactualizado: boolean; isError: boolean; completada?: AccionBanco; error?: string; errorDescarga: boolean;
-}) {
-  return (
-    <>
-      {desactualizado && <p role="alert" className="text-body-sm text-destructive">Cambió una propuesta. Selecciona de nuevo las coincidencias.</p>}
-      {isError && <p role="alert" className="text-body-sm text-destructive">No se confirmó la operación. {error}</p>}
-      {completada && <p role="status" className="text-body-sm text-success">{avisosExito[completada]}</p>}
-      {errorDescarga && <p role="alert" className="text-body-sm text-destructive">No se pudo descargar el original.</p>}
-    </>
   );
 }
 
@@ -100,7 +82,7 @@ function puedeConfirmarSeleccion(elegidas: number, marcados: number, cargando: b
   return elegidas > 0 && elegidas === marcados && !cargando && !guardando && elegidas <= 500;
 }
 
-function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: string; lineaInicial?: string }) {
+function RevisionMes({ cuenta, mes, lineaInicial, captura }: { captura?: Captura; cuenta: string; mes: string; lineaInicial?: string }) {
   const filtroId = useId();
   const detalleId = useId();
   const enfocarDetalle = useCallback((nodo: HTMLElement | null) => {
@@ -127,6 +109,7 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
   const filas = propuestas(q.data);
   const visible = filas.filter((r) => !filtro || r.estado === filtro);
   const activa = visible.find((x) => x.linea.id === seleccion && x.linea.fecha.startsWith(`${mes}-`));
+  const porAplicar = filas.filter(x => x.pendiente > 0 && x.estado !== "Histórica").length;
   const elegidas = visible.flatMap((x) =>
     x.exacto && marcados.includes(clavePropuesta(x.linea, x.exacto))
       ? [partida(x.linea, x.exacto, x.pendiente / 100, "Referencia, fecha, cuenta e importe verificados")]
@@ -134,7 +117,7 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
   );
   return (
     <>
-      <AperturaBancaria datos={q.data} />
+      <ResumenApertura datos={q.data} />
       {filas.some((x) => x.estado === "Revisar baja") && (
         <Alert variant="warning">
           <AlertTriangle className="size-4" aria-hidden />
@@ -156,6 +139,7 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
           </Select>
         </div>
         <span className="pb-2 text-body-sm tabular-nums">{visible.length} {visible.length === 1 ? "línea" : "líneas"} · {q.data.moneda}</span>
+        <span className="pb-2 text-body-sm font-medium">Por aplicar al PDF del mes · {porAplicar} de {filas.length}</span>
         <Button variant="outline" size="sm" disabled={accion.isPending || !visible.some(x => x.exacto)}
           onClick={() => marcar(visible.flatMap((x) => (x.exacto ? [clavePropuesta(x.linea, x.exacto)] : [])).slice(0, 500))}>
           Seleccionar exactas
@@ -172,7 +156,7 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
         error={error} errorDescarga={descargar.isError}
       />
       <TablaEvidencia filas={visible} moneda={moneda} corte={q.data.corte} marcados={marcados}
-        resetKey={`${cuenta}:${mes}:${filtro}`} marcar={marcar} setSeleccion={setSeleccion} seleccion={activa?.linea.id} detalleId={detalleId} />
+        resetKey={`${cuenta}:${mes}:${filtro}`} marcar={marcar} setSeleccion={(id) => { if (!accion.isPending) accion.reset(); setSeleccion(id); }} seleccion={activa?.linea.id} detalleId={detalleId} />
       {activa && (
         <section key={activa.linea.id} id={detalleId} ref={enfocarDetalle} tabIndex={-1}
           aria-label="Detalle de la línea bancaria" className="min-w-0 space-y-2 scroll-mt-20">
@@ -183,11 +167,13 @@ function RevisionMes({ cuenta, mes, lineaInicial }: { cuenta: string; mes: strin
             </Button>
             <Button variant="ghost" size="sm" className="min-h-11" onClick={() => {
               focoAlCerrar.current = `${detalleId}-${activa.linea.id}`;
+              if (!accion.isPending) accion.reset();
               setSeleccion("");
             }}>Cerrar detalle</Button>
           </div>
           <RevisarEvidencia
             key={activa.linea.id + activa.linea.versionLinea} cuenta={cuenta} linea={activa.linea} datos={q.data}
+            captura={captura?.(activa.linea, accion.isPending || q.isFetching)}
             ocupado={accion.isPending || q.isFetching}
             enviar={async (tipo, datos) => { try { await accion.mutateAsync({ tipo, datos }); return true; } catch { return false; } }}
           />

@@ -40,6 +40,8 @@ const mockUseMovimientos = vi.fn();
 const mockUseImportarMovimientos = vi.fn();
 const mockUseConciliarPago = vi.fn();
 const mockRegistrarManual = vi.fn();
+const { consultaPdf } = vi.hoisted(() => ({ consultaPdf: vi.fn() }));
+vi.mock("../../hooks/useVinculosPdfPorMovimiento", () => ({ useVinculosPdfPorMovimiento: consultaPdf }));
 
 vi.mock("@/features/tesoreria/hooks", () => ({
   useCuentasBancarias: () => mockUseCuentasBancarias(),
@@ -57,8 +59,12 @@ vi.mock("@/features/tesoreria/components/PanelConciliacionMovimiento", () => ({
   ),
 }));
 
+const { revisar, permiso } = vi.hoisted(() => ({ revisar: vi.fn(), permiso: vi.fn() }));
+vi.mock("../../hooks/useRevisionMes", () => ({ useRevisionMes: revisar, useApuntesHistorialBancario: () => ({}) }));
+vi.mock("../../components/PanelEstadoPdf", () => ({ PanelEstadoPdf: () => null }));
+vi.mock("../../components/mcp/SolicitudesMcp", () => ({ SolicitudesMcp: () => null }));
 vi.mock("@/hooks/shared/usePermissions", () => ({
-  usePermissions: () => ({ canCapturarMovimientoBancario: true }),
+  usePermissions: permiso,
 }));
 
 vi.mock("@/components/ui/select", () => ({
@@ -115,11 +121,13 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
   beforeEach(() => {
     useMobile.mockReturnValue(false);
     verificarEmpresa.mockReturnValue(false);
+    permiso.mockReturnValue({ canCapturarMovimientoBancario: true });
     mockUseCuentasBancarias.mockReturnValue({ data: [cuenta] });
     mockUseMovimientos.mockReturnValue({ data: movimientos, isLoading: false });
     mockUseImportarMovimientos.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
     mockUseConciliarPago.mockReturnValue({ mutateAsync: vi.fn() });
     mockRegistrarManual.mockReset();
+    consultaPdf.mockReset().mockReturnValue({});
     mockUseConciliacionResumen.mockReturnValue({
       data: {
         total_movimientos: 2, pendientes: 1, conciliados: 1, ignorados: 0,
@@ -127,6 +135,74 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
       },
       isLoading: false,
     });
+  });
+
+  it("conserva la línea tras crear un cargo, reconoce el apunte y exige confirmar el vínculo aparte", () => {
+    verificarEmpresa.mockReturnValue(true);
+    permiso.mockReturnValue({ canCapturarMovimientoBancario: true, role: "tesorero" });
+    const enviar = vi.fn();
+    const linea = { id: "linea", fecha: "2026-08-31", concepto: "Comisión de envío", referencia: "", importe: -4,
+      versionLinea: "v1", ocurrencia: 1, archivo: "banco.pdf", vinculos: [], revision: null };
+    const otros = { ...linea, id: "otro", concepto: "Traspaso", importe: -3300, aplicado: 0, version: "v2" };
+    const nuevo = { ...otros, ...linea, id: "nuevo" };
+    const lista = [otros];
+    revisar.mockReturnValue({ q: { data: { moneda: "MXN", filas: [linea], movimientos: lista } },
+      seleccion: linea.id, filtro: "", marcados: [], descargar: {}, accion: { mutateAsync: enviar } });
+    const pagina = () => <NuqsTestingAdapter searchParams="?cuenta=cta-1&mes=2026-08">
+      <MemoryRouter><TooltipProvider><TesoreriaConciliacion /></TooltipProvider></MemoryRouter>
+    </NuqsTestingAdapter>;
+    const vista = render(pagina());
+    expect(consultaPdf).toHaveBeenLastCalledWith(["m-1", "m-2"]);
+    const crear = () => screen.queryByRole("button", { name: "Crear apunte desde esta línea" });
+    fireEvent.click(crear()!);
+    const modal = within(screen.getByRole("dialog", { name: "Crear apunte desde el PDF" }));
+    expect(modal.getByLabelText(/Concepto/)).toHaveValue(linea.concepto);
+    expect(modal.getByLabelText("Referencia")).toHaveValue("");
+    mockRegistrarManual.mockImplementationOnce((_payload, opciones) => opciones.onSuccess());
+    fireEvent.click(modal.getByRole("button", { name: "Guardar cargo de MXN 4.00" }));
+    expect(mockRegistrarManual).toHaveBeenCalledOnce();
+    expect(mockRegistrarManual.mock.calls[0][0]).toMatchObject({ cuentaBancariaId: cuenta.id, fecha: linea.fecha,
+      concepto: linea.concepto, cargo: 4, abono: 0, referencia: "" });
+    expect(enviar).not.toHaveBeenCalled();
+    lista.push(nuevo);
+    vista.rerender(pagina());
+    expect(crear()).toBeNull();
+    expect(screen.getByText(/Misma fecha e importe/)).toBeVisible();
+    expect(screen.getAllByRole("spinbutton")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /Otros apuntes para distribuir/ }));
+    expect(screen.getAllByRole("spinbutton")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar otros apuntes" }));
+    fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: "Cotejado" } });
+    fireEvent.click(screen.getByRole("button", { name: "Aplicar MXN 4.00" }));
+    expect(enviar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Vincular cargo por MXN 4.00" }));
+    expect(enviar).toHaveBeenCalledWith({ tipo: "confirmar", datos: { modo: "remesa",
+      partidas: [expect.objectContaining({ movimiento: "nuevo", importe: 4, linea: "linea" })] } });
+    expect(mockRegistrarManual).toHaveBeenCalledOnce();
+  });
+
+  it.each([true, false])("separa el pago pendiente de la evidencia bancaria en móvil %s", (mobile) => {
+    useMobile.mockReturnValue(mobile);
+    consultaPdf.mockReturnValue({ data: new Map([["m-1", { estado: "vinculado", href: "/pdf" }]]) });
+    renderPage();
+    seleccionarCuenta();
+    expect(screen.getByText("Vinculado al PDF")).toBeVisible();
+    expect(screen.getAllByText("Sin pago asociado").length).toBeGreaterThan(1);
+    const ver = screen.getByRole("link", { name: "Ver evidencia bancaria" });
+    expect(ver).toHaveAttribute("href", "/pdf");
+    fireEvent.click(ver);
+    expect(screen.queryByRole("dialog", { name: "Detalle del movimiento" })).toBeNull();
+    if (!mobile) expect(screen.getByTestId("panel-conciliacion")).toHaveTextContent("sin-seleccion");
+  });
+
+  it("rechaza una confirmación visual cuando falla la consulta PDF y permite reintentar", () => {
+    const refetch = vi.fn();
+    consultaPdf.mockReturnValue({ isError: true, refetch });
+    renderPage();
+    seleccionarCuenta();
+    expect(screen.queryByText("Vinculado al PDF")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(refetch).toHaveBeenCalledOnce();
   });
 
   it("espera la verificación de la empresa y reintenta sin importar ni cambiar la cuenta", () => {
@@ -223,6 +299,12 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     const llenar = (referencia: string) => {
       fireEvent.click(abrir);
       const dialogo = within(screen.getByRole("dialog", { name: "Registrar movimiento manual" }));
+      expect(dialogo.queryByText(/Captura la fecha|Captura el concepto|El importe debe/)).toBeNull();
+      fireEvent.blur(dialogo.getByRole("textbox", { name: /Fecha/ }));
+      fireEvent.blur(dialogo.getByRole("textbox", { name: /Importe/ }));
+      expect(dialogo.getByText(/El importe debe/)).toBeVisible();
+      fireEvent.blur(dialogo.getByRole("textbox", { name: /Concepto/ }));
+      expect(dialogo.getByText(/Captura el concepto/)).toBeVisible();
       fireEvent.change(dialogo.getByRole("textbox", { name: /Fecha/ }), { target: { value: "10/09/2026" } });
       fireEvent.change(dialogo.getByRole("textbox", { name: /Concepto/ }), { target: { value: "Comisión" } });
       fireEvent.change(dialogo.getByRole("textbox", { name: /Importe/ }), { target: { value: "4.25" } });
@@ -257,7 +339,7 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     mockUseMovimientos.mockReturnValue({ data: [], isLoading: false });
     renderPage();
     seleccionarCuenta();
-    expect(screen.getByText("No hay movimientos en el auxiliar con el filtro «Pendientes».")).toBeInTheDocument();
+    expect(screen.getByText("No hay movimientos en el auxiliar con el filtro «Sin pago asociado».")).toBeInTheDocument();
   });
 
   it("borra la selección al cambiar de cuenta y muestra sólo la moneda del movimiento elegido", async () => {

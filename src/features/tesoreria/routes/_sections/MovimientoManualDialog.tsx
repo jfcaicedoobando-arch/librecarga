@@ -1,7 +1,3 @@
-/**
- * Diálogo de captura de movimiento manual (conciliación bancaria).
- * Extraído de `TesoreriaConciliacion` para bajar su complejidad y tamaño.
- */
 import { useState } from "react";
 import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { Landmark } from "lucide-react";
@@ -19,6 +15,7 @@ import {
   type MovimientoManualInput,
 } from "@/features/tesoreria/domain/movimientoManual";
 
+import { formatoImporteRevision } from "../../domain/import/importesRevision";
 import { hoyMx } from "@/lib/date/mx";
 import type { CuentaBancaria } from "@/features/tesoreria/services";
 
@@ -30,32 +27,56 @@ interface Props {
   setManualField: <K extends keyof MovimientoManualInput>(key: K, value: MovimientoManualInput[K]) => void;
   onGuardar: () => void;
   isPending: boolean;
+  desdePdf?: boolean;
+  editado?: boolean;
+  bloqueado?: boolean;
 }
 
 const FORM_ID = "form-movimiento-manual";
 
 /** MNY P2.5: mensaje inline de un campo requerido (también si está vacío). */
 function ErrorCampo({ id, mensaje }: { id: string; mensaje?: string }) {
-  if (!mensaje) return null;
-  return (
-    <p id={id} className="mt-1 text-body-sm text-destructive">
-      {mensaje}
-    </p>
-  );
+  return mensaje ? <p id={id} className="mt-1 text-body-sm text-destructive">{mensaje}</p> : null;
 }
 
-export function MovimientoManualDialog({
-  open, onOpenChange, cuentas, manualForm, setManualField, onGuardar, isPending,
-}: Props) {
+function visibles(errores: ReturnType<typeof validarMovimientoManual>, tocados: Record<string, boolean>, manualForm: Props["manualForm"]) {
+  return {
+    cuentaBancariaId: tocados.cuenta ? errores.cuentaBancariaId : undefined,
+    fecha: tocados.fecha || manualForm.fecha ? errores.fecha : undefined,
+    concepto: tocados.concepto ? errores.concepto : undefined,
+    monto: tocados.monto ? errores.monto : undefined,
+  };
+}
+
+function opcionesDialogo({ desdePdf, manualForm, editado }: Props, moneda: string | undefined) {
+  if (desdePdf) return {
+    titulo: "Crear apunte desde el PDF",
+    descripcion: "Revisa los datos. Después de guardar, confirma el vínculo con el PDF.",
+    texto: `Guardar ${manualForm.tipo} de ${formatoImporteRevision(manualForm.monto ?? 0, moneda ?? "")}`,
+    sucio: !!editado,
+  };
+  return { titulo: "Registrar movimiento manual", descripcion: "Registra una comisión, un depósito o un ajuste en el auxiliar.",
+    texto: "Guardar", sucio: movimientoManualSucio(manualForm) };
+}
+
+const puedeGuardar = (errores: ReturnType<typeof validarMovimientoManual>, fechaInvalida: boolean, bloqueado?: boolean) =>
+  !bloqueado && !fechaInvalida && Object.keys(errores).length === 0;
+
+export function MovimientoManualDialog(props: Props) {
+  const { open, onOpenChange, cuentas, manualForm, setManualField, onGuardar, isPending, desdePdf, bloqueado } = props;
   // N3 (v13.823.386): la fecha no puede ser futura (día de negocio México) ni
   // anterior al corte de saldo inicial de la cuenta.
   const [fechaInvalida, setFechaInvalida] = useState(false);
   const cuentaSel = cuentas.find((c) => c.id === manualForm.cuentaBancariaId);
   const hoyNegocio = hoyMx();
   const fechaCorte = cuentaSel?.fecha_saldo_inicial ?? null;
-  const erroresManual = validarMovimientoManual(manualForm, { hoyNegocio, fechaCorte });
-  const manualEsValido = !fechaInvalida && Object.keys(erroresManual).length === 0;
+  const [tocados, tocar] = useState<Record<string, boolean>>({});
+  const validar = (campo: string) => tocar(prev => ({ ...prev, [campo]: true }));
+  const errores = validarMovimientoManual(manualForm, { hoyNegocio, fechaCorte });
+  const manualEsValido = puedeGuardar(errores, fechaInvalida, bloqueado);
+  const erroresManual = visibles(errores, tocados, manualForm);
   const monedaCuenta = cuentaSel?.moneda;
+  const texto = opcionesDialogo(props, monedaCuenta);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -67,12 +88,11 @@ export function MovimientoManualDialog({
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
-      isDirty={movimientoManualSucio(manualForm)}
+      isDirty={texto.sucio}
       busy={isPending}
-
       icon={Landmark}
-      title="Registrar movimiento manual"
-      description="Captura fuera del importador (ajustes, comisiones, depósitos manuales)."
+      title={texto.titulo}
+      description={texto.descripcion}
       formId={FORM_ID}
       onSubmit={handleSubmit}
       bodyClassName="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:space-y-0"
@@ -80,7 +100,7 @@ export function MovimientoManualDialog({
         <FormDialogFooter
           formId={FORM_ID}
           onCancel={() => onOpenChange(false)}
-          confirmLabel="Guardar"
+          confirmLabel={texto.texto}
           loading={isPending}
           disabled={!manualEsValido || isPending}
         />
@@ -89,11 +109,12 @@ export function MovimientoManualDialog({
       <div className="sm:col-span-2">
         <Label htmlFor="mov-cuenta">Cuenta bancaria *</Label>
         <Select
+          disabled={desdePdf}
           value={manualForm.cuentaBancariaId ?? ""}
           onValueChange={(v) => setManualField("cuentaBancariaId", v)}
         >
           <SelectTrigger
-            id="mov-cuenta"
+            id="mov-cuenta" onBlur={() => validar("cuenta")}
             aria-invalid={!!erroresManual.cuentaBancariaId}
             aria-describedby={erroresManual.cuentaBancariaId ? "mov-cuenta-error" : undefined}
           >
@@ -107,7 +128,7 @@ export function MovimientoManualDialog({
         </Select>
         <ErrorCampo id="mov-cuenta-error" mensaje={erroresManual.cuentaBancariaId} />
       </div>
-      <div>
+      <div onBlur={() => validar("fecha")}>
         <Label htmlFor="mov-fecha">Fecha *</Label>
         <DatePickerMx
           id="mov-fecha"
@@ -124,6 +145,7 @@ export function MovimientoManualDialog({
       <div>
         <Label htmlFor="mov-tipo">Tipo *</Label>
         <Select
+          disabled={desdePdf}
           value={manualForm.tipo ?? "cargo"}
           onValueChange={(v) => setManualField("tipo", v as "cargo" | "abono")}
         >
@@ -137,7 +159,7 @@ export function MovimientoManualDialog({
       <div className="sm:col-span-2">
         <Label htmlFor="mov-concepto">Concepto *</Label>
         <Input
-          id="mov-concepto"
+          id="mov-concepto" onBlur={() => validar("concepto")}
           value={manualForm.concepto ?? ""}
           onChange={(e) => setManualField("concepto", e.target.value)}
           aria-invalid={!!erroresManual.concepto}
@@ -153,7 +175,7 @@ export function MovimientoManualDialog({
           onChange={(e) => setManualField("referencia", e.target.value)}
         />
       </div>
-      <div>
+      <div onBlur={() => validar("monto")}>
         <Label htmlFor="mov-importe">Importe *</Label>
         <MoneyInput
           id="mov-importe"
@@ -164,8 +186,7 @@ export function MovimientoManualDialog({
           aria-describedby={erroresManual.monto ? "mov-importe-error" : undefined}
         />
         <ErrorCampo id="mov-importe-error" mensaje={erroresManual.monto} />
-    </div>
+      </div>
     </FormDialogShell>
-
   );
 }

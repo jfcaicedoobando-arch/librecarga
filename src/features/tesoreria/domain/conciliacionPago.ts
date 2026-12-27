@@ -31,7 +31,7 @@ export function filtroRegistro(opcion: string) {
 }
 
 export const etiquetasFiltroAuxiliar = {
-  Pendiente: "Pendientes",
+  Pendiente: "Sin pago asociado",
   Conciliado: "Registrados o vinculados",
   Ignorado: "Ignorados",
   todos: "Todos",
