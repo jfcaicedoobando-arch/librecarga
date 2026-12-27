@@ -17,9 +17,10 @@ interface Props {
   onRetry: () => void;
   /** Saldo actual de la cuenta (saldo inicial + abonos - cargos). */
   saldo?: number;
+  directos?: readonly { cargo: number | null }[];
 }
 
-export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, retrying, onRetry, saldo }: Props) {
+export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, retrying, onRetry, saldo, directos = [] }: Props) {
   if (isError) {
     return (
       <ErrorStateInline
@@ -59,6 +60,14 @@ export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, 
               </div>
             ))}
       </CardContent>
+      {!!directos.length && (
+        <p className="border-t px-4 py-3 text-body-sm">
+          <strong>Cargos directos del estado revisado · {directos.length} · {formatCurrency(
+            directos.reduce((s, m) => s + Math.round(Number(m.cargo) * 100), 0) / 100, moneda,
+          )}</strong>
+          {" "}Incluidos en cargos sin pago. Revisa la comisión o el IVA con Contabilidad.
+        </p>
+      )}
     </Card>
   );
 }

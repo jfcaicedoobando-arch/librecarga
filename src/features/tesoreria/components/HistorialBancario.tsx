@@ -1,4 +1,6 @@
 import { CircleCheck, CircleDashed } from "lucide-react";
+import { CopiarUuidSoporte } from "./CopiarUuidSoporte";
+import { uuidDelSoporte } from "../domain/cargosDirectos";
 import { useAutorEvento } from "@/hooks/shared/useAutorEvento";
 import { refPagoDeMovimiento, type RefPago } from "../domain/pagoDetalle";
 import { BotonVerPago } from "./BotonVerPago";
@@ -13,6 +15,7 @@ import { useApuntesHistorialBancario } from "../hooks/useRevisionMes";
 export function ResumenVinculoBancario({ linea, moneda }: { linea: Linea; moneda: string }) {
   if (!linea.vinculos.length || bajaVinculada(linea)) return null;
   const pendiente = resto(linea);
+  const uuid = uuidDelSoporte(linea.revision);
   const Icono = pendiente ? CircleDashed : CircleCheck;
   return (
     <div className="space-y-2 rounded-md border bg-muted/30 p-3 [overflow-wrap:anywhere]">
@@ -29,6 +32,7 @@ export function ResumenVinculoBancario({ linea, moneda }: { linea: Linea; moneda
         <div className="space-y-1 border-t pt-2">
           <p className="font-medium">{linea.revision.naturaleza} · {linea.revision.soporte}</p>
           <p className="whitespace-pre-wrap">{linea.revision.detalle}</p>
+          {uuid && <CopiarUuidSoporte key={uuid} uuid={uuid} />}
         </div>
       )}
     </div>

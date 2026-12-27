@@ -73,12 +73,14 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
   const piloto = usePilotoBancario(intentoPiloto);
   const puedeRevisarPdf = permitePdf(piloto, role);
   const importacion = useImportarEstadoCuenta(cuentaId, piloto, cambiarPeriodo);
-  const pdf = useVinculosPdfPorMovimiento(idsParaEvidencia(puedeRevisarPdf, movs));
+  const revision = useMemo(() => ({ cuenta: cuentaId, mes: periodo ?? "", movimientos: movs }), [cuentaId, periodo, movs]);
+  const pdf = useVinculosPdfPorMovimiento(idsParaEvidencia(puedeRevisarPdf, movs), revision);
   const vinculos = pdf.data;
   const columns = useMemo(() => crearMovimientoColumns(setRefPago, moneda, vinculos), [setRefPago, moneda, vinculos]);
-  const { isAutoConciliando, handleConciliarExactos } = useAutoConciliarExactos(movs, conciliarPago.mutateAsync);
+  const directos = movs.filter(m => vinculos?.get(m.id)?.directo);
+  const { isAutoConciliando, handleConciliarExactos } = useAutoConciliarExactos(movs, conciliarPago.mutateAsync, vinculos);
 
-  const pendientesCount = movs.filter((m) => m.estado_conciliacion === "Pendiente").length;
+  const pendientesCount = movs.filter((m) => m.estado_conciliacion === "Pendiente").length - directos.length;
 
   return (
     <PageContainer width="wide">
@@ -125,6 +127,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
         <ErrorEvidencia pdf={pdf} />
         <ResumenConciliacionCards
           resumen={resumen.data}
+          directos={directos}
           moneda={moneda}
           saldo={saldos.find((s) => s.id === cuentaId)?.saldo}
           isLoading={resumen.isLoading}

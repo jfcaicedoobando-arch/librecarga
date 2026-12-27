@@ -10,11 +10,13 @@ import { Label } from "@/components/ui/label";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
-import { useSugerirCandidatos, useConciliarPago, useIgnorarMovimiento, useDesconciliar, useEliminarMovimientoManual } from "@/features/tesoreria/hooks";
+import { useConciliarPago, useIgnorarMovimiento, useDesconciliar, useEliminarMovimientoManual } from "@/features/tesoreria/hooks";
+import { useRevisionPago } from "../hooks/useRevisionPago";
 import { esMovimientoManual } from "@/features/tesoreria/services";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import type { MovimientoBBVA } from "@/features/tesoreria/services";
 import type { SugerenciasResultado } from "@/features/tesoreria/services/sugerirCandidatos";
+import { PanelCargoDirecto } from "./PanelCargoDirecto";
 
 import { notifyError } from "@/lib/ui/appFeedback";
 import { DetallePagoSheet } from "@/features/tesoreria/components/DetallePagoSheet";
@@ -35,13 +37,14 @@ function desempacarSugerencias(s: SugerenciasResultado | undefined) {
   return { candidatos: s?.candidatos ?? [], truncado: s?.truncado ?? false };
 }
 
-function movimientoParaCandidatos(movimiento: MovimientoBBVA | null) {
-  return movimiento?.traspaso_id ? null : movimiento;
+function puedeEliminar(m: MovimientoBBVA, permiso: boolean) {
+  return permiso && esMovimientoManual(m) && m.estado_conciliacion !== "Conciliado";
 }
 
 export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, moneda = "MXN" }: Props) {
   const { canCapturarMovimientoBancario: puedeCapturar } = usePermissions();
-  const { data: sugerencias, isLoading, isFetching, isError, refetch } = useSugerirCandidatos(movimientoParaCandidatos(movimiento));
+  const { directo, mostrarPago, consulta } = useRevisionPago(movimiento, vinculo);
+  const { data: sugerencias, isLoading, isFetching, isError, refetch } = consulta;
   const { candidatos, truncado } = desempacarSugerencias(sugerencias);
   const conciliar = useConciliarPago();
   const ignorar = useIgnorarMovimiento();
@@ -95,7 +98,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
   };
 
 
-  const eliminarManual = puedeCapturar && esMovimientoManual(movimiento) && movimiento.estado_conciliacion !== "Conciliado" && (
+  const eliminarManual = puedeEliminar(movimiento, puedeCapturar) && (
     <Button
       variant="outline"
       size="sm"
@@ -122,7 +125,8 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
         </KpiCard>
 
         {vinculo && <EstadoVinculoMovimiento pagos movimiento={movimiento} vinculo={vinculo} cerrar={onClose} />}
-        <EstadoPanelConciliacion eliminar={eliminarManual} movimiento={movimiento} refPago={refPago}
+        {directo ? <PanelCargoDirecto revisar={() => mostrarPago(movimiento.id)} /> :
+          <EstadoPanelConciliacion eliminar={eliminarManual} movimiento={movimiento} refPago={refPago}
             onVerPago={() => setVerPago(true)} onDesconciliar={onDesconciliar}
             candidatos={candidatos}
             truncado={truncado}
@@ -134,7 +138,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
             isPending={conciliar.isPending}
             onConciliar={onConciliar}
             onIgnorar={() => setOpenIgnorar(true)}
-          />
+          />}
 
         {movimiento.estado_conciliacion === "Ignorado" && eliminarManual}
       </CardContent>

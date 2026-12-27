@@ -32,6 +32,14 @@ describe("auto-conciliación real con sugeridor filtrado", () => {
   });
 });
 
+it("no busca pagos automáticamente para un cargo directo", async () => {
+  const aplicar = vi.fn();
+  const { result } = renderHook(() => useAutoConciliarExactos([mov], aplicar, new Map([[mov.id, { directo: true }]])));
+  await act(() => result.current.handleConciliarExactos());
+  expect(aplicar).not.toHaveBeenCalled();
+  expect(mock.tableCalls).toHaveLength(0);
+});
+
 it("consulta una vez por cuenta y por ejecución, también al fallar la lectura", async () => {
   const otra = { ...mov, id: "m2", cuenta_bancaria_id: "otra" };
   const aplicar = vi.fn();

@@ -1,4 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { cargoDirecto } from "../domain/cargosDirectos";
+import type { Bandeja } from "../domain/evidencia";
+import type { MovimientoBBVA } from "../domain/conciliacionTypes";
 import { z } from "zod";
 import { ROUTES } from "@/constants/routes";
 import { usePermissions } from "@/hooks/shared/usePermissions";
@@ -18,6 +22,7 @@ const vinculoPdf = z.object({
 export interface VinculoPdfMovimiento {
   estado: "parcial" | "vinculado";
   href?: string;
+  directo?: boolean;
 }
 
 const TAMANO_LOTE = 200;
@@ -29,7 +34,9 @@ function enlace({ cuenta, mes, linea }: z.infer<typeof vinculoPdf>) {
   return `${ROUTES.TESORERIA_CONCILIACION}?${params}`;
 }
 
-export function useVinculosPdfPorMovimiento(movimientoIds: readonly string[]) {
+interface PeriodoRevisado { cuenta: string; mes: string; movimientos: MovimientoBBVA[] }
+
+export function useVinculosPdfPorMovimiento(movimientoIds: readonly string[], periodo?: PeriodoRevisado) {
   const { role } = usePermissions();
   const sesion = captureAuthDataScope();
   const ids = [...new Set(movimientoIds)].sort();
@@ -59,5 +66,30 @@ export function useVinculosPdfPorMovimiento(movimientoIds: readonly string[]) {
       return resultado;
     },
   });
-  return { ...consulta, data: habilitada && consulta.isSuccess && !consulta.isFetching ? consulta.data ?? undefined : undefined };
+  // Observa la misma bandeja autorizada que el PDF. Nunca descarga meses adicionales.
+  const evidencia = useQuery<Bandeja>({
+    queryKey: consultaTesoreria(tesoreria.evidencias(periodo?.cuenta ?? "", periodo?.mes ?? ""), sesion),
+    queryFn: skipToken,
+    gcTime: 0,
+  });
+  const pdf = habilitada && consulta.isSuccess && !consulta.isFetching ? consulta.data ?? undefined : undefined;
+  const filas = evidencia.isSuccess && !evidencia.isFetching ? evidencia.data.filas : undefined;
+  const data = useMemo(() => marcarDirectos(pdf, periodo, filas), [pdf, periodo, filas]);
+  return { ...consulta, data };
+}
+
+function marcarDirectos(pdf: Map<string, VinculoPdfMovimiento> | undefined, periodo?: PeriodoRevisado, filas?: Bandeja["filas"]) {
+  if (!periodo || !pdf || !filas) return pdf;
+  const { cuenta, mes, movimientos } = periodo;
+  const porId = new Map(movimientos.map(m => [m.id, m]));
+  const resultado = new Map(pdf);
+  for (const fila of filas) {
+    const m = porId.get(fila.vinculos[0]?.movimiento);
+    if (!m || m.cuenta_bancaria_id !== cuenta || !cargoDirecto(m, fila)) continue;
+    const v = pdf.get(m.id);
+    if (v?.estado === "vinculado" && v.href === enlace({ cuenta, mes, movimiento: m.id, estado: v.estado, linea: fila.id })) {
+      resultado.set(m.id, { ...v, directo: true });
+    }
+  }
+  return resultado;
 }

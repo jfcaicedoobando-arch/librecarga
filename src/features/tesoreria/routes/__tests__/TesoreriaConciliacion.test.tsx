@@ -152,7 +152,7 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
       <MemoryRouter><TooltipProvider><TesoreriaConciliacion /></TooltipProvider></MemoryRouter>
     </NuqsTestingAdapter>;
     const vista = render(pagina());
-    expect(consultaPdf).toHaveBeenLastCalledWith(["m-1", "m-2"]);
+    expect(consultaPdf).toHaveBeenLastCalledWith(["m-1", "m-2"], expect.objectContaining({ cuenta: "cta-1", mes: "2026-08" }));
     const crear = () => screen.queryByRole("button", { name: "Crear apunte desde esta línea" });
     fireEvent.click(crear()!);
     const modal = within(screen.getByRole("dialog", { name: "Crear apunte desde el PDF" }));

@@ -40,6 +40,19 @@ const resultado: SugerenciasResultado = {
 };
 let client: QueryClient;
 
+it("mantiene la búsqueda opcional para comisiones documentadas", async () => {
+  leerCandidatos.mockResolvedValue(resultado);
+  render(<QueryClientProvider client={client}>
+    <PanelConciliacionMovimiento movimiento={{ ...movimiento, cargo: 4, abono: 0 }}
+      onClose={vi.fn()} vinculo={{ estado: "vinculado", directo: true }} />
+  </QueryClientProvider>);
+  expect(screen.getByText(/Cargo directo/)).toBeVisible();
+  expect(screen.queryByText(/Buscar pagos múltiples/)).toBeNull();
+  expect(leerCandidatos).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Revisar asociación a un pago"));
+  expect(await screen.findByText("Cliente de prueba")).toBeVisible();
+});
+
 function montar(mov = movimiento) {
   return render(<QueryClientProvider client={client}>
     <PanelConciliacionMovimiento movimiento={mov} onClose={vi.fn()} />

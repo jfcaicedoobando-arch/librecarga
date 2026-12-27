@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.134] - 2026-12-26
+
+- **Tesorería.** Identifica por separado las comisiones y el IVA del estado revisado con soporte y vínculo completo. Conserva la búsqueda manual de pagos y permite copiar un UUID inequívoco desde el soporte CFDI.
+
 ## [13.824.133] - 2026-12-26
 
 - **Tesorería.** Conciliación distingue los vínculos al PDF de los pagos asociados y da prioridad a los apuntes de la misma fecha e importe disponible. Puedes crear un apunte desde la línea bancaria y confirmar el vínculo por separado.
