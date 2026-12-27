@@ -4,6 +4,7 @@ import { uuidDelSoporte } from "../domain/cargosDirectos";
 import { useAutorEvento } from "@/hooks/shared/useAutorEvento";
 import { refPagoDeMovimiento, type RefPago } from "../domain/pagoDetalle";
 import { BotonVerPago } from "./BotonVerPago";
+import { ConceptoCobro } from "./ConceptoCobro";
 import { DetallePagoSheet } from "./DetallePagoSheet";
 import { useState } from "react";
 import { formatDate, formatFechaHoraTexto } from "@/lib/formatters";
@@ -65,7 +66,9 @@ export function HistorialBancario({ linea, moneda, cuenta, movimientos }: {
     <>
       {vinculados?.map(m => (
         <div key={m.id} className="flex flex-wrap items-center justify-between gap-2">
-          <span className="min-w-0 [overflow-wrap:anywhere]">{limpiarConceptoBancario(m.concepto)}</span>
+          <ConceptoCobro cobro={m.cobroVigente} concepto={m.concepto}>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{limpiarConceptoBancario(m.concepto)}</span>
+          </ConceptoCobro>
           <BotonVerPago movimiento={m} onVerPago={verPago} />
         </div>
       ))}
@@ -76,8 +79,10 @@ export function HistorialBancario({ linea, moneda, cuenta, movimientos }: {
         </summary>
         <div className="mt-2">
           {historial.map((registro) => {
-            const concepto = limpiarConceptoBancario(movimientos.find((mov) => mov.id === registro.movimiento)?.concepto
-              || apuntes?.find((mov) => mov.id === registro.movimiento)?.concepto);
+            const apunte = apuntes?.find(m => m.id === registro.movimiento);
+            const cobro = activos.has(registro.id) && !registro.baja && !registro.reverso && apunte?.cobroVigente;
+            const concepto = cobro ? `${cobro.folio} · ${cobro.cliente}` : limpiarConceptoBancario(
+              movimientos.find(m => m.id === registro.movimiento)?.concepto || apunte?.concepto);
             return (
               <div key={registro.id} className="space-y-1 border-t py-2 [overflow-wrap:anywhere]">
                 <p className="font-medium tabular-nums">

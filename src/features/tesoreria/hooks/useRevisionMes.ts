@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { consultaTesoreria, tesoreria } from "../queryKeys";
 import { consultarContrapartes, descargarOriginal, ErrorBanco, guardar, revisar } from "../services/evidencia";
 import { fetchEstadoCuentaBancario } from "../services/estadoCuenta";
+import { fetchLibroPagos } from "../services/libroPagos";
+import { identificarCobros } from "../domain/cobroVigente";
 import type { AccionBanco } from "../domain/evidencia";
 
 export function useContrapartes(cuenta: string, linea: string) {
@@ -33,7 +35,12 @@ export function useApuntesHistorialBancario(cuenta: string, desde?: string, hast
       sesion.assertCurrent();
       const datos = await fetchEstadoCuentaBancario(cuenta, desde!, hasta!);
       sesion.assertCurrent();
-      return datos.movimientos;
+      if (datos.cuenta_id !== cuenta) return [];
+      if (!sesion.organizationId || !datos.movimientos.some(m => m.pago_factura_id)) return datos.movimientos;
+      // El libro complementa el concepto. Si no está disponible se conserva el apunte original.
+      const libro = await fetchLibroPagos(desde!, hasta!, sesion.organizationId).catch(() => null);
+      sesion.assertCurrent();
+      return libro ? identificarCobros(datos, libro.pagos).movimientos : datos.movimientos;
     },
   });
 }

@@ -4,14 +4,19 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { cobroDeDetalle, identificarCobros, notaCobro } from "../../domain/cobroVigente";
 import { filtrarMovimientos } from "../../domain/estadoCuenta";
 import { useEstadoCuenta } from "../../hooks/useEstadoCuenta";
+import { useApuntesHistorialBancario } from "../../hooks/useRevisionMes";
 import { ConceptoCobro, NotaPago } from "../ConceptoCobro";
+import { HistorialBancario } from "../HistorialBancario";
 import { CobroEnTesoreria } from "../CobroEnTesoreria";
 
 const h = vi.hoisted(() => ({
   org: "empresa", role: "contador", libro: vi.fn(), auxiliar: vi.fn(), cuentas: vi.fn(),
 }));
+vi.mock("@/hooks/shared/useAutorEvento", () => ({ useAutorEvento: () => "Tesorería" }));
 vi.mock("@/hooks/shared/useOrgFilter", () => ({ useOrgFilter: () => ({ organizationId: h.org, orgListo: !!h.org }) }));
-vi.mock("@/lib/auth/authOperationScope", () => ({ captureAuthDataScope: () => ({ organizationId: h.org, userId: "u", generation: 1 }) }));
+vi.mock("@/lib/auth/authOperationScope", () => ({ captureAuthDataScope: () => ({
+  organizationId: h.org, userId: "u", generation: 1, assertCurrent: vi.fn(),
+}) }));
 vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: () => ({ role: h.role }) }));
 vi.mock("../../hooks/useTesoreriaCuentas", () => ({ useCuentasBancarias: h.cuentas }));
 vi.mock("../../services/estadoCuenta", () => ({ fetchEstadoCuentaBancario: h.auxiliar }));
@@ -80,6 +85,22 @@ it("no infiere por importe ni atribuye lotes, múltiples aplicaciones o pagos co
   expect(cobroDeDetalle({ ...detalle, movimiento: null })).toBeUndefined();
 });
 
+it("revisa el cobro de la cuenta activa y conserva el concepto si el libro falla", async () => {
+  const client = new QueryClient();
+  const { result, rerender } = renderHook((id: string) => useApuntesHistorialBancario(id, fecha, fecha), {
+    initialProps: "otra",
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  });
+  await waitFor(() => expect(result.current.data).toEqual([]));
+  expect(h.libro).not.toHaveBeenCalled();
+  rerender("cta");
+  await waitFor(() => expect(result.current.data?.[0].cobroVigente?.folio).toBe("F1035"));
+  expect(h.libro).toHaveBeenCalledWith(fecha, fecha, "empresa");
+  h.libro.mockRejectedValueOnce(new Error("Libro no disponible"));
+  await result.current.refetch();
+  await waitFor(() => expect(result.current.data).toEqual([movimiento]));
+});
+
 it("carga el libro una vez por periodo y separa organizaciones incluso si el servidor del libro falla", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { result, rerender } = renderHook(() => useEstadoCuenta("cta", fecha, fecha), {
@@ -130,4 +151,21 @@ it("abre el pago exacto, distingue lotes y retira acceso al cambiar empresa o ro
   vista.rerender(ficha("lote"));
   expect(screen.queryByText(/Banco 1/)).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("usa el folio actual en el vínculo y su historial, y mantiene el concepto original consultable", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const vinculo = { id: "link", movimiento: "mov", importe: 120, motivo: "Cotejado" };
+  const registro = { ...vinculo, fecha, referencia: "", creado: "2026-08-12T16:00:00Z", autor: "usr", cobros: [], reverso: null };
+  const linea = { fecha, id: "l", archivo: "estado.pdf", concepto: "Abono", referencia: "", importe: 120,
+    saldo: null, ocurrencia: 1, versionLinea: "v", revision: null, historial: [registro], vinculos: [vinculo] };
+  render(<QueryClientProvider client={client}>
+    <HistorialBancario linea={linea} cuenta="cta" moneda="MXN" movimientos={[]} />
+  </QueryClientProvider>);
+  expect(await screen.findByText("F1035 · Comercializadora León")).toBeVisible();
+  fireEvent.click(screen.getByText("Historial del vínculo"));
+  expect(screen.getAllByText(/F1035 · Comercializadora León/)).toHaveLength(2);
+  fireEvent.click(screen.getByText("Ver antecedente"));
+  expect(screen.getByText(/Concepto original · Cobro factura F1026/)).toBeVisible();
+  expect(h.libro).toHaveBeenCalledOnce();
 });
