@@ -2,10 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { FacturaPagosTabla } from "../FacturaPagosTabla";
 import { AccionesPagoFactura } from "../AccionesPagoFactura";
-import { AntecedenteCobro, SinCobrosVigentes } from "../../refacturacion/TrazabilidadCobro";
+import { AntecedenteCobro } from "@/features/facturacion";
+import { SinCobrosVigentes } from "../../refacturacion/TrazabilidadCobro";
 import { RefacturacionTrazabilidadSection } from "../../refacturacion/RefacturacionTrazabilidadSection";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { MemoryRouter } from "react-router";
+import { Suspense } from "react";
 
 const h = vi.hoisted(() => ({ mobile: false, error: false }));
 vi.mock("@/hooks/shared/useIsMobile", () => ({ useIsMobile: () => h.mobile }));
@@ -57,17 +59,17 @@ it("solo abre la confirmación solicitada y no permite eliminar un pago con REP 
   expect(onEliminar).not.toHaveBeenCalled();
 });
 
-it("muestra baja, nueva factura y enlace al expediente solo si coinciden ambos pagos", () => {
+it("muestra baja, nueva factura y enlace al expediente solo si coinciden ambos pagos", async () => {
   const caso = (anterior: string) => <>
     <SinCobrosVigentes factura="original" />
-    <AntecedenteCobro factura="destino" pago="actual" anterior={anterior} />
+    <Suspense fallback={null}><AntecedenteCobro factura="destino" pago="actual" anterior={anterior} /></Suspense>
     <RefacturacionTrazabilidadSection facturaId="original" />
   </>;
   const vista = render(caso("previo"));
   expect(screen.getByText("Sin cobros vigentes. Pago reasignado a F1035.")).toBeVisible();
   expect(screen.getByRole("link", { name: "Ver trazabilidad" })).toHaveAttribute("href", "#trazabilidad-original");
   expect(document.getElementById("trazabilidad-original")).toHaveTextContent("Expediente");
-  expect(screen.getByText("Reasignado desde F1026 · Cliente original · Cancelada")).toBeVisible();
+  expect(await screen.findByText("Reasignado desde F1026 · Cliente original · Cancelada")).toBeVisible();
   vista.rerender(caso("ajeno"));
   expect(screen.queryByText(/Reasignado desde/)).toBeNull();
   h.error = true;

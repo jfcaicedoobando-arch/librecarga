@@ -1,11 +1,8 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
+import { AntecedenteCobro } from "@/features/facturacion";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { notaCobro, type CobroVigente } from "../domain/cobroVigente";
-
-const AntecedenteCobro = lazy(async () => ({
-  default: (await import("@/features/facturacion")).AntecedenteCobro,
-}));
 
 function OrigenComprobado({ cobro, anterior }: { cobro: CobroVigente; anterior: string }) {
   const { role } = usePermissions();

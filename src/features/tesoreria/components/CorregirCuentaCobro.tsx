@@ -125,8 +125,8 @@ function EditorCuenta({ detalle }: Props) {
     </Select>
     {cuentas.isError && <Button variant="outline" onClick={() => void cuentas.refetch()}>Reintentar cuentas</Button>}
     {consulta.sinOpciones && <p>No hay otra cuenta activa de esa moneda.</p>}
-    {previo && <div role="alert" className="space-y-2 rounded-md bg-muted p-3">
-      <p>El cobro del {formatDate(pago.fecha)} es anterior a la apertura de {etiquetaCuenta(previo)} del {formatDate(previo.fecha_saldo_inicial)}.
+    {previo && <div role="alert" className="space-y-2 rounded-md border border-warning/30 bg-warning/10 p-3">
+      <p>El cobro del <strong>{formatDate(pago.fecha)}</strong> es anterior a la apertura del <strong>{formatDate(previo.fecha_saldo_inicial)}</strong> en {etiquetaCuenta(previo)}.
         {" "}No registres otro abono. Envía el soporte a Contabilidad para cotejar en LibrePaq el saldo de apertura.</p>
       <a className="inline-block font-medium underline underline-offset-4" target="_blank" rel="noopener noreferrer"
         href={`${ROUTES.TESORERIA_CONCILIACION}?${new URLSearchParams({ cuenta: previo.id, mes: pago.fecha.slice(0, 7) })}`}>
