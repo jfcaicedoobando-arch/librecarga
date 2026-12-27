@@ -7,6 +7,7 @@ import { SubirEstadoPdf } from "./SubirEstadoPdf";
 import { RetirarEstadoPdf } from "./RetirarEstadoPdf";
 import { bancoPdf, terminacionPdf, type CuentaPdf } from "../domain/estadoPdf";
 import { useEstadoPdf } from "../hooks/useEstadoPdf";
+import { useCierrePdf, type AvisoCierre } from "../hooks/useCierrePdf";
 import type { EstadoPdf } from "../services/estadoPdf";
 import { EditorEstadoPdf } from "./EditorEstadoPdf";
 import { HistorialCotejoPdf } from "./HistorialCotejoPdf";
@@ -58,20 +59,23 @@ function admitePdf(cuenta: CuentaPdf) {
   return bancoPdf(cuenta.banco) && ["MXN", "USD"].includes(cuenta.moneda) && terminacionPdf(cuenta).length === 4;
 }
 
-export function PanelEstadoPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
+type PropsPdf = { cuenta: CuentaPdf; mes: string } & AvisoCierre;
+export function PanelEstadoPdf({ cuenta, mes, onCierre }: PropsPdf) {
   const generacion = useSyncExternalStore(subscribeSessionCacheGeneration, getSessionCacheGeneration, getSessionCacheGeneration);
   if (!admitePdf(cuenta))
     return <p>Para leer PDF revisa el banco, la moneda y el número de cuenta. Admite BBVA y Banco BASE en MXN y USD.</p>;
   const key = JSON.stringify([generacion, cuenta.organization_id, cuenta.id, cuenta.banco, terminacionPdf(cuenta), cuenta.moneda, mes]);
-  return <ListaPdf key={key} cuenta={cuenta} mes={mes} />;
+  return <ListaPdf key={key} cuenta={cuenta} mes={mes} onCierre={onCierre} />;
 }
 
-function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
+function ListaPdf(props: PropsPdf) {
+  const { cuenta, mes } = props;
   const control = useEstadoPdf(cuenta, mes);
   const { consulta, accion, revision, leyendo, aviso } = control;
   // Un refresco denegado nunca deja visibles las filas o el editor de una consulta anterior.
   const lista = consulta.isSuccess ? consulta.data : [];
   const ocupado = accion.isPending;
+  useCierrePdf(props, lista, consulta.isFetching, ocupado);
   const tieneVerificado = lista.some((estado) => estado.status === "verified");
   const [rolAviso, colorAviso] = accion.isError ? ["alert", "text-destructive"] : ["status", "text-muted-foreground"];
   const formulario = (

@@ -6,6 +6,7 @@ import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { usePilotoBancario } from "@/hooks/shared/usePilotoBancario";
 import { revisaBanco } from "@/lib/conciliacion2027";
 import { EvidenciaCuenta } from "../../components/BandejaEvidencia";
+import type { CierrePdf } from "../../hooks/useCierrePdf";
 import { SolicitudesMcp } from "../../components/mcp/SolicitudesMcp";
 import { EncabezadoConciliacion } from "./EncabezadoConciliacion";
 import { useCuentasBancarias, useMovimientos, useConciliarPago, useConciliacionResumen, useSaldosCuentas } from "@/features/tesoreria/hooks";
@@ -63,6 +64,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
     "Pendiente",
   );
   const [manualOpen, setManualOpen] = useState(false);
+  const [cierrePdf, setCierrePdf] = useState<CierrePdf>();
   const actual = cuentas.find((c) => c.id === cuentaId);
 
   const { data: movs = [], isLoading, isError: movsError, refetch: refetchMovs } = useMovimientos(filtroMovs(cuentaId, estado));
@@ -118,6 +120,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
         <EvidenciaCuenta
           cuenta={cuentaId}
           datosCuenta={actual}
+          onCierre={setCierrePdf}
           captura={(fila, bloqueado) => <CapturaDesdeLinea key={resto(fila)} cuenta={puedeCapturar(actual, canCapturarMovimientoBancario)}
             linea={fila} bloqueado={bloqueado} />}
           permiso={puedeRevisarPdf}
@@ -128,6 +131,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
         <ResumenConciliacionCards
           resumen={resumen.data}
           directos={directos}
+          cierrePdf={cierrePdf}
           moneda={moneda}
           saldo={saldos.find((s) => s.id === cuentaId)?.saldo}
           isLoading={resumen.isLoading}

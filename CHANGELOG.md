@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.135] - 2026-12-26
+
+- **Tesorería.** La revisión manual conserva el aviso de comisión o IVA y permite volver al cargo directo. El resumen distingue el saldo actual del auxiliar del cierre del PDF verificado del mes elegido.
+
 ## [13.824.134] - 2026-12-26
 
 - **Tesorería.** Identifica por separado las comisiones y el IVA del estado revisado con soporte y vínculo completo. Conserva la búsqueda manual de pagos y permite copiar un UUID inequívoco desde el soporte CFDI.
