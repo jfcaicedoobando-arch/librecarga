@@ -2,7 +2,8 @@ import type { PropsWithChildren } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { tesoreria } from "../../queryKeys";
+import { consultaTesoreria, tesoreria } from "../../queryKeys";
+import type { MovimientoBBVA } from "../../domain/conciliacionTypes";
 import { useVinculosPdfPorMovimiento } from "@/features/tesoreria";
 
 const mocks = vi.hoisted(() => ({
@@ -26,10 +27,10 @@ vi.mock("@/services/conciliacion2027", () => ({
 const id = (n: number) => `aa401000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const fila = { movimiento: id(1), estado: "vinculado", cuenta: id(300), mes: "2026-08", linea: id(301) };
 
-function setup(ids: readonly string[]) {
+function setup(ids: readonly string[], periodo?: Parameters<typeof useVinculosPdfPorMovimiento>[1]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  return { client, ...renderHook(() => useVinculosPdfPorMovimiento(ids), { wrapper }) };
+  return { client, ...renderHook(() => useVinculosPdfPorMovimiento(ids, periodo), { wrapper }) };
 }
 
 beforeEach(() => {
@@ -40,6 +41,22 @@ beforeEach(() => {
 });
 
 describe("vínculos al PDF por movimiento", () => {
+  it("exige el estado vigente, la misma línea, clasificación y aplicación íntegra", async () => {
+    mocks.rpc.mockResolvedValue({ data: [fila], error: null });
+    const { cuenta, mes } = fila;
+    const mov = { id: id(1), cuenta_bancaria_id: cuenta, cargo: 4, abono: 0, estado_conciliacion: "Pendiente" } as MovimientoBBVA;
+    const { result, client } = setup([mov.id], { cuenta, mes, movimientos: [mov] });
+    const key = consultaTesoreria(tesoreria.evidencias(cuenta, mes), { userId: "actor", organizationId: "org", generation: 1 });
+    const datos = { id: fila.linea, importe: -4, vinculos: [{ movimiento: mov.id, importe: 4 }],
+      revision: { naturaleza: "Comisión bancaria", soporte: "CFDI", aclaracion: false } };
+    await waitFor(() => expect(result.current.data?.has(mov.id)).toBe(true));
+    expect(result.current.data?.get(mov.id)?.directo).toBeUndefined();
+    act(() => { client.setQueryData(key, { filas: [datos] }); });
+    await waitFor(() => expect(result.current.data?.get(mov.id)?.directo).toBe(true));
+    act(() => { client.setQueryData(key, { filas: [{ ...datos, id: id(5) }] }); });
+    await waitFor(() => expect(result.current.data?.get(mov.id)?.directo).toBeUndefined());
+    expect(mocks.rpc).toHaveBeenCalledOnce();
+  });
   it("agrupa los IDs únicos y conserva el destino sólo cuando existe", async () => {
     const ids = Array.from({ length: 205 }, (_, n) => id(n + 1));
     mocks.rpc

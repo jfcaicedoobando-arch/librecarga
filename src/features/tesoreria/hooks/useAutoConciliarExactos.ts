@@ -41,6 +41,7 @@ function contarMovimientos(pendientes: MovimientoBBVA[]) {
 export function useAutoConciliarExactos(
   movs: MovimientoBBVA[],
   conciliarPagoAsync: (input: ConciliarPagoInput) => Promise<unknown>,
+  vinculos?: ReadonlyMap<string, { directo?: boolean }>,
 ) {
   const [isAutoConciliando, setIsAutoConciliando] = useState(false);
   const runningRef = useRef(false);
@@ -61,7 +62,10 @@ export function useAutoConciliarExactos(
       const utilizados = new Set<string>();
       // Alcance de una sola ejecución. Una lectura fallida también queda cerrada.
       const monedas = new Map<string, ReturnType<typeof monedaDeCuenta>>();
-      for (const m of pendientes) {
+      // Conserva las frecuencias originales para no convertir una ambigüedad en coincidencia única.
+      const aplicables = pendientes.filter(m => !vinculos?.get(m.id)?.directo);
+      revision += pendientes.length - aplicables.length;
+      for (const m of aplicables) {
         try {
           const cuenta = m.cuenta_bancaria_id;
           if (!cuenta) { revision++; continue; }

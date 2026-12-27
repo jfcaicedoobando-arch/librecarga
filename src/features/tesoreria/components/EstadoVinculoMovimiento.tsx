@@ -21,7 +21,9 @@ export function EstadoVinculoMovimiento({ movimiento, vinculo, cerrar, pagos }: 
       <StatusBadge domain="conciliacion" status={parcial ? "Parcial" : "Vinculado al banco"}
         label={parcial ? "Vínculo parcial al PDF" : "Vinculado al PDF"} />
       {pagos && !parcial && <span className="text-body-sm tabular-nums">0.00 por aplicar al PDF</span>}
-      {pagos && <span className="text-body-sm text-muted-foreground">{etiqueta ?? estado}</span>}
+      {pagos && <span className="text-body-sm text-muted-foreground">
+        {vinculo.directo ? "Cargo directo · Revisar en Contabilidad" : etiqueta ?? estado}
+      </span>}
       {vinculo.href && <Link to={vinculo.href} onClick={(e) => { e.stopPropagation(); cerrar?.(); }} className="inline-flex min-h-11 items-center text-body-sm font-medium text-primary underline underline-offset-2 md:min-h-9">Ver evidencia bancaria</Link>}
     </div>
   );
