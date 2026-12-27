@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,13 +7,44 @@ import { formatDate } from "@/lib/formatters";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { centavos, fechaHistorica, libre, partida, resto, type AccionBanco, type Bandeja, type Linea } from "../domain/evidencia";
 
+function agrupar(opciones: Bandeja["movimientos"], l: Linea, montos: Record<string, string>, verOtros: boolean) {
+  const coincide = (m: (typeof opciones)[number]) => m.fecha === l.fecha && libre(m) === resto(l);
+  const primeras = opciones.filter(coincide);
+  const otras = opciones.filter(m => !coincide(m));
+  const mostrarMas = primeras.length > 0 && otras.length > 0 && !otras.some(m => !!montos[m.id]);
+  const desplegado = !mostrarMas || verOtros;
+  return { primeras, otras, desplegado, mostrarMas };
+}
+
+function etiqueta(total: number, saldo: number, cantidad: number, importe: number, moneda: string) {
+  const monto = formatoImporteRevision(total / 100, moneda);
+  return total > 0 && saldo === 0 && cantidad === 1
+    ? `Vincular ${importe < 0 ? "cargo" : "abono"} por ${monto}`
+    : `Confirmar distribución de ${monto}`;
+}
+
+function distribuible(datos: Bandeja, l: Linea) {
+  return resto(l) > 0 && !l.revision?.historica && !fechaHistorica(datos, l.fecha);
+}
+
+function AyudaConfirmar({ total, detalle }: { total: number; detalle: string }) {
+  if (!total || detalle.trim()) return null;
+  return <p role="status">Escribe la justificación del soporte para confirmar.</p>;
+}
+
+function puedeCrear(coincidencias: number, invalida: boolean, total: number) {
+  return !coincidencias && !invalida && !total;
+}
+
 export function DistribuirEvidencia({
   linea: l,
   datos,
   enviar,
   detalle,
   aclaracion,
+  captura,
 }: {
+  captura?: ReactNode;
   linea: Linea;
   datos: Bandeja;
   enviar: (tipo: AccionBanco, datos: object) => void;
@@ -21,9 +52,11 @@ export function DistribuirEvidencia({
   aclaracion: boolean;
 }) {
   const [montos, aplicar] = useState<Record<string, string>>({});
+  const [verOtros, mostrarOtros] = useState(false);
   const opciones = datos.movimientos.filter(
-    (m) => !fechaHistorica(datos, m.fecha) && Math.sign(m.importe) === Math.sign(l.importe),
+    (m) => libre(m) > 0 && !fechaHistorica(datos, m.fecha) && Math.sign(m.importe) === Math.sign(l.importe),
   );
+  const { primeras, otras, desplegado, mostrarMas } = agrupar(opciones, l, montos, verOtros);
   const partidas = opciones
     .filter((m) => Number(montos[m.id]) > 0)
     .map((m) => partida(l, m, Number(montos[m.id]), detalle));
@@ -35,23 +68,26 @@ export function DistribuirEvidencia({
     opciones.some(
       (m) => montos[m.id] && (!/^\d+(?:\.\d{1,2})?$/.test(montos[m.id]) || centavos(+montos[m.id]) > libre(m)),
     );
-  if (!resto(l) || l.revision?.historica || fechaHistorica(datos, l.fecha)) return null;
-  const importeTotal = formatoImporteRevision(total / 100, datos.moneda);
-  const confirmacion = total > 0 && saldo === 0 && partidas.length === 1
-    ? `Vincular ${l.importe < 0 ? "cargo" : "abono"} por ${importeTotal}`
-    : `Confirmar distribución de ${importeTotal}`;
+  if (!distribuible(datos, l)) return null;
+  const confirmacion = etiqueta(total, saldo, partidas.length, l.importe, datos.moneda);
   return (
     <section className="space-y-2 rounded-md border p-3" aria-label="Vincular con el auxiliar">
       <SectionHeading as="h3" variant="subsection">Vincular con el auxiliar</SectionHeading>
-      <p>
-        Coteja la fecha, la referencia y el beneficiario u ordenante antes de vincular. Si el cargo o el abono
-        corresponde a varios apuntes, indica cuánto aplica a cada uno.
+      <p className="font-medium [overflow-wrap:anywhere]">
+        {l.concepto} · {formatDate(l.fecha)} · {l.importe < 0 ? "Cargo" : "Abono"} {formatoImporteRevision(Math.abs(l.importe), datos.moneda)}
       </p>
+      <p>Comprueba la referencia y la contraparte. Puedes distribuir el importe entre varios apuntes.</p>
+      {primeras.length > 0 && (
+        <p className="text-body-sm font-medium">
+          Misma fecha e importe disponible · {primeras.length}. Revisa antes de vincular.
+        </p>
+      )}
+      {puedeCrear(primeras.length, invalida, total) && captura}
       {!opciones.length && (
         <p>Sin apuntes disponibles. Comprueba la cuenta y la fecha o registra una aclaración.</p>
       )}
       <div className="max-h-52 overflow-auto overscroll-contain">
-        {opciones.map((m) => {
+        {(desplegado ? [...primeras, ...otras] : primeras).map((m) => {
           const actual = partidas.find((partida) => partida.movimiento === m.id)?.importe ?? 0;
           const disponible = Math.max(0, Math.min(libre(m), saldo + centavos(actual)));
           return (
@@ -77,14 +113,20 @@ export function DistribuirEvidencia({
                 <Button type="button" size="sm" variant="outline"
                   disabled={!disponible || centavos(actual) === disponible}
                   onClick={() => aplicar({ ...montos, [m.id]: String(disponible / 100) })}>
-                  Usar importe disponible
+                  Aplicar {formatoImporteRevision(disponible / 100, datos.moneda)}
                 </Button>
               </div>
             </div>
           );
         })}
       </div>
+      {mostrarMas && (
+        <Button type="button" size="sm" variant="ghost" aria-expanded={verOtros} onClick={() => mostrarOtros(!verOtros)}>
+          {verOtros ? "Ocultar otros apuntes" : `Otros apuntes para distribuir (${otras.length})`}
+        </Button>
+      )}
       <p className="tabular-nums">Por aplicar {formatoImporteRevision(saldo / 100, datos.moneda)}</p>
+      <AyudaConfirmar total={total} detalle={detalle} />
       <Button type="button"
         disabled={invalida || !detalle.trim() || !total || saldo < 0}
         onClick={() => enviar("confirmar", { modo: "remesa", partidas })}

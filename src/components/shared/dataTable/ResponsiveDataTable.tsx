@@ -54,6 +54,8 @@ interface Props<T extends object> {
   className?: string;
   /** Render de tarjeta móvil. Devuelve el contenido interno; el wrapper aplica tap target y borde. */
   mobileCard: (row: T) => ReactNode;
+  /** Usa las mismas tarjetas cuando las columnas de este extracto no caben en tableta. */
+  preferCards?: boolean;
   skeletonRows?: number;
   /** Totales/resumen bajo la tabla (desktop) o bajo la lista de tarjetas (móvil). */
   footer?: ReactNode | ((data: T[]) => ReactNode);
@@ -73,6 +75,11 @@ interface Props<T extends object> {
   emptyIcon?: ReactNode | LucideIcon;
 }
 
+function useTarjetas(preferCards?: boolean) {
+  const mobile = useIsMobile();
+  return mobile || preferCards;
+}
+
 export function ResponsiveDataTable<T extends object>(props: Props<T>) {
   const {
     data, isLoading, isError, onRetry, emptyMessage = "Sin resultados", emptyState, onRowClick,
@@ -80,7 +87,7 @@ export function ResponsiveDataTable<T extends object>(props: Props<T>) {
     rowKey, mobileCard, pagination, skeletonRows = 5, className, footer,
   } = props;
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
+  const isMobile = useTarjetas(props.preferCards);
 
   if (!isMobile) {
     return (

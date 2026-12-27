@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import { HistorialBancario, ResumenVinculoBancario } from "./HistorialBancario";
 import { DistribuirEvidencia } from "./DistribuirEvidencia";
 
 interface Props {
+  captura?: ReactNode;
   cuenta: string;
   datos: Bandeja;
   linea: Linea;
@@ -69,7 +70,25 @@ function MarcaHistorica({ previa, manual, asignar, bloqueada }: {
   );
 }
 
-export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: Props) {
+function Encabezado({ linea: l, datos }: Pick<Props, "linea" | "datos">) {
+  return (
+    <>
+      <p className="font-medium tabular-nums [overflow-wrap:anywhere]">
+        {l.concepto && <span className="block">{l.concepto}</span>}
+        {formatDate(l.fecha)}{l.referencia && <> · <span className="font-mono">{l.referencia}</span></>}
+        {" · "}{l.importe < 0 ? "Cargo" : "Abono"} {formatoImporteRevision(Math.abs(l.importe), datos.moneda)}
+        {l.ocurrencia > 1 && ` · ocurrencia ${l.ocurrencia}`}
+      </p>
+      <p className="text-body-sm text-muted-foreground [overflow-wrap:anywhere]">Original · {l.archivo}</p>
+    </>
+  );
+}
+
+function permiteCaptura(cerrado: boolean, relacionada: boolean, traspaso: boolean) {
+  return !cerrado && !relacionada && !traspaso;
+}
+
+export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, captura }: Props) {
   const natId = useId();
   const sopId = useId();
   const aclId = useId();
@@ -126,11 +145,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
   );
   return (
     <div className="min-w-0 space-y-3 rounded-md border p-3 text-body-sm">
-      <p className="font-medium tabular-nums [overflow-wrap:anywhere]">
-        {formatDate(l.fecha)} · <span className="font-mono">{l.referencia}</span> · {formatoImporteRevision(l.importe, datos.moneda)}
-        {l.ocurrencia > 1 && ` · ocurrencia ${l.ocurrencia}`}
-      </p>
-      <p className="text-body-sm text-muted-foreground [overflow-wrap:anywhere]">Original · {l.archivo}</p>
+      <Encabezado linea={l} datos={datos} />
       {previas.aclaracion && <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
       {cerrado && <p>Periodo cerrado</p>}
       {baja && (
@@ -167,7 +182,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
           );
         })}
         {distribuible && !historica && (
-          <DistribuirEvidencia linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} />
+          <DistribuirEvidencia captura={permiteCaptura(cerrado, relacionada, traspaso) ? captura : null} linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} />
         )}
       </fieldset>
     </div>

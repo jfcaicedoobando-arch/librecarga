@@ -168,7 +168,10 @@ it("Tesorería distingue el acuse de la lectura verificada de la conciliación y
   expect(screen.getByText(/Este acuse confirma la recepción/)).toHaveTextContent(/conciliación y las pólizas por separado/);
   estado = { ...estado, deliveredVersion: 3 };
   click("Actualizar lista");
-  expect(await screen.findByText("Lectura del PDF recibida por LibrePaq · versión 3")).toBeVisible();
+  const acuse = await screen.findByText("Lectura del PDF recibida por LibrePaq · versión 3");
+  expect(acuse).not.toBeVisible();
+  fireEvent.click(screen.getByText(/Recibido en LibrePaq · Ver acuse/));
+  expect(acuse).toBeVisible();
   expect(screen.queryByText(/Entrega de la versión|movimientos conciliados|póliza registrada/i)).toBeNull();
   expect(screen.queryByRole("button", { name: "Reintentar entrega" })).toBeNull();
   expect(api.reenviarEstadoPdf).not.toHaveBeenCalled();

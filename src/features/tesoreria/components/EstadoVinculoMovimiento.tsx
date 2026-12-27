@@ -5,21 +5,24 @@ import { useVinculosPdfPorMovimiento } from "../hooks/useVinculosPdfPorMovimient
 import type { MovimientoConciliado } from "../domain/pagoDetalle";
 import type { VinculoPdfMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
 
-export function EstadoVinculoMovimiento({ movimiento, vinculo, cerrar }: {
+export function EstadoVinculoMovimiento({ movimiento, vinculo, cerrar, pagos }: {
   movimiento: Parameters<typeof estadoAuxiliar>[0];
   vinculo?: VinculoPdfMovimiento;
+  pagos?: boolean;
   cerrar?: () => void;
 }) {
-  if (!vinculo) {
-    return <StatusBadge domain="conciliacion" status={estadoAuxiliar(movimiento)} />;
-  }
+  const estado = estadoAuxiliar(movimiento);
+  const etiqueta = pagos && estado === "Pendiente" ? "Sin pago asociado" : undefined;
+  if (!vinculo) return <StatusBadge domain="conciliacion" status={estado} label={etiqueta} />;
 
   const parcial = vinculo.estado === "parcial";
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <StatusBadge domain="conciliacion" status={parcial ? "Parcial" : "Vinculado al banco"}
         label={parcial ? "Vínculo parcial al PDF" : "Vinculado al PDF"} />
-      {vinculo.href && <Link to={vinculo.href} onClick={cerrar} className="inline-flex min-h-11 items-center text-body-sm font-medium text-primary underline underline-offset-2 md:min-h-9">Ver evidencia bancaria</Link>}
+      {pagos && !parcial && <span className="text-body-sm tabular-nums">0.00 por aplicar al PDF</span>}
+      {pagos && <span className="text-body-sm text-muted-foreground">{etiqueta ?? estado}</span>}
+      {vinculo.href && <Link to={vinculo.href} onClick={(e) => { e.stopPropagation(); cerrar?.(); }} className="inline-flex min-h-11 items-center text-body-sm font-medium text-primary underline underline-offset-2 md:min-h-9">Ver evidencia bancaria</Link>}
     </div>
   );
 }

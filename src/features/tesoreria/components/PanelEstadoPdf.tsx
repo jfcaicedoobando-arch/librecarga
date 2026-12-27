@@ -137,6 +137,16 @@ function RevisionPdf({ cuenta, control, lista }: {
   );
 }
 
+function Acuse({ estado }: { estado: EstadoPdf }) {
+  if (estado.status !== "verified" || estado.deliveredVersion < estado.version) return <Entrega estado={estado} />;
+  return (
+    <details>
+      <summary className="cursor-pointer py-1 font-medium">Recibido en LibrePaq · Ver acuse</summary>
+      <Entrega estado={estado} />
+    </details>
+  );
+}
+
 function DocumentoPdf({ cuenta, estado, control }: {
   cuenta: CuentaPdf;
   estado: EstadoPdf;
@@ -144,13 +154,14 @@ function DocumentoPdf({ cuenta, estado, control }: {
 }) {
   const { consulta, accion, revision, editar } = control;
   const ocupado = accion.isPending;
+  const estiloRevision = estado.status === "verified" ? "outline" : "default";
   return (
     <article className="space-y-2 border-t pt-3">
       <p className="font-medium">PDF del {formatDate(estado.from)} al {formatDate(estado.to)} · versión {estado.version} · {estatus(estado)}</p>
       {estado.status === "withdrawn" && (
         <p className="break-words">Motivo del retiro · {estado.withdrawalReason || "Consulta el historial del estado."}</p>
       )}
-      <Entrega estado={estado} />
+      <Acuse estado={estado} />
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="outline" disabled={ocupado}
           onClick={() => accion.mutate({ tipo: "descargar", estado })}>Descargar PDF original</Button>
@@ -167,7 +178,7 @@ function DocumentoPdf({ cuenta, estado, control }: {
             onRetirado={() => { void consulta.refetch(); }} />
         )}
         {estado.status !== "withdrawn" && revision?.id !== estado.id && (
-          <Button type="button" size="sm" disabled={ocupado || !!revision}
+          <Button type="button" size="sm" variant={estiloRevision} disabled={ocupado || !!revision}
             onClick={() => editar(estado)}>{estado.lectura ? "Revisar lectura" : "Capturar manualmente"}</Button>
         )}
       </div>

@@ -39,11 +39,11 @@ export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, 
           tone: saldo !== undefined && saldo < 0 ? "text-destructive" : undefined,
         },
         { label: "Movimientos", valor: String(resumen.total_movimientos) },
-        { label: "Pendientes", valor: String(resumen.pendientes), tone: "text-warning" },
+        { label: "Sin pago asociado", valor: String(resumen.pendientes), tone: "text-warning" },
         { label: "Registrados o vinculados", valor: String(resumen.conciliados) },
         { label: "Ignorados", valor: String(resumen.ignorados) },
-        { label: "Cargos pendientes", valor: formatCurrency(resumen.cargos_pendientes, moneda) },
-        { label: "Abonos pendientes", valor: formatCurrency(resumen.abonos_pendientes, moneda) },
+        { label: "Cargos sin pago", valor: formatCurrency(resumen.cargos_pendientes, moneda) },
+        { label: "Abonos sin pago", valor: formatCurrency(resumen.abonos_pendientes, moneda) },
       ]
     : [];
 

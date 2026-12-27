@@ -13,10 +13,10 @@ export function EstadoCuentaMovimientosResumen({ estado, visibles, moneda }: Pro
   return (
     <div className="flex flex-wrap justify-between gap-2 px-1 text-body-sm text-muted-foreground">
       <span>
-        {sinCobertura ? "Historial no disponible" : `${visibles.length} de ${estado?.movimientos.length ?? 0} movimientos`}
+        {sinCobertura ? "Historial no disponible" : `${visibles.length} de ${estado?.movimientos.length ?? 0} ${estado?.movimientos.length === 1 ? "movimiento" : "movimientos"}`}
         {estado ? ` · ${estado.alias}` : ""}
       </span>
-      {!sinCobertura && <span className="tabular-nums">
+      {!sinCobertura && (!visibles.length || visibles.length !== estado?.movimientos.length) && <span className="tabular-nums">
         Entradas visibles {formatCurrency(totales.entradas, moneda)} · Salidas visibles{" "}
         {formatCurrency(totales.salidas, moneda)}
       </span>}

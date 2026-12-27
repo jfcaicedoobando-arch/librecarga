@@ -21,7 +21,7 @@ export function EstadoCuentaResumen({ estado, isLoading }: Props) {
   return (
     <div className="space-y-2">
       {periodo.rango}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         <KpiCard label="Saldo inicial" value={resumen?.saldoInicial ?? ""} loading={loading} />
         <KpiCard label="Entradas" value={resumen?.entradas ?? ""} loading={loading} />
         <KpiCard label="Salidas" value={resumen?.salidas ?? ""} loading={loading} />
@@ -32,9 +32,25 @@ export function EstadoCuentaResumen({ estado, isLoading }: Props) {
           loading={loading}
         />
       </div>
-      {resumen?.cobertura && <p role="status" className="text-body-sm text-muted-foreground">{resumen.cobertura}</p>}
-      <ArranqueEstadoCuenta estado={estado} />
+      <Cobertura estado={estado} texto={resumen?.cobertura} />
     </div>
+  );
+}
+
+function Cobertura({ estado, texto }: { estado?: EstadoCuentaBancario; texto?: string | null }) {
+  if (!estado) return null;
+  return (
+    <>
+      {texto && (
+        <div role="status" className="text-body-sm text-muted-foreground"><details>
+          <summary className="cursor-pointer py-1">
+            {estado.cobertura_historica === "sin_cobertura" ? "Sin cobertura en este periodo" : `El auxiliar inicia el ${formatDate(estado.desde)}. Sin cobertura anterior.`}
+          </summary>
+          <p>{texto}</p>
+        </details></div>
+      )}
+      {(!texto || !!estado.movimientos_previos_corte) && <ArranqueEstadoCuenta estado={estado} />}
+    </>
   );
 }
 

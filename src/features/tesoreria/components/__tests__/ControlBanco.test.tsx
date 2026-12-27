@@ -268,7 +268,7 @@ it("precarga sin escribir y conserva el detalle del vínculo confirmado", async 
 
   mostrar(cargo.id);
   expect(await screen.findByRole("region", { name: "Detalle de la línea bancaria" })).toHaveFocus();
-  fireEvent.click(boton(/Usar importe disponible/));
+  fireEvent.click(boton(/Aplicar USD 100.00/));
   expect(screen.getByRole("spinbutton")).toHaveValue(100);
   expect(screen.getByText("Por aplicar USD 0.00")).toBeVisible();
   expect(rpc).toHaveBeenCalledTimes(1);

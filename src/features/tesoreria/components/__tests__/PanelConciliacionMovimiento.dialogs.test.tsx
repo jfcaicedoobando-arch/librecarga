@@ -88,7 +88,8 @@ describe("PanelConciliacionMovimiento — diálogos ignorar y eliminar", () => {
     forceNullClose.value = true;
     try {
       montar();
-      fireEvent.click(screen.getByRole("button", { name: /Ignorar \(comisión/ }));
+      fireEvent.click(screen.getByText("Otras acciones"));
+      fireEvent.click(screen.getByRole("button", { name: "Ignorar movimiento" }));
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -96,7 +97,7 @@ describe("PanelConciliacionMovimiento — diálogos ignorar y eliminar", () => {
       forceNullClose.value = false;
     }
 
-    fireEvent.click(screen.getByRole("button", { name: /Ignorar \(comisión/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Ignorar movimiento" }));
     const input = screen.getByLabelText("Motivo");
     fireEvent.change(input, { target: { value: "Comisión bancaria" } });
     expect(input).toHaveValue("Comisión bancaria");
@@ -108,6 +109,7 @@ describe("PanelConciliacionMovimiento — diálogos ignorar y eliminar", () => {
 
   it("permite abrir y cancelar la confirmación de eliminar movimiento manual", () => {
     montar();
+    fireEvent.click(screen.getByText("Otras acciones"));
     fireEvent.click(screen.getByRole("button", { name: "Eliminar movimiento manual" }));
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));

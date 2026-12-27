@@ -16,6 +16,7 @@ export function estadoCuentaColumns(
   moneda: string,
   onVerPago: (ref: RefPago) => void,
   vinculosPdf?: ReadonlyMap<string, VinculoPdfMovimiento>,
+  cierres?: ReadonlySet<string>,
 ): ColumnDef<MovimientoEstadoCuenta, unknown>[] {
   return defineColumns<MovimientoEstadoCuenta>([
     {
@@ -34,7 +35,7 @@ export function estadoCuentaColumns(
       cell: ({ row }) => (
         <div className="max-w-[320px]">
           <Hint label={row.original.concepto ?? ""}>
-            <span className="block truncate">
+            <span className="line-clamp-2 min-w-32 whitespace-normal break-words">
               {row.original.concepto ?? "—"}
             </span>
           </Hint>
@@ -52,7 +53,7 @@ export function estadoCuentaColumns(
       accessorFn: (m) => m.cargo,
       meta: { align: "right" },
       cell: ({ row }) => (
-        <span className="tabular-nums text-destructive">
+        <span className="whitespace-nowrap tabular-nums text-destructive">
           {row.original.cargo > 0 ? formatCurrency(row.original.cargo, moneda) : ""}
         </span>
       ),
@@ -63,19 +64,20 @@ export function estadoCuentaColumns(
       accessorFn: (m) => m.abono,
       meta: { align: "right" },
       cell: ({ row }) => (
-        <span className="tabular-nums text-success">
+        <span className="whitespace-nowrap tabular-nums text-success">
           {row.original.abono > 0 ? formatCurrency(row.original.abono, moneda) : ""}
         </span>
       ),
     },
     {
       id: "saldo",
-      header: "Saldo",
+      header: "Saldo del auxiliar",
       accessorFn: (m) => m.saldo_corrido,
       meta: { align: "right" },
       cell: ({ row }) => (
-        <span className="tabular-nums font-medium">
+        <span className="whitespace-nowrap tabular-nums font-medium">
           {formatCurrency(row.original.saldo_corrido, moneda)}
+          {cierres?.has(row.original.id) && <strong className="block text-label">Cierre del día</strong>}
         </span>
       ),
     },
@@ -83,7 +85,7 @@ export function estadoCuentaColumns(
       id: "estado",
       header: "Estado",
       accessorFn: (m) => vinculosPdf?.get(m.id)?.estado ?? estadoAuxiliar(m),
-      meta: { width: "w-24" },
+      meta: { width: "w-40" },
       cell: ({ row }) => (
         <EstadoVinculoMovimiento movimiento={row.original} vinculo={vinculosPdf?.get(row.original.id)} />
       ),
