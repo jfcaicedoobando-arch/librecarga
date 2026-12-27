@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
-import { useSugerirCandidatos, useConciliarPago, useIgnorarMovimiento, useDesconciliar, useEliminarMovimientoManual } from "@/features/tesoreria/hooks";
+import { useConciliarPago, useIgnorarMovimiento, useDesconciliar, useEliminarMovimientoManual } from "@/features/tesoreria/hooks";
+import { useRevisionPago } from "../hooks/useRevisionPago";
 import { esMovimientoManual } from "@/features/tesoreria/services";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import type { MovimientoBBVA } from "@/features/tesoreria/services";
@@ -34,17 +35,6 @@ interface Props {
 /** MNY-P2.6: valores por omisión de las sugerencias (lista + señal `truncado`). */
 function desempacarSugerencias(s: SugerenciasResultado | undefined) {
   return { candidatos: s?.candidatos ?? [], truncado: s?.truncado ?? false };
-}
-
-function movimientoParaCandidatos(movimiento: MovimientoBBVA | null) {
-  return movimiento?.traspaso_id ? null : movimiento;
-}
-
-function useRevisionPago(movimiento: Props["movimiento"], vinculo: Props["vinculo"]) {
-  const [revisarPago, mostrarPago] = useState<string | null>(null);
-  const directo = vinculo?.directo && movimiento?.id !== revisarPago;
-  const consulta = useSugerirCandidatos(directo ? null : movimientoParaCandidatos(movimiento));
-  return { directo, mostrarPago, consulta };
 }
 
 function puedeEliminar(m: MovimientoBBVA, permiso: boolean) {
