@@ -58,8 +58,13 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
     </Button>
   );
   const estado = (fila: FilaEvidencia) => (
-    <StatusBadge domain="conciliacion" status={etiquetaEstado(fila.estado)}
-      label={/\.pdf$/i.test(fila.linea.archivo) && fila.estado === "Vinculada" ? "Vinculado al PDF" : etiquetaEstado(fila.estado)} />
+    <span className="inline-flex flex-wrap gap-1">
+      <StatusBadge domain="conciliacion" status={etiquetaEstado(fila.estado)}
+        className={fila.estado === "Aclaración" ? "border-warning/30 bg-warning/15" : undefined}
+        label={/\.pdf$/i.test(fila.linea.archivo) && fila.estado === "Vinculada" ? "Vinculado al PDF" : etiquetaEstado(fila.estado)} />
+      {fila.linea.revision?.aclaracion && fila.estado !== "Aclaración" &&
+        <StatusBadge domain="conciliacion" status="Aclaración" label="En aclaración" className="border-warning/30 bg-warning/15" />}
+    </span>
   );
   const incluidoEnApertura = (fila: FilaEvidencia) =>
     fila.estado === "Histórica" && !!corte && fila.linea.fecha < corte;

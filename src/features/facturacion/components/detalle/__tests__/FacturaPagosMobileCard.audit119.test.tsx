@@ -19,10 +19,11 @@ describe("AUD119: aplicado en cada tarjeta responsive", () => {
     expect(screen.getByText(formatCurrency(20, "MXN"))).toBeInTheDocument();
     expect(screen.getByText(formatCurrency(0, "USD"))).toBeInTheDocument();
   });
-  it("permite eliminar pago sin REP vivo y detiene propagación", () => {
+  it("permite eliminar pago sin REP vivo y detiene propagación", async () => {
     const onEliminar = vi.fn();
     render(<FacturaPagosMobileCard row={base} {...props} canEdit onEliminar={onEliminar} />);
-    fireEvent.click(screen.getByRole("button", { name: "Eliminar pago" }));
+    fireEvent.keyDown(screen.getAllByRole("button", { name: "Más acciones del pago" })[0], { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Eliminar pago" }));
     expect(onEliminar).toHaveBeenCalledWith("p1");
   });
 });

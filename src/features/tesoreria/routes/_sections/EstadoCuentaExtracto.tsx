@@ -16,6 +16,7 @@ import { EstadoCuentaResumen } from "./EstadoCuentaResumen";
 import { EstadoCuentaMovimientosResumen } from "./EstadoCuentaMovimientosResumen";
 import { EstadoVinculoMovimiento } from "../../components/EstadoVinculoMovimiento";
 import { estadoCuentaColumns } from "./estadoCuentaColumns";
+import { ConceptoCobro } from "../../components/ConceptoCobro";
 
 const PAGE_SIZE = 50;
 
@@ -32,7 +33,9 @@ function ExtractoMobileCard({ movimiento, moneda, cierre, vinculo, onAbrirPago }
         <span className="text-label tabular-nums text-muted-foreground">{formatDate(movimiento.fecha)}</span>
         <EstadoVinculoMovimiento movimiento={movimiento} vinculo={vinculo} />
       </div>
-      <p className="break-words font-medium">{movimiento.concepto ?? "—"}</p>
+      <ConceptoCobro concepto={movimiento.concepto} cobro={movimiento.cobroVigente}>
+        <p className="break-words font-medium">{movimiento.concepto ?? "—"}</p>
+      </ConceptoCobro>
       {movimiento.referencia && <p className="break-words text-body-sm text-muted-foreground">Ref. <span className="font-mono">{movimiento.referencia}</span></p>}
       <div className="grid grid-cols-2 gap-2">
         <MoneyCell label={movimiento.cargo > 0 ? "Salida" : "Entrada"} value={formatCurrency(movimiento.cargo || movimiento.abono, moneda)} />
@@ -45,6 +48,12 @@ function ExtractoMobileCard({ movimiento, moneda, cierre, vinculo, onAbrirPago }
 
 const claveExtracto = (resetKey: string | undefined, estado: ReturnType<typeof useEstadoCuenta>["data"]) =>
   resetKey ?? `${estado?.cuenta_id ?? ""}:${estado?.desde ?? ""}:${estado?.hasta ?? ""}`;
+
+function AvisoCobros({ consulta }: { consulta: ReturnType<typeof useEstadoCuenta> }) {
+  if (consulta.leyendoCobros) return <p role="status">Consultando folios y clientes de los cobros…</p>;
+  if (consulta.errorCobros) return <p role="alert">No se pudieron verificar los cobros. Se muestran los conceptos originales.</p>;
+  return null;
+}
 
 export function EstadoCuentaExtracto({ consulta, visibles, onAbrirPago, onLimpiarFiltros, resetKey }: {
   consulta: ReturnType<typeof useEstadoCuenta>;
@@ -91,6 +100,7 @@ export function EstadoCuentaExtracto({ consulta, visibles, onAbrirPago, onLimpia
               El orden de movimientos del mismo día puede diferir del PDF. Compara los saldos al cierre del día.
             </p>}
             {errorPdf && <p role="alert" className="text-body-sm text-destructive">Evidencia bancaria no disponible.</p>}
+            <AvisoCobros consulta={consulta} />
             <ResponsiveDataTable
               preferCards={compacto}
               columns={columns}

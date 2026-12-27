@@ -8,11 +8,7 @@ import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { formatCurrency } from "@/lib/formatters";
 import { usePagosFactura, useEliminarPagoFactura } from "@/features/facturacion/hooks";
-import {
-  useNotasCreditoAplicadas,
-  useSaldoFacturaServidor,
-} from "@/features/facturacion/hooks/useSaldoFactura";
-
+import { useNotasCreditoAplicadas, useSaldoFacturaServidor } from "@/features/facturacion/hooks/useSaldoFactura";
 import { calcularSaldoFactura } from "@/lib/financial/saldoFactura";
 import { useRegistrarActividad } from "@/features/auditoria";
 import { DialogPreviewCfdiPdf } from "@/features/facturacion/components/DialogPreviewCfdiPdf";
@@ -25,6 +21,7 @@ import { esEstadoInconsistente } from "./facturaEstadoInconsistente";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Receipt } from "lucide-react";
+import { SinCobrosVigentes } from "../refacturacion/TrazabilidadCobro";
 
 interface Props {
   facturaId: string;
@@ -52,13 +49,18 @@ function mensajeBaja(lote?: string | null) {
     : "¿Estás seguro? Esto recalculará el estado de la factura.";
 }
 
+function HistorialVacio({ facturaId, soloLectura, estadoFactura }: Pick<Props, "facturaId" | "soloLectura" | "estadoFactura">) {
+  return soloLectura || estadoFactura === "Cancelada"
+    ? <SinCobrosVigentes factura={facturaId} />
+    : <EmptyStateInline icon={Receipt} message="Aún no se han registrado pagos para esta factura." className="py-4" />;
+}
+
 export function FacturaPagosSection({
   facturaId, facturaNumero, organizationId, clienteNombre, rfcCliente, totalFactura, moneda, canEdit, estadoFactura, soloLectura,
 }: Props) {
   const pagosQuery = usePagosFactura(facturaId);
   const notasQuery = useNotasCreditoAplicadas(facturaId);
-  // N9: el importe del saldo lo manda la BD (NC ya convertidas a la moneda de
-  // la factura); la lista de notas sigue alimentando la vista de documentos.
+  // El saldo del servidor ya convierte las notas de crédito a la moneda de la factura.
   const saldoServidorQuery = useSaldoFacturaServidor(facturaId);
   const pagos = pagosQuery.data ?? [];
   const notasAplicadas = notasQuery.data ?? [];
@@ -76,9 +78,7 @@ export function FacturaPagosSection({
 
   const repController = useCancelarRepController(pagoACancelar, facturaId, facturaNumero);
 
-  // A1: canon único `@/lib/financial/saldoFactura` (descuenta pagos y NC
-  // aplicadas). El estado entra al cálculo: las facturas terminales no pueden
-  // mostrar saldo por cobrar.
+  // El estado impide mostrar saldo por cobrar en facturas terminales.
   const { saldo, pagado: totalPagado, liquidada: sinSaldo } = calcularSaldoFactura(
     totalFactura, pagos, notasAplicadas, estadoFactura, saldoServidorQuery?.data,
   );
@@ -132,20 +132,15 @@ export function FacturaPagosSection({
               <div aria-hidden><ListSkeleton rows={3} /></div>
             </div>
           ) : !hayPagos ? (
-            <EmptyStateInline
-              icon={Receipt}
-              message="Aún no se han registrado pagos para esta factura."
-              className="py-4"
-            />
+            <HistorialVacio facturaId={facturaId} soloLectura={soloLectura} estadoFactura={estadoFactura} />
           ) : (
             <FacturaPagosTabla
-              pagos={pagos} facturaId={facturaId} organizationId={organizationId}
+              pagos={pagos} facturaId={facturaId} facturaNumero={facturaNumero} organizationId={organizationId}
               clienteNombre={clienteNombre} rfcCliente={rfcCliente}
               moneda={moneda} canEdit={canEdit} soloLectura={soloLectura}
               onEliminar={setPagoAEliminar} onCancelarRep={setPagoACancelar}
               onPreviewRep={(id, label) => setPreviewRep({ id, label })}
             />
-
           )}
           {saldoDisponible && (
           <div className="border-t pt-3 grid grid-cols-2 gap-2">

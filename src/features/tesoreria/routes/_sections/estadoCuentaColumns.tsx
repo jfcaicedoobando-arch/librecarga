@@ -9,6 +9,7 @@ import { formatCurrency, formatDate } from "@/lib/formatters";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import type { MovimientoEstadoCuenta } from "@/features/tesoreria/domain/estadoCuenta";
 import { Hint } from "@/components/shared/Hint";
+import { ConceptoCobro } from "../../components/ConceptoCobro";
 import type { VinculoPdfMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
 import { EstadoVinculoMovimiento } from "../../components/EstadoVinculoMovimiento";
 
@@ -34,11 +35,13 @@ export function estadoCuentaColumns(
       accessorFn: (m) => m.concepto ?? "",
       cell: ({ row }) => (
         <div className="max-w-[320px]">
-          <Hint label={row.original.concepto ?? ""}>
-            <span className="line-clamp-2 min-w-32 whitespace-normal break-words">
-              {row.original.concepto ?? "—"}
-            </span>
-          </Hint>
+          <ConceptoCobro concepto={row.original.concepto} cobro={row.original.cobroVigente}>
+            <Hint label={row.original.concepto ?? ""}>
+              <span className="line-clamp-2 min-w-32 whitespace-normal break-words">
+                {row.original.concepto ?? "—"}
+              </span>
+            </Hint>
+          </ConceptoCobro>
           {row.original.referencia ? (
             <span className="block truncate text-label text-muted-foreground">
               Ref. <span className="font-mono">{row.original.referencia}</span>

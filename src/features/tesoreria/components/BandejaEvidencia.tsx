@@ -109,7 +109,11 @@ function RevisionMes({ cuenta, mes, lineaInicial, captura }: { captura?: Captura
   if (!q.data) return <CardSkeleton lines={4} showHeader={false} />;
   const { moneda } = q.data;
   const filas = propuestas(q.data);
-  const visible = filas.filter((r) => !filtro || r.estado === filtro);
+  const enAclaracion = (r: typeof filas[number]) => !!r.linea.revision?.aclaracion;
+  const visible = filas.filter(r => !filtro || (filtro === "Aclaración" ? enAclaracion(r) : r.estado === filtro));
+  const cambiarFiltro = (valor: string) => {
+    setFiltro(valor === TODOS ? "" : valor); setSeleccion(""); marcar([]);
+  };
   const activa = visible.find((x) => x.linea.id === seleccion && x.linea.fecha.startsWith(`${mes}-`));
   const porAplicar = filas.filter(x => x.pendiente > 0 && x.estado !== "Histórica").length;
   const elegidas = visible.flatMap((x) =>
@@ -132,7 +136,7 @@ function RevisionMes({ cuenta, mes, lineaInicial, captura }: { captura?: Captura
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-48 space-y-1">
           <Label htmlFor={filtroId}>Estado</Label>
-          <Select value={filtro || TODOS} onValueChange={(v) => { setFiltro(v === TODOS ? "" : v); setSeleccion(""); marcar([]); }}>
+          <Select value={filtro || TODOS} onValueChange={cambiarFiltro}>
             <SelectTrigger id={filtroId}><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={TODOS}>Todos</SelectItem>
@@ -142,6 +146,7 @@ function RevisionMes({ cuenta, mes, lineaInicial, captura }: { captura?: Captura
         </div>
         <span className="pb-2 text-body-sm tabular-nums">{visible.length} {visible.length === 1 ? "línea" : "líneas"} · {q.data.moneda}</span>
         <span className="pb-2 text-body-sm font-medium">Por aplicar al PDF del mes · {porAplicar} de {filas.length}</span>
+        <span className="pb-2 text-body-sm tabular-nums">Aclaraciones · {filas.filter(enAclaracion).length}</span>
         <Button variant="outline" size="sm" disabled={accion.isPending || !visible.some(x => x.exacto)}
           onClick={() => marcar(visible.flatMap((x) => (x.exacto ? [clavePropuesta(x.linea, x.exacto)] : [])).slice(0, 500))}>
           Seleccionar exactas
@@ -157,8 +162,16 @@ function RevisionMes({ cuenta, mes, lineaInicial, captura }: { captura?: Captura
         completada={accion.isSuccess ? accion.variables?.tipo : undefined}
         error={error} errorDescarga={descargar.isError}
       />
-      <TablaEvidencia filas={visible} moneda={moneda} corte={q.data.corte} marcados={marcados}
-        resetKey={`${cuenta}:${mes}:${filtro}`} marcar={marcar} setSeleccion={(id) => { if (!accion.isPending) accion.reset(); setSeleccion(id); }} seleccion={activa?.linea.id} detalleId={detalleId} />
+      {visible.length === 0 && filas.length > 0 ? (
+        <div role="status" className="flex flex-wrap items-center justify-center gap-2 py-4 text-body-sm">
+          Sin líneas con este filtro.
+          <Button variant="outline" size="sm" onClick={() => {
+            cambiarFiltro(TODOS);
+            document.getElementById(filtroId)?.focus();
+          }}>Limpiar filtro</Button>
+        </div>
+      ) : <TablaEvidencia filas={visible} moneda={moneda} corte={q.data.corte} marcados={marcados}
+        resetKey={`${cuenta}:${mes}:${filtro}`} marcar={marcar} setSeleccion={(id) => { if (!accion.isPending) accion.reset(); setSeleccion(id); }} seleccion={activa?.linea.id} detalleId={detalleId} />}
       {activa && (
         <section key={activa.linea.id} id={detalleId} ref={enfocarDetalle} tabIndex={-1}
           aria-label="Detalle de la línea bancaria" className="min-w-0 space-y-2 scroll-mt-20">

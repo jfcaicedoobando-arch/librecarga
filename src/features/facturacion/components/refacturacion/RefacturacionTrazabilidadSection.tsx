@@ -8,5 +8,7 @@ import { RefacturacionTrazabilidadCard } from "./RefacturacionTrazabilidadCard";
 export function RefacturacionTrazabilidadSection({ facturaId }: { facturaId: string }) {
   const { data: casoId } = useUltimoCasoRefacturacion(facturaId);
   if (!casoId) return null;
-  return <RefacturacionTrazabilidadCard casoId={casoId} />;
+  return <div id={`trazabilidad-${facturaId}`} tabIndex={-1} className="scroll-mt-20">
+    <RefacturacionTrazabilidadCard casoId={casoId} />
+  </div>;
 }

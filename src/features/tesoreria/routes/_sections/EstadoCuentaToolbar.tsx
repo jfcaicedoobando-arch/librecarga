@@ -107,8 +107,8 @@ export function EstadoCuentaToolbar({
             id="ec-buscar"
             value={texto}
             onChange={onTextoChange}
-            placeholder="Concepto o referencia"
-            aria-label="Buscar por concepto o referencia"
+            placeholder="Folio, cliente, concepto o referencia"
+            aria-label="Buscar por concepto o referencia, folio o cliente"
           />
         </div>
 

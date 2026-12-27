@@ -71,7 +71,13 @@ it("no muestra la acción fuera del piloto", () => {
 it("bloquea el prearranque antes de la vista previa", () => {
   h.corte = "2027-01-02";
   mostrar();
-  seleccionar();
+  fireEvent.click(screen.getByRole("button", { name: /Identificar banco/ }));
+  expect(screen.getByRole("option", { name: /Inicia el 02\/01\/2027 · Posterior al cobro/ })).toBeVisible();
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "cuenta" } });
+  expect(screen.getByRole("alert")).toHaveTextContent(/01\/01\/2027.*02\/01\/2027/);
+  const enlace = screen.getByRole("link", { name: /Ver enero en Destino/ });
+  expect(enlace.getAttribute("href")).toMatch(/conciliacion\?cuenta=cuenta&mes=2027-01$/);
+  expect(enlace).toHaveAttribute("target", "_blank");
   expect(screen.getByRole("alert")).toHaveTextContent(/No registres otro abono.*LibrePaq.*saldo de apertura/);
   expect(screen.getByRole("button", { name: "Revisar cambio" })).toBeDisabled();
   expect(h.rpc).not.toHaveBeenCalled();
@@ -82,7 +88,7 @@ it("el límite inicial es inclusivo y la corrección requiere propuesta, comprob
   h.rpc.mockResolvedValueOnce({ data: { estado: "registrado", movimiento: "00000000-1234-4789-a123-456789123456" } });
   mostrar();
   seleccionar();
-  expect(screen.getByText("Destino — Banco Demo · •0123 (MXN)")).toBeVisible();
+  expect(screen.getByText("Destino — Banco Demo · •0123 (MXN) · Inicia el 01/01/2027")).toBeVisible();
   expect(screen.queryByText(/12345677/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Revisar cambio" }));
   const confirmar = await screen.findByRole("button", { name: "Confirmar cuenta" });

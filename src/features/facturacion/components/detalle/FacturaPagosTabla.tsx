@@ -5,8 +5,9 @@
  * Migrada a `ResponsiveDataTable` para eliminar scroll horizontal en móvil.
  * v13.823.240 — Agrega acción "Cancelar REP" para pagos con complemento vigente.
  */
-import { Trash2, Ban } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AccionesPagoFactura } from "./AccionesPagoFactura";
+import { Suspense } from "react";
+import { CobroEnTesoreria } from "@/features/tesoreria";
 import { Hint } from "@/components/shared/Hint";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
@@ -19,6 +20,10 @@ import { FacturaPagosMobileCard } from "./FacturaPagosMobileCard";
 
 export interface PagoRow {
   id: string;
+  factura_id?: string;
+  organization_id?: string;
+  cuenta_bancaria_id?: string | null;
+  lote_id?: string | null;
   fecha_pago: string;
   monto: number | string;
   monto_aplicado_factura: number | string;
@@ -36,6 +41,7 @@ export interface PagoRow {
 interface Props {
   pagos: PagoRow[];
   facturaId: string;
+  facturaNumero?: string;
   organizationId?: string | null;
   clienteNombre?: string;
   rfcCliente?: string | null;
@@ -48,13 +54,22 @@ interface Props {
 }
 
 export function FacturaPagosTabla({
-  pagos, facturaId, organizationId, clienteNombre, rfcCliente, moneda, canEdit, soloLectura, onEliminar, onCancelarRep, onPreviewRep,
+  pagos, facturaId, facturaNumero, organizationId, clienteNombre, rfcCliente, moneda, canEdit, soloLectura, onEliminar, onCancelarRep, onPreviewRep,
 }: Props) {
   // v13.823.287 — un pago con REP cancelado queda ANULADO: se conserva como
   // antecedente fiscal pero ya no cuenta para el saldo de la factura.
   const anulado = (p: PagoRow) => p.estado_rep === "Cancelado";
   const importeClase = (p: PagoRow) =>
     anulado(p) ? "text-muted-foreground line-through" : undefined;
+
+  const detalleCobro = (p: PagoRow) => {
+    if (!organizationId || !facturaNumero || soloLectura || anulado(p)
+      || p.organization_id !== organizationId || p.factura_id !== facturaId) return null;
+    return <Suspense fallback={null}>
+      <CobroEnTesoreria org={organizationId} folio={facturaNumero} pago={p.id}
+        cuenta={p.cuenta_bancaria_id} lote={p.lote_id} />
+    </Suspense>;
+  };
 
   const columns: ColumnDef<PagoRow, unknown>[] = defineColumns<PagoRow>([
     {
@@ -93,11 +108,12 @@ export function FacturaPagosTabla({
     {
       id: "referencia", header: "Referencia", meta: { width: COL_W.texto },
       cell: ({ row }) => (
-        <Hint label={row.original.referencia ?? ""}>
-          <span className="block max-w-[200px] truncate">
-            {row.original.referencia || "—"}
-          </span>
-        </Hint>
+        <div className="max-w-[220px]">
+          <Hint label={row.original.referencia ?? ""}>
+            <span className="block truncate">{row.original.referencia || "—"}</span>
+          </Hint>
+          {detalleCobro(row.original)}
+        </div>
       ),
     },
     {
@@ -117,54 +133,12 @@ export function FacturaPagosTabla({
       },
     },
 
-    ...(canEdit
+    ...(canEdit && !soloLectura
       ? [{
           id: "acciones", header: "", meta: { width: COL_W.acciones },
-          cell: ({ row }: { row: { original: PagoRow } }) => {
-            const p = row.original;
-            const cs = (p.rep_cancellation_status ?? "").toLowerCase();
-            const repVivo = !!p.uuid_rep && !p.rep_cancelado_en && cs !== "accepted";
-            const repEnVerificacion = repVivo && ["pending", "verifying"].includes(cs);
-            const repCancelable = repVivo && !repEnVerificacion;
-            return (
-              <div className="flex items-center justify-end gap-1" data-no-row-nav onClick={(e) => e.stopPropagation()}>
-                {repCancelable && (
-                  <Hint label="Cancelar REP ante el SAT">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={() => onCancelarRep(p)}
-                      aria-label="Cancelar REP"
-                    >
-                      <Ban className="size-4 text-destructive" />
-                    </Button>
-                  </Hint>
-                )}
-                <Hint
-                  label={
-                    repVivo
-                      ? "Cancela el REP (complemento de pago) antes de eliminar este pago"
-                      : "Eliminar pago"
-                  }
-                >
-                  <span className="inline-flex" tabIndex={repVivo ? 0 : undefined}>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={repVivo}
-                      onClick={() => {
-                        if (repVivo) return;
-                        onEliminar(p.id);
-                      }}
-                      aria-label="Eliminar pago"
-                    >
-                      <Trash2 className="size-4 text-destructive" />
-                    </Button>
-                  </span>
-                </Hint>
-              </div>
-            );
-          },
+          cell: ({ row }: { row: { original: PagoRow } }) => (
+            <AccionesPagoFactura pago={row.original} onEliminar={onEliminar} onCancelarRep={onCancelarRep} />
+          ),
         }]
       : []),
   ]);
@@ -178,7 +152,7 @@ export function FacturaPagosTabla({
       emptyMessage="Sin pagos registrados."
       mobileCard={(row) => (
         <FacturaPagosMobileCard
-          row={row} facturaId={facturaId} organizationId={organizationId}
+          row={row} detalleCobro={detalleCobro(row)} facturaId={facturaId} organizationId={organizationId}
           clienteNombre={clienteNombre} rfcCliente={rfcCliente}
           monedaFactura={moneda} canEdit={canEdit} soloLectura={soloLectura}
           onEliminar={onEliminar} onCancelarRep={onCancelarRep} onPreviewRep={onPreviewRep}

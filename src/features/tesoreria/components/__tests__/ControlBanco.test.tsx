@@ -147,10 +147,44 @@ it("protege la evidencia previa en lote y detalle y permite documentar traspasos
   expect(boton(/Confirmar selección/)).toBeDisabled();
   expect(screen.getByLabelText(/Operación histórica/)).toBeChecked();
   expect(screen.getByLabelText(/Operación histórica/)).toBeDisabled();
-  expect(screen.getByText(/Si el cobro está sin cuenta/)).toHaveTextContent("Evita registrar otro abono");
+  expect(screen.getByText(/Incluido en la apertura del 06\/10\/2026/)).toHaveTextContent("sin registrar otro abono");
   expect(screen.queryByText(/Confirmar distribución/)).toBeNull();
   await elegir("Naturaleza", "Traspaso");
+  expect(screen.getByText(/Documenta el traspaso entre estados/)).toBeVisible();
   expect(await screen.findByLabelText(/Contraparte del traspaso/)).toBeInTheDocument();
+});
+
+it("recupera una aclaración de apertura en ambos filtros sin permitir aplicar otra vez", async () => {
+  const nota = "Confirmar ordenante y factura con el soporte bancario";
+  const revision = { naturaleza: "Cobro", soporte: "CFDI", detalle: nota, aclaracion: true };
+  const vinculo = { id: "v", movimiento: "m", importe: 100, motivo: "Cruce" };
+  rpc.mockResolvedValueOnce({ data: { ...bandeja, corte: "2026-10-06", filas: [
+    { ...linea, revision }, { ...linea, id: "b", referencia: "B-200" },
+    { ...linea, id: "c", referencia: "C-300", fecha: "2026-10-07", vinculos: [vinculo] },
+  ] } });
+  mostrar();
+  expect(await screen.findByText("Aclaraciones · 1")).toBeVisible();
+  expect(screen.getByText("Por aplicar al PDF del mes · 0 de 3")).toBeVisible();
+  await elegir("Estado", "Histórica");
+  expect(screen.getAllByText("Detalle")).toHaveLength(2);
+  expect(screen.getByText("En aclaración")).toBeVisible();
+  await elegir("Estado", "Aclaración");
+  expect(screen.getByText("A-100")).toBeVisible();
+  expect(screen.getByText("Histórica")).toBeVisible();
+  expect(boton(/Seleccionar exactas/)).toBeDisabled();
+  await detalle();
+  expect(screen.queryByText(/Para aplicar/)).toBeNull();
+  expect(screen.getByLabelText("En aclaración")).toBeChecked();
+  expect(boton(/Guardar aclaración/)).toBeEnabled();
+  fireEvent.click(boton(/Ampliar nota/));
+  expect(screen.getByLabelText(/Justificación/)).toHaveAttribute("rows", "15");
+  fireEvent.click(boton(/Reducir nota/));
+  expect(screen.getByLabelText(/Justificación/)).toHaveValue(nota);
+  await elegir("Estado", "Pendiente");
+  expect(screen.getByText("Sin líneas con este filtro.")).toBeVisible();
+  fireEvent.click(boton(/Limpiar filtro/));
+  expect(screen.getAllByText("Detalle")).toHaveLength(3);
+  expect(rpc).toHaveBeenCalledTimes(1);
 });
 
 it.each([40, 100])("advierte la baja de un vínculo por %s y reserva el importe hasta la reversión", async importe => {

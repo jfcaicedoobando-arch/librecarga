@@ -3,7 +3,7 @@ import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Textarea } from "@/components/ui/textarea";
+import { NotaRevision } from "./NotaRevision";
 import { formatDate } from "@/lib/formatters";
 import { RevertirVinculo } from "./RevertirVinculo";
 import { Label } from "@/components/ui/label";
@@ -31,41 +31,40 @@ const periodoCerrado = (datos: Bandeja, linea: Linea) => !!datos.cierre && linea
 const opcionales = (linea: Linea) => ({
   historica: !!linea.revision?.historica,
   relacionada: !!linea.revision?.contraparte,
-  aclaracion: !!linea.revision?.aclaracion,
 });
 
-function estadoRevision(datos: Bandeja, linea: Linea, ocupado: boolean) {
+function estadoRevision(datos: Bandeja, linea: Linea, ocupado: boolean, historica: boolean) {
   const baja = bajaVinculada(linea);
   const cerrado = periodoCerrado(datos, linea);
   const completa = linea.vinculos.length > 0 && !resto(linea) && !baja;
   const previaAlInicio = fechaHistorica(datos, linea.fecha);
   const distribuible = !baja && !previaAlInicio && !completa;
-  return { baja, cerrado, completa, previaAlInicio, distribuible, bloqueado: ocupado || cerrado };
+  const apertura = previaAlInicio ? datos.corte : null;
+  const requiereAclaracion = linea.revision?.aclaracion && distribuible && !historica && !cerrado;
+  return { baja, cerrado, completa, apertura, distribuible, requiereAclaracion, bloqueado: ocupado || cerrado };
 }
 
-function MarcaHistorica({ previa, manual, asignar, bloqueada }: {
-  previa: boolean; manual: boolean; asignar: (valor: boolean) => void; bloqueada: boolean;
+function MarcaHistorica({ apertura, manual, asignar, bloqueada, traspaso, abono }: {
+  apertura?: string | null; manual: boolean; asignar: (valor: boolean) => void; bloqueada: boolean;
+  traspaso: boolean; abono: boolean;
 }) {
   const id = useId();
   return (
     <div className="space-y-1.5">
       <div className="flex items-start gap-2">
-        <Checkbox id={id} checked={previa || manual} disabled={previa || bloqueada}
+        <Checkbox id={id} checked={!!apertura || manual} disabled={!!apertura || bloqueada}
           onCheckedChange={(v) => asignar(v === true)} />
         <Label htmlFor={id} className="font-normal leading-snug">Operación histórica para cotejar en LibrePaq</Label>
       </div>
-      {previa && (
-        <p className="text-body-sm text-muted-foreground">
-          El saldo de apertura ya incluye la actividad previa al inicio operativo. Si el cobro está sin cuenta o
-          aparece en otra, pide al despacho cotejar el depósito, la factura, el REP y la póliza antes de corregir.
-          Evita registrar otro abono. Puedes documentar un traspaso entre estados sin aplicar dinero al auxiliar.
+      {apertura ? (
+        <p className="rounded-md bg-muted p-3">
+          Incluido en la apertura del {formatDate(apertura)}.{" "}
+          {traspaso ? "Documenta el traspaso entre estados." : abono
+            ? "Confirma el ordenante y la factura con Contabilidad."
+            : "Confirma el beneficiario y el soporte con Contabilidad."}{" "}
+          Guarda la evidencia sin registrar otro {abono ? "abono" : "cargo"}.
         </p>
-      )}
-      {(previa || manual) && (
-        <p className="text-body-sm text-muted-foreground">
-          Conserva la evidencia aquí y coteja el registro previo con el despacho en LibrePaq sin duplicarlo en LibreCarga.
-        </p>
-      )}
+      ) : manual && <p>Guarda la evidencia y coteja el registro con Contabilidad en LibrePaq sin duplicarlo.</p>}
     </div>
   );
 }
@@ -84,6 +83,10 @@ function Encabezado({ linea: l, datos }: Pick<Props, "linea" | "datos">) {
   );
 }
 
+function puedeClasificar(detalle: string, traspaso: boolean, aclaracion: boolean) {
+  return !!detalle.trim() && (!traspaso || aclaracion);
+}
+
 function permiteCaptura(cerrado: boolean, relacionada: boolean, traspaso: boolean) {
   return !cerrado && !relacionada && !traspaso;
 }
@@ -92,7 +95,6 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
   const natId = useId();
   const sopId = useId();
   const aclId = useId();
-  const detId = useId();
   const anterior = l.revision ?? { naturaleza: naturalezas[0], soporte: soportes[0], aclaracion: false, detalle: "" };
   const [naturaleza, setNaturaleza] = useState(anterior.naturaleza);
   const [soporte, setSoporte] = useState(anterior.soporte);
@@ -102,7 +104,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
   const [detalle, anotar] = useState(anterior.detalle);
   const relacionada = previas.relacionada;
   const traspaso = naturaleza === "Traspaso";
-  const { baja, cerrado, completa, previaAlInicio, distribuible, bloqueado } = estadoRevision(datos, l, ocupado);
+  const { baja, cerrado, completa, apertura, distribuible, requiereAclaracion, bloqueado } = estadoRevision(datos, l, ocupado, historica);
   const formulario = (
     <div className="space-y-3">
       <p className="font-medium">Clasificación y soporte</p>
@@ -127,18 +129,16 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
           <Label htmlFor={aclId} className="font-normal">En aclaración</Label>
         </div>
       </div>
-      <MarcaHistorica previa={previaAlInicio} manual={historica} asignar={asignarHistorica} bloqueada={relacionada || !!l.vinculos.length} />
-      <div className="space-y-1">
-        <Label htmlFor={detId}>Justificación, orden o referencia del soporte</Label>
-        <Textarea rows={3} id={detId} value={detalle} onChange={(e) => anotar(e.target.value)} />
-      </div>
+      <MarcaHistorica apertura={apertura} manual={historica} asignar={asignarHistorica}
+        bloqueada={relacionada || !!l.vinculos.length} traspaso={traspaso} abono={l.importe > 0} />
+      <NotaRevision detalle={detalle} anotar={anotar} />
       {traspaso && !historica && !cerrado && (
         <TraspasoBanco cuenta={cuenta} linea={l} moneda={datos.moneda} motivo={detalle} enviar={enviar} />
       )}
       {!relacionada && (
-        <Button variant="outline" size="sm" disabled={!detalle.trim() || (traspaso && !aclaracion)}
+        <Button variant="outline" size="sm" disabled={!puedeClasificar(detalle, traspaso, aclaracion)}
           onClick={() => enviar("clasificar", { linea: l.id, versionLinea: l.versionLinea, naturaleza, soporte, aclaracion, detalle, historica })}>
-          Guardar clasificación
+          {aclaracion ? "Guardar aclaración" : "Guardar clasificación"}
         </Button>
       )}
     </div>
@@ -146,7 +146,8 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
   return (
     <div className="min-w-0 space-y-3 rounded-md border p-3 text-body-sm">
       <Encabezado linea={l} datos={datos} />
-      {previas.aclaracion && <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
+      {requiereAclaracion &&
+        <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
       {cerrado && <p>Periodo cerrado</p>}
       {baja && (
         <Alert variant="destructive">
