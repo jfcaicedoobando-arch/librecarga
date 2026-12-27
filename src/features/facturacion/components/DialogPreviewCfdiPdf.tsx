@@ -1,6 +1,6 @@
 /**
  * DialogPreviewCfdiPdf — previsualiza el PDF de un CFDI (factura, NC o REP)
- * en un iframe. Descarga los bytes vía el proxy `facturapi-descargar`
+ * dentro del diálogo. Descarga los bytes vía el proxy `facturapi-descargar`
  * (mismo camino que `FacturaDownloadButton`) y los renderiza como Blob URL,
  * respetando la papelería configurada en FacturAPI.
  */
@@ -14,6 +14,7 @@ import {
 } from "@/features/facturacion/services/descargarCfdiFacturapi";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { crearUrlPdf } from "@/lib/pdf/blobPdfUrl";
+import { VistaPreviaRep } from "./VistaPreviaRep";
 import { PdfObjectViewer } from "@/components/shared/PdfObjectViewer";
 import { AuthOperationChangedError, captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { mensajeDescargaCfdi } from "@/features/facturacion/domain/descargaCfdiError";
@@ -39,7 +40,7 @@ export function DialogPreviewCfdiPdf({
   title,
   description,
 }: Props) {
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [pdf, setPdf] = useState<{ blob: Blob; url: string; pagoId?: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
@@ -53,7 +54,7 @@ export function DialogPreviewCfdiPdf({
       .then(({ blob }) => {
         if (revoked || !scope.isCurrent()) return;
         currentUrl = crearUrlPdf(blob);
-        setBlobUrl(currentUrl);
+        setPdf({ blob, url: currentUrl, pagoId });
       })
       .catch((err) => {
         if (revoked || !scope.isCurrent() || err instanceof AuthOperationChangedError) return;
@@ -71,7 +72,7 @@ export function DialogPreviewCfdiPdf({
     return () => {
       revoked = true;
       if (currentUrl) URL.revokeObjectURL(currentUrl);
-      setBlobUrl(null);
+      setPdf(null);
     };
   }, [open, facturaId, pagoId, notaCreditoId, onOpenChange]);
 
@@ -118,12 +119,14 @@ export function DialogPreviewCfdiPdf({
       }
     >
       <div className="h-[70dvh] w-full rounded-md border bg-muted/20 overflow-hidden flex items-center justify-center">
-        {loading || !blobUrl ? (
+        {loading || !pdf || pdf.pagoId !== pagoId ? (
           <div className="flex items-center gap-2 text-body text-muted-foreground">
             <Loader2 className="size-4 animate-spin" /> Generando vista previa…
           </div>
+        ) : pagoId ? (
+          <VistaPreviaRep key={pdf.url} blob={pdf.blob} url={pdf.url} title={title} />
         ) : (
-          <PdfObjectViewer url={blobUrl} title={title} />
+          <PdfObjectViewer url={pdf.url} title={title} />
         )}
       </div>
     </FormDialogShell>

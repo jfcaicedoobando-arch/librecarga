@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.137] - 2026-12-27
+
+- **Tesorería y Facturación.** El vínculo bancario y su historial muestran el cobro vigente cuando se comprueba la reasignación. El concepto original sigue disponible como antecedente. La vista previa del REP muestra el PDF localmente con navegación por páginas y conserva las opciones de abrir y descargar.
+
 ## [13.824.136] - 2026-12-27
 
 - **Tesorería y Facturación.** Las aclaraciones de apertura conservan su filtro y permiten ampliar el soporte. El selector anticipa las fechas de corte y enlaza al estado bancario. El auxiliar identifica los cobros vinculados por folio y cliente, conserva el concepto original y permite consultar la reasignación. Desde Cobros se puede abrir el pago en Tesorería según los permisos. Las acciones de cancelación y eliminación quedan agrupadas.

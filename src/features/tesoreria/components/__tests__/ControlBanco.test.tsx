@@ -55,7 +55,7 @@ const elegir = async (etiqueta: string | RegExp, opcion: string | RegExp) => {
   fireEvent.keyDown(await screen.findByRole("option", { name: opcion }), { key: "Enter" });
 };
 beforeEach(() => {
-  consultarAuxiliar.mockReset();
+  consultarAuxiliar.mockReset().mockResolvedValue({ cuenta_id: "c", movimientos: [] });
   rpc.mockReset().mockImplementation((_fn, p) => {
     if (p.p_accion === "revisar") return { data: bandeja };
     if (p.p_accion === "contrapartes") return { data: [contraparte] };
@@ -321,7 +321,7 @@ it("precarga sin escribir y conserva el detalle del vínculo confirmado", async 
         ...vinculo, fecha, referencia: null, autor: "persona", creado: "2026-10-05T10:00:00Z", reverso: null, cobros: [],
       }],
     }] } });
-  consultarAuxiliar.mockResolvedValue({ movimientos: [pago] });
+  consultarAuxiliar.mockResolvedValue({ cuenta_id: "c", movimientos: [pago] });
 
   mostrar(cargo.id);
   expect(await screen.findByRole("region", { name: "Detalle de la línea bancaria" })).toHaveFocus();
