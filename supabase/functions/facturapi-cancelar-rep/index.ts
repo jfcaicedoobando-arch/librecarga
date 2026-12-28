@@ -10,14 +10,13 @@ import { MOTIVOS_CANCELACION_SAT, manejarFalloCancelacionFacturapi } from "../_s
 import { sustituirRep } from "./sustitucion.ts";
 import { historialRep } from "./historial.ts";
 import { estadosRep } from "./estados.ts";
+import { buscarSustituto } from "./buscarSustituto.ts";
 import type { Solicitud } from "./pasosSustitucion.ts";
 import { makeJson, withCors } from "../_shared/response.ts";
 import { marcarTimeoutCancelacionRep } from "./timeoutCancelacionRep.ts";
 import { resolverResultadoCancelacionRep, type FapiCancelResponse } from "./resultadoCancelacion.ts";
 
-// La resolución de la API key es por organización vía SDK (v13.136.4).
-// Paso 15: no existe key global; sin credencial propia la org falla con 412.
-void resolveFacturapiKey;
+void resolveFacturapiKey; // El SDK resuelve la clave por organización y responde 412 si falta su credencial.
 
 interface ReqBody extends Solicitud { uuid_actual?: string; pago_id?: string; motivo?: string; sustituye_uuid?: string }
 type JsonFn = (body: unknown, status?: number) => Response;
@@ -155,6 +154,7 @@ async function ejecutarCancelacionRep(params: {
   }
 }
 
+const leerBody = async (req: Request): Promise<ReqBody> => (await req.json().catch(() => null)) ?? {};
 Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
   const preflight = handlePreflightStrict(req);
@@ -166,9 +166,9 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   const auth = await authenticateOrRespond(req, json);
   if (auth instanceof Response) return auth;
   const supabase = auth.adminClient;
-
-  const body: ReqBody = (await req.json().catch(() => null)) ?? {};
+  const body = await leerBody(req);
   if (body.sustitucion === "estados") return estadosRep(auth, body, json);
+  if (body.sustitucion === "buscar_sustituto") return buscarSustituto(auth, body, json);
   const invalid = validarBodyRep(body, json);
   if (invalid) return invalid;
   const loaded = await cargarPagoYAutorizar(supabase, auth.userId, body.pago_id!, json);

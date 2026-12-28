@@ -24,6 +24,14 @@ const params = {
   pageSize: 20,
 };
 
+it.each([["P187", "P-187"], ["P-187", "P187"]])("mantiene la búsqueda por cliente y reconoce %s con o sin guion", async (term, alternate) => {
+  fetchMock.mockResolvedValueOnce(new Response("[]", { headers: { "content-range": "*/0" } }));
+  await fetchRepsHistorico("org-a", { ...params, search: term });
+  const url = new URL(String(fetchMock.mock.calls.at(-1)![0]));
+  expect(url.searchParams.get("or")).toBe(`(busqueda.ilike.%${term}%,folio_rep.ilike.%${alternate}%)`);
+  expect(url.searchParams.get("organization_id")).toBe("eq.org-a");
+});
+
 it("aplica búsqueda, estado, orden y rango al servidor y devuelve el total filtrado", async () => {
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([{
     id: "rep-501", factura_id: "factura", fecha_pago: "2026-10-10", monto: 100, moneda: "MXN",

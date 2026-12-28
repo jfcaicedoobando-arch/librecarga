@@ -10,7 +10,12 @@ DECLARE
  k text; args jsonb; d jsonb; fiscal_ jsonb; solicitud jsonb; propuesta uuid; intento uuid;
  version_ text:=repeat('a',64); xml_ text:=o||'/rep/'||original_||'.xml';
  actual jsonb; banco jsonb; cola jsonb; id_aplicacion uuid; otra_fecha uuid:=gen_random_uuid();
+ otra_cuenta uuid:=gen_random_uuid(); consulta jsonb; por_original jsonb;
 BEGIN
+ IF has_function_privilege('anon','public._mcp_documentos(uuid,jsonb)','EXECUTE')
+   OR has_function_privilege('authenticated','public._mcp_documentos(uuid,jsonb)','EXECUTE')
+   OR has_function_privilege('service_role','public._mcp_documentos(uuid,jsonb)','EXECUTE')
+   THEN RAISE EXCEPTION 'La búsqueda fiscal solo se accede desde MCP'; END IF;
  IF has_function_privilege('authenticated','public.rep_fuente_fiscal(uuid,uuid,uuid)','EXECUTE')
    OR has_function_privilege('anon','public.rep_fuente_fiscal(uuid,uuid,uuid)','EXECUTE')
    OR has_function_privilege('service_role','public._mcp_rep_fuente_v2(uuid,uuid,uuid)','EXECUTE')
@@ -26,7 +31,8 @@ BEGIN
  INSERT INTO public.facturapi_credenciales(organization_id,facturapi_org_id) VALUES(o,'org-qa')
   ON CONFLICT(organization_id) DO UPDATE SET facturapi_org_id='org-qa';
  INSERT INTO public.cuentas_bancarias(id,organization_id,alias,banco,moneda,saldo_inicial,fecha_saldo_inicial,activa)
- VALUES(ct,o,'Cobros USD','Banco de prueba','USD',0,dia-60,true);
+ VALUES(ct,o,'Cobros USD','Banco de prueba','USD',0,dia-60,true),
+       (otra_cuenta,o,'Segunda cuenta USD','Banco de prueba','USD',0,dia-60,true);
  INSERT INTO public.tipos_cambio_dof(fecha,usd_mxn,fecha_publicacion_usd) VALUES(dia-1,16,dia-2)
   ON CONFLICT(fecha) DO UPDATE SET usd_mxn=16,fecha_publicacion_usd=dia-2;
  INSERT INTO public.facturas(id,organization_id,cliente_id,cliente_nombre,numero,subtotal,iva,total,moneda,
@@ -153,8 +159,23 @@ BEGIN
    UPDATE public.sustituciones_rep SET fiscal=NULL,fase='sin_timbre' WHERE id=intento;
    RAISE EXCEPTION 'Se borró el expediente fiscal';
  EXCEPTION WHEN check_violation THEN IF SQLERRM<>'MCP_REP_VERSION' THEN RAISE; END IF; END;
+ -- Un intento sin timbre no habilita la búsqueda del sustituto.
+ consulta:=jsonb_build_object('cuenta',ct,'uuid',upper(nuevo::text));
+ IF public.mcp_servicio(k,'consultar',consulta)->>'total' IS DISTINCT FROM '0'
+   THEN RAISE EXCEPTION 'Se anticipó al timbrado'; END IF;
+ por_original:=public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'uuid',original_));
+ IF por_original->>'total' IS DISTINCT FROM '1' OR por_original#>>'{documentos,0,id}' IS DISTINCT FROM f::text
+   OR (por_original#>>'{documentos,0,uuid}')::uuid IS DISTINCT FROM u
+   THEN RAISE EXCEPTION 'La búsqueda por REP debe devolver la factura y su UUID'; END IF;
  UPDATE public.sustituciones_rep SET fase='emitido',proveedor_nuevo='rep-nuevo',sustituto=nuevo,
   respaldo_nuevo=o||'/rep/'||nuevo||'.xml',folio=2,serie='P',timbrado=now() WHERE id=intento;
+ IF public.mcp_servicio(k,'consultar',consulta) IS DISTINCT FROM por_original
+   OR public.mcp_servicio(k,'consultar',consulta||jsonb_build_object('cuenta',otra_cuenta))->>'total' IS DISTINCT FROM '0'
+   THEN RAISE EXCEPTION 'Sustituto emitido fuera de su cuenta o sin factura'; END IF;
+ BEGIN
+   PERFORM public.mcp_servicio(k,'consultar',consulta||jsonb_build_object('cuenta',gen_random_uuid()));
+   RAISE EXCEPTION 'Aceptó cuenta ajena o inexistente para buscar un REP';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_ACCESO' THEN RAISE; END IF; END;
  RESET ROLE;
  BEGIN
    PERFORM public.banco_operar(ct,'revertir',jsonb_build_object('solicitud',gen_random_uuid(),'partidas',
@@ -170,7 +191,13 @@ BEGIN
  UPDATE public.mcp_propuestas_rep SET vence=clock_timestamp()-interval '1 second' WHERE id=propuesta;
  SET LOCAL ROLE service_role;
  UPDATE public.sustituciones_rep SET fase='cancelando',cancela=actor_,solicitado=now() WHERE id=intento;
+ IF public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'uuid',nuevo)) IS DISTINCT FROM por_original
+   OR (SELECT uuid_rep::uuid FROM public.pagos_factura WHERE id=pago_) IS DISTINCT FROM original_
+   THEN RAISE EXCEPTION 'El sustituto debe localizar la factura sin anticipar el canje'; END IF;
  UPDATE public.sustituciones_rep SET fase='finalizada',acuse=o||'/rep/'||original_||'-acuse.xml',cerrado=now() WHERE id=intento;
+ IF public.mcp_servicio(k,'consultar',consulta) IS DISTINCT FROM por_original
+   OR public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'uuid',original_)) IS DISTINCT FROM por_original
+   THEN RAISE EXCEPTION 'Tras el canje, ambos UUID deben localizar la misma factura una sola vez'; END IF;
  RESET ROLE;
  SELECT to_jsonb(b)||jsonb_build_object('aplicacion',to_jsonb(a)) INTO STRICT actual FROM public.bbva_movimientos b
   JOIN public.banco_aplicaciones a ON a.movimiento_id=b.id WHERE b.id=mov;

@@ -8,6 +8,7 @@ DECLARE
   payment uuid; payments uuid[]:='{}'; nominal numeric; day0 date:='2026-11-25'; cutoff date:='2026-11-01';
   actor_ uuid:=gen_random_uuid(); ev uuid:=gen_random_uuid(); mid uuid; a uuid; item public.banco_evidencias;
   doc_ jsonb; page_ jsonb; other_ jsonb; group_ uuid:=gen_random_uuid();
+  client_ uuid:=gen_random_uuid(); balance_ record; rep_sin_cuenta uuid:=gen_random_uuid();
 BEGIN
   INSERT INTO public.organizations(id,nombre) VALUES(tenant,'Pruebas lote REP');
   INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES(actor_,actor_||'@example.test','{"skip_auto_org":true}');
@@ -17,6 +18,37 @@ BEGIN
   INSERT INTO public.proveedores(id,organization_id,nombre,categoria,tipo,origen_proveedor)
     VALUES(supplier,tenant,'Naviera REP','Logistico','Naviera','Nacional');
   INSERT INTO public.lp_connections(org,rfc,cutoff,state) VALUES(tenant,'BBB010101BBB',cutoff,'paused');
+  -- El saldo presentado al operador no debe inventar deuda al liquidar en otra moneda.
+  -- La valuación original sigue disponible en la función contable, incluso tras la consulta.
+  INSERT INTO public.clientes(id,organization_id,nombre,email) VALUES(client_,tenant,'Cliente QA','saldo@example.test');
+  FOR balance_ IN SELECT * FROM (VALUES
+    (2499.99,25, 0.0004,0.00), (2500.01,25,-0.0004,0.00),
+    (1999.90,20, 0.0050,0.0050), (1999.80,20,0.0100,0.0100), (1999.55,20,0.0225,0.0225)
+  ) AS casos(mxn,tc,exacto,esperado) LOOP
+    invoice:=gen_random_uuid(); fiscal:=gen_random_uuid();
+    INSERT INTO public.tipos_cambio_dof(fecha,usd_mxn,fecha_publicacion_usd)
+      VALUES(day0-1,balance_.tc,day0-2) ON CONFLICT(fecha) DO UPDATE SET usd_mxn=EXCLUDED.usd_mxn;
+    INSERT INTO public.facturas(id,organization_id,cliente_id,cliente_nombre,numero,subtotal,iva,total,
+      moneda,tipo_cambio,metodo_pago,fecha_emision,fecha_vencimiento,estado,uuid_fiscal)
+      VALUES(invoice,tenant,client_,'Cliente QA','SALDO-'||balance_.mxn,100,0,100,
+        'USD',balance_.tc,'PPD',day0-1,day0+30,'Emitida',fiscal);
+    INSERT INTO public.pagos_factura(factura_id,organization_id,fecha_pago,monto,moneda,tipo_cambio,
+      monto_aplicado_factura,forma_pago,referencia)
+      VALUES(invoice,tenant,day0,balance_.mxn,'MXN',balance_.tc,100-balance_.exacto,'03','QA-SALDO');
+    doc_:=public._mcp_documentos(tenant,jsonb_build_object('uuid',fiscal,'cuenta',bank))#>'{documentos,0}';
+    IF public._saldo_factura_calc(invoice) IS DISTINCT FROM balance_.exacto
+      OR (doc_->>'saldo')::numeric IS DISTINCT FROM balance_.esperado
+      OR (doc_->>'saldoDecimal')::numeric IS DISTINCT FROM balance_.esperado
+      OR (balance_.esperado=0 AND (doc_->>'estado' IS DISTINCT FROM 'Pagada'
+        OR doc_->>'saldoDecimal' IS DISTINCT FROM '0.00'))
+      THEN RAISE EXCEPTION 'El saldo de la factura no coincide para % MXN: %',balance_.mxn,doc_; END IF;
+  END LOOP;
+  -- La cuenta es opcional al registrar un cobro. Su REP directo sigue siendo localizable.
+  UPDATE public.pagos_factura SET estado_rep='Timbrado',uuid_rep=rep_sin_cuenta
+    WHERE factura_id=invoice AND organization_id=tenant AND cuenta_bancaria_id IS NULL;
+  page_:=public._mcp_documentos(tenant,jsonb_build_object('uuid',rep_sin_cuenta,'cuenta',bank));
+  IF page_->>'total' IS DISTINCT FROM '1' OR page_#>'{documentos,0}' IS DISTINCT FROM doc_
+    THEN RAISE EXCEPTION 'No localizó por UUID el cobro sin cuenta bancaria'; END IF;
   INSERT INTO public.pagos_proveedor_lote(id,organization_id,proveedor_id,moneda,monto_total,cuenta_bancaria_id,fecha_pago,referencia)
     VALUES(batch,tenant,supplier,'MXN',116,bank,day0,'TP-1');
   FOR i IN 1..25 LOOP
