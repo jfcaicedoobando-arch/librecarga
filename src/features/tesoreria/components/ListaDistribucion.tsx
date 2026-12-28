@@ -1,0 +1,138 @@
+import { useState } from "react";
+import SearchInput from "@/components/shared/SearchInput";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { formatDate } from "@/lib/formatters";
+import { coincideBusquedaBancaria, importeInvalido } from "../domain/busquedaBancaria";
+import { centavos, libre, type Apunte } from "../domain/evidencia";
+import { formatoImporteRevision } from "../domain/import/importesRevision";
+
+type Filtros = { texto: string; fecha: boolean; elegidos: boolean; saldo: number | null };
+const todos: Filtros = { texto: "", fecha: false, elegidos: false, saldo: null };
+type Props = {
+  opciones: Apunte[];
+  exactas: number;
+  fecha: string;
+  moneda: string;
+  saldo: number;
+  montos: Record<string, string>;
+  aplicar: (id: string, valor: string) => void;
+};
+
+function filtrar({ opciones, montos, fecha }: Props, filtros: Filtros) {
+  return opciones.filter(m =>
+    (!filtros.fecha || m.fecha === fecha) &&
+    (!filtros.elegidos || Number(montos[m.id]) > 0) &&
+    (filtros.saldo === null || libre(m) === filtros.saldo) &&
+    coincideBusquedaBancaria(filtros.texto, libre(m) / 100, m.concepto, m.referencia, formatDate(m.fecha)),
+  );
+}
+
+function FiltrosDistribucion({ filtros, cambiar, saldo, moneda }: {
+  filtros: Filtros; cambiar: (filtros: Filtros) => void; saldo: number; moneda: string;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <SearchInput className="w-full min-w-0 grow sm:w-64" value={filtros.texto}
+        placeholder="Proveedor, folio o importe" aria-label="Buscar en el auxiliar por proveedor, folio o importe"
+        onChange={texto => cambiar({ ...filtros, texto, saldo: null })} />
+      <Button type="button" size="sm" variant={filtros.fecha ? "default" : "outline"}
+        aria-pressed={filtros.fecha} onClick={() => cambiar({ ...filtros, fecha: !filtros.fecha })}>
+        Misma fecha
+      </Button>
+      <Button type="button" size="sm" variant={filtros.elegidos ? "default" : "outline"}
+        aria-pressed={filtros.elegidos} onClick={() => cambiar({ ...filtros, elegidos: !filtros.elegidos })}>
+        Sólo elegidos
+      </Button>
+      <Button type="button" size="sm" variant="outline" disabled={saldo <= 0}
+        onClick={() => cambiar({ ...todos, saldo, texto: formatoImporteRevision(saldo / 100, moneda).slice(moneda.length + 1) })}>
+        Buscar por saldo
+      </Button>
+    </div>
+  );
+}
+
+function FilaDistribucion({ m, moneda, fecha, saldo, montos, aplicar, repetido }: Pick<Props,
+  "moneda" | "fecha" | "saldo" | "montos" | "aplicar"> & { m: Apunte; repetido: boolean }) {
+  const valor = montos[m.id] ?? "";
+  const actual = Number(valor) > 0 ? centavos(+valor) : 0;
+  const disponible = Math.max(0, Math.min(libre(m), saldo + actual));
+  const importe = formatoImporteRevision(disponible / 100, moneda);
+  const descripcion = [m.concepto, formatDate(m.fecha), m.referencia].filter(Boolean).join(" · ");
+  const invalido = importeInvalido(m, valor);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
+      <div className="w-full min-w-0 grow space-y-1 sm:w-52">
+        <Label id={`apunte-${m.id}`} htmlFor={`dist-${m.id}`} className="block font-normal [overflow-wrap:anywhere]">
+          <span className="font-medium">{m.concepto || m.referencia}</span>
+          <span className="block tabular-nums text-muted-foreground">
+            {formatDate(m.fecha)} · Disponible {formatoImporteRevision(libre(m) / 100, moneda)}
+            {m.concepto && m.referencia && <> · Ref. <span className="font-mono">{m.referencia}</span></>}
+          </span>
+        </Label>
+        <div className="flex flex-wrap gap-1">
+          {repetido && <Badge variant="warning" size="sm">Importe repetido</Badge>}
+          {m.fecha !== fecha && <Badge variant="outline" size="sm">Otra fecha</Badge>}
+          {actual > 0 && <Badge variant="info" size="sm">Ya elegido</Badge>}
+        </div>
+      </div>
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <Input id={`dist-${m.id}`} className="w-32 min-w-28 flex-1 text-right tabular-nums sm:flex-none"
+          type="number" min={0} max={libre(m) / 100} step="0.01" value={valor} aria-invalid={invalido}
+          onChange={e => aplicar(m.id, e.target.value)} />
+        <Button type="button" size="sm" variant="outline" aria-describedby={`apunte-${m.id}`}
+          aria-label={repetido ? `Aplicar ${importe} · ${descripcion}` : undefined}
+          disabled={!disponible || actual === disponible}
+          onClick={() => aplicar(m.id, String(disponible / 100))}>
+          Aplicar {importe}
+        </Button>
+        {valor && <Button type="button" size="sm" variant="ghost" aria-label={`Quitar ${descripcion}`}
+          onClick={() => aplicar(m.id, "")}>Quitar</Button>}
+      </div>
+      {invalido && <p className="w-full text-destructive">Usa hasta dos decimales sin exceder el disponible.</p>}
+    </div>
+  );
+}
+
+export function ListaDistribucion(props: Props) {
+  const { opciones, montos, exactas, fecha, moneda, saldo, aplicar } = props;
+  const [filtros, cambiar] = useState(todos);
+  const [verOtros, mostrarOtros] = useState(false);
+  const filtrando = !!(filtros.texto || filtros.fecha || filtros.elegidos);
+  const otras = opciones.slice(exactas);
+  const mostrarMas = !filtrando && exactas > 0 && otras.length > 0 && !otras.some(m => !!montos[m.id]);
+  const visibles = mostrarMas && !verOtros ? opciones.slice(0, exactas) : filtrar(props, filtros);
+  const ids = new Set(visibles.map(m => m.id));
+  const ocultos = opciones.filter(m => !!montos[m.id] && !ids.has(m.id)).length;
+  const frecuencia = new Map<number, number>();
+  for (const m of opciones) frecuencia.set(libre(m), (frecuencia.get(libre(m)) ?? 0) + 1);
+  return (
+    <>
+      <FiltrosDistribucion filtros={filtros} cambiar={cambiar} saldo={saldo} moneda={moneda} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span role="status">
+          {visibles.length} de {opciones.length} apuntes
+          {ocultos > 0 && ` · Con importe fuera del filtro: ${ocultos}`}
+        </span>
+        {filtrando && <Button type="button" size="sm" variant="ghost" onClick={() => cambiar(todos)}>Quitar filtros</Button>}
+      </div>
+      {filtros.saldo !== null && (
+        <p>Coincidencia por importe disponible. Comprueba el folio y la fecha con el soporte antes de aplicar.</p>
+      )}
+      {!visibles.length && <p>Sin coincidencias. Prueba con otro folio o quita los filtros.</p>}
+      <div className="max-h-[min(50vh,24rem)] overflow-auto overscroll-contain px-1">
+        {visibles.map(m => (
+          <FilaDistribucion key={m.id} m={m} moneda={moneda} fecha={fecha} saldo={saldo} montos={montos}
+            aplicar={aplicar} repetido={(frecuencia.get(libre(m)) ?? 0) > 1} />
+        ))}
+      </div>
+      {mostrarMas && (
+        <Button type="button" size="sm" variant="ghost" aria-expanded={verOtros} onClick={() => mostrarOtros(!verOtros)}>
+          {verOtros ? "Ocultar otros apuntes" : `Otros apuntes para distribuir (${otras.length})`}
+        </Button>
+      )}
+    </>
+  );
+}

@@ -7,7 +7,7 @@ import { Hint } from "@/components/shared/Hint";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatCurrency, formatDate, toTitleCase } from "@/lib/formatters";
+import { formatCurrency, formatDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { LoteRenglonesTable } from "@/components/shared/LoteRenglonesTable";
 import { Link } from "react-router";
@@ -32,14 +32,14 @@ export function DialogPagoLoteRenglones({ facturas, renglones, moneda, onMontoCh
         const queda = Math.max(0, roundMoney(f.saldo - monto));
         const liquidada = monto > 0 && queda <= 0.005;
         const parcial = monto > 0 && !liquidada;
-        const folio = toTitleCase(f.folio_proveedor ?? "");
+        const folio = f.folio_proveedor?.trim();
         const identificador = folio || `Factura ${i + 1} · sin folio proveedor`;
         return (
           <TableRow key={f.factura_id} className={cn("border-t", i % 2 === 1 && "bg-muted/20")}>
             <TableCell className="font-mono text-body-sm">
               <div className="flex flex-wrap items-center gap-1.5">
                 {folio ? (
-                  <span>{folio}</span>
+                  <span className="[overflow-wrap:anywhere]">{folio}</span>
                 ) : (
                   <Link
                     to={`/compras/facturas/${encodeURIComponent(f.factura_id)}`}
@@ -82,6 +82,7 @@ export function DialogPagoLoteRenglones({ facturas, renglones, moneda, onMontoCh
                       type="button"
                       variant="ghost"
                       size="sm"
+                      aria-label={`Aplicar 100% a ${identificador}`}
                       className="h-8 px-2 text-label"
                       onClick={() => onMontoChange(f.factura_id, roundMoney(f.saldo))}
                     >

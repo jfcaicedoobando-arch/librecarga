@@ -1,9 +1,11 @@
-import { useId, useState } from "react";
+import { type Ref, useId, useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-export function NotaRevision({ detalle, anotar }: { detalle: string; anotar: (s: string) => void }) {
+export function NotaRevision({ detalle, anotar, ref }: {
+  detalle: string; anotar: (s: string) => void; ref?: Ref<HTMLTextAreaElement>;
+}) {
   const detId = useId();
   const [ampliada, ampliar] = useState(false);
   return (
@@ -13,7 +15,7 @@ export function NotaRevision({ detalle, anotar }: { detalle: string; anotar: (s:
         <Button type="button" size="sm" variant="ghost" aria-expanded={ampliada} aria-controls={detId}
           onClick={() => ampliar(!ampliada)}>{ampliada ? "Reducir nota" : "Ampliar nota"}</Button>
       </div>
-      <Textarea rows={ampliada ? 15 : 3} id={detId} value={detalle} onChange={(e) => anotar(e.target.value)} />
+      <Textarea ref={ref} rows={ampliada ? 15 : 3} id={detId} value={detalle} onChange={(e) => anotar(e.target.value)} />
     </div>
   );
 }

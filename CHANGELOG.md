@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.143] - 2026-12-28
+
+- **Tesorería y Compras.** Busca la orden en todo el estado bancario y filtra los pagos por proveedor, folio, fecha o importe. El reparto muestra el saldo pendiente, los importes repetidos y las diferencias de fecha. Puedes revisar pagos y facturas antes de crear un movimiento manual. El pago en lote conserva el folio completo de cada factura.
+
 ## [13.824.142] - 2026-12-28
 
 - **Tesorería.** Al filtrar la conciliación se cierra el detalle excluido y el subtotal identifica los movimientos visibles. Las asociaciones con discrepancias piden confirmación. Mejoran las fechas, los saldos y la consulta de evidencias en pantallas pequeñas.

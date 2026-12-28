@@ -57,8 +57,9 @@ export function CapturaDesdeLinea({ cuenta, linea, bloqueado }: {
   if (!cuenta) return null;
   return (
     <>
-      <Button type="button" variant="outline" disabled={bloqueado} onClick={() => abrir(true)}>
-        Crear apunte desde esta línea
+      <Button type="button" variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal md:h-auto"
+        disabled={bloqueado} onClick={() => abrir(true)}>
+        Crear un movimiento nuevo en el auxiliar
       </Button>
       {abierto && <CapturaManual desdePdf cuentas={[cuenta]} cerrar={() => abrir(false)} bloqueado={bloqueado}
         inicial={{ cuentaBancariaId: cuenta.id, fecha: linea.fecha, referencia: linea.referencia,

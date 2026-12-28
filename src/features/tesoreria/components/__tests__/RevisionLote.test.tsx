@@ -77,7 +77,7 @@ it("reconoce los lotes del auxiliar y avisa cuando sus cobros quedan fuera de la
   const linea = { id, fecha, concepto: "Entrada", referencia: "", importe: 100, archivo: "prueba",
     ocurrencia: 1, saldo: null, revision: null, vinculos: [] };
   const datos = { moneda: "USD", cierre: null, movimientos: [], filas: [linea], fechasLotePendiente: [fecha] };
-  render(<DistribuirEvidencia linea={linea} datos={datos} enviar={vi.fn()} detalle="" aclaracion={false} />);
+  render(<DistribuirEvidencia linea={linea} datos={datos} enviar={vi.fn()} detalle="" aclaracion={false} irANota={vi.fn()} />);
   expect(screen.getByText(/Hay un lote de esta fecha/)).toBeVisible();
 });
 

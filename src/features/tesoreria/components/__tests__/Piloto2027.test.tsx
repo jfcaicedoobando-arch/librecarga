@@ -144,9 +144,9 @@ it("distribuye y exige motivo, saldo disponible y sentido", async () => {
   await detalle();
   fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: "Soporte SWIFT" } });
   fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "41" } });
-  expect(screen.getByText(/Confirmar distribución/)).toBeDisabled();
+  expect(screen.getByText("El importe excede el saldo disponible")).toBeDisabled();
   fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "15" } });
-  click(/Confirmar distribución/);
+  click(/Confirmar distribución parcial de USD 15\.00/);
   await screen.findByText("Cruce bancario confirmado.");
   expect(rpc.mock.calls[1][1].p_datos).toMatchObject({ modo: "remesa", partidas: [{ importe: 15 }] });
 });

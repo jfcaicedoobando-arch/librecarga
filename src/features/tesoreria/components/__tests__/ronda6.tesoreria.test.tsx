@@ -143,7 +143,7 @@ describe("Ronda 6 · tesorería", () => {
       moneda: "MXN", corte: "2026-10-01", cierre: null, filas: [linea],
       movimientos: [{ id: "m1", fecha: "2026-10-05", concepto: "Depósito", referencia: "SPEI-9", importe: 100, aplicado: 0, version: "1", versionSaldo: "1", repeticiones: 1 }],
     };
-    render(<DistribuirEvidencia linea={linea} datos={datos} enviar={vi.fn()} detalle="ok" aclaracion={false} />);
+    render(<DistribuirEvidencia linea={linea} datos={datos} enviar={vi.fn()} detalle="ok" aclaracion={false} irANota={vi.fn()} />);
     expect(screen.getAllByText(/05\/10\/2026/)).toHaveLength(2);
     expect(screen.getByText("SPEI-9")).toHaveClass("font-mono");
   });
