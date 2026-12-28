@@ -23,6 +23,7 @@ export const facturacion = {
   
   bandejaRepPendientes: (organizationId?: string | null) => ['facturacion', 'bandeja', 'rep-pendientes', organizationId] as const,
   bandejaRepsHistorico: (organizationId?: string | null) => ['facturacion', 'bandeja', 'reps-historico', organizationId] as const,
+  sustitutoRep: (org: string, termino: string) => ['facturacion', 'bandeja', 'sustituto-rep', org, termino] as const,
   bandejaConteos: (organizationId?: string | null) => ['facturacion', 'bandeja', 'conteos', organizationId] as const,
   bandejaProformasListas: (organizationId?: string | null) => ['facturacion', 'bandeja', 'proformas-listas', organizationId] as const,
   bandejaProformasListasCount: (organizationId?: string | null) =>

@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.147] - 2026-12-28
+
+- **Facturación y MCP.** En el histórico de REP, busca el sustituto timbrado por folio o UUID y abre su cobro mientras se resuelve la cancelación. El MCP localiza la factura por ambos UUID en la cuenta del cobro. Las facturas pagadas con un remanente menor a medio centavo muestran saldo cero en la consulta.
+
 ## [13.824.146] - 2026-12-28
 
 - **Facturación.** El historial de pagos distingue el importe recibido, el importe aplicado y el saldo de la factura. Si la sustitución de un REP sigue pendiente, puedes revisar su estado desde la tarjeta. Al timbrar, actualizar el estado o solicitar la cancelación, un aviso indica el resultado y el siguiente paso.

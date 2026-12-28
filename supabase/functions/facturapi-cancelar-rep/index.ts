@@ -10,14 +10,13 @@ import { MOTIVOS_CANCELACION_SAT, manejarFalloCancelacionFacturapi } from "../_s
 import { sustituirRep } from "./sustitucion.ts";
 import { historialRep } from "./historial.ts";
 import { estadosRep } from "./estados.ts";
+import { buscarSustituto } from "./buscarSustituto.ts";
 import type { Solicitud } from "./pasosSustitucion.ts";
 import { makeJson, withCors } from "../_shared/response.ts";
 import { marcarTimeoutCancelacionRep } from "./timeoutCancelacionRep.ts";
 import { resolverResultadoCancelacionRep, type FapiCancelResponse } from "./resultadoCancelacion.ts";
 
-// La resolución de la API key es por organización vía SDK (v13.136.4).
-// Paso 15: no existe key global; sin credencial propia la org falla con 412.
-void resolveFacturapiKey;
+void resolveFacturapiKey; // El SDK resuelve la clave por organización y responde 412 si falta su credencial.
 
 interface ReqBody extends Solicitud { uuid_actual?: string; pago_id?: string; motivo?: string; sustituye_uuid?: string }
 type JsonFn = (body: unknown, status?: number) => Response;
@@ -169,6 +168,7 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
 
   const body: ReqBody = (await req.json().catch(() => null)) ?? {};
   if (body.sustitucion === "estados") return estadosRep(auth, body, json);
+  if (body.sustitucion === "buscar_sustituto") return buscarSustituto(auth, body, json);
   const invalid = validarBodyRep(body, json);
   if (invalid) return invalid;
   const loaded = await cargarPagoYAutorizar(supabase, auth.userId, body.pago_id!, json);

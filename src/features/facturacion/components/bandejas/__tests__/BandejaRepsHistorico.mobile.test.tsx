@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { FilaRepHistorico } from "@/features/facturacion/hooks/useBandejas";
@@ -8,6 +9,11 @@ const { paged, consultar } = vi.hoisted(() => ({ paged: vi.fn(), consultar: vi.f
 vi.mock("@/hooks/shared", () => ({ useOrgFilter: () => ({ organizationId: "demo" }), useIsMobile: () => true }));
 vi.mock("@/features/facturacion/hooks/useBandejas", () => ({ useRepsHistorico: paged }));
 vi.mock("@/features/facturacion/hooks/useConsultarRep", () => ({ useConsultarRep: consultar }));
+vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: () => ({ canEmitirFactura: true }) }));
+vi.mock("../../../services/buscarSustituto", () => ({
+  buscarSustituto: async () => [{ factura_id: "factura", pago_id: "cobro", factura_numero: "F100",
+    folio: "P187", fase: "emitido", sustituto: "00000000-0000-4000-8000-0000000000BB" }],
+}));
 vi.mock("@/features/facturacion/services/descargarCfdiFacturapi", () => ({ descargarCfdiFacturapi: vi.fn() }));
 vi.mock("@/components/shared/dataTable/ResponsiveDataTable", () => ({
   ResponsiveDataTable: ({ data, mobileCard, emptyState }: {
@@ -21,6 +27,19 @@ const rep = { id: "rep1", folio_rep: "R-01", factura_numero: "F-01", cliente_nom
   fecha_pago: "2026-11-04", monto: 100, moneda: "MXN", rep_cancellation_status: "verifying" };
 
 describe("Histórico de complementos de pago", () => {
+  it("muestra un sustituto aunque el histórico aún no lo tenga y lo quita al cambiar el término", async () => {
+    consultar.mockReturnValue({ mutate: vi.fn(), isPending: false });
+    paged.mockReturnValue({ ...estado, search: "p-187", activeCount: 1 });
+    const client = new QueryClient();
+    const vista = <QueryClientProvider client={client}><BandejaRepsHistorico /></QueryClientProvider>;
+    const { rerender } = render(vista);
+    expect(await screen.findByRole("link", { name: /Ver cobro de F100/ })).toHaveAttribute("href", "/facturacion/factura?tab=cobros#cobro-cobro");
+    expect(screen.queryByText(/Ningún REP|0 REPs timbrados/)).toBeNull();
+    paged.mockReturnValue({ ...estado, search: "p-18", isStaleView: true });
+    rerender(<QueryClientProvider client={client}><BandejaRepsHistorico /></QueryClientProvider>);
+    expect(screen.queryByRole("link", { name: /Ver cobro/ })).toBeNull();
+  });
+
   it("ofrece consultar el SAT en móvil para una cancelación en trámite", () => {
     paged.mockReturnValue({ ...estado, rows: [rep], count: 1 });
     const mutate = vi.fn();
