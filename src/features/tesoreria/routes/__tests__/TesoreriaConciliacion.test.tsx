@@ -10,6 +10,7 @@
  * CerrarFacturaSinPagoDialog.test.tsx).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
 import { BrowserRouter, MemoryRouter } from "react-router";
 import { NuqsAdapter } from "nuqs/adapters/react-router/v8";
@@ -151,7 +152,10 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     const pagina = () => <NuqsTestingAdapter searchParams="?cuenta=cta-1&mes=2026-08">
       <MemoryRouter><TooltipProvider><TesoreriaConciliacion /></TooltipProvider></MemoryRouter>
     </NuqsTestingAdapter>;
-    const vista = render(pagina());
+    const client = new QueryClient();
+    const vista = render(pagina(), {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
     expect(consultaPdf).toHaveBeenLastCalledWith(["m-1", "m-2"], expect.objectContaining({ cuenta: "cta-1", mes: "2026-08" }));
     const crear = () => screen.queryByRole("button", { name: "Crear un movimiento nuevo en el auxiliar" });
     fireEvent.click(screen.getByText("¿Falta un pago?"));

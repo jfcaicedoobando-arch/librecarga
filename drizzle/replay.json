@@ -1984,5 +1984,13 @@
       "0249_comprobacion_aplicacion_0248.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0250_cobros_agrupados.sql",
+    "sha256": "8b7dfa6b102747c0dd66a58bf2ce9540abfe0c3f2eea02266f7d6a0f30869692",
+    "replays": [
+      "0250_cobros_agrupados.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

@@ -102,7 +102,12 @@ describe("Ronda 6 · cobertura complementaria tesorería", () => {
       id: "l1", fecha: "2026-10-05", referencia: "R1", concepto: "C", importe: 20, saldo: null, archivo: "a.pdf", ocurrencia: 1, revision: null,
       vinculos: [{ id: "vinc-aaaa", movimiento: "m1", importe: 10, motivo: "ok" }, { id: "vinc-bbbb", movimiento: "m2", importe: 10, motivo: "ok" }],
     };
-    render(<RevisarEvidencia cuenta="c1" linea={linea} ocupado={false} enviar={vi.fn()} datos={{ moneda: "MXN", cierre: null, filas: [linea], movimientos: [] }} />);
+    render(
+      <QueryClientProvider client={qc()}>
+        <RevisarEvidencia cuenta="c1" linea={linea} ocupado={false} enviar={vi.fn()}
+          datos={{ moneda: "MXN", cierre: null, filas: [linea], movimientos: [] }} />
+      </QueryClientProvider>,
+    );
     expect(screen.getByText("vinc-aaa")).toHaveClass("font-mono");
     expect(screen.getByText("vinc-bbb")).toHaveClass("font-mono");
   });

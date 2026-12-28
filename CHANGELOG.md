@@ -2,9 +2,13 @@
 
 ## Sin publicar
 
-## [13.824.143] - 2026-12-28
+## [13.824.144] - 2026-12-28
 
 - **Tesorería y Compras.** Busca la orden en todo el estado bancario y filtra los pagos por proveedor, folio, fecha o importe. El reparto muestra el saldo pendiente, los importes repetidos y las diferencias de fecha. Puedes revisar pagos y facturas antes de crear un movimiento manual. El pago en lote conserva el folio completo de cada factura.
+
+## [13.824.143] - 2026-12-28
+
+- **Tesorería y Facturación.** Revisa depósitos agrupados, compara saldos y conserva el aviso por versión del estado. Permite cotejar XML del ERP anterior, corregir un lote con autorización y documentar una bonificación por separado.
 
 ## [13.824.142] - 2026-12-28
 

@@ -8,6 +8,8 @@ import { FacturaResumenCard } from "@/features/facturacion/components/detalle/Fa
 import { FacturaReceptorCard } from "@/features/facturacion/components/detalle/FacturaReceptorCard";
 import { FacturaTimbradoCard } from "@/features/facturacion/components/detalle/FacturaTimbradoCard";
 import { FacturaConceptosTable } from "@/features/facturacion/components/detalle/FacturaConceptosTable";
+import { CfdiExterno } from "./CfdiExterno";
+import { ContextoExterno } from "./contextoExterno";
 import { PropuestaRepMcp } from "./PropuestaRepMcp";
 import { FacturaPagosSection } from "@/features/facturacion/components/detalle/FacturaPagosSection";
 
@@ -43,6 +45,17 @@ interface FacturaDetalleBodyProps {
   saldoError?: boolean;
 }
 
+function accionesDeOrigen(props: FacturaDetalleBodyProps, canEdit: boolean, vigente: boolean) {
+  const { factura } = props;
+  const externo = factura.externo;
+  const panel = externo && (
+    <CfdiExterno key={externo.revision} facturaId={factura.id} expediente={externo}
+      editable={canEdit && !props.saldoError} saldo={props.saldo ?? 0} />
+  );
+
+  return { externo, panel, editableNativo: canEdit && !externo, soloLectura: !vigente || !!externo };
+}
+
 export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
   const { factura, conceptosVivos, onRegistrarPago } = props;
   const vigente = esFacturaVigenteParaOperar(factura);
@@ -50,6 +63,8 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
   const puedeEditarBorrador = props.puedeEditarBorrador && vigente;
   const { data: pagos, isLoading: cargandoPagos, isError: errorPagos } = usePagosFactura(factura.id);
   const { data: notasCredito, isLoading: cargandoNotas, isError: errorNotas } = useNotasCreditoDeFactura(factura.id);
+
+  const { externo, panel, editableNativo, soloLectura } = accionesDeOrigen(props, canEdit, vigente);
 
   const tabs: DocumentoTabItem[] = [
     {
@@ -85,6 +100,7 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
       label: "Cliente y datos fiscales",
       content: (
         <>
+          {panel}
           {!!factura.cliente_id && (
             <FacturaReceptorCard
               clienteId={factura.cliente_id}
@@ -119,8 +135,9 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
       count: cargandoPagos || errorPagos ? undefined : pagos?.length,
       content: (
         <>
-          <PropuestaRepMcp pagos={pagos} cargando={cargandoPagos} error={errorPagos} organizacion={factura.organization_id}
-            factura={factura.id} editable={canEdit} />
+          {panel}
+          {!externo && <PropuestaRepMcp pagos={pagos} cargando={cargandoPagos} error={errorPagos} organizacion={factura.organization_id}
+            factura={factura.id} editable={canEdit} />}
           <FacturaPagosSection
             facturaId={factura.id}
             facturaNumero={factura.numero}
@@ -130,8 +147,8 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
             totalFactura={Number(factura.total)}
             moneda={factura.moneda}
             estadoFactura={factura.estado}
-            canEdit={canEdit}
-            soloLectura={!vigente}
+            canEdit={editableNativo}
+            soloLectura={soloLectura}
             onRegistrarPago={onRegistrarPago}
           />
         </>
@@ -142,22 +159,25 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
       label: "Notas de crédito",
       count: cargandoNotas || errorNotas ? undefined : notasCredito?.length,
       content: (
-        <FacturaNotasCreditoSeccion
-          facturaId={factura.id}
-          facturaNumero={factura.numero}
-          fechaFactura={factura.fecha_emision}
-          monedaFactura={factura.moneda}
-          tipoCambioFactura={resolverTcFacturaNc(factura.moneda, factura.tipo_cambio)}
-          saldoFactura={Number(props.saldo ?? factura.total)}
-          saldoError={props.saldoError}
-          uuidFacturaOriginal={factura.uuid_fiscal ?? null}
-          snapshotEmision={factura.snapshot_emision}
-          clienteNombre={factura.cliente_nombre}
-          rfcCliente={factura.rfc_cliente}
-          organizationId={factura.organization_id}
-          canEdit={canEdit}
-          soloLectura={!vigente}
-        />
+        <>
+          {panel}
+          <FacturaNotasCreditoSeccion
+            facturaId={factura.id}
+            facturaNumero={factura.numero}
+            fechaFactura={factura.fecha_emision}
+            monedaFactura={factura.moneda}
+            tipoCambioFactura={resolverTcFacturaNc(factura.moneda, factura.tipo_cambio)}
+            saldoFactura={Number(props.saldo ?? factura.total)}
+            saldoError={props.saldoError}
+            uuidFacturaOriginal={factura.uuid_fiscal ?? null}
+            snapshotEmision={factura.snapshot_emision}
+            clienteNombre={factura.cliente_nombre}
+            rfcCliente={factura.rfc_cliente}
+            organizationId={factura.organization_id}
+            canEdit={editableNativo}
+            soloLectura={soloLectura}
+          />
+        </>
       ),
     },
     {
@@ -167,6 +187,7 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
     },
   ];
 
-  return <DocumentoTabs key={`${factura.organization_id}:${factura.id}:${vigente}`} tabs={tabs} />;
+  return <ContextoExterno.Provider value={externo}>
+    <DocumentoTabs key={`${factura.organization_id}:${factura.id}:${vigente}`} tabs={tabs} />
+  </ContextoExterno.Provider>;
 }
-

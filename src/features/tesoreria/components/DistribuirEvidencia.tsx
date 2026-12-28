@@ -1,11 +1,13 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatDate } from "@/lib/formatters";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
-import { centavos, fechaHistorica, libre, partida, resto, type AccionBanco, type Bandeja, type Linea } from "../domain/evidencia";
-import { importeInvalido } from "../domain/busquedaBancaria";
+import { centavos, fechaHistorica, libre, resto, type AccionBanco, type Bandeja, type Linea } from "../domain/evidencia";
+import { useRepartoCobros, type ParametrosReparto } from "../hooks/useRepartoCobros";
+import { useCobrosDelDia } from "../hooks/useCobrosDelDia";
+import { GruposCobros, SaldosDistribucion } from "./GruposCobros";
 import { AyudaApunte } from "./AyudaApunte";
 import { ListaDistribucion } from "./ListaDistribucion";
 
@@ -43,13 +45,11 @@ function Resumen({ linea, total, saldo, cantidad, moneda }: {
   );
 }
 
-interface Props {
+interface Props extends ParametrosReparto {
+  avisoId?: string;
+  expediente?: (partidas: { movimiento: string; importe: number }[]) => ReactNode;
   captura?: ReactNode;
-  linea: Linea;
-  datos: Bandeja;
   enviar: (tipo: AccionBanco, datos: object) => void;
-  detalle: string;
-  aclaracion: boolean;
   irANota: () => void;
 }
 
@@ -79,42 +79,55 @@ function distribuible(datos: Bandeja, l: Linea) {
   return resto(l) > 0 && !l.revision?.historica && !fechaHistorica(datos, l.fecha);
 }
 
-export function DistribuirEvidencia({ linea: l, datos, enviar, detalle, aclaracion, captura, irANota }: Props) {
-  const [montos, aplicar] = useState<Record<string, string>>({});
-  if (!distribuible(datos, l)) return null;
-  const opciones = datos.movimientos.filter(
-    (m) => libre(m) > 0 && !fechaHistorica(datos, m.fecha) && Math.sign(m.importe) === Math.sign(l.importe),
-  );
+export function DistribuirEvidencia(props: Props) {
+  const { cuenta, datos, linea } = props;
+  if (!distribuible(datos, linea)) return null;
+  return cuenta && linea.importe > 0 && (!datos.cierre || datos.cierre < linea.fecha)
+    ? <ConLibro {...props} cuenta={cuenta} /> : <Reparto {...props} />;
+}
+
+function ConLibro(props: Props & { cuenta: string }) {
+  const libro = useCobrosDelDia(props.cuenta, props.linea.fecha);
+  return <Reparto {...props} libro={libro} />;
+}
+
+function Reparto(props: Props & { libro?: ReturnType<typeof useCobrosDelDia> }) {
+  const { linea: l, datos, enviar, detalle, captura, expediente, libro, irANota, aclaracion } = props;
+  // Los filtros sólo cambian la vista. El reparto y los bloqueos usan la lista completa.
+  const { opciones, montos, sugerencia, opcionesGrupo, cambio, partidas, total, saldo, disponible,
+    faltaSoporte, invalida, invalido, sinConfirmar, sugerir, manual, limpiar, confirmar } = useRepartoCobros(props);
   const coincide = (m: (typeof opciones)[number]) => m.fecha === l.fecha && libre(m) === resto(l);
   const primeras = opciones.filter(coincide);
-  // Los filtros sólo cambian la vista. El reparto y las restricciones siempre usan la lista completa.
-  const partidas = opciones
-    .filter((m) => Number(montos[m.id]) > 0)
-    .map((m) => partida(l, m, Number(montos[m.id]), detalle));
-  const total = partidas.reduce((a, x) => a + centavos(x.importe), 0);
-  const saldo = resto(l) - total;
-  const invalida = opciones.some(m => importeInvalido(m, montos[m.id]));
-  const bloqueada = l.revision?.aclaracion || aclaracion || invalida;
-  const puedeCrear = !primeras.length && !bloqueada && !total;
+  const puedeCrear = !primeras.length && !invalida && !total;
   return (
     <section className="space-y-3 rounded-md border p-3" aria-label="Vincular con el auxiliar">
       <SectionHeading as="h3" variant="subsection">Vincular con el auxiliar</SectionHeading>
       <p className="font-medium [overflow-wrap:anywhere]">{l.concepto}</p>
       <Resumen linea={l} total={total} saldo={saldo} cantidad={partidas.length} moneda={datos.moneda} />
       <AvisoLote datos={datos} linea={l} />
+      <p className="tabular-nums">Pendiente actual del PDF {formatoImporteRevision(resto(l) / 100, datos.moneda)}</p>
       <p>Revisa la referencia y la contraparte antes de elegir uno o varios apuntes.</p>
+      {libro?.isError && <p role="status">No se pudo consultar el libro de pagos. Revisa los apuntes manualmente.</p>}
+      <GruposCobros {...opcionesGrupo} moneda={datos.moneda} seleccion={sugerencia} elegir={sugerir} />
+      {cambio && <p role="alert">Cambió el grupo. Revisa los cobros y vuelve a seleccionarlos.</p>}
+      {Object.values(montos).some(Boolean) && (
+        <Button type="button" size="sm" variant="ghost" onClick={limpiar}>Limpiar reparto</Button>
+      )}
       {primeras.length > 0 && <p className="font-medium">Misma fecha e importe disponible · {primeras.length}</p>}
       {opciones.length ? (
         <ListaDistribucion opciones={[...primeras, ...opciones.filter(m => !coincide(m))]} exactas={primeras.length}
           fecha={l.fecha} saldo={saldo} moneda={datos.moneda} montos={montos}
-          aplicar={(id, valor) => aplicar(prev => ({ ...prev, [id]: valor }))} />
+          aplicar={manual} />
       ) : (
         <p>Sin apuntes disponibles. Comprueba la cuenta y la fecha o registra una aclaración.</p>
       )}
-      <Avisos invalida={invalida} aclaracion={aclaracion} faltaNota={total > 0 && !detalle.trim()} irANota={irANota} />
+      <SaldosDistribucion saldo={saldo} disponible={disponible} moneda={datos.moneda} />
+      {expediente?.(partidas)}
+      {faltaSoporte && <p role="status">Completa el expediente para vincular el grupo.</p>}
+      <Avisos invalida={invalido} aclaracion={aclaracion} faltaNota={total > 0 && !detalle.trim()} irANota={irANota} />
       <Button type="button" className="h-auto min-h-11 max-w-full whitespace-normal"
-        disabled={bloqueada || !detalle.trim() || !total || saldo < 0}
-        onClick={() => enviar("confirmar", { modo: "remesa", partidas })}
+        disabled={invalida || sinConfirmar}
+        onClick={() => void confirmar(() => enviar("confirmar", { modo: "remesa", partidas, ...(sugerencia && { expediente: true, avisoId: props.avisoId }) }))}
       >
         {etiqueta(total, saldo, partidas.length, l.importe, datos.moneda)}
       </Button>
