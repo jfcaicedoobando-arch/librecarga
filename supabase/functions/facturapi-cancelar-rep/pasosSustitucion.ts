@@ -29,7 +29,7 @@ export interface Pasos {
 }
 
 function exigirVigente(doc: FacturapiInvoiceLike) {
-  if (doc.status !== "valid" || (doc.cancellation_status ?? "none") !== "none") throw new Error("rep_no_vigente");
+  if (doc.status !== "valid" || doc.cancellation_status !== "none") throw new Error("rep_no_vigente");
 }
 
 async function emitir(p: Pasos) {

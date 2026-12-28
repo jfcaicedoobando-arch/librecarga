@@ -171,6 +171,7 @@ $PSQL -f supabase/tests/rls/_ci_preserve_auditoria_47_acl.sql
 $PSQL -f supabase/tests/rls/_ci_preserve_auditoria_116_acl.sql
 $PSQL -f supabase/tests/rls/_ci_preserve_auditoria_185_acl.sql
 $PSQL -f supabase/tests/rls/_ci_preserve_mcp_expediente_acl.sql
+$PSQL -f supabase/tests/rls/_ci_preserve_sustitucion_rep_acl.sql
 )
 
 # Verify RLS coverage
