@@ -80,7 +80,6 @@ export function useVinculosPdfPorMovimiento(movimientoIds: readonly string[], pe
       const estado = clave && cliente.getQueryState<Bandeja>(clave);
       return estado?.status === "success" && estado.fetchStatus === "idle" ? estado.data?.filas : undefined;
     },
-    () => undefined,
   );
   const pdf = habilitada && consulta.isSuccess && !consulta.isFetching ? consulta.data ?? undefined : undefined;
   const data = useMemo(() => marcarDirectos(pdf, periodo, filas), [pdf, periodo, filas]);
