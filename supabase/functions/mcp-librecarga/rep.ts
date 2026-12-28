@@ -2,6 +2,9 @@ import { z } from "npm:zod@4.6.7";
 import { prepararSustitucion, revisionSustitucion } from "../_shared/documentoSustituto.ts";
 import type { Invoke } from "./handler.ts";
 
+// Algunas empresas históricas usan identificadores PostgreSQL sin bits de versión RFC.
+// Sólo provienen de la RPC privada. Las entradas MCP siguen exigiendo UUID de cuenta y REP.
+const organizacion = z.guid().refine(v => v !== "00000000-0000-0000-0000-000000000000");
 const id = z.uuid().transform((v) => v.toLowerCase());
 const base = { cuenta: id, original: id.describe("UUID del REP original, incluso después del canje.") };
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
@@ -34,7 +37,7 @@ export const herramientasRep = [
 const fuente = z.object({
   emisor: z.string().min(1), versionBanco: digest, conciliado: z.literal(true), movimiento: z.uuid(), abono: z.number(),
   pago: z.object({
-    id: z.uuid(), organization_id: z.uuid(), factura_id: z.uuid(), updated_at: z.string(),
+    id: z.uuid(), organization_id: organizacion, factura_id: z.uuid(), updated_at: z.string(),
     uuid_rep: z.uuid(), facturapi_rep_id: z.string(), rep_xml_backup_path: z.string(), fecha_pago: z.iso.date(),
     forma_pago: z.string(), moneda: z.string(), monto: z.number().positive(), monto_aplicado_factura: z.number().positive(),
     tipo_cambio: z.number().nullable().transform(v => v ?? 0), ambiente: z.enum(["live", "sandbox"]),
@@ -76,7 +79,7 @@ async function resumen(datos: Datos, raw: unknown, descargar: Descargar) {
 }
 
 async function comprobarAcuse(org: unknown, r: z.infer<typeof estado>, descargar: Descargar) {
-  const scope = z.uuid().safeParse(org);
+  const scope = organizacion.safeParse(org);
   if (!scope.success || !r.acuseArchivado || !r.sustituto || r.fase !== "finalizada") return null;
   const archivo = await descargar(scope.data + "/rep/" + r.original.toUpperCase() + "-acuse.xml");
   if (!archivo || archivo.size > 2_000_000) return null;
