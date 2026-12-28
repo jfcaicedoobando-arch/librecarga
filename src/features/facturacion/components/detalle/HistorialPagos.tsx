@@ -50,7 +50,7 @@ function AvisoRep({ pago, estado, revisar }: { pago: PagoRow; estado: EstadoRepA
     <Alert role="status" variant={verificado ? "info" : "warning"}>
       <Icono className="size-5" aria-hidden />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1 basis-80">
+        <div className="min-w-0 w-80 grow">
           <AlertTitle className="wrap-anywhere leading-snug">
             {folio}{estado.folio && " → " + estado.folio} · {titulo}
           </AlertTitle>

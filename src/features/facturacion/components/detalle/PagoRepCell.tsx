@@ -159,18 +159,18 @@ export function PagoRepCell({
         <CfdiEstadoBadge tono="timbrada" mono className="max-w-full shrink-0 whitespace-nowrap">
           {label}
         </CfdiEstadoBadge>
-        <div className="flex flex-wrap items-center gap-0.5 sm:gap-1.5">
+        <div className="flex flex-wrap items-center gap-0.5 sm:gap-2">
           <Hint label="Previsualizar PDF del REP">
             <Button
-              variant="outline" size="icon" className="size-11 md:size-8"
+              variant="outline" size="icon" className="size-11 md:h-8 md:w-8"
               aria-label="Previsualizar PDF del REP"
               onClick={(e) => { e.stopPropagation(); onPreview(pagoId, label); }}
             >
               <Eye className="size-4" />
             </Button>
           </Hint>
-          <FacturaDownloadButton stored={null} kind="pdf" pagoId={pagoId} size="icon" className="size-11 md:size-8" />
-          <FacturaDownloadButton stored={null} kind="xml" pagoId={pagoId} size="icon" className="size-11 md:size-8" />
+          <FacturaDownloadButton stored={null} kind="pdf" pagoId={pagoId} size="icon" className="size-11 md:h-8 md:w-8" />
+          <FacturaDownloadButton stored={null} kind="xml" pagoId={pagoId} size="icon" className="size-11 md:h-8 md:w-8" />
         </div>
       </div>
     );

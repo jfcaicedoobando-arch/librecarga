@@ -78,7 +78,7 @@ function columnas(props: Omit<Props, "pagos">): ColumnDef<PagoRow, unknown>[] {
       cell: ({ row }) => (
         <div className="space-y-1">
           <div className="font-medium tabular-nums">{formatDate(row.original.fecha_pago)}</div>
-          <div className="max-w-48 text-body-sm text-muted-foreground">
+          <div className="max-w-52 text-body-sm text-muted-foreground">
             {labelDeCatalogo(FORMAS_PAGO_SAT, row.original.forma_pago)}
           </div>
           {esPagoAnulado(row.original) && <div className="text-label text-muted-foreground">Anulado</div>}
