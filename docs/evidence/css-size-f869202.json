@@ -1,0 +1,106 @@
+{
+  "sourceSha": "f86920279956e80deed8383d84aea27cb3283e38",
+  "trackedWorktreeStatus": "",
+  "lockSha256": "ae9d9c18e85e86b8a1378e333a873af705a6054df4e8fc8384b7bb5e6a99f227",
+  "toolSha256": {
+    "measure": "5525b89827632e233976b3b95635127c4dd353bba335d33526f095eaf5d14c98",
+    "compression": "d27dfc942e18f83249b7ce09590abef3e81ca22034a03169df032ab9de5faaee"
+  },
+  "runtime": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v26.13.0",
+    "bun": "1.4.4",
+    "zlib": "1.3.2.1-motley-456ae73",
+    "brotli": "1.2.0"
+  },
+  "compression": {
+    "gzipLevel": 9,
+    "brotliQuality": 11,
+    "brotliMode": "text",
+    "brotliSizeHint": "input bytes"
+  },
+  "build": {
+    "command": "node node_modules/vite/bin/vite.js build --mode production",
+    "environment": {
+      "BUILD_SOURCEMAPS": "false",
+      "ANALYZE": "false",
+      "CI_REPORT_COMPRESSED_SIZE": "false",
+      "SENTRY_AUTH_TOKEN": "unset"
+    },
+    "cleanedBeforeEachRun": [
+      "dist",
+      "node_modules/.vite",
+      "node_modules/.vite-temp"
+    ],
+    "dependencyInstall": "bun install --frozen-lockfile --ignore-scripts (before this command)"
+  },
+  "runs": [
+    {
+      "run": 1,
+      "files": [
+        {
+          "file": "index-_VXPW_Vb.css",
+          "sha256": "708b1e55696c6e8e244dbb486bc5eb3e2c2777b835af5068c491a1d7ff79a885",
+          "raw": 210163,
+          "gzip": 30031,
+          "brotli": 22884
+        }
+      ],
+      "total": {
+        "raw": 210163,
+        "gzip": 30031,
+        "brotli": 22884
+      }
+    },
+    {
+      "run": 2,
+      "files": [
+        {
+          "file": "index-_VXPW_Vb.css",
+          "sha256": "708b1e55696c6e8e244dbb486bc5eb3e2c2777b835af5068c491a1d7ff79a885",
+          "raw": 210163,
+          "gzip": 30031,
+          "brotli": 22884
+        }
+      ],
+      "total": {
+        "raw": 210163,
+        "gzip": 30031,
+        "brotli": 22884
+      }
+    },
+    {
+      "run": 3,
+      "files": [
+        {
+          "file": "index-_VXPW_Vb.css",
+          "sha256": "708b1e55696c6e8e244dbb486bc5eb3e2c2777b835af5068c491a1d7ff79a885",
+          "raw": 210163,
+          "gzip": 30031,
+          "brotli": 22884
+        }
+      ],
+      "total": {
+        "raw": 210163,
+        "gzip": 30031,
+        "brotli": 22884
+      }
+    }
+  ],
+  "range": {
+    "raw": {
+      "min": 210163,
+      "max": 210163
+    },
+    "gzip": {
+      "min": 30031,
+      "max": 30031
+    },
+    "brotli": {
+      "min": 22884,
+      "max": 22884
+    }
+  },
+  "identicalCss": true
+}

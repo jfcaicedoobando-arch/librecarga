@@ -1,5 +1,37 @@
 # Presupuesto del CSS emitido
 
+## Revisión de gzip del 28 de diciembre de 2026
+
+La versión 13.824.146 dejó 28 bytes libres en gzip. En el
+[PR #741](https://github.com/jfcaicedoobando-arch/librecarga/actions/runs/51984335790/job/160728048690)
+el CSS comprimido medía 29 809 bytes. Las compilaciones de los PR
+[#761](https://github.com/jfcaicedoobando-arch/librecarga/actions/runs/52326494298/job/161834578532),
+[#760](https://github.com/jfcaicedoobando-arch/librecarga/actions/runs/52330680946/job/161849096215) y
+[#768](https://github.com/jfcaicedoobando-arch/librecarga/actions/runs/52344904124/job/161898160650)
+midieron 30 028, 30 039 y 30 031 bytes respectivamente. La tarjeta de pagos
+reutilizó estilos existentes y redujo el tamaño en 8 bytes frente al PR #760.
+
+Se ejecutó `node scripts/measure-css-builds.mjs` en una copia limpia de
+[`f869202`](https://github.com/jfcaicedoobando-arch/librecarga/commit/f86920279956e80deed8383d84aea27cb3283e38)
+con Node 26.13.0, Bun 1.4.4 y las dependencias del archivo de bloqueo.
+Las [tres mediciones](../evidence/css-size-f869202.json) dieron el mismo archivo
+y el mismo SHA-256. Para gzip se recuperó el margen original del 2 % sobre el
+máximo observado, redondeado hacia arriba, con `ceil(30031 × 1.02) = 30632`.
+
+| Métrica en bytes | Medición en las tres compilaciones | Límite anterior | Límite tras la revisión | Margen |
+| --- | ---: | ---: | ---: | ---: |
+| Sin comprimir | 210 163 | 210 851 | 210 851 | 688 |
+| gzip nivel 9 | 30 031 | 30 059 | 30 632 | 601 |
+| Brotli calidad 11 | 22 884 | 22 965 | 22 965 | 81 |
+
+Solo cambia el límite de gzip. Los tres controles siguen siendo independientes.
+Un cambio puede superar el límite de Brotli o el de CSS sin comprimir antes
+de consumir los 601 bytes de margen gzip. Se debe investigar el origen del
+crecimiento antes de modificar otro límite. El archivo
+[`css-size-budget.json`](../../scripts/css-size-budget.json) contiene los límites vigentes.
+
+## Medición inicial de octubre de 2026
+
 Medido el **2026-10-16** sobre `main` en
 [`fc1a74fbefaa2864dc6d46f8b09ebfc7a7d93101`](https://github.com/jfcaicedoobando-arch/elogistix/commit/fc1a74fbefaa2864dc6d46f8b09ebfc7a7d93101).
 Este cambio añade medición y una guardia; no cambia CSS del producto, clases,
