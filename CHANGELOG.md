@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.148] - 2026-12-28
+
+- **Tesorería.** Al autorizar una propuesta en Conciliación, la lista de movimientos del mes se actualiza sin perder los vínculos al PDF ni mostrar un aviso de conexión por error.
+
 ## [13.824.147] - 2026-12-28
 
 - **Facturación y MCP.** En el histórico de REP, busca el sustituto timbrado por folio o UUID y abre su cobro mientras se resuelve la cancelación. El MCP localiza la factura por ambos UUID en la cuenta del cobro. Las facturas pagadas con un remanente menor a medio centavo muestran saldo cero en la consulta.
