@@ -1716,6 +1716,13 @@
       "when": 1798434000000,
       "tag": "0244_sustitucion_rep",
       "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1798437271796,
+      "tag": "0245_comprobacion_aplicacion_0244",
+      "breakpoints": true
     }
   ]
 }

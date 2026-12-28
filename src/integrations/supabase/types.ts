@@ -12215,6 +12215,101 @@ export type Database = {
         }
         Relationships: []
       }
+      sustituciones_rep: {
+        Row: {
+          actor: string
+          acuse: string | null
+          cancela: string | null
+          cerrado: string | null
+          creado: string
+          fase: string
+          folio: number | null
+          id: string
+          organization_id: string
+          original: string
+          pago_id: string
+          proveedor_nuevo: string | null
+          proveedor_original: string
+          respaldo_nuevo: string | null
+          respaldo_original: string
+          revision: string
+          serie: string | null
+          solicitado: string | null
+          sustituto: string | null
+          timbrado: string | null
+          version_pago: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor: string
+          acuse?: string | null
+          cancela?: string | null
+          cerrado?: string | null
+          creado?: string
+          fase?: string
+          folio?: number | null
+          id?: string
+          organization_id: string
+          original: string
+          pago_id: string
+          proveedor_nuevo?: string | null
+          proveedor_original: string
+          respaldo_nuevo?: string | null
+          respaldo_original: string
+          revision: string
+          serie?: string | null
+          solicitado?: string | null
+          sustituto?: string | null
+          timbrado?: string | null
+          version_pago: string
+        }
+        Update: {
+          actor?: string
+          acuse?: string | null
+          cancela?: string | null
+          cerrado?: string | null
+          creado?: string
+          fase?: string
+          folio?: number | null
+          id?: string
+          organization_id?: string
+          original?: string
+          pago_id?: string
+          proveedor_nuevo?: string | null
+          proveedor_original?: string
+          respaldo_nuevo?: string | null
+          respaldo_original?: string
+          revision?: string
+          serie?: string | null
+          solicitado?: string | null
+          sustituto?: string | null
+          timbrado?: string | null
+          version_pago?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sustituciones_rep_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "pagos_factura"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sustituciones_rep_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "v_pagos_rep_pendientes"
+            referencedColumns: ["pago_id"]
+          },
+          {
+            foreignKeyName: "sustituciones_rep_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "v_reps_historico"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tipos_cambio_dof: {
         Row: {
           created_at: string
