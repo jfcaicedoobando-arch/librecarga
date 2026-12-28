@@ -1,3 +1,4 @@
+import { safeError, failure } from "./errores.ts";
 import { listTools, toolCall, withLinks } from "./tools.ts";
 import { oauthToolOutput } from "./privacy.ts";
 import type { OAuthAccess } from "./oauth.ts";
@@ -8,7 +9,7 @@ export type Invoke = (hash: string, action: string, args: Data) => Promise<Resul
 const modern = "2026-07-28";
 const legacy = "2025-11-25";
 const versions = [modern, legacy, "2025-06-18", "2025-03-26"];
-const serverInfo = { name: "librecarga", version: "1.0.0" };
+const serverInfo = { name: "librecarga", version: "1.1.0" };
 const capabilities = { tools: {} };
 const MAX_BYTES = 16_384;
 
@@ -37,33 +38,6 @@ async function body(req: Request) {
 async function hash(token: string) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-function safeError(code?: string) {
-  switch (code) {
-    case "MCP_EXISTENTE":
-      return "Ya hay un registro posible. Revisa el movimiento y propone sólo el vínculo.";
-    case "MCP_AMBIGUA":
-      return "Revisa la referencia, las coincidencias y las aclaraciones en LibreCarga.";
-    case "MCP_PERIODO":
-      return "Fecha futura o periodo cerrado.";
-    case "MCP_FACTURA":
-      return "Revisa la factura, su aprobación, fecha, moneda y saldo.";
-    case "MCP_IMPORTE":
-      return "Verifica la cuenta, saldo, signo, moneda y tipo de cambio.";
-    case "MCP_CLAVE":
-      return "La clave corresponde a otro intento. Recupera la propuesta original.";
-    case "MCP_LIMITE":
-      return "Se alcanzó el límite. Espera un minuto.";
-    case "MCP_VERSION":
-      return "El estado cambió de versión. Consulta la cobertura y reinicia la revisión.";
-    case "MCP_PROYECCION":
-      return "Las filas del auxiliar difieren de la lectura verificada. Revisa el estado en LibreCarga.";
-    case "MCP_RANGO":
-      return "Revisa la cuenta y limita el rango al periodo solicitado.";
-    default:
-      return "No se completó la solicitud. Verifica el acceso y los datos en LibreCarga.";
-  }
 }
 
 type OAuthSession = OAuthAccess & { tools: (tools: ReturnType<typeof listTools>) => unknown[] };
@@ -223,36 +197,4 @@ async function dispatchTool(params: Data, { write, digest, invoke, base, oauth }
     base,
   );
   return result({ structuredContent: output, content: [{ type: "text", text: JSON.stringify(output) }] });
-}
-
-function failure(code: unknown) {
-  const known = [
-    "MCP_ACCESO",
-    "MCP_OAUTH_ACCESS",
-    "MCP_DATOS",
-    "MCP_CLAVE",
-    "MCP_AMBIGUA",
-    "MCP_REVISAR",
-    "MCP_EXISTENTE",
-    "MCP_PERIODO",
-    "MCP_FACTURA",
-    "MCP_IMPORTE",
-    "MCP_VERSION",
-    "MCP_PROYECCION",
-    "MCP_RANGO",
-    "MCP_LIMITE",
-  ];
-  const error = typeof code === "string" && known.includes(code) ? code : "MCP_ERROR";
-  return {
-    error,
-    retryable: error === "MCP_LIMITE",
-    nextAction:
-      error === "MCP_VERSION"
-        ? "refresh"
-        : error === "MCP_LIMITE"
-          ? "wait"
-          : error === "MCP_RANGO"
-            ? "narrow"
-            : "review_in_erp",
-  };
 }

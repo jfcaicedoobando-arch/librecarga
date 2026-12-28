@@ -36,6 +36,15 @@ En una conexión OAuth, la autorización nueva admite hasta siete días. Para re
 
 Con los envíos pausados, usa `lc_previsualizar_correccion_cobro` indicando `cuenta`, `statementId`, `version`, `linea` y `pago`. Contrasta el inicio de la cuenta, la fecha, la moneda y el importe. Abre el enlace del cobro, selecciona **Ver cobro en Tesorería** y revisa ahí la corrección. La vista previa es informativa. Tesorería vuelve a comprobar el permiso, el estado de los envíos y las versiones antes de guardar. Evita duplicar el cobro.
 
+### Sustituir un REP por diferencia de conversión
+
+1. Identifica la cuenta y el UUID original del REP en el cobro. Usa `lc_previsualizar_sustitucion_rep` con `cuenta` y `original`. Revisa la diferencia (REP menos cobro), la moneda de cada importe, la equivalencia, la parcialidad y el saldo. La vista usa el XML archivado y pide un abono único conciliado y aplicado por el total del cobro. Si el perfil fiscal, las aplicaciones o el XML requieren revisión, remite el caso a Contabilidad.
+2. Con permiso de preparación y tras revisar la diferencia, llama a `lc_preparar_sustitucion_rep` con los mismos datos, la `revision` recibida y una `clave` UUID única. El servidor vuelve a cotejar los importes. Conserva la `solicitud`. Reutiliza la clave solo para recuperar el mismo intento. La propuesta dura hasta 30 minutos, limitada por el vencimiento del acceso.
+3. Abre `enlaceRevision` en la factura y selecciona **Revisar sustitución** en **Cobros**. El revisor autorizado comprueba la vigencia fiscal, valida los importes y decide en LibreCarga si timbra el sustituto. Después de validar el XML, revisa ambos UUID y decide por separado si solicita cancelar el original. El enlace nunca autoriza estas acciones. Si el intento ya está en curso, usa **Actualizar estado** en el ERP.
+4. Consulta `lc_consultar_sustitucion_rep` con la misma cuenta y el UUID original. Para conocer también el estado de tu propuesta, añade `solicitud` desde la credencial que la generó. El seguimiento indica el último estado local, los UUID, la conciliación y la huella del acuse archivado cuando el XML contiene el UUID original. La huella identifica el archivo y no certifica su validez ante el SAT. Si hay rechazo o falta evidencia, pasa el caso a Contabilidad sin repetir el timbrado.
+
+Una sustitución conserva el cobro. No registres otro pago ni desvincules el banco. El MCP no dispone de herramientas para emitir, cancelar, aprobar, exportar XML ni reactivar envíos.
+
 ### Privacidad y reintentos
 
 Los listados bancarios omiten referencias libres para las claves y OAuth. Los errores de negocio incluyen `error`, `retryable` y `nextAction`. Si se desconoce el resultado de una preparación, recupera la solicitud con la credencial original y la misma clave de intento. Una renovación permite consultar las operaciones vigentes según el permiso actual, sin transferir las propuestas de otra credencial.

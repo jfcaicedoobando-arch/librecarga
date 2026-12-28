@@ -35,6 +35,7 @@ interface PagoRow {
 function validarBodyRep(body: ReqBody, json: JsonFn): Response | null {
   if (!body.pago_id) return json({ error: "pago_id_required" }, 400);
   if (body.sustitucion !== undefined) return body.motivo == null ? null : json({ error: "accion_ambigua" }, 400);
+  if (body.propuestaMcp !== undefined) return json({ error: "accion_ambigua" }, 400);
   if (!body.motivo || !MOTIVOS_CANCELACION_SAT.has(body.motivo)) {
     return json({ error: "motivo_invalido", message: "Motivo debe ser 01, 02, 03 o 04." }, 400);
   }

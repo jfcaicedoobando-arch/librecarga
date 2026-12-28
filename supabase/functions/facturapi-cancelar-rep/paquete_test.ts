@@ -14,13 +14,14 @@ async function revisar(entrada: URL, carpeta: string, visitados: Set<string>) {
   }
 }
 
-for (const funcion of ["facturapi-cancelar-rep", "facturapi-emitir-rep", "facturapi-cancelar"]) {
+for (const funcion of ["facturapi-cancelar-rep", "facturapi-emitir-rep", "facturapi-cancelar", "mcp-librecarga"]) {
   Deno.test("Paquete aislado · " + funcion, async () => {
     const carpeta = new URL("../" + funcion + "/", import.meta.url);
     const visitados = new Set<string>();
     await revisar(new URL("index.ts", carpeta), carpeta.href, visitados);
     const usa = (nombre: string) => visitados.has(new URL("../_shared/" + nombre, import.meta.url).href);
+    assertEquals(usa("documentoSustituto.ts"), ["facturapi-cancelar-rep", "mcp-librecarga"].includes(funcion));
     assertEquals(usa("importeRep.ts"), funcion !== "facturapi-cancelar");
-    assertEquals(usa("descargarAcuse.ts"), funcion !== "facturapi-emitir-rep");
+    assertEquals(usa("descargarAcuse.ts"), ["facturapi-cancelar", "facturapi-cancelar-rep"].includes(funcion));
   });
 }

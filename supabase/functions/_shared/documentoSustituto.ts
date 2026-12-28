@@ -1,8 +1,8 @@
-import { atributo, importe, nodos, seccion } from "../_shared/xmlConciliacionCfdi.ts";
-import { conciliarRepIsr, type PrevalidacionRepIsr } from "../_shared/conciliarRepIsr.ts";
-import type { DocumentoFacturapiIsr } from "../_shared/conciliarCfdiIsr.ts";
-import type { ImpuestoRepIsr } from "../_shared/impuestosRepIsr.ts";
-import { equivalenciaDelCobro, formaPagoRepObligatoria } from "../_shared/importeRep.ts";
+import { atributo, importe, nodos, seccion } from "./xmlConciliacionCfdi.ts";
+import { conciliarRepIsr, type PrevalidacionRepIsr } from "./conciliarRepIsr.ts";
+import type { DocumentoFacturapiIsr } from "./conciliarCfdiIsr.ts";
+import type { ImpuestoRepIsr } from "./impuestosRepIsr.ts";
+import { equivalenciaDelCobro, formaPagoRepObligatoria } from "./importeRep.ts";
 
 export interface Cobro {
   id: string; organization_id: string; factura_id: string; updated_at: string;
@@ -103,4 +103,14 @@ export function validarSustituto(datos: ReturnType<typeof prepararSustitucion>, 
     campo(ligado.etiqueta, "UUID").toUpperCase() !== datos.vista.original ||
     remoto.uuid?.toUpperCase() === datos.vista.original || !remoto.folio_number) throw new Error("relacion_incorrecta");
   return conciliarRepIsr(datos.esperado, claim, remoto, limpio).uuid;
+}
+
+async function huella(valor: unknown) {
+  const bytes = new TextEncoder().encode(JSON.stringify(valor));
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+    b => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function revisionSustitucion(p: Cobro, orgPac: string, propuesta: ReturnType<typeof prepararSustitucion>) {
+  return huella([p.organization_id, p.id, p.updated_at, p.facturapi_rep_id, orgPac, propuesta]);
 }

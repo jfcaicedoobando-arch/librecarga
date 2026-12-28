@@ -187,6 +187,80 @@ SET LOCAL ROLE postgres;
 UPDATE public.facturas SET ambiente='sandbox' WHERE id='aa280000-0000-4000-8000-000000000004';
 UPDATE public.pagos_factura SET ambiente='sandbox',facturapi_rep_id='original',rep_xml_backup_path='anterior.xml'
  WHERE id=current_setting('test.cobro')::uuid;
+-- Propuesta fiscal independiente del buzón de movimientos. Nunca modifica pagos.
+INSERT INTO public.user_roles(user_id,role) VALUES('aa280000-0000-4000-8000-000000000002','contador') ON CONFLICT DO NOTHING;
+UPDATE public.lp_connections SET company='empresa',credential='simulada',suspended=false,remote_suspended=false
+ WHERE org='aa280000-0000-4000-8000-000000000001';
+INSERT INTO public.facturapi_credenciales(organization_id,facturapi_org_id) VALUES('aa280000-0000-4000-8000-000000000001','org-qa')
+ ON CONFLICT(organization_id) DO UPDATE SET facturapi_org_id='org-qa';
+UPDATE public.pagos_factura SET rep_xml_backup_path=organization_id||'/rep/'||uuid_rep||'.xml'
+ WHERE id=current_setting('test.cobro')::uuid;
+UPDATE public.bbva_movimientos SET estado_conciliacion='Conciliado',conciliado_por=auth.uid(),conciliado_at=now()
+ WHERE pago_factura_id=current_setting('test.cobro')::uuid;
+DO $test$
+DECLARE p public.pagos_factura; k text; lectura text; args jsonb; v jsonb; d jsonb; id_ uuid; a uuid;
+BEGIN
+ SELECT * INTO STRICT p FROM public.pagos_factura WHERE id=current_setting('test.cobro')::uuid;
+ IF has_table_privilege('authenticated','public.mcp_propuestas_rep','SELECT,INSERT,UPDATE,DELETE')
+ OR has_table_privilege('service_role','public.mcp_propuestas_rep','INSERT')
+ OR has_function_privilege('authenticated','public.mcp_validar_propuesta_rep(uuid,uuid,uuid,uuid,text)','EXECUTE')
+ OR has_function_privilege('service_role','public._mcp_rep_fuente(uuid,uuid,uuid)','EXECUTE')
+ THEN RAISE EXCEPTION 'Permisos de propuesta'; END IF;
+ SET LOCAL ROLE authenticated;
+ v:=public.mcp_erp(p.organization_id,'crear','{"preparar":true}');
+ a:=(v->>'id')::uuid;
+ k:=encode(sha256(convert_to(v->>'token','UTF8')),'hex');
+ lectura:=encode(sha256(convert_to(public.mcp_erp(p.organization_id,'crear','{"preparar":false}')->>'token','UTF8')),'hex');
+ RESET ROLE;
+ args:=jsonb_build_object('vista','rep_fuente','original',p.uuid_rep,'cuenta',p.cuenta_bancaria_id);
+ v:=public.mcp_servicio(lectura,'consultar',args);
+ IF v#>>'{pago,id}' IS DISTINCT FROM p.id::text OR v->>'conciliado' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Sin origen'; END IF;
+ BEGIN
+  PERFORM public.mcp_servicio(k,'consultar',args||'{"cuenta":"aa280000-0000-4000-8000-000000000010"}');
+  RAISE EXCEPTION 'Aceptó cuenta ajena';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_REP_ORIGEN' THEN RAISE; END IF; END;
+ d:=(args-'vista')||jsonb_build_object('accion','proponer_rep','clave',gen_random_uuid(),'revision',repeat('f',64),
+   'versionBanco',v->>'versionBanco','actualizado',p.updated_at,'pago',p.id);
+ BEGIN
+   PERFORM public.mcp_servicio(lectura,'preparar',d); RAISE EXCEPTION 'La lectura preparó';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN
+   PERFORM public.mcp_servicio(k,'preparar',d||jsonb_build_object('versionBanco',repeat('0',64))); RAISE EXCEPTION 'Aceptó otra evidencia';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_REP_VERSION' THEN RAISE; END IF; END;
+ v:=public.mcp_servicio(k,'preparar',d);
+ id_:=(v->>'solicitud')::uuid;
+ IF id_ IS NULL OR v->>'estadoPropuesta' IS DISTINCT FROM 'pendiente'
+   OR public.mcp_servicio(k,'preparar',d)->>'solicitud' IS DISTINCT FROM id_::text
+   OR NOT public.mcp_validar_propuesta_rep(id_,p.organization_id,p.id,p.uuid_rep::uuid,repeat('f',64))
+   OR public.mcp_validar_propuesta_rep(id_,p.organization_id,p.id,p.uuid_rep::uuid,repeat('b',64))
+   OR (SELECT count(*) FROM public.mcp_propuestas_rep WHERE pago_id=p.id)<>1
+   OR EXISTS(SELECT FROM public.sustituciones_rep WHERE pago_id=p.id)
+   OR NOT EXISTS(SELECT FROM public.pagos_factura x WHERE x.id=p.id AND to_jsonb(x)=to_jsonb(p))
+   THEN RAISE EXCEPTION 'Propuesta o idempotencia'; END IF;
+ BEGIN
+   PERFORM public.mcp_servicio(k,'preparar',d||jsonb_build_object('revision',repeat('1',64))); RAISE EXCEPTION 'Clave reciclada';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_CLAVE' THEN RAISE; END IF; END;
+ BEGIN
+   PERFORM public.mcp_servicio(k,'preparar',d||jsonb_build_object('clave',gen_random_uuid())); RAISE EXCEPTION 'Propuesta duplicada';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_REP_ACTIVO' THEN RAISE; END IF; END;
+ BEGIN
+   PERFORM public.mcp_servicio(lectura,'consultar',args||jsonb_build_object('vista','rep_estado','solicitud',id_)); RAISE EXCEPTION 'Propuesta ajena';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_REP_ORIGEN' THEN RAISE; END IF; END;
+ BEGIN
+   UPDATE public.mcp_accesos SET revocado=now() WHERE id=a;
+   IF public.mcp_validar_propuesta_rep(id_,p.organization_id,p.id,p.uuid_rep::uuid,repeat('f',64))
+     THEN RAISE EXCEPTION 'Aprobación revocada'; END IF;
+   RAISE EXCEPTION USING ERRCODE='QA046';
+ EXCEPTION WHEN SQLSTATE 'QA046' THEN NULL; END;
+ BEGIN
+   UPDATE public.mcp_propuestas_rep SET vence=clock_timestamp()-interval '1 second' WHERE id=id_;
+   INSERT INTO public.sustituciones_rep(organization_id,pago_id,version_pago,original,proveedor_original,respaldo_original,revision,actor,propuesta_mcp)
+   VALUES(p.organization_id,p.id,p.updated_at,p.uuid_rep::uuid,'original',p.rep_xml_backup_path,repeat('f',64),auth.uid(),id_);
+   RAISE EXCEPTION 'Se reservó una propuesta vencida';
+ EXCEPTION WHEN check_violation THEN IF SQLERRM<>'MCP_REP_VERSION' THEN RAISE; END IF; END;
+ PERFORM set_config('test.propuesta',id_::text,true);
+ PERFORM set_config('test.consulta',k,true);
+END $test$;
 DO $test$
 DECLARE c uuid:=current_setting('test.cobro')::uuid; p public.pagos_factura; intento uuid;
   m jsonb; a jsonb; nuevo uuid:=gen_random_uuid(); autor uuid:='aa280000-0000-4000-8000-000000000002';
@@ -197,11 +271,11 @@ BEGIN
  SELECT to_jsonb(b),to_jsonb(v) INTO STRICT m,a FROM public.bbva_movimientos b JOIN public.banco_aplicaciones v
    ON b.id=v.movimiento_id WHERE b.pago_factura_id=c AND b.deleted_at IS NULL;
  SET LOCAL ROLE service_role;
- INSERT INTO public.sustituciones_rep(organization_id,pago_id,version_pago,original,proveedor_original,respaldo_original,revision,actor)
- VALUES(p.organization_id,c,p.updated_at,p.uuid_rep::uuid,'original','anterior.xml','qa',autor) RETURNING id INTO intento;
+ INSERT INTO public.sustituciones_rep(organization_id,pago_id,version_pago,original,proveedor_original,respaldo_original,revision,actor,propuesta_mcp)
+ VALUES(p.organization_id,c,p.updated_at,p.uuid_rep::uuid,'original',p.rep_xml_backup_path,repeat('f',64),autor,current_setting('test.propuesta')::uuid) RETURNING id INTO intento;
  BEGIN
    INSERT INTO public.sustituciones_rep(organization_id,pago_id,version_pago,original,proveedor_original,respaldo_original,revision,actor)
-   VALUES(p.organization_id,c,p.updated_at,p.uuid_rep::uuid,'original','anterior.xml','qa',autor);
+   VALUES(p.organization_id,c,p.updated_at,p.uuid_rep::uuid,'original',p.rep_xml_backup_path,'qa',autor);
    RAISE EXCEPTION 'Solicitud duplicada';
  EXCEPTION WHEN unique_violation THEN NULL; END;
  BEGIN
@@ -229,6 +303,10 @@ BEGIN
     OR public.saldo_cuenta_bancaria(p.cuenta_bancaria_id)<>100
     OR (SELECT count(*) FROM public.pagos_factura WHERE factura_id=p.factura_id)<>1
    THEN RAISE EXCEPTION 'Cambió el cobro o su aplicación'; END IF;
+ IF NOT public.mcp_servicio(current_setting('test.consulta'),'consultar',jsonb_build_object('vista','rep_estado',
+    'cuenta',p.cuenta_bancaria_id,'original',p.uuid_rep,'solicitud',current_setting('test.propuesta'))) @>
+    jsonb_build_object('fase','finalizada','estadoPropuesta','utilizada','conciliado',true,'acuseArchivado',true,'sustituto',upper(nuevo::text))
+   THEN RAISE EXCEPTION 'Seguimiento incompleto'; END IF;
 END $test$;
 SELECT 'OK 0228';
 ROLLBACK;

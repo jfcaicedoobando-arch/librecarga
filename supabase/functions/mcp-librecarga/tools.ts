@@ -1,4 +1,5 @@
 import { z } from "npm:zod@4.6.7";
+import { herramientasRep, enlacesRep } from "./rep.ts";
 import { herramientaVinculos } from "./vinculos.ts";
 
 const cuenta = z.uuid();
@@ -125,6 +126,7 @@ const tools = [
     action: "preparar",
   },
   herramientaVinculos,
+  ...herramientasRep,
 ] as const;
 
 export function listTools(write: boolean) {
@@ -154,6 +156,9 @@ export function toolCall(name: unknown, args: unknown, write: boolean) {
 }
 
 export function withLinks(data: Record<string, unknown>, base: string) {
+  if (uuid.safeParse(data.documento).success && uuid.safeParse(data.pago).success && uuid.safeParse(data.original).success) {
+    return enlacesRep(data, base);
+  }
   if (Array.isArray(data.documentos))
     return { ...data, documentos: data.documentos.map((d) => enlaceDocumento(d, base)) };
   if (Array.isArray(data.meses)) {
