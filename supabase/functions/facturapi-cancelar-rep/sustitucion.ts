@@ -4,9 +4,10 @@ import { withFacturapiTimeout, type FacturapiClientResolved } from "../_shared/f
 import { obtenerEvidenciaTimbradoIsr } from "../_shared/evidenciaTimbradoIsr.ts";
 import { prepararSolicitudTimbradoIsr } from "../_shared/solicitarTimbradoIsr.ts";
 import { descargarAcuseCancelacion } from "../_shared/descargarAcuse.ts";
-import { prepararSustitucion, revisionSustitucion, validarSustituto, type Cobro } from "../_shared/documentoSustituto.ts";
+import { prepararSustitucion, revisionSustitucion, type Cobro } from "../_shared/documentoSustituto.ts";
 import { aplicaFiscal, calcularFiscalRep, mensajeFiscalRep } from "../_shared/fuenteFiscalRep.ts";
 import { correspondeAcuseRep } from "../_shared/acuseSustitucionRep.ts";
+import { conciliarLugarExpedicion } from "./lugarExpedicionRep.ts";
 import { pasoSustitucion, type Intento, type Pasos, type Solicitud } from "./pasosSustitucion.ts";
 
 const tabla = "sustituciones_rep";
@@ -60,7 +61,7 @@ function proveedor(db: SupabaseClient, p: Cobro, sdk: FacturapiClientResolved,
       if (!remoto.id || !remoto.uuid || remoto.id === p.facturapi_rep_id) return null;
       const evidencia = await obtenerEvidenciaTimbradoIsr({ admin: db, organizationId: p.organization_id,
         claim, remoto, apiKey: sdk.apiKey, ambiente: p.ambiente, facturapiOrgId: orgPac, tipo: "P", carpeta: "rep",
-        conciliar: xml => ({ uuid: validarSustituto(propuesta, claim, remoto, xml) }) });
+        conciliar: xml => conciliarLugarExpedicion({ propuesta, claim, remoto, xml, sdk }) });
       if (evidencia.estado !== "confirmado") return null;
       return { proveedor_nuevo: remoto.id, sustituto: remoto.uuid, folio: remoto.folio_number, serie: remoto.series ?? "",
         timbrado: new Date().toISOString(), respaldo_nuevo: p.organization_id + "/rep/" + remoto.uuid.toUpperCase() + ".xml" };
