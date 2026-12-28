@@ -177,7 +177,13 @@ BEGIN
   OR (detalle#>>'{meses,1,cargos}')::numeric<>412 OR detalle::text LIKE '%0000012345%' THEN RAISE EXCEPTION 'Resumen incorrecto %',detalle; END IF;
  IF public.mcp_servicio(lectura,'consultar',jsonb_build_object('cuenta',cta,'folio','TEST-COBRO'))#>>'{documentos,0,id}' IS DISTINCT FROM venta::text
  THEN RAISE EXCEPTION 'Folio incorrecto'; END IF;
+ IF public.mcp_servicio(lectura,'consultar',jsonb_build_object('cuenta',cta,'folio','TEST-101'))#>>'{documentos,0,folioProveedor}' IS DISTINCT FROM 'EX-123'
+   OR public.mcp_servicio(lectura,'consultar',jsonb_build_object('cuenta',cta,'folio','EX-123'))#>>'{documentos,0,folioInterno}' IS DISTINCT FROM 'TEST-101'
+   OR public.mcp_servicio(lectura,'consultar',jsonb_build_object('cuenta',cta,'folio','SIN-HALLAZGO'))#>>'{siguientePaso}' IS DISTINCT FROM 'consultar_boveda'
+   THEN RAISE EXCEPTION 'Folios o estado de Bóveda incorrectos'; END IF;
  SET LOCAL ROLE postgres;
+ IF public._mcp_documentos(org,jsonb_build_object('cuenta',cta,'uuid',(SELECT uuid_fiscal FROM public.facturas WHERE id=venta)))#>>'{documentos,0,id}' IS DISTINCT FROM venta::text
+   THEN RAISE EXCEPTION 'No localizó por UUID'; END IF;
  FOREACH caso IN ARRAY ARRAY['vincular','aclarar','cobro','pago','pendiente'] LOOP
    SELECT id INTO STRICT linea FROM public.banco_evidencias b WHERE b.cuenta_id=cta AND b.referencia=caso;
    entrada:=jsonb_strip_nulls(jsonb_build_object('accion',CASE WHEN caso='pendiente' THEN 'aclarar' ELSE caso END,

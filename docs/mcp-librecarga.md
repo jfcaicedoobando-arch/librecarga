@@ -22,3 +22,20 @@ La lista de conexiones muestra un aviso cuando falta menos de un día. El histor
 En **Tesorería → Conciliación bancaria → Propuestas de IA**, consulta tus propuestas recientes de la empresa o selecciona una cuenta para filtrar. Los enlaces directos abren la solicitud con la cuenta correspondiente. Revisa importes, referencias, archivos y saldos antes de decidir desde LibreCarga. Las propuestas vencen a los treinta minutos o al vencer la clave correspondiente, lo que ocurra primero.
 
 En una conexión OAuth, la autorización nueva admite hasta siete días. Para renovarla, solicita una nueva autorización para la empresa después del vencimiento o de la revocación y vuelve a iniciar sesión en tu cliente OAuth. Puedes consultar la actividad y revocar el acceso desde la misma pantalla.
+
+## Cotejo con LibrePaq
+
+1. Consulta `lc_cuentas` y `lc_cobertura_bancaria`. Compara con LibrePaq el banco, la moneda, la versión del estado, la huella del soporte y el acuse. Distingue un documento verificado sin movimientos de un original pendiente.
+2. Usa `lc_resumen_bancario` con `cuenta`, `statementId` y `version` para obtener hasta 100 renglones por página. Copia `siguienteCursor` en `cursor` y mantén el mismo alcance. Si la versión cambia, empieza de nuevo. Usa importes decimales y coteja `source_id` con `sourceId` en LibrePaq.
+3. Para los renglones que requieran investigación, abre `lc_detalle_operativo` con `linea`. La lista de coincidencias solo sugiere. Comprueba las aplicaciones vigentes, las reversiones y el remanente. Los enlaces llevan al movimiento y al cobro en la factura. Revisa el REP y la refacturación, si la hubo.
+4. Recorre el historial por bloques de cuatro usando `siguienteHistorial` como `paginaHistorial`. Dentro de la misma página indica `aplicacion` con el ID del evento y `paginaDocumentos` con `siguienteDocumentos` para obtener los siguientes tres documentos.
+5. Busca con `lc_buscar_factura` por `folio` interno o del proveedor, o por `uuid` fiscal o de REP. Conserva la cuenta y usa `siguientePagina` como `pagina`. Si hay homónimos, verifica el UUID. Cuando falte un método del proveedor o la búsqueda quede vacía, consulta el XML de la Bóveda con `lp_expediente_poliza` antes de sugerir una nueva compra.
+6. Contrasta `lc_estado_envios` con `lp_estado_recepcion` por evento y versión. Cada página de origen evalúa hasta 50 eventos y filtra por intervalo efectivo. Continúa con `siguienteOffset` aun si una página está vacía. El campo `validacionPrevista` describe una condición para el envío. La entrega efectiva requiere acuse. En un REP de proveedor, confirma el método PPD en el XML antes de solicitarlo.
+
+### Corregir la cuenta de un cobro existente
+
+Con los envíos pausados, usa `lc_previsualizar_correccion_cobro` indicando `cuenta`, `statementId`, `version`, `linea` y `pago`. Contrasta el inicio de la cuenta, la fecha, la moneda y el importe. Abre el enlace del cobro, selecciona **Ver cobro en Tesorería** y revisa ahí la corrección. La vista previa es informativa. Tesorería vuelve a comprobar el permiso, el estado de los envíos y las versiones antes de guardar. Evita duplicar el cobro.
+
+### Privacidad y reintentos
+
+Los listados bancarios omiten referencias libres para las claves y OAuth. Los errores de negocio incluyen `error`, `retryable` y `nextAction`. Si se desconoce el resultado de una preparación, recupera la solicitud con la credencial original y la misma clave de intento. Una renovación permite consultar las operaciones vigentes según el permiso actual, sin transferir las propuestas de otra credencial.

@@ -42,6 +42,39 @@ BEGIN
   c:=(public.registrar_pago_factura_atomico('aa280000-0000-4000-8000-000000000004',
     public.fecha_negocio_mx()-1,100,'MXN',1,100,'03','QA-SPEI','',0,NULL,gen_random_uuid())->>'pago_id')::uuid;
   PERFORM set_config('test.cobro',c::text,true);
+  -- Un solo resumen cubre 66 filas. La previsualización no cambia el cobro.
+  DECLARE
+    lab_org uuid:='aa280000-0000-4000-8000-000000000001';
+    lab_actor uuid:='aa280000-0000-4000-8000-000000000002';
+    lab_date date:=public.fecha_negocio_mx()-1;
+    state_ uuid:=gen_random_uuid(); row_ uuid:=gen_random_uuid(); query_ jsonb; data_ jsonb;
+  BEGIN
+    SET LOCAL ROLE postgres;
+    UPDATE public.lp_connections SET company='prueba',credential='clave-sintetica' WHERE org=lab_org;
+    INSERT INTO public.banco_originales(cuenta_id,digest,contenido,archivo,autor) VALUES(a,'qa66','ABC','qa.pdf',lab_actor);
+    INSERT INTO public.banco_estados(id,organization_id,cuenta_id,digest,moneda,desde,hasta,destino,rfc,enlace,version,entregada)
+      VALUES(state_,lab_org,a,'qa66','MXN',lab_date,lab_date,'prueba','AAA010101AAA',sha256(convert_to('clave-sintetica','UTF8')),1,1);
+    INSERT INTO public.banco_evidencias(id,organization_id,cuenta_id,moneda,fecha,referencia,concepto,importe,
+      archivo,huella,ocurrencia,autor,origen)
+      SELECT CASE WHEN i=1 THEN row_ ELSE gen_random_uuid() END,lab_org,a,'MXN',lab_date,'QA-'||i,'Abono',
+        CASE WHEN i=1 THEN 100 ELSE 1 END,'qa.pdf','mov-'||i,1,lab_actor,'qa66' FROM generate_series(1,66) i;
+    INSERT INTO public.banco_versiones(estado_id,version,origen,estado,lectura,autor,acuse)
+      SELECT state_,1,'manual','verified',jsonb_build_object('opening',0,'closing',165,'credits',165,
+        'debits',0,'creditCount',66,'debitCount',0,'lines',jsonb_agg(jsonb_build_object(
+        'id',banco.id,'date',banco.fecha,'amount',banco.importe) ORDER BY banco.id)),lab_actor,now()
+      FROM public.banco_evidencias banco WHERE banco.cuenta_id=a AND banco.origen='qa66';
+    query_:=jsonb_build_object('cuenta',a,'version',1,'statementId',state_,'vista','resumen_bancario');
+    data_:=public._mcp_consulta(lab_org,query_);
+    IF jsonb_array_length(data_->'renglones') IS DISTINCT FROM 66 OR data_->>'siguienteCursor' IS NOT NULL
+      THEN RAISE EXCEPTION 'No devolvió las 66 filas'; END IF;
+    data_:=public._mcp_consulta(lab_org,query_||jsonb_build_object('vista','correccion_cobro','pago',c,'linea',row_));
+    IF data_->>'estado' IS DISTINCT FROM 'vista_previa' OR data_->>'cuenta' IS DISTINCT FROM a::text
+      OR (SELECT cuenta_bancaria_id FROM public.pagos_factura WHERE id=c) IS NOT NULL
+      THEN RAISE EXCEPTION 'La corrección debe esperar a Tesorería'; END IF;
+    RAISE EXCEPTION 'fin de previsualización' USING ERRCODE='QA066';
+  EXCEPTION WHEN SQLSTATE 'QA066' THEN NULL;
+  END;
+
   FOREACH destino IN ARRAY ARRAY['aa280000-0000-4000-8000-000000000008','aa280000-0000-4000-8000-000000000009',
     'aa280000-0000-4000-8000-000000000010']::uuid[] LOOP
     BEGIN
