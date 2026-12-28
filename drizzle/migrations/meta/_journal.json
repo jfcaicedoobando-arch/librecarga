@@ -1751,6 +1751,13 @@
       "when": 1798456222413,
       "tag": "0249_comprobacion_aplicacion_0248",
       "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1798456470000,
+      "tag": "0250_cobros_agrupados",
+      "breakpoints": true
     }
   ]
 }

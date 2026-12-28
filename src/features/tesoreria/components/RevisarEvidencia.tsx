@@ -17,6 +17,8 @@ import {
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { TraspasoBanco } from "./ControlBanco";
 import { HistorialBancario } from "./HistorialBancario";
+import { useSoporteDeposito } from "../hooks/useExpedienteCobro";
+import { CorregirLoteCobro } from "./CorregirLoteCobro";
 import { DistribuirEvidencia } from "./DistribuirEvidencia";
 
 interface Props {
@@ -102,9 +104,12 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
   const previas = opcionales(l);
   const [historica, asignarHistorica] = useState(previas.historica);
   const [detalle, anotar] = useState(anterior.detalle);
-  const relacionada = previas.relacionada;
+  const { relacionada } = previas;
   const traspaso = naturaleza === "Traspaso";
   const { baja, cerrado, completa, apertura, distribuible, requiereAclaracion, bloqueado } = estadoRevision(datos, l, ocupado, historica);
+  const distribuir = distribuible && !historica;
+  const capturable = permiteCaptura(cerrado, relacionada, traspaso);
+  const deposito = useSoporteDeposito(cuenta, l, detalle, distribuir, capturable);
   const formulario = (
     <div className="space-y-3">
       <p className="font-medium">Clasificación y soporte</p>
@@ -159,6 +164,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
         </Alert>
       )}
       <HistorialBancario linea={l} moneda={datos.moneda} cuenta={cuenta} movimientos={datos.movimientos} />
+      {deposito.lectura}
       <fieldset disabled={bloqueado} className="min-w-0 space-y-3">
         <legend className="sr-only">Acciones de revisión bancaria</legend>
         {completa ? (
@@ -181,9 +187,11 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
             </div>
           );
         })}
-        {distribuible && !historica && (
-          <DistribuirEvidencia captura={permiteCaptura(cerrado, relacionada, traspaso) ? captura : null} linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} />
+        {distribuir && (
+          <DistribuirEvidencia {...deposito.props} captura={capturable ? captura : null}
+            linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} />
         )}
+        {deposito.abono && <CorregirLoteCobro linea={l} datos={datos} cuenta={cuenta} />}
       </fieldset>
     </div>
   );

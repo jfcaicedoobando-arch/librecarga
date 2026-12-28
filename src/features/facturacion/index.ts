@@ -11,3 +11,5 @@ export { TabProformas } from "./components/TabProformas";
 export const AntecedenteCobro = lazy(async () => ({
   default: (await import("./components/refacturacion/TrazabilidadCobro")).AntecedenteCobro,
 }));
+export { invalidarFacturasYPagos } from "./hooks/invalidarFacturasYPagos";
+export { validarCobroLote } from "./services/pagoClienteLote";

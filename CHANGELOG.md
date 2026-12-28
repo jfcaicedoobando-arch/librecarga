@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.143] - 2026-12-28
+
+- **Tesorería y Facturación.** Revisa depósitos agrupados, compara saldos y conserva el aviso por versión del estado. Permite cotejar XML del ERP anterior, corregir un lote con autorización y documentar una bonificación por separado.
+
 ## [13.824.142] - 2026-12-28
 
 - **Tesorería.** Al filtrar la conciliación se cierra el detalle excluido y el subtotal identifica los movimientos visibles. Las asociaciones con discrepancias piden confirmación. Mejoran las fechas, los saldos y la consulta de evidencias en pantallas pequeñas.

@@ -6,6 +6,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 
+import { posibleSerieExterna, consultarExterno } from "./cfdiExterno";
 import type { FacturaDetalle } from "../types/detalle";
 export type { FacturaDetalle } from "../types/detalle";
 // Consultar la proforma por separado. El embed puede fallar si la caché de PostgREST no tiene la FK.
@@ -51,5 +52,6 @@ export async function fetchFacturaById(id: string): Promise<FacturaDetalle | nul
     if (pfError) throw pfError;
     proformas = pf ? { numero: pf.numero } : null;
   }
-  return { ...data, sustituida_por_ref, proformas };
+  const externo = posibleSerieExterna(data) ? await consultarExterno(id) : null;
+  return { ...data, ...(externo ? { externo } : {}), sustituida_por_ref, proformas };
 }

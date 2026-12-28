@@ -48,6 +48,7 @@ export type FacturaDetalle = Pick<
   | "sustituye_a"
   | "sustituida_por"
 > & Partial<Pick<Tables<"facturas">, "ret_isr" | "ret_iva" | "evaluacion_fiscal">> & {
+  externo?: import("../services/cfdiExterno").ExpedienteExterno;
   proformas: { numero: string } | null;
   sustituida_por_ref: { id: string; numero: string | null; estado: string | null } | null;
 };
