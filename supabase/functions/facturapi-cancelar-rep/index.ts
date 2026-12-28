@@ -176,7 +176,7 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   if (!resolved.ok) return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);
 
   if (body.sustitucion !== undefined) {
-    return sustituirRep(supabase, resolved.data, auth.userId, pago.id, pago.organization_id, body, json);
+    return sustituirRep({ db: supabase, sdk: resolved.data, actor: auth.userId, id: pago.id, org: pago.organization_id, s: body, json });
   }
   // Una pestaña anterior al canje no puede cancelar el comprobante nuevo.
   if ((pago.rep_cancelado_uuid || body.uuid_actual) && body.uuid_actual !== pago.uuid_rep) {

@@ -69,21 +69,31 @@ async function solicitarCancelacion(p: Pasos, i: Intento) {
   return verificarCancelacion(p, pendiente);
 }
 
+async function consultar(p: Pasos, i: Intento | null) {
+  if (i?.fase === "emitiendo") return confirmarXml(p, i, await p.recuperar("SUST:" + i.id));
+  if (i?.fase === "cancelando") return verificarCancelacion(p, i);
+  return i;
+}
+
+function confirmar(s: Solicitud, p: Pasos) {
+  if (s.confirmar !== true || s.revision !== p.revision) throw new Error("revision_obsoleta");
+  if (s.sustitucion === "cancelar") {
+    const i = p.intento;
+    if (i?.fase !== "emitido" || !i.sustituto || s.sustituto !== i.sustituto) throw new Error("revision_obsoleta");
+    return solicitarCancelacion(p, i);
+  }
+  const { vista } = p.propuesta;
+  if (p.intento || vista.anterior === vista.recibido) throw new Error("revision_obsoleta");
+  return emitir(p);
+}
+
 export async function pasoSustitucion(s: Solicitud, p: Pasos) {
   const { propuesta: { vista }, revision } = p;
   let i = p.intento;
   if (s.original !== vista.original || (i && i.revision !== revision)) throw new Error("revision_obsoleta");
-  const autorizado = s.confirmar === true && s.revision === revision;
-  if (s.sustitucion === "timbrar") {
-    if (!autorizado || i || vista.anterior === vista.recibido) throw new Error("revision_obsoleta");
-    i = await emitir(p);
-  } else if (s.sustitucion === "cancelar") {
-    if (!autorizado || i?.fase !== "emitido" || !i.sustituto || s.sustituto !== i.sustituto) throw new Error("revision_obsoleta");
-    i = await solicitarCancelacion(p, i);
-  } else if (s.sustitucion === "consultar") {
-    if (i?.fase === "emitiendo") i = await confirmarXml(p, i, await p.recuperar("SUST:" + i.id));
-    else if (i?.fase === "cancelando") i = await verificarCancelacion(p, i);
-  } else if (s.sustitucion !== "vista") throw new Error("accion_desconocida");
+  if (s.sustitucion === "timbrar" || s.sustitucion === "cancelar") i = await confirmar(s, p);
+  else if (s.sustitucion === "consultar") i = await consultar(p, i);
+  else if (s.sustitucion !== "vista") throw new Error("accion_desconocida");
   return { ...vista, revision, fase: i?.fase ?? (vista.anterior === vista.recibido ? "coincide" : "preparada"),
     sustituto: i?.sustituto ?? null };
 }

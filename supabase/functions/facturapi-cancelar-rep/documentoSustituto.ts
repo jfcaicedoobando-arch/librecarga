@@ -32,11 +32,27 @@ function impuestos(xml: string, withholding: boolean): ImpuestoRepIsr[] {
   });
 }
 
+function cotejarOrigen(p: Cobro, f: Factura, tag: (nombre: string) => string) {
+  const pago = tag("Pago");
+  const dr = tag("DoctoRelacionado");
+  if (campo(tag("TimbreFiscalDigital"), "UUID").toUpperCase() !== p.uuid_rep.toUpperCase()
+    || campo(tag("Comprobante"), "TipoDeComprobante") !== "P"
+    || campo(tag("Receptor"), "Rfc") !== f.rfc_cliente
+    || campo(dr, "IdDocumento").toUpperCase() !== f.uuid_fiscal.toUpperCase()
+    || campo(pago, "MonedaP") !== p.moneda || campo(dr, "MonedaDR") !== f.moneda
+    || campo(pago, "FechaPago").slice(0, 10) !== p.fecha_pago
+    || campo(pago, "FormaDePagoP") !== formaPagoRepObligatoria(p.forma_pago)
+    || (p.moneda !== "MXN" && !importe(campo(pago, "TipoCambioP")).eq(p.tipo_cambio))) {
+    throw new Error("datos_distintos");
+  }
+}
+
 // El resumen de saldo actual ya incluye el pago. Reutilizar la parcialidad, bases
 // y receptor del XML timbrado evita computar un segundo abono o descontar NC posteriores.
 export function prepararSustitucion(p: Cobro, f: Factura, fuente: string, orgPac: string) {
   const xml = fuente.replace(/<!--[\s\S]*?-->/g, "");
   const tag = (nombre: string) => seccion(xml, nombre).etiqueta;
+  cotejarOrigen(p, f, tag);
   const r = tag("Receptor"), e = tag("Emisor"), c = tag("Comprobante");
   const pago = tag("Pago"), dr = seccion(xml, "DoctoRelacionado");
   const doc = (nombre: string) => campo(dr.etiqueta, nombre);
@@ -50,13 +66,8 @@ export function prepararSustitucion(p: Cobro, f: Factura, fuente: string, orgPac
   const exchange = equivalenciaDelCobro({ monto: p.monto, moneda: p.moneda,
     documento_relacionado: { moneda_dr: f.moneda, imp_pagado: p.monto_aplicado_factura } });
   if (exchange == null || !Number.isSafeInteger(parcialidad) || parcialidad < 1
-    || campo(tag("TimbreFiscalDigital"), "UUID").toUpperCase() !== original || campo(c, "TipoDeComprobante") !== "P"
-    || campo(r, "Rfc") !== f.rfc_cliente || doc("IdDocumento").toUpperCase() !== uuid
-    || campo(pago, "MonedaP") !== p.moneda || doc("MonedaDR") !== f.moneda
-    || fecha !== p.fecha_pago || campo(pago, "FormaDePagoP") !== forma
     || (objeto !== "01" && objeto !== "02") || !anterior.minus(aplicado).eq(saldo)
-    || !aplicado.eq(importe(p.monto_aplicado_factura).toDecimalPlaces(2))
-    || (p.moneda !== "MXN" && !importe(campo(pago, "TipoCambioP")).eq(p.tipo_cambio))) throw new Error("datos_distintos");
+    || !aplicado.eq(importe(p.monto_aplicado_factura).toDecimalPlaces(2))) throw new Error("datos_distintos");
   const taxes = [...impuestos(dr.contenido, false), ...impuestos(dr.contenido, true)];
   if ((objeto === "02") !== !!taxes.length) throw new Error("impuestos");
   const receptor = { id: f.cliente_id, nombre: campo(r, "Nombre"), rfc: f.rfc_cliente,

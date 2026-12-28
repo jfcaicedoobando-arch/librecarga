@@ -91,8 +91,20 @@ function documento(r: FacturapiInvoiceLike) {
     livemode: r.livemode === true, type: String(r.type) };
 }
 
-export async function sustituirRep(db: SupabaseClient, sdk: FacturapiClientResolved, actor: string,
-  id: string, org: string, s: Solicitud, json: Json) {
+function errorSustitucion(error: unknown, s: Solicitud) {
+  const mensaje = error instanceof Error ? error.message : "";
+  if (mensaje === "reserva") return "Revisa el periodo y si existe otra solicitud. Actualiza antes de continuar.";
+  if (mensaje === "rep_no_vigente") return "No se confirmó la vigencia. Revisa ambos comprobantes con Contabilidad.";
+  return s.sustitucion === "vista" ? "No se pudo cotejar el XML con este pago. Pide a Contabilidad que revise el REP."
+    : "No se confirmó el resultado. Actualiza el estado antes de continuar. No repitas la solicitud.";
+}
+
+interface Entrada {
+  db: SupabaseClient; sdk: FacturapiClientResolved; actor: string;
+  id: string; org: string; s: Solicitud; json: Json;
+}
+
+export async function sustituirRep({ db, sdk, actor, id, org, s, json }: Entrada) {
   const detener = (message: string) => json({ error: "sustitucion_rep", message }, 409);
   try {
     const { data: p, error } = await db.from("pagos_factura")
@@ -117,10 +129,6 @@ export async function sustituirRep(db: SupabaseClient, sdk: FacturapiClientResol
     return json(await pasoSustitucion(s, { revision, propuesta, intento: actual.data,
       ...persistencia(db, p, actor, revision), ...proveedor(db, p, sdk, propuesta, sdk.facturapiOrgId) }));
   } catch (error) {
-    const mensaje = error instanceof Error ? error.message : "";
-    if (mensaje === "reserva") return detener("Revisa el periodo y si existe otra solicitud. Actualiza antes de continuar.");
-    if (mensaje === "rep_no_vigente") return detener("No se confirmó la vigencia. Revisa ambos comprobantes con Contabilidad.");
-    return detener(s.sustitucion === "vista" ? "No se pudo cotejar el XML con este pago. Pide a Contabilidad que revise el REP."
-      : "No se confirmó el resultado. Actualiza el estado antes de continuar. No repitas la solicitud.");
+    return detener(errorSustitucion(error, s));
   }
 }
