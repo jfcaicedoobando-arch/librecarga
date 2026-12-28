@@ -8,6 +8,8 @@ import { useBandejaMcp } from "../../hooks/useSolicitudesMcp";
 import type { SesionMcp } from "../../services/mcp";
 import { RevisarMcp } from "./RevisarMcp";
 
+const etiqueta = (accion: string) => accion === "corregir_lote" ? "Corrección de lote" : accion;
+
 function Bandeja({ sesion, abrir, consulta: q }: {
   sesion: SesionMcp; abrir: (id: string) => void; consulta: ReturnType<typeof useBandejaMcp>;
 }) {
@@ -22,12 +24,12 @@ function Bandeja({ sesion, abrir, consulta: q }: {
         <li key={s.id}>
           {sesion.cuenta ? (
             <Button type="button" variant="link" className="h-auto whitespace-normal text-left" onClick={() => abrir(s.id)}>
-              {s.fecha} · {s.accion} · {s.estado} · {s.id.slice(0, 8)}
+              {s.fecha} · {etiqueta(s.accion)} · {s.estado} · {s.id.slice(0, 8)}
             </Button>
           ) : (
             <Button asChild variant="link" className="h-auto whitespace-normal text-left">
               <Link to={"?cuenta=" + s.cuenta + "&mcp=" + s.id}>
-                {s.alias} · {s.fecha} · {s.accion} · {s.estado}
+                {s.alias} · {s.fecha} · {etiqueta(s.accion)} · {s.estado}
               </Link>
             </Button>
           )}

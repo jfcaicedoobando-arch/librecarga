@@ -1,9 +1,4 @@
-/**
- * Bloques del panel "Detalle del pago" (Tesorería).
- *
- * Se separan del Sheet para mantener cada archivo corto y enfocado:
- * datos del pago, movimiento bancario conciliado y facturas aplicadas.
- */
+/** Bloques del detalle del pago y su movimiento bancario en Tesorería. */
 import { EstadoPagoBancario } from "./EstadoVinculoMovimiento";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router";
@@ -51,6 +46,10 @@ function presentacionPago(pago: PagoDetalleEncabezado) {
     color: esCobro ? "text-success" : "text-destructive" };
 }
 
+function etiquetaImporte(pago: PagoDetalleEncabezado, importe: string) {
+  return pago.tipo === "lote_cobro" ? "Importe original del lote" : importe;
+}
+
 export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
   const presentacion = presentacionPago(pago);
   const esCliente = ["cobro", "lote_cobro"].includes(pago.tipo);
@@ -66,7 +65,7 @@ export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
       </div>
       <div className="rounded-md border p-3">
         <p className="text-overline text-muted-foreground">
-          {presentacion.importe}
+          {etiquetaImporte(pago, presentacion.importe)}
         </p>
         <p className={`text-kpi tabular-nums ${presentacion.color}`}>
           {formatCurrency(pago.monto, pago.moneda)}

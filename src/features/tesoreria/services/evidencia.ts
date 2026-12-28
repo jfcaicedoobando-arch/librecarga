@@ -9,6 +9,7 @@ const erroresBanco: Record<string, string> = {
     "La moneda de la cuenta cambió. Revisa la cuenta original antes de comparar sus importes.",
   LC_BANCO_REVISAR:
     "Cambió la línea, la referencia o el saldo disponible. Revisa los importes actuales y vuelve a seleccionar.",
+  LC_LOTE_PENDIENTE: "Actualiza el auxiliar y revisa el lote antes de vincular sus cobros.",
   LC_BANCO_EXCESO: "El importe supera el saldo disponible. Revisa las distribuciones antes de confirmar.",
   LC_BANCO_AMBIGUA: "La coincidencia dejó de ser única y exacta. Revisa el detalle de los candidatos.",
   LC_BANCO_ACLARACION: "Resuelve primero la aclaración y guarda su justificación.",

@@ -1737,6 +1737,13 @@
       "when": 1798444510099,
       "tag": "0247_comprobacion_aplicacion_0246",
       "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1798450200000,
+      "tag": "0248_revision_lote_cobros",
+      "breakpoints": true
     }
   ]
 }

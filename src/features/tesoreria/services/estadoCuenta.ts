@@ -37,6 +37,7 @@ function mapMovimiento(row: Record<string, unknown>): MovimientoEstadoCuenta {
     abono: num(row.abono),
     estado_conciliacion: String(row.estado_conciliacion ?? "Pendiente"),
     saldo_corrido: num(row.saldo_corrido),
+    pago_factura_lote_id: str(row.pago_factura_lote_id),
     pago_factura_id: str(row.pago_factura_id),
     pago_proveedor_id: str(row.pago_proveedor_id),
     anticipo_proveedor_id: str(row.anticipo_proveedor_id),

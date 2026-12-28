@@ -102,48 +102,68 @@ export function oauthToolOutput(name: unknown, data: Data): Data {
             )
           : [],
       };
+    case "lc_revisar_lote_cobros":
+      return detalleLote(data);
+    case "lc_preparar_correccion_lote":
     case "lc_estado":
     case "lc_preparar":
     case "lc_preparar_vinculos": {
-      const output = select(data, ["id", "cuenta", "fecha", "vence", "version", "estado"]);
-      const summary = select(data.resumen, proposalFields);
-      const { partidas } = select(data.resumen, ["partidas"]);
-      if (Array.isArray(partidas))
-        summary.partidas = partidas.map((line) =>
-          select(line, [
-            "linea",
-            "movimiento",
-            "fecha",
-            "fechaMovimiento",
-            "importe",
-            "importeBanco",
-            "remanenteBanco",
-            "remanenteAuxiliar",
-            "version",
-            "versionLinea",
-            "versionSaldo",
-          ]),
-        );
-      if ("resumen" in data) output.resumen = data.resumen === null ? null : summary;
-      const receipt = select(data.acuse, [
-        "solicitud",
-        "autor",
-        "responsable",
-        "fecha",
-        "version",
-        "estado",
-        "pago",
-        "movimiento",
-        "vinculo",
-        "revision",
-        "vinculos",
-      ]);
-      if (Array.isArray(receipt.vinculos))
-        receipt.vinculos = receipt.vinculos.map((link) => select(link, ["id", "linea", "movimiento", "importe"]));
-      if ("acuse" in data) output.acuse = data.acuse === null ? null : receipt;
-      return output;
+      return propuestaSegura(data);
     }
     default:
       return data;
   }
+}
+
+function detalleLote(data: unknown) {
+  const result = select(data, ["accion", "cuenta", "fecha", "lote", "moneda", "movimiento", "original", "auxiliar",
+    "vigente", "diferencia", "bajas", "bloqueo", "revision"]);
+  const { lotes, aplicaciones } = select(data, ["lotes", "aplicaciones"]);
+  if (Array.isArray(lotes)) result.lotes = lotes.map(l => select(l, ["lote", "auxiliar", "pendiente"]));
+  if (Array.isArray(aplicaciones)) result.aplicaciones = aplicaciones.map(p => select(p, [
+    "factura", "folio", "monto", "pago", "baja", "reemplazo", "individual", "rep", "folioRep",
+  ]));
+  return result;
+}
+
+function propuestaSegura(data: Data) {
+  const output = select(data, ["id", "cuenta", "fecha", "vence", "version", "estado"]);
+  const summary = select(data.resumen, ["accion"]).accion === "corregir_lote"
+    ? detalleLote(data.resumen) : select(data.resumen, proposalFields);
+  const { partidas } = select(data.resumen, ["partidas"]);
+  if (Array.isArray(partidas))
+    summary.partidas = partidas.map((line) =>
+      select(line, [
+        "linea",
+        "movimiento",
+        "fecha",
+        "fechaMovimiento",
+        "importe",
+        "importeBanco",
+        "remanenteBanco",
+        "remanenteAuxiliar",
+        "version",
+        "versionLinea",
+        "versionSaldo",
+      ]),
+    );
+  if ("resumen" in data) output.resumen = data.resumen === null ? null : summary;
+  const receipt = select(data.acuse, [
+    "solicitud",
+    "autor",
+    "responsable",
+    "fecha",
+    "version",
+    "estado",
+    "pago",
+    "movimiento",
+    "lote", "anterior", "actual",
+    "vinculo",
+    "revision",
+    "vinculos",
+  ]);
+  if (Array.isArray(receipt.vinculos))
+    receipt.vinculos = receipt.vinculos.map((link) => select(link, ["id", "linea", "movimiento", "importe"]));
+  if ("acuse" in data) output.acuse = data.acuse === null ? null : receipt;
+  return output;
 }

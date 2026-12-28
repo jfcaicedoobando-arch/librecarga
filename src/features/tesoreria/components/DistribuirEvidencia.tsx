@@ -33,6 +33,11 @@ function AyudaConfirmar({ total, detalle }: { total: number; detalle: string }) 
   return <p role="status">Escribe la justificación del soporte para confirmar.</p>;
 }
 
+function AvisoLote({ datos, linea }: { datos: Bandeja; linea: Linea }) {
+  if (linea.importe < 0 || !datos.fechasLotePendiente?.includes(linea.fecha)) return null;
+  return <p role="status" className="rounded-md bg-muted p-2">Hay un lote de esta fecha por revisar. Su abono y los posibles reemplazos quedan fuera de la selección. Abre el lote desde el auxiliar antes de registrar otro cobro.</p>;
+}
+
 function puedeCrear(coincidencias: number, invalida: boolean, total: number) {
   return !coincidencias && !invalida && !total;
 }
@@ -80,6 +85,7 @@ export function DistribuirEvidencia({
           {l.importe < 0 ? "Cargo" : "Abono"} {formatoImporteRevision(Math.abs(l.importe), datos.moneda)}
         </span>
       </p>
+      <AvisoLote datos={datos} linea={l} />
       <p>Revisa la referencia y la contraparte antes de elegir uno o varios apuntes.</p>
       {primeras.length > 0 && (
         <p className="text-body-sm font-medium">

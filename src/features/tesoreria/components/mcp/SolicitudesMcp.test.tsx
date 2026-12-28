@@ -332,3 +332,27 @@ it("muestra pendientes y abre una propuesta desde la bandeja filtrada", async ()
   fireEvent.click(await screen.findByRole("button", { name: /pago · pendiente/ }));
   expect(mock.abrir).toHaveBeenLastCalledWith(id);
 });
+
+it("la propuesta de lote muestra el efecto real y requiere aprobación explícita", async () => {
+  const resumen = {
+    accion: "corregir_lote", lote: id, cuenta, movimiento: id, banco: "BBVA", fecha: "2026-08-31", moneda: "USD",
+    original: 350, auxiliar: 350, vigente: 250, diferencia: 100, bajas: 1, revision: "a".repeat(64), bloqueo: null,
+    aplicaciones: [], motivo: "Comprobar duplicidad",
+  };
+  let aprobada = false;
+  mock.rpc.mockImplementation(async (_rpc, args) => {
+    if (args.p_accion === "aprobar") aprobada = true;
+    return { data: { ...propuesta, resumen, acuse: aprobada ? { ...acuse, pago: null, vinculo: null, actual: 250 } : null } };
+  });
+  setup();
+  const boton = await screen.findByRole("button", { name: "Corregir importe del lote" });
+  expect(boton).toBeDisabled();
+  expect(mock.rpc).toHaveBeenCalledOnce();
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Revisé el lote" } });
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(boton);
+  await screen.findByText(/Auxiliar corregido/);
+  expect(mock.rpc).toHaveBeenCalledWith("mcp_erp", {
+    p_org: mock.org, p_accion: "aprobar", p_datos: { id, cuenta, version: propuesta.version, motivo: "Revisé el lote" },
+  });
+});

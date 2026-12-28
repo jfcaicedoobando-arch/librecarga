@@ -1968,5 +1968,13 @@
       "0247_comprobacion_aplicacion_0246.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0248_revision_lote_cobros.sql",
+    "sha256": "8fb81b80e1c13a8878cc4e1a9a9ed341f878a4494884df550f16d76424accf52",
+    "replays": [
+      "0248_revision_lote_cobros.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

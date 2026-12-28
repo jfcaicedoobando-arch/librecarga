@@ -1,4 +1,5 @@
 export const tesoreria = {
+  revisionLote: (scope: string) => ["tesoreria", "revision-lote", scope] as const,
   conexionesMcp: (org: string, persona: string) => ["tesoreria", "conexiones-mcp", org, persona] as const,
   mcp: (org: string, persona: string, cuenta: string, id: string) => ["tesoreria", "mcp", org, persona, cuenta, id] as const,
   contrapartes: (cuenta: string, linea: string) => ["tesoreria", "contrapartes", cuenta, linea] as const,

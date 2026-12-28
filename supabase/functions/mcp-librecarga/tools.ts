@@ -1,3 +1,4 @@
+import { herramientasLote } from "./lote.ts";
 import { z } from "npm:zod@4.6.7";
 import { herramientasRep, enlacesRep } from "./rep.ts";
 import { herramientaVinculos } from "./vinculos.ts";
@@ -125,6 +126,7 @@ const tools = [
     schema: propuesta,
     action: "preparar",
   },
+  ...herramientasLote,
   herramientaVinculos,
   ...herramientasRep,
 ] as const;
