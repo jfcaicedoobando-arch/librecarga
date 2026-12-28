@@ -357,6 +357,7 @@ if [ "$REUSE" != "1" ]; then
   run_sql supabase/tests/rls/_ci_preserve_auditoria_47_acl.sql auditoria_47_acl || exit 1
   run_sql supabase/tests/rls/_ci_preserve_auditoria_116_acl.sql auditoria_116_acl || exit 1
   run_sql supabase/tests/rls/_ci_preserve_auditoria_185_acl.sql auditoria_185_acl || exit 1
+  run_sql supabase/tests/rls/_ci_preserve_mcp_expediente_acl.sql mcp_expediente_acl || exit 1
   run_sql supabase/tests/rls/_ci_verify_rls.sql verify_rls || exit 1
 
 
