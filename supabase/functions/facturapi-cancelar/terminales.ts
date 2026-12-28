@@ -11,7 +11,7 @@ import {
   respuestaEstadoCancelacionDesconocido,
 } from "../_shared/facturapiCancelacion.ts";
 import { jsonResponse } from "../_shared/response.ts";
-import { descargarAcuseCancelacion } from "./descargarAcuse.ts";
+import { descargarAcuseCancelacion } from "../_shared/descargarAcuse.ts";
 
 interface CtxBase {
   supabase: SupabaseClient;

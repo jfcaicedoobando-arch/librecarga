@@ -6,6 +6,8 @@
  * `Exento` con tasa 0.
  * Extraído de `helpers.ts` para respetar el límite de líneas por archivo.
  */
+import { round2 } from "../_shared/importeRep.ts";
+export { round2 } from "../_shared/importeRep.ts";
 import type { FactorIva, FacturapiRepPayload, PagoContext } from "./helpers.ts";
 
 type TaxesDr = FacturapiRepPayload["complements"][0]["data"][0]["related_documents"][0]["taxes"];
@@ -105,8 +107,4 @@ function baseDrSinIva(
     return round2((dr.imp_pagado * sub) / tot);
   }
   return round2(dr.imp_pagado / (1 + dr.tasa_iva));
-}
-
-export function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }
