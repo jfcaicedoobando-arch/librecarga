@@ -1,4 +1,6 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { oauthToolOutput } from "./privacy.ts";
+import { listTools, toolCall, withLinks } from "./tools.ts";
 import { mcp, type Invoke } from "./handler.ts";
 import { base, cuenta, id, request } from "./handler.fixture.ts";
 
@@ -132,8 +134,7 @@ Deno.test(
   },
 );
 
-Deno.test("Expediente y paginación no permiten mezclar empresas, folios o versiones", async () => {
-  const { toolCall } = await import("./tools.ts");
+Deno.test("Expediente y paginación no permiten mezclar empresas, folios o versiones", () => {
   const doc = { cuenta: id, statementId: id, version: 3 };
   assertEquals(toolCall("lc_buscar_factura", { cuenta: id, uuid: id, folio: "f" }, false), null);
   assertEquals(toolCall("lc_buscar_factura", { cuenta: id, uuid: id }, false)?.action, "consultar");
@@ -150,9 +151,50 @@ Deno.test("Expediente y paginación no permiten mezclar empresas, folios o versi
   );
 });
 
-Deno.test("El enlace del REP abre el cobro concreto dentro de su factura", async () => {
-  const { withLinks } = await import("./tools.ts");
+Deno.test("El enlace del REP abre el cobro concreto dentro de su factura", () => {
   const out = withLinks({ cuenta, statementId: id, desde: "2026-08-01", linea: id, pago: id, factura: cuenta }, base);
   assert("cobro" in out);
   assertEquals(out.cobro, base + "/facturacion/" + cuenta + "?tab=cobros#cobro-" + id);
+});
+
+Deno.test("El selector de REP acepta serie y número exactos y respeta el selector anterior", () => {
+  const name = "lc_buscar_factura";
+  const call = (extra: object) => toolCall(name, { cuenta, ...extra }, false);
+  assert(JSON.stringify(listTools(false).find((t) => t.name === name)?.inputSchema).includes('"folioRep"'));
+  for (const folioRep of ["P187", "P-187", " p-187 "]) {
+    assertEquals(call({ folioRep }), { action: "consultar", data: { cuenta, folioRep: "P187" } });
+  }
+  assertEquals(call({ folio: " P-187 " })?.data, { cuenta, folio: "P-187" });
+  for (const folioRep of ["187", "P0", "P01", "P-2147483648", "P-1,otra.eq.1", "P1%", "P--1", id]) {
+    assertEquals(call({ folioRep }), null);
+  }
+  assertEquals(call({}), null);
+  assertEquals(call({ folioRep: "P15", folio: "F1035" }), null);
+  assertEquals(call({ folioRep: "P21", uuid: id }), null);
+  assertEquals(call({ folioRep: "P187", org: id }), null);
+});
+
+Deno.test("El expediente de REP conserva el origen y el par fiscal sin copiar rutas privadas ni invocar emisión", () => {
+  const rep = {
+    accion: "cobro", id, folio: "F1034", pago: cuenta, importePago: "23141.03", monedaPago: "MXN",
+    saldoDecimal: "0.00", conciliado: true, estadoSat: null, verificadoEl: null, estadoRep: "Timbrado",
+    fuenteSat: "Registro local · sin fecha de verificación", fuenteRep: "Registro local · sin fecha de verificación",
+    verificadoRepEl: null, original: cuenta, folioOriginal: "P21", sustituto: id, folioSustituto: "P187",
+    repActual: cuenta, folioRep: "P21", fase: "cancelando", acuseArchivado: false,
+  };
+  const visible = oauthToolOutput("lc_buscar_factura", {
+    documentos: [{ ...rep, tercero: "privado", acuse: "ruta privada", url: "https://example.org", respaldo_nuevo: "xml" }],
+  });
+  const url = base + "/facturacion/" + id + "?tab=cobros#cobro-" + cuenta;
+  assertEquals(withLinks(visible, base), { documentos: [{ ...rep, url }] });
+});
+
+Deno.test("UUID fiscal, identificador de evento y versión de origen son distintos", () => {
+  const fecha = "2026-08-31";
+  const filtros = { inicio: fecha, fin: fecha, uuid: cuenta, evento: id, version: "1234", offset: 50 };
+  const consultar = (extra: object) => toolCall("lc_estado_envios", { ...filtros, ...extra }, false);
+  assertEquals(consultar({}), { action: "consultar", data: { ...filtros, vista: "envios" } });
+  for (const extra of [{ version: id }, { version: 1234 }, { evento: "1234" }, { uuid: "P15" }, { org: id }]) {
+    assertEquals(consultar(extra), null);
+  }
 });

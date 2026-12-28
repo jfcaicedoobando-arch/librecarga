@@ -1,4 +1,4 @@
-import { herramientasLote } from "./lote.ts";
+import { herramientasLote, enlacesLote } from "./lote.ts";
 import { z } from "npm:zod@4.6.7";
 import { herramientasRep, enlacesRep } from "./rep.ts";
 import { herramientaVinculos } from "./vinculos.ts";
@@ -20,19 +20,26 @@ const cursor = z
   .string()
   .regex(/^[0-9a-f]{64}:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
   .optional();
+// Mismo formato que folioRepExacto de Facturación. El selector folio no cambia.
+const folioRep = z.string().trim()
+  .regex(/^[A-Za-z]{1,25}-?[1-9][0-9]{0,9}$/)
+  .refine((value) => Number(value.match(/[0-9]+$/)?.[0]) <= 2147483647)
+  .transform((value) => value.replace("-", "").toUpperCase());
+
 const tools = [
   {
     name: "lc_estado_envios",
     description:
-      "Cola por fecha efectiva (máximo 32 días), estado actual de origen y validación prevista. Compara evento y versión con lp_estado_recepcion. Un aviso no significa rechazo. Sigue siguienteOffset hasta que sea nulo, incluso si una página está vacía.",
+      "Cola por fecha preparada o vigente (máximo 32 días). Filtra antes de paginar. Compara evento y versión con lp_estado_recepcion. Un aviso no significa rechazo. Continúa con siguienteOffset hasta que sea nulo.",
     schema: z.strictObject({
       inicio: z.iso.date(),
       fin: z.iso.date(),
-      evento: uuid.optional(),
+      evento: uuid.optional().describe("UUID del evento, equivalente a eventId en LibrePaq."),
+      uuid: uuid.optional().describe("UUID fiscal propio o relacionado, en la versión preparada o en el origen vigente."),
       version: z
         .string()
         .regex(/^[0-9]{1,18}$/)
-        .optional(),
+        .optional().describe("Número de versión en texto, equivalente a version en LibrePaq."),
       offset: z.number().int().min(0).max(1000000).optional(),
     }),
     action: "consultar",
@@ -75,10 +82,16 @@ const tools = [
   {
     name: "lc_buscar_factura",
     description:
-      "Busca por folio interno, folio del proveedor o UUID de factura o REP. Si faltan documentos consulta la Bóveda de LibrePaq. Sigue siguientePagina y verifica el UUID antes de preparar.",
+      "Usa un selector por consulta. folio para factura interna o del proveedor, folioRep para REP (P187 o P-187), uuid para factura o REP. Elige la cuenta del cobro. Revisa candidatos y siguientePagina. El estado es local. Consulta la Bóveda si faltan documentos.",
     schema: z
-      .strictObject({ cuenta, folio: z.string().trim().min(1).max(80).optional(), uuid: uuid.optional(), pagina })
-      .refine((a) => !!a.folio !== !!a.uuid),
+      .strictObject({
+        cuenta,
+        folio: z.string().trim().min(1).max(80).optional(),
+        folioRep: folioRep.optional(),
+        uuid: uuid.optional(),
+        pagina,
+      })
+      .refine((a) => [a.folio, a.folioRep, a.uuid].filter(Boolean).length === 1),
     action: "consultar",
   },
   {
@@ -157,10 +170,10 @@ export function toolCall(name: unknown, args: unknown, write: boolean) {
   return { action: tool.action, data: parsed.data };
 }
 
+const seguimientoRep = z.object({ documento: uuid, pago: uuid, original: uuid });
+
 export function withLinks(data: Record<string, unknown>, base: string) {
-  if (uuid.safeParse(data.documento).success && uuid.safeParse(data.pago).success && uuid.safeParse(data.original).success) {
-    return enlacesRep(data, base);
-  }
+  if (seguimientoRep.safeParse(data).success) return enlacesRep(data, base);
   if (Array.isArray(data.documentos))
     return { ...data, documentos: data.documentos.map((d) => enlaceDocumento(d, base)) };
   if (Array.isArray(data.meses)) {
@@ -181,6 +194,7 @@ export function withLinks(data: Record<string, unknown>, base: string) {
     };
   }
   if (!cuenta.safeParse(data.cuenta).success) return data;
+  if (Array.isArray(data.lotes) || uuid.safeParse(data.lote).success) return enlacesLote(data, base);
   const link = new URL("/tesoreria/conciliacion", base);
   link.searchParams.set("cuenta", String(data.cuenta));
   if (uuid.safeParse(data.statementId).success) {

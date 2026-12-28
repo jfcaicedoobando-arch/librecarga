@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.149] - 2026-12-28
+
+- **Tesorería.** La conciliación permite revisar el mes, los movimientos desde el saldo inicial o todo el histórico. El libro de pagos distingue cobros vigentes e históricos y separa los importes por moneda. Puedes abrir el lote exacto desde la consulta.
+- **Facturación y MCP.** Busca por folio del REP original o del sustituto. Revisa por separado el cobro, el trámite de cancelación y la fecha del estado fiscal. Las consultas de envíos filtran por fecha y UUID antes de paginar.
+
 ## [13.824.148] - 2026-12-28
 
 - **Tesorería.** Al autorizar una propuesta en Conciliación, la lista de movimientos del mes se actualiza sin perder los vínculos al PDF ni mostrar un aviso de conexión por error.

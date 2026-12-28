@@ -56,4 +56,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0253_comprobacion_aplicacion_0252.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0254_mcp_documentos_rep.sql", "9592e9f77bdfc294a0c3b69ca2aa6486644ca3b55aa7498a372f9add7572ad93"],
   ["0255_comprobacion_aplicacion_0254.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
+  ["0256_mcp_consulta_erp.sql", "ac00343b29847b2e6e27cfa2f9cab003af834d26103ac1db3920342c1679816a"],
 ];

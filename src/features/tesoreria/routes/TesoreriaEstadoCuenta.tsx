@@ -26,6 +26,7 @@ import {
 } from "@/features/tesoreria/domain/estadoCuenta";
 import { mesBancarioValido, nombreMesBancario, rangoAuxiliarUrl } from "../domain/periodoBancarioUrl";
 import { DetallePagoSheet } from "@/features/tesoreria/components/DetallePagoSheet";
+import { destinoLote, sinLote } from "../domain/enlaceLote";
 import type { RefPago } from "@/features/tesoreria/domain/pagoDetalle";
 import { EstadoCuentaToolbar } from "./_sections/EstadoCuentaToolbar";
 import { EstadoCuentaExportButtons } from "./_sections/EstadoCuentaExportButtons";
@@ -35,12 +36,59 @@ function cuentasListas(cargando: boolean, error: boolean, cantidad: number) {
   return !cargando && !error && cantidad > 0;
 }
 
+function useFiltrosEstadoCuenta() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const texto = searchParams.get("q") ?? "";
+  const tipoParam = searchParams.get("tipo");
+  const tipo: TipoMovimientoEstadoCuenta = tipoParam === "entradas" || tipoParam === "salidas" ? tipoParam : "todos";
+  const filtrar = (q: string, filtro: TipoMovimientoEstadoCuenta) => {
+    const next = sinLote(searchParams);
+    if (q) next.set("q", q); else next.delete("q");
+    if (filtro !== "todos") next.set("tipo", filtro); else next.delete("tipo");
+    setSearchParams(next, { replace: true });
+  };
+
+  const setCuentaId = (id: string) => {
+    setSearchParams((prev) => {
+      const next = sinLote(prev);
+      if (id) next.set("cuenta", id); else next.delete("cuenta");
+      return next;
+    }, { replace: true });
+  };
+  const setRango = ({ desde, hasta }: RangoFechas) => {
+    setSearchParams((prev) => {
+      const next = sinLote(prev);
+      next.delete("mes");
+      next.set("desde", desde);
+      next.set("hasta", hasta);
+      return next;
+    }, { replace: true });
+  };
+
+  return { texto, tipo, filtrar, setCuentaId, setRango };
+}
+
+function usePagoEnlace(searchParams: URLSearchParams, cuentaId: string, consulta: ReturnType<typeof useEstadoCuenta>) {
+  const [, setSearchParams] = useSearchParams();
+  const [refPago, setRefPago] = useState<RefPago | null>(null);
+  const enlace = !consulta.isError && !consulta.isFetching ? destinoLote(searchParams, cuentaId, consulta.data) : null;
+  const pago: RefPago | null = enlace ? { tipo: "lote_cobro", id: enlace.lote } : refPago;
+  const cerrarPago = (open: boolean) => {
+    if (open) return;
+    setRefPago(null);
+    if (enlace) setSearchParams(sinLote, { replace: true });
+  };
+
+  const aviso = searchParams.has("lote") && !enlace && !consulta.isFetching && !consulta.isLoading;
+  return { enlace, pago, cerrarPago, aviso, setRefPago };
+}
+
 export default function TesoreriaEstadoCuenta() {
   useDocumentTitle("Estado de cuenta");
   const { data: cuentas = [], isLoading: cargandoCuentas, isError: errorCuentas, refetch: recargarCuentas } = useCuentasBancarias();
   const { canAdminCuentasBancarias } = usePermissions();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const cuentaSolicitada = searchParams.get("cuenta") ?? "";
   const cuentaActual = errorCuentas ? undefined : cuentas.find((c) => c.id === cuentaSolicitada);
   const cuentaId = cuentaActual?.id ?? "";
@@ -49,37 +97,15 @@ export default function TesoreriaEstadoCuenta() {
   const nombreMes = nombreMesBancario(mesConciliacion);
   const queryConciliacion = new URLSearchParams({ cuenta: cuentaId });
   if (mesConciliacion) queryConciliacion.set("mes", mesConciliacion);
-  const [texto, setTexto] = useState("");
-  const [tipo, setTipo] = useState<TipoMovimientoEstadoCuenta>("todos");
-  const [refPago, setRefPago] = useState<RefPago | null>(null);
-
-  const setCuentaId = (id: string) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (id) next.set("cuenta", id); else next.delete("cuenta");
-      return next;
-    }, { replace: true });
-  };
-  const setRango = ({ desde, hasta }: RangoFechas) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.delete("mes");
-      next.set("desde", desde);
-      next.set("hasta", hasta);
-      return next;
-    }, { replace: true });
-  };
-
+  const { texto, tipo, filtrar, setCuentaId, setRango } = useFiltrosEstadoCuenta();
   const consulta = useEstadoCuenta(cuentaId || null, rango.desde, rango.hasta);
   const estado = consulta.data;
   const visibles = useMemo(
     () => filtrarMovimientos(estado?.movimientos ?? [], { texto, tipo }),
     [estado, texto, tipo],
   );
-  const limpiarMovimientos = () => {
-    setTexto("");
-    setTipo("todos");
-  };
+  const limpiarMovimientos = () => filtrar("", "todos");
+  const { enlace, pago, cerrarPago, aviso, setRefPago } = usePagoEnlace(searchParams, cuentaId, consulta);
 
   return (
     <PageContainer>
@@ -120,11 +146,14 @@ export default function TesoreriaEstadoCuenta() {
         rango={rango}
         onRangoChange={setRango}
         texto={texto}
-        onTextoChange={setTexto}
+        onTextoChange={q => filtrar(q, tipo)}
         tipo={tipo}
-        onTipoChange={setTipo}
+        onTipoChange={filtro => filtrar(texto, filtro)}
       />
 
+      {aviso && (
+        <p role="status" className="text-body-sm">No se pudo verificar el lote para esta cuenta y fecha.</p>
+      )}
       {!cuentaId ? (
         <Card>
           <CardContent density="compact">
@@ -142,10 +171,10 @@ export default function TesoreriaEstadoCuenta() {
         </>
       )}
 
-      {refPago ? (
+      {pago ? (
         <DetallePagoSheet
-          ref_pago={refPago} desdeAuxiliar
-          onOpenChange={(open) => { if (!open) setRefPago(null); }}
+          ref_pago={pago} desdeAuxiliar enlace={enlace}
+          onOpenChange={cerrarPago}
         />
       ) : null}
     </PageContainer>

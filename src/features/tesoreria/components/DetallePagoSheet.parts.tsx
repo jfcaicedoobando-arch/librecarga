@@ -1,6 +1,7 @@
 /** Bloques del detalle del pago y su movimiento bancario en Tesorería. */
 import { EstadoPagoBancario } from "./EstadoVinculoMovimiento";
 import { Button } from "@/components/ui/button";
+import { estadoRepCanonico } from "../domain/libroPagos";
 import { Link } from "react-router";
 import { Landmark } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +42,9 @@ function Dato({ label, children }: { label: string; children: React.ReactNode })
 /** Los ajustes muestran su importe sin presentarlo como entrada o salida. */
 function presentacionPago(pago: PagoDetalleEncabezado) {
   if (pago.es_ajuste) return { tipo: "Ajuste no monetario", importe: "Importe ajustado", color: "text-foreground" };
+  if (pago.tipo === "cobro" && estadoRepCanonico(pago.estado_rep) === "Cancelado") {
+    return { tipo: "Cobro histórico", importe: "Importe excluido del total", color: "text-foreground" };
+  }
   const esCobro = esDineroRecibido(pago.tipo);
   return { tipo: TIPO_PAGO_DETALLE_LABELS[pago.tipo], importe: esCobro ? "Dinero recibido" : "Dinero pagado",
     color: esCobro ? "text-success" : "text-destructive" };
@@ -48,6 +52,11 @@ function presentacionPago(pago: PagoDetalleEncabezado) {
 
 function etiquetaImporte(pago: PagoDetalleEncabezado, importe: string) {
   return pago.tipo === "lote_cobro" ? "Importe original del lote" : importe;
+}
+
+function EstadoComplemento({ pago }: { pago: PagoDetalleEncabezado }) {
+  if (pago.tipo !== "cobro" || pago.es_ajuste) return null;
+  return <Dato label="REP">{[pago.folio_rep, estadoRepCanonico(pago.estado_rep)].filter(Boolean).join(" · ")}</Dato>;
 }
 
 export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
@@ -90,6 +99,7 @@ export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
         <Dato label={esCliente ? "Cliente" : "Proveedor"}>{pago.contraparte ?? "—"}</Dato>
         <Dato label="Método">{pago.metodo_pago ?? "—"}</Dato>
         {pago.referencia?.trim() && <Dato label="Referencia"><span className="font-mono">{pago.referencia}</span></Dato>}
+        <EstadoComplemento pago={pago} />
         <Dato label="Cuenta bancaria">{pago.cuenta_alias ?? "—"}</Dato>
         {pago.saldo_disponible != null ? (
           <Dato label="Saldo del anticipo">

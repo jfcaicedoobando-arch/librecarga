@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { sinFechaFiscal } from "./FuenteFiscal";
 import { History } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,8 @@ function Datos({ registro, uuid }: { registro: RegistroRep; uuid: string }) {
       <dt className="text-muted-foreground">UUID vigente</dt><dd>{uuid}</dd>
     </dl>
     <p>Sustitución completada el {formatDate(registro.cerrado)}</p>
+    <p className="text-muted-foreground">{sinFechaFiscal}. La fecha de cierre corresponde al trámite.</p>
+    {registro.acuseVerificado && <p>Acuse de cancelación verificado en el historial.</p>}
     {f ? <div className="space-y-1 rounded-lg border p-3 tabular-nums">
       <p className="font-medium">REP vigente · Pago del {formatDate(f.fecha)}</p>
       <p>Tipo de cambio fiscal · {decimal(f.tipoCambio)} MXN por USD</p>

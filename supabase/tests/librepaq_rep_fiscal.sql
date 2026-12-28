@@ -12,7 +12,8 @@ DECLARE
  actual jsonb; banco jsonb; cola jsonb; id_aplicacion uuid; otra_fecha uuid:=gen_random_uuid();
  otra_cuenta uuid:=gen_random_uuid(); consulta jsonb; por_original jsonb;
 BEGIN
- IF has_function_privilege('anon','public._mcp_documentos(uuid,jsonb)','EXECUTE')
+ IF has_function_privilege('authenticated','public._sustitucion_rep_folio()','EXECUTE')
+   OR has_function_privilege('anon','public._mcp_documentos(uuid,jsonb)','EXECUTE')
    OR has_function_privilege('authenticated','public._mcp_documentos(uuid,jsonb)','EXECUTE')
    OR has_function_privilege('service_role','public._mcp_documentos(uuid,jsonb)','EXECUTE')
    THEN RAISE EXCEPTION 'La búsqueda fiscal solo se accede desde MCP'; END IF;
@@ -50,7 +51,7 @@ BEGIN
  k:=encode(sha256(convert_to(public.mcp_erp(o,'crear','{"preparar":true}')->>'token','UTF8')),'hex');
  RESET ROLE;
  UPDATE public.pagos_factura SET estado_rep='Timbrado',uuid_rep=original_,ambiente='sandbox',
-   rep_xml_backup_path=xml_,facturapi_rep_id='rep-original' WHERE id=pago_ RETURNING * INTO STRICT p;
+   rep_xml_backup_path=xml_,facturapi_rep_id='rep-original',serie_rep='P',folio_rep=21 WHERE id=pago_ RETURNING * INTO STRICT p;
  SELECT id INTO STRICT mov FROM public.bbva_movimientos WHERE pago_factura_id=pago_;
  INSERT INTO public.banco_originales(cuenta_id,digest,contenido,archivo,autor) VALUES(ct,'qa-rep','test','test.csv',actor_);
  INSERT INTO public.banco_evidencias(id,organization_id,cuenta_id,moneda,fecha,referencia,concepto,importe,
@@ -168,7 +169,14 @@ BEGIN
    OR (por_original#>>'{documentos,0,uuid}')::uuid IS DISTINCT FROM u
    THEN RAISE EXCEPTION 'La búsqueda por REP debe devolver la factura y su UUID'; END IF;
  UPDATE public.sustituciones_rep SET fase='emitido',proveedor_nuevo='rep-nuevo',sustituto=nuevo,
-  respaldo_nuevo=o||'/rep/'||nuevo||'.xml',folio=2,serie='P',timbrado=now() WHERE id=intento;
+  respaldo_nuevo=o||'/rep/'||nuevo||'.xml',folio=187,serie='P',timbrado=now() WHERE id=intento;
+ por_original:=public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'uuid',original_));
+ IF por_original#>>'{documentos,0,id}' IS DISTINCT FROM f::text
+   OR por_original#>>'{documentos,0,pago}' IS DISTINCT FROM pago_::text
+   OR por_original#>>'{documentos,0,fase}' IS DISTINCT FROM 'emitido'
+   OR public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'folioRep',' p-187 ')) IS DISTINCT FROM por_original
+   OR public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',otra_cuenta,'folioRep','P21'))->>'total' IS DISTINCT FROM '0'
+   THEN RAISE EXCEPTION 'El folio del sustituto debe apuntar al mismo cobro y cuenta'; END IF;
  IF public.mcp_servicio(k,'consultar',consulta) IS DISTINCT FROM por_original
    OR public.mcp_servicio(k,'consultar',consulta||jsonb_build_object('cuenta',otra_cuenta))->>'total' IS DISTINCT FROM '0'
    THEN RAISE EXCEPTION 'Sustituto emitido fuera de su cuenta o sin factura'; END IF;
@@ -191,10 +199,29 @@ BEGIN
  UPDATE public.mcp_propuestas_rep SET vence=clock_timestamp()-interval '1 second' WHERE id=propuesta;
  SET LOCAL ROLE service_role;
  UPDATE public.sustituciones_rep SET fase='cancelando',cancela=actor_,solicitado=now() WHERE id=intento;
+ por_original:=public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'uuid',original_));
  IF public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'uuid',nuevo)) IS DISTINCT FROM por_original
+   OR public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'folioRep','P21')) IS DISTINCT FROM por_original
+   OR public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'folioRep','P187')) IS DISTINCT FROM por_original
+   OR NOT (por_original#>'{documentos,0}' @> jsonb_build_object('fase','cancelando','conciliado',true,
+     'folioOriginal','P21','folioSustituto','P187','pago',pago_,'acuseArchivado',false,
+     'fuenteRep','Registro local · sin fecha de verificación'))
    OR (SELECT uuid_rep::uuid FROM public.pagos_factura WHERE id=pago_) IS DISTINCT FROM original_
    THEN RAISE EXCEPTION 'El sustituto debe localizar la factura sin anticipar el canje'; END IF;
- UPDATE public.sustituciones_rep SET fase='finalizada',acuse=o||'/rep/'||original_||'-acuse.xml',cerrado=now() WHERE id=intento;
+ BEGIN
+   UPDATE public.sustituciones_rep SET fase='rechazada' WHERE id=intento;
+   IF public.mcp_servicio(k,'consultar',consulta)#>>'{documentos,0,fase}' IS DISTINCT FROM 'rechazada'
+     THEN RAISE EXCEPTION 'Rechazo no visible'; END IF;
+   RAISE SQLSTATE 'Z0001';
+ EXCEPTION WHEN SQLSTATE 'Z0001' THEN NULL; END;
+ UPDATE public.sustituciones_rep SET fase='finalizada',acuse=o||'/rep/'||upper(original_::text)||'-acuse.xml',
+   folio_original='P999',cerrado=now() WHERE id=intento;
+ por_original:=public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'folioRep','P21'));
+ IF por_original->>'total' IS DISTINCT FROM '1' OR NOT (por_original#>'{documentos,0}' @>
+    jsonb_build_object('id',f,'uuid',u,'pago',pago_,'fase','finalizada','folioOriginal','P21',
+      'folioRep','P187','folioSustituto','P187','acuseArchivado',true,'conciliado',true))
+    OR public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'folioRep','P187')) IS DISTINCT FROM por_original
+    THEN RAISE EXCEPTION 'Se perdió el folio original tras el canje'; END IF;
  IF public.mcp_servicio(k,'consultar',consulta) IS DISTINCT FROM por_original
    OR public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'uuid',original_)) IS DISTINCT FROM por_original
    THEN RAISE EXCEPTION 'Tras el canje, ambos UUID deben localizar la misma factura una sola vez'; END IF;
@@ -231,7 +258,14 @@ BEGIN
     pago_:=(public.registrar_pago_factura_atomico(f,dia,100,'USD',16,100,'03','REMESA-'||n,'',0,ct,gen_random_uuid())->>'pago_id')::uuid;
     RESET ROLE;
     UPDATE public.pagos_factura SET estado_rep='Timbrado',uuid_rep=original_,ambiente='sandbox',
-     rep_xml_backup_path=o||'/rep/'||original_||'.xml',facturapi_rep_id='rep-'||n||'-'||i WHERE id=pago_;
+     rep_xml_backup_path=o||'/rep/'||original_||'.xml',facturapi_rep_id='rep-'||n||'-'||i,
+     serie_rep='P',folio_rep=15 WHERE id=pago_;
+    IF n=3 AND i<=2 THEN
+      consulta:=public._mcp_consulta(o,jsonb_build_object('cuenta',ct,'folioRep','P15'));
+      IF consulta->>'total' IS DISTINCT FROM i::text OR (consulta->>'ambiguo')::boolean IS DISTINCT FROM (i>1)
+        OR NOT (consulta->'documentos' @> jsonb_build_array(jsonb_build_object('id',f,'pago',pago_)))
+        THEN RAISE EXCEPTION 'Se omitió un cobro de folio homónimo'; END IF;
+    END IF;
     SELECT id INTO STRICT mov FROM public.bbva_movimientos WHERE pago_factura_id=pago_;
     IF EXISTS(SELECT FROM public.bbva_movimientos WHERE id=mov AND estado_conciliacion='Pendiente') THEN
       PERFORM public.conciliar_movimiento_pago(mov,'cxc',pago_);

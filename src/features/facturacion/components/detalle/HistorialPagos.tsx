@@ -7,6 +7,7 @@ import { useEstadosRep } from "../../hooks/useEstadosRep";
 import type { EstadoRepAbierto } from "../../services/estadosRep";
 import { FacturaPagosTabla, type PagoRow } from "./FacturaPagosTabla";
 import { SustituirRep } from "./SustituirRep";
+import { sinFechaFiscal } from "./FuenteFiscal";
 import { foliosRep, nombreRep } from "./nombreRep";
 
 type Props = ComponentProps<typeof FacturaPagosTabla>;
@@ -54,7 +55,10 @@ function AvisoRep({ pago, estado, revisar }: { pago: PagoRow; estado: EstadoRepA
           <AlertTitle className="wrap-anywhere leading-snug">
             {foliosRep(folio, estado.folio)} · {titulo}
           </AlertTitle>
-          <AlertDescription className="text-body-sm">{mensaje}</AlertDescription>
+          <AlertDescription className="text-body-sm">{mensaje}
+            {estado.folio && estado.fase !== "emitiendo" && <span className="block">Sustituto {estado.folio} timbrado · Se conserva el mismo cobro.</span>}
+            <span className="block text-muted-foreground">{sinFechaFiscal}</span>
+          </AlertDescription>
         </div>
         <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-9"
           aria-label={`Revisar sustitución de ${nombreRep(folio)}`} onClick={revisar}>Revisar sustitución</Button>

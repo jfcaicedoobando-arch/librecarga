@@ -7,7 +7,7 @@ import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import {
   listarMovimientos, importarMovimientos, conciliarConPago, desconciliarMovimiento,
-  ignorarMovimiento, sugerirCandidatosDetalle, fetchConciliacionResumen, registrarMovimientoManual,
+  ignorarMovimiento, sugerirCandidatosDetalle, registrarMovimientoManual,
   eliminarMovimientoManual,
   type FiltrosMovimientos, type MovimientoBBVA, type MovimientoManualPayload,
 } from "@/features/tesoreria/services";
@@ -16,28 +16,33 @@ import type { FilaRevisionImportacion } from "@/features/tesoreria/domain/import
 import { useMutationWithFeedback } from "@/hooks/shared";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 
-export function useMovimientos(filtros: FiltrosMovimientos | null) {
-  return useQuery({
-    queryKey: queryKeys.tesoreria.movimientos(filtros?.cuenta_bancaria_id ?? null, filtros),
-    queryFn: () => listarMovimientos(filtros!),
-    enabled: !!filtros?.cuenta_bancaria_id,
+import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
+import { consultaTesoreria } from "../queryKeys";
+import { contarAuxiliar, correspondeAuxiliar, type NaturalezaAuxiliar } from "../domain/alcanceConciliacion";
+
+function consultaMovimientos(filtros: FiltrosMovimientos | null) {
+  // Una única lectura paginada por cuenta, fechas y sesión. Los dos observadores
+  // comparten esa misma instantánea aunque cambien el estado y el sentido.
+  const rango = filtros && { ...filtros, estado: "todos" as const };
+  const key = queryKeys.tesoreria.movimientos(rango?.cuenta_bancaria_id ?? null, rango);
+  return {
+    queryKey: consultaTesoreria(key, captureAuthDataScope()),
+    queryFn: () => listarMovimientos(rango!),
+    enabled: !!rango?.cuenta_bancaria_id,
     staleTime: 30_000,
+  };
+}
+
+export function useMovimientos(filtros: FiltrosMovimientos | null, sentido: NaturalezaAuxiliar = "ambos") {
+  return useQuery({
+    ...consultaMovimientos(filtros),
+    select: filas => filas.filter(m => correspondeAuxiliar(m, filtros?.estado ?? "todos", sentido)),
   });
 }
 
-/**
- * FIX C3c: resumen (conteos y montos pendientes) calculado en el servidor sobre
- * todos los movimientos de la cuenta, no sólo sobre la página visible.
- */
-export function useConciliacionResumen(cuentaBancariaId: string | null) {
-  return useQuery({
-    queryKey: queryKeys.tesoreria.conciliacionResumen(cuentaBancariaId),
-    queryFn: () => fetchConciliacionResumen(cuentaBancariaId!),
-    enabled: !!cuentaBancariaId,
-    staleTime: 30_000,
-  });
+export function useConciliacionResumen(filtros: FiltrosMovimientos | null) {
+  return useQuery({ ...consultaMovimientos(filtros), select: contarAuxiliar });
 }
-
 
 export function useImportarMovimientos() {
   const { user } = useAuth();

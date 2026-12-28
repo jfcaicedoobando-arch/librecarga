@@ -10,6 +10,7 @@ import { FacturaTimbradoCard } from "@/features/facturacion/components/detalle/F
 import { FacturaConceptosTable } from "@/features/facturacion/components/detalle/FacturaConceptosTable";
 import { CfdiExterno } from "./CfdiExterno";
 import { ContextoExterno } from "./contextoExterno";
+import { VigenciaFactura } from "./FuenteFiscal";
 import { PropuestaRepMcp } from "./PropuestaRepMcp";
 import { FacturaPagosSection } from "@/features/facturacion/components/detalle/FacturaPagosSection";
 
@@ -108,6 +109,7 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
               rfcFactura={factura.rfc_cliente}
             />
           )}
+          <VigenciaFactura factura={factura} />
           <FacturaResumenCard
             factura={factura}
             saldo={props.saldo}
@@ -136,6 +138,7 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
       content: (
         <>
           {panel}
+          <VigenciaFactura factura={factura} />
           {!externo && <PropuestaRepMcp pagos={pagos} cargando={cargandoPagos} error={errorPagos} organizacion={factura.organization_id}
             factura={factura.id} editable={canEdit} />}
           <FacturaPagosSection

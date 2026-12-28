@@ -8,6 +8,7 @@ const vistaBancaria = {
   cuenta: parseAsString.withDefault(""),
   mes: parseAsString,
   linea: parseAsString,
+  alcance: parseAsString,
 };
 
 export default function TesoreriaConciliacion() {
@@ -23,7 +24,7 @@ export default function TesoreriaConciliacion() {
       periodo={periodo}
       linea={cuenta && mes === periodo ? linea ?? undefined : undefined}
       cambiarCuenta={(id) => { void cambiarVista({ cuenta: id, linea: null }); }}
-      cambiarPeriodo={(ym) => { void cambiarVista({ mes: ym, linea: null }); }}
+      cambiarPeriodo={(ym) => { void cambiarVista({ mes: ym, linea: null, alcance: null }); }}
     />
   );
 }

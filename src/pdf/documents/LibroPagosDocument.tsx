@@ -25,6 +25,9 @@ export interface FilaLibroPagosExport {
   fuenteTc: string;
   montoMxn: string;
   estado: string;
+  tratamiento?: string;
+  grupo?: string;
+  rep?: string;
 }
 
 interface ResumenPdf {
@@ -34,6 +37,7 @@ interface ResumenPdf {
   devuelto?: string;
   neto: string;
   conteo: string;
+  origen?: { conteo: string; totales: string[] };
 }
 
 interface Props {
@@ -58,7 +62,7 @@ const cols: PdfColumn<FilaLibroPagosExport>[] = [
   { key: "monto", title: "Monto", cellStyle: styles.cellNumWide, render: (r) => r.monto },
   { key: "tipoCambio", title: "TC", cellStyle: COL_TIPO, render: (r) => r.tipoCambio },
   { key: "montoMxn", title: "Equiv. MXN", cellStyle: styles.cellNumWide, render: (r) => r.montoMxn },
-  { key: "estado", title: "Conciliación", cellStyle: COL_ESTADO, render: (r) => r.estado },
+  { key: "estado", title: "Conciliación", cellStyle: COL_ESTADO, render: (r) => [r.estado, r.tratamiento, r.grupo, r.rep].filter(Boolean).join(" · ") },
 ];
 
 function paymentRowCanFlow(row: FilaLibroPagosExport): boolean {
@@ -96,10 +100,14 @@ export function LibroPagosDocument({ resumen, filas, emisor, alcance }: Props) {
             </>
           )}
           <Text style={styles.contextText}>
-            Importes en MXN al TC guardado; devoluciones al TC del anticipo original
+            Equivalentes en MXN al TC guardado y devoluciones al TC del anticipo original.
           </Text>
         </ReportHeader>
 
+        {resumen.origen && <View>
+          <Text style={styles.contextText}>Moneda de origen · {resumen.origen.conteo}</Text>
+          {resumen.origen.totales.map(t => <Text key={t} style={styles.contextText}>{t}</Text>)}
+        </View>}
         <ReportSummary columns={4} items={[
           { label: "Cobrado:", value: resumen.cobrado },
           { label: "Pagado:", value: resumen.pagado },

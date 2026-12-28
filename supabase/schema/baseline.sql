@@ -9496,7 +9496,7 @@ BEGIN
    WHEN 'detalle_bancario' THEN RETURN public._mcp_detalle_bancario(p_org,p_datos);
    ELSE
      IF p_datos ? 'vista' THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
-     IF p_datos ?| ARRAY['folio','uuid'] THEN RETURN public._mcp_documentos(p_org,p_datos); END IF;
+     IF p_datos ?| ARRAY['folio','folioRep','uuid'] THEN RETURN public._mcp_documentos(p_org,p_datos); END IF;
      RETURN public._mcp_consulta_0220(p_org,p_datos);
  END CASE;
 END $$;
@@ -9784,48 +9784,75 @@ CREATE FUNCTION public._mcp_documentos(org_ uuid, args jsonb) RETURNS jsonb
     SET search_path TO ''
     AS $_$
 DECLARE term text:=trim(args->>'folio'); uid text:=upper(args->>'uuid'); page_ int:=coalesce((args->>'pagina')::int,0);
+ ct uuid:=(args->>'cuenta')::uuid; rep text:=trim(args->>'folioRep');
 BEGIN
- IF args-ARRAY['cuenta','folio','uuid','pagina']<>'{}' OR num_nonnulls(term,uid)<>1 OR length(term) NOT BETWEEN 1 AND 80
-    OR uid !~ '^[A-F0-9]{8}(-[A-F0-9]{4}){3}-[A-F0-9]{12}$' OR page_ NOT BETWEEN 0 AND 9999
+ IF args-ARRAY['cuenta','folio','folioRep','uuid','pagina']<>'{}' OR num_nonnulls(term,uid,rep)<>1
+    OR length(term) NOT BETWEEN 1 AND 80 OR uid !~ '^[A-F0-9]{8}(-[A-F0-9]{4}){3}-[A-F0-9]{12}$'
+    OR rep !~ '^[A-Za-z]{1,25}-?[1-9][0-9]{0,9}$' OR page_ NOT BETWEEN 0 AND 9999
    THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ IF substring(rep,'[0-9]+$')::bigint>2147483647 THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ rep:=replace(upper(rep),'-','');
  IF NOT EXISTS(SELECT FROM public.cuentas_bancarias c WHERE c.organization_id=org_
-     AND c.id=(args->>'cuenta')::uuid AND c.activa AND c.deleted_at IS NULL) THEN RAISE EXCEPTION 'MCP_ACCESO'; END IF;
- -- Calcular una sola vez el saldo de cada factura encontrada.
- RETURN (WITH cobros AS MATERIALIZED (
+     AND c.id=ct AND c.activa AND c.deleted_at IS NULL) THEN RAISE EXCEPTION 'MCP_ACCESO'; END IF;
+ RETURN (WITH coincidencias AS MATERIALIZED (
+    SELECT p.factura_id,p.id,
+      CASE WHEN cuenta.id IS NULL THEN '{}'::jsonb ELSE jsonb_build_object(
+       'pago',p.id,'fechaPago',p.fecha_pago,'importePago',p.monto::text,'monedaPago',p.moneda,
+       'conciliado',CASE WHEN p.lote_id IS NULL THEN coalesce((public._mcp_rep_banco(p)->>'conciliado')::boolean,false) END,
+       'repActual',upper(p.uuid_rep),'folioRep',actual.folio,'estadoRep',p.estado_rep,
+       'original',coalesce(upper(s.original::text),upper(p.uuid_rep)),
+       'folioOriginal',coalesce(s.folio_original,CASE WHEN s.original IS NULL OR upper(s.original::text)=upper(p.uuid_rep) THEN actual.folio END),
+       'sustituto',upper(s.sustituto::text),'folioSustituto',upper(trim(s.serie))||s.folio::text,
+       'fase',coalesce(s.fase,'sin_intento'),'timbrado',s.timbrado,'solicitado',s.solicitado,'cerrado',s.cerrado,
+       'acuseArchivado',coalesce(s.fase='finalizada' AND s.acuse=org_||'/rep/'||upper(s.original::text)||'-acuse.xml',false),
+       'fuenteRep','Registro local · sin fecha de verificación','verificadoRepEl',NULL)
+      END AS seguimiento
+    FROM public.pagos_factura p
+    LEFT JOIN public.pagos_factura_lote l ON l.id=p.lote_id AND l.organization_id=org_ AND l.deleted_at IS NULL
+    CROSS JOIN LATERAL (SELECT coalesce(p.cuenta_bancaria_id,l.cuenta_bancaria_id) AS id) cuenta
+    CROSS JOIN LATERAL (SELECT upper(trim(p.serie_rep))||p.folio_rep::text AS folio) actual
+    LEFT JOIN LATERAL (
+      SELECT h.* FROM public.sustituciones_rep h
+      WHERE h.organization_id=org_ AND h.pago_id=p.id AND cuenta.id=ct
+        AND (h.original=uid::uuid OR h.folio_original=rep
+          OR (upper(h.original::text)=upper(p.uuid_rep) AND actual.folio=rep)
+          OR (h.fase IN ('emitido','cancelando','rechazada','finalizada')
+            AND (h.sustituto=uid::uuid OR upper(trim(h.serie))||h.folio::text=rep)))
+      ORDER BY h.creado DESC,h.id DESC LIMIT 1
+    ) s ON true
+    WHERE (rep IS NOT NULL OR uid IS NOT NULL) AND p.organization_id=org_ AND p.deleted_at IS NULL
+      AND (p.lote_id IS NULL OR (l.id IS NOT NULL AND l.cuenta_bancaria_id=ct))
+      AND ((cuenta.id=ct AND (upper(p.uuid_rep)=uid OR (p.uuid_rep IS NOT NULL AND actual.folio=rep)
+        OR s.id IS NOT NULL))
+        -- Compatibilidad de 0254 sólo por UUID directo y sin abrir el historial.
+        OR (cuenta.id IS NULL AND p.lote_id IS NULL AND upper(p.uuid_rep)=uid))
+ ), cobros AS MATERIALIZED (
     SELECT f.id,f.numero,f.fecha_emision,f.cliente_nombre,f.estado,f.moneda,f.uuid_fiscal,f.metodo_pago,
       f.uuid_estatus_sat,f.uuid_verificado_fecha,f.sustituye_a,f.sustituida_por,f.cliente_id,f.total,
-      public._saldo_factura_calc(f.id) AS saldo
-    FROM public.facturas f WHERE f.organization_id=org_ AND f.deleted_at IS NULL AND
-      (f.numero=term OR upper(f.uuid_fiscal::text)=uid OR (uid IS NOT NULL AND EXISTS(
-        SELECT FROM public.pagos_factura p
-        WHERE p.organization_id=org_ AND p.factura_id=f.id AND p.deleted_at IS NULL
-          -- Sin cuenta asignada se conserva la coincidencia directa, sin abrir el historial.
-          AND (p.cuenta_bancaria_id=(args->>'cuenta')::uuid OR p.cuenta_bancaria_id IS NULL)
-          AND (upper(p.uuid_rep::text)=uid OR (p.cuenta_bancaria_id IS NOT NULL AND EXISTS(
-            SELECT FROM public.sustituciones_rep s
-            WHERE s.organization_id=org_ AND s.pago_id=p.id
-              AND s.fase IN ('emitido','cancelando','rechazada','finalizada')
-              AND (s.sustituto=uid::uuid OR s.original=uid::uuid)
-          )))
-      )))
+      public._saldo_factura_calc(f.id) AS saldo,p.seguimiento
+    FROM public.facturas f LEFT JOIN coincidencias p ON p.factura_id=f.id
+    WHERE f.organization_id=org_ AND f.deleted_at IS NULL AND
+      (f.numero=term OR upper(f.uuid_fiscal::text)=uid OR p.id IS NOT NULL)
  ), hits AS (
     SELECT 'cobro' AS accion,f.id,f.numero AS folio,f.fecha_emision AS fecha,f.cliente_nombre AS tercero,
       f.estado::text AS estado,f.moneda::text AS moneda,
       CASE WHEN f.estado='Pagada' AND abs(f.saldo)<0.005 THEN 0.00::numeric ELSE f.saldo END AS saldo,
       f.numero AS "folioInterno",NULL::text AS "folioProveedor",f.uuid_fiscal AS uuid,f.metodo_pago::text AS metodo,
       f.uuid_estatus_sat AS "estadoSat",f.uuid_verificado_fecha AS "verificadoEl",f.sustituye_a AS "sustituyeA",
-      f.sustituida_por AS "sustituidaPor",f.cliente_id AS "terceroId",f.total::text AS total
+      f.sustituida_por AS "sustituidaPor",f.cliente_id AS "terceroId",f.total::text AS total,f.seguimiento
     FROM cobros f
     UNION ALL
     SELECT 'pago',p.id,coalesce(p.folio_proveedor,p.folio_interno),p.fecha_emision,p.proveedor_nombre,
       p.estado_aprobacion::text,p.moneda::text,v.saldo,p.folio_interno,p.folio_proveedor,p.uuid_fiscal,NULL,
-      p.uuid_estatus_sat,p.uuid_verificado_fecha,NULL,NULL,p.proveedor_id,p.total::text
+      p.uuid_estatus_sat,p.uuid_verificado_fecha,NULL,NULL,p.proveedor_id,p.total::text,NULL
     FROM public.proveedor_facturas p JOIN public.v_proveedor_facturas_saldo v
       ON v.proveedor_factura_id=p.id AND v.organization_id=org_ WHERE p.organization_id=org_
       AND (p.folio_proveedor=term OR p.folio_interno=term OR upper(p.uuid_fiscal::text)=uid) AND p.deleted_at IS NULL
- ), ranked AS (SELECT *,row_number() OVER(ORDER BY accion,id) n FROM hits)
- SELECT jsonb_build_object('documentos',coalesce(jsonb_agg((to_jsonb(r)-'n')||
+ ), ranked AS (SELECT *,row_number() OVER(ORDER BY accion,id,seguimiento->>'pago') n FROM hits)
+ SELECT jsonb_build_object('documentos',coalesce(jsonb_agg((to_jsonb(r)-'n'-'seguimiento')||coalesce(r.seguimiento,'{}')||
     jsonb_build_object('origen','LibreCarga','saldoDecimal',r.saldo::text,
+      'fuenteSat',CASE WHEN r."verificadoEl" IS NULL THEN 'Registro local · sin fecha de verificación'
+        ELSE 'Registro local de verificación SAT' END,
       'consultarMetodoEnBoveda',r.accion='pago' AND r.uuid IS NOT NULL) ORDER BY n)
     FILTER(WHERE n BETWEEN page_*20+1 AND page_*20+20),'[]'),'pagina',page_,'total',count(*),
     'ambiguo',count(*)>1,'truncado',count(*)>(page_+1)*20,
@@ -9836,39 +9863,58 @@ END $_$;
 CREATE FUNCTION public._mcp_envios(org_ uuid, args jsonb) RETURNS jsonb
     LANGUAGE plpgsql STABLE
     SET search_path TO ''
-    AS $$
+    AS $_$
 DECLARE desde date:=(args->>'inicio')::date; hasta date:=(args->>'fin')::date;
- off_ int:=coalesce((args->>'offset')::int,0); conn public.lp_connections;
+ off_ int:=coalesce((args->>'offset')::int,0); conn public.lp_connections; fiscal text:=upper(args->>'uuid');
 BEGIN
- IF args-ARRAY['vista','inicio','fin','evento','version','offset']<>'{}' OR desde IS NULL OR hasta IS NULL
+ IF args-ARRAY['vista','inicio','fin','evento','version','offset','uuid']<>'{}' OR desde IS NULL OR hasta IS NULL
     OR hasta-desde NOT BETWEEN 0 AND 31 OR off_ NOT BETWEEN 0 AND 1000000 THEN RAISE EXCEPTION 'MCP_RANGO'; END IF;
+ IF fiscal !~ '^[A-F0-9]{8}(-[A-F0-9]{4}){3}-[A-F0-9]{12}$'
+    OR args->>'version' !~ '^[0-9]{1,18}$' THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
  SELECT * INTO conn FROM public.lp_connections WHERE org=org_;
- IF NOT FOUND THEN RETURN '{"estado":"sin_conexion","eventos":[]}'; END IF;
- RETURN (WITH window_ AS MATERIALIZED (
-   SELECT q.* FROM public.lp_outbox q WHERE q.org=org_
+ IF NOT FOUND THEN RETURN '{"estado":"sin_conexion","eventos":[],"revisados":0,"siguienteOffset":null}'; END IF;
+ RETURN (WITH fechas AS MATERIALIZED (
+   -- Reducir la cola usando la misma vista de lp_source. Conservar las aperturas,
+   -- los devengos ajustados al corte y las fuentes ausentes o sin fecha para
+   -- que lp_source resuelva sus fechas especiales. Nunca usar created_at.
+   SELECT s.kind,CASE WHEN s.variant='' THEN '' ELSE s.variant||':' END||s.id::text AS source,s.day
+   FROM public.lp_financial_sources s WHERE s.organization_id=org_
+ ), candidatos AS MATERIALIZED (
+   SELECT q.id,q.kind,q.source,q.version,q.status,q.attempts,q.poliza_id,
+     q.payload->>'date' preparada,q.payload->>'uuid' uuid_preparado,q.payload->>'relatedUuid' relacionado_preparado
+   FROM public.lp_outbox q LEFT JOIN fechas f ON f.kind=q.kind AND f.source=q.source
+   WHERE q.org=org_
      AND (NOT args?'evento' OR q.id=(args->>'evento')::uuid)
      AND (NOT args?'version' OR q.version=(args->>'version')::bigint)
-     ORDER BY q.version,q.id LIMIT 51 OFFSET off_
- ), candidates AS MATERIALIZED (
-   SELECT q.*,public.lp_source(org_,q.kind,q.source,conn.cutoff) actual
-   FROM (SELECT * FROM window_ ORDER BY version,id LIMIT 50) q
+     AND (q.payload->>'date' BETWEEN desde::text AND hasta::text OR f.day BETWEEN desde AND hasta
+       OR f.day IS NULL OR q.source LIKE 'opening:%'
+       OR (q.kind IN ('accrual_cost','accrual_income') AND conn.cutoff BETWEEN desde AND hasta))
+ ), origen AS MATERIALIZED (
+   -- Varias versiones del mismo origen comparten una sola evaluación de la fuente.
+   SELECT k.kind,k.source,public.lp_source(org_,k.kind,k.source,conn.cutoff) actual
+   FROM (SELECT DISTINCT kind,source FROM candidatos) k
+ ), window_ AS MATERIALIZED (
+   SELECT q.*,o.actual FROM candidatos q JOIN origen o USING(kind,source)
+   WHERE (q.preparada BETWEEN desde::text AND hasta::text OR o.actual->>'date' BETWEEN desde::text AND hasta::text)
+     AND (fiscal IS NULL OR fiscal IN (upper(o.actual->>'uuid'),upper(o.actual->>'relatedUuid'),
+       upper(q.uuid_preparado),upper(q.relacionado_preparado)))
+   ORDER BY q.version,q.id LIMIT 51 OFFSET off_
  ), selected AS (
-   SELECT q.* FROM candidates q
-    WHERE coalesce(q.payload->>'date',q.actual->>'date') BETWEEN desde::text AND hasta::text
-       OR q.actual->>'date' BETWEEN desde::text AND hasta::text
+   SELECT * FROM window_ ORDER BY version,id LIMIT 50
  )
  SELECT jsonb_build_object('estado',conn.state,'suspendido',conn.suspended,'contacto',conn.last_contact_at,
     'corteDatos',statement_timestamp(),'revisados',least(50,(SELECT count(*) FROM window_)),'siguienteOffset',CASE WHEN (SELECT count(*) FROM window_)>50 THEN off_+50 END,
     'eventos',coalesce((SELECT jsonb_agg(jsonb_build_object('evento',p.id,'version',p.version::text,'tipo',p.kind,
-      'fecha',p.actual->>'date','fechaPreparada',p.payload->>'date','moneda',p.actual->>'currency',
+      'fecha',p.actual->>'date','fechaPreparada',p.preparada,'moneda',p.actual->>'currency',
       'importe',p.actual->>'amount','cola',p.status,'intentos',p.attempts,'polizaAcusada',p.poliza_id,
       'origen',p.actual->>'state','uuid',p.actual->>'uuid','uuidRelacionado',p.actual->>'relatedUuid',
+      'uuidPreparado',p.uuid_preparado,'uuidRelacionadoPreparado',p.relacionado_preparado,
       'categoria',p.actual->>'category','validacionPrevista',CASE
         WHEN p.kind='rep' AND p.source LIKE 'supplier:%' THEN 'solo_si_xml_ppd'
         WHEN p.actual->>'category'='banco_sin_aplicacion' THEN 'cotejar_con_libro'
         WHEN p.actual->>'state'='active' THEN 'pendiente_validacion_destino' ELSE 'revisar_origen' END)
       ORDER BY p.version,p.id) FROM selected p),'[]')));
-END $$;
+END $_$;
 CREATE TABLE public.banco_estados (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     organization_id uuid NOT NULL,
@@ -11867,6 +11913,16 @@ BEGIN
  PERFORM public._rep_validar_fiscal(fuente,NEW.fiscal,NEW.propuesta_mcp IS NULL);
  RETURN NEW;
 END $_$;
+CREATE FUNCTION public._sustitucion_rep_folio() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+BEGIN
+ SELECT upper(trim(p.serie_rep))||p.folio_rep::text INTO NEW.folio_original
+ FROM public.pagos_factura p WHERE p.id=NEW.pago_id AND p.organization_id=NEW.organization_id
+   AND upper(p.uuid_rep)=upper(NEW.original::text) AND p.deleted_at IS NULL;
+ RETURN NEW;
+END $$;
 CREATE FUNCTION public._sustitucion_rep_guard() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -55404,6 +55460,7 @@ CREATE TABLE public.sustituciones_rep (
     cerrado timestamp with time zone,
     propuesta_mcp uuid,
     fiscal jsonb,
+    folio_original text,
     CONSTRAINT sustituciones_rep_check CHECK (((sustituto <> original) AND (proveedor_nuevo <> proveedor_original))),
     CONSTRAINT sustituciones_rep_check1 CHECK (((fase = ANY (ARRAY['emitiendo'::text, 'sin_timbre'::text])) OR (num_nonnulls(sustituto, proveedor_nuevo, respaldo_nuevo, timbrado, folio) = 5))),
     CONSTRAINT sustituciones_rep_check2 CHECK (((fase <> ALL (ARRAY['cancelando'::text, 'rechazada'::text, 'finalizada'::text])) OR (num_nonnulls(cancela, solicitado) = 2))),
@@ -56702,6 +56759,7 @@ CREATE TRIGGER sustitucion_rep_cerrar AFTER UPDATE ON public.sustituciones_rep F
 CREATE TRIGGER sustitucion_rep_mcp BEFORE INSERT OR UPDATE OF propuesta_mcp ON public.sustituciones_rep FOR EACH ROW EXECUTE FUNCTION public._mcp_rep_guard();
 CREATE TRIGGER sustitucion_rep_paso BEFORE INSERT OR UPDATE ON public.sustituciones_rep FOR EACH ROW EXECUTE FUNCTION public._sustitucion_rep_paso();
 CREATE TRIGGER sustitucion_rep_validar_fiscal BEFORE INSERT OR UPDATE ON public.sustituciones_rep FOR EACH ROW EXECUTE FUNCTION public._sustitucion_rep_fiscal();
+CREATE TRIGGER sustitucion_rep_z_folio BEFORE INSERT OR UPDATE ON public.sustituciones_rep FOR EACH ROW EXECUTE FUNCTION public._sustitucion_rep_folio();
 CREATE TRIGGER trg_00_movimiento_anticipo_aplicado BEFORE INSERT OR UPDATE OF pago_proveedor_id, cuenta_bancaria_id, cargo, abono ON public.bbva_movimientos FOR EACH ROW EXECUTE FUNCTION public._guard_movimiento_anticipo_aplicado();
 CREATE TRIGGER trg_00_pago_anticipo_aplicado_edicion BEFORE UPDATE OF proveedor_factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio_usd, metodo_pago, referencia, cuenta_bancaria_id, notas, es_anticipo_aplicado ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public._guard_pago_anticipo_aplicado_edicion();
 CREATE TRIGGER trg_00_pago_clasificacion BEFORE INSERT OR UPDATE OF es_ajuste, lote_id ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public._guard_pago_clasificacion();
@@ -59248,6 +59306,7 @@ GRANT ALL ON FUNCTION public._seguro_validar_factura_proveedor() TO service_role
 REVOKE ALL ON FUNCTION public._sustitucion_rep_cerrar() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._sustitucion_rep_cerrar() TO service_role;
 REVOKE ALL ON FUNCTION public._sustitucion_rep_fiscal() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._sustitucion_rep_folio() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._sustitucion_rep_guard() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._sustitucion_rep_guard() TO service_role;
 REVOKE ALL ON FUNCTION public._sustitucion_rep_paso() FROM PUBLIC;

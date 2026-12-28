@@ -4,6 +4,8 @@ GRANT SELECT,INSERT,UPDATE ON public.sustituciones_rep TO service_role;
 REVOKE ALL ON FUNCTION public._sustitucion_rep_paso(), public._sustitucion_rep_guard(), public._sustitucion_rep_cerrar()
   FROM PUBLIC,anon,authenticated;
 
+REVOKE ALL ON FUNCTION public._sustitucion_rep_folio() FROM PUBLIC,anon,authenticated,service_role;
+
 -- El conector deriva el ámbito por la RPC de servicio.
 REVOKE ALL ON public.mcp_propuestas_rep FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION public._mcp_rep_banco(public.pagos_factura),public._mcp_rep_fuente(uuid,uuid,uuid),

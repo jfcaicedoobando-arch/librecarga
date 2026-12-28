@@ -13,17 +13,17 @@ import { useRevisionLote } from "../hooks/useRevisionLote";
 import type { DatosLote } from "../services/revisionLote";
 import { ResumenLote } from "./ResumenLote";
 
-export function RevisionLote({ lote }: { lote: string }) {
+export function RevisionLote({ lote, soloConsulta = false }: { lote: string; soloConsulta?: boolean }) {
   const { role } = usePermissions();
   const { user } = useAuth();
   const { organizationId } = useOrgFilter();
   const piloto = usePilotoBancario();
   if (!user || !organizationId || !revisaBanco(role) || piloto !== true) return null;
   const scope = [organizationId, user.id, role, lote].join("/");
-  return <Panel key={scope} scope={scope} lote={lote} />;
+  return <Panel key={scope} scope={scope} lote={lote} soloConsulta={soloConsulta} />;
 }
 
-function Panel({ scope, lote }: { scope: string; lote: string }) {
+function Panel({ scope, lote, soloConsulta }: { scope: string; lote: string; soloConsulta: boolean }) {
   const { q, confirmar } = useRevisionLote(scope, lote);
   const vista = q.data;
   if (q.isError || confirmar.isError) return (
@@ -38,7 +38,7 @@ function Panel({ scope, lote }: { scope: string; lote: string }) {
     <section aria-label="Corrección del lote" className="space-y-3 rounded-lg border bg-muted/40 p-3">
       {confirmar.data && <p role="status">Corrección registrada en bitácora · {formatCurrency(confirmar.data.actual, vista.moneda)}</p>}
       <ResumenLote vista={vista} />
-      {!vista.bloqueo && !confirmar.data && <Confirmar key={vista.revision} ocupado={confirmar.isPending || q.isFetching}
+      {!soloConsulta && !vista.bloqueo && !confirmar.data && <Confirmar key={vista.revision} ocupado={confirmar.isPending || q.isFetching}
         vista={vista} enviar={motivo => confirmar.mutate({ vista, motivo })} />}
     </section>
   );

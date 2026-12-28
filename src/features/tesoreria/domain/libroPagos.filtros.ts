@@ -52,7 +52,7 @@ function coincideConciliacion(pago: PagoLibro, f: FiltrosLibroPagos): boolean {
 function coincideTexto(pago: PagoLibro, q: string): boolean {
   if (!q) return true;
   const campo = normalizarTextoPago(
-    `${pago.contraparte ?? ""} ${pago.documento_folio ?? ""} ${pago.referencia ?? ""} ${pago.notas ?? ""}`,
+    `${pago.contraparte ?? ""} ${pago.documento_folio ?? ""} ${pago.folio_rep ?? ""} ${pago.referencia ?? ""} ${pago.notas ?? ""}`,
   );
   return campo.includes(q);
 }

@@ -1,3 +1,4 @@
+import { RemesasLote } from "./RemesasLote";
 import { Link } from "react-router";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatCurrency, formatDate } from "@/lib/formatters";
@@ -14,15 +15,17 @@ const bloqueos = {
 };
 
 function Aplicacion({ fila, moneda }: { fila: DatosLote["aplicaciones"][number]; moneda: string }) {
+  const pago = fila.baja ? fila.reemplazo : fila.pago;
+  const enlace = "/facturacion/" + fila.factura + "?tab=cobros" + (pago ? "#cobro-" + pago : "");
   return (
     <li className="space-y-1 border-t py-2">
       <div className="flex flex-wrap justify-between gap-1">
-        <Link className="font-medium text-primary underline" to={"/facturacion/" + fila.factura + "?tab=cobros"}>
-          {fila.folio} · Ver cobros
+        <Link className="inline-flex min-h-11 items-center font-medium text-primary underline md:min-h-8" to={enlace}>
+          {fila.folio} · {pago ? fila.baja ? "Ver reemplazo" : "Ver cobro" : "Revisar factura"}
         </Link>
         <span className="tabular-nums">{formatCurrency(fila.monto, moneda)}</span>
       </div>
-      <p>{fila.baja ? "Baja del lote" : "En el lote"} · {fila.folioRep ? "REP P" + fila.folioRep : "REP " + (fila.rep ?? "por verificar")}</p>
+      <p>{fila.baja ? pago ? "Baja del lote → cobro individual" : "Baja sin reemplazo único" : "En el lote"} · {fila.folioRep ? "REP P" + fila.folioRep : "REP " + (fila.rep ?? "por verificar")}</p>
       <details className="text-body-sm text-muted-foreground">
         <summary className="cursor-pointer">Identificadores</summary>
         <div className="break-all">
@@ -44,10 +47,14 @@ export function ResumenLote({ vista: v }: { vista: DatosLote }) {
       <dl className="grid grid-cols-[1fr_auto] gap-1 tabular-nums">
         <dt>En el auxiliar</dt><dd className="text-right">{monto(v.auxiliar)}</dd>
         <dt>Aplicaciones vigentes</dt><dd className="text-right">{monto(v.vigente)}</dd>
-        <dt className="font-medium">Diferencia</dt><dd className="text-right font-semibold">{monto(v.diferencia)}</dd>
+        <dt className="font-medium">{v.diferencia > 0 ? "Exceso del auxiliar" : "Diferencia"}</dt><dd className="text-right font-semibold">{monto(v.diferencia)}</dd>
       </dl>
+      {v.bajas > 0 && <>
+        <p>Las bajas dejaron de formar parte del lote. Cada reemplazo es un cobro individual y se cuenta una sola vez.</p>
+        <RemesasLote key={v.revision} vista={v} />
+      </>}
       {v.bloqueo ? <p role="status">{bloqueos[v.bloqueo]}</p> :
-        <p>El abono del lote quedará en <strong>{monto(v.vigente)}</strong>. Se conservan los cobros individuales, las facturas y sus REP. La vinculación con el PDF se revisa aparte.</p>}
+        <p>Si se confirma una corrección, el abono del lote quedará en <strong>{monto(v.vigente)}</strong>. Se conservan los cobros individuales, las facturas y sus REP. La vinculación con el PDF se revisa aparte.</p>}
       {[true, false].map(baja => {
         const filas = v.aplicaciones.filter(a => a.baja === baja);
         if (!filas.length) return null;
