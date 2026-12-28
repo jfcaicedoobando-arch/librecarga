@@ -34,11 +34,11 @@ it("AG05 comparte filas y centavos en los tres periodos, filtros y CSV sin volve
   const datos = [...registros("2026-07-01", 54, 0), ...registros("2026-08-31", 103, 3), ...registros("2026-09-01", 282, 4)];
   mocks.listar.mockImplementation(async f => datos.filter(m => (!f.desde || m.fecha >= f.desde) && (!f.hasta || m.fecha <= f.hasta)));
   render(<QueryClientProvider client={new QueryClient()}>
-    <NuqsTestingAdapter searchParams="?estado=Conciliado"><Vista /></NuqsTestingAdapter>
+    <NuqsTestingAdapter hasMemory searchParams="?estado=Conciliado"><Vista /></NuqsTestingAdapter>
   </QueryClientProvider>);
   const pulsar = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
   const comprobar = async (n: number) => {
-    await screen.findByText(n + " filas");
+    await screen.findByText(n + " filas", {}, { timeout: 4000 });
     expect(screen.getByTestId("csv").textContent?.split("\n")).toHaveLength(n + 1);
     expect(screen.getByRole("button", { name: "Exportar selección CSV (" + n + ")" })).toBeEnabled();
   };

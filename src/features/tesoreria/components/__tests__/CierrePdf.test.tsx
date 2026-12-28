@@ -6,6 +6,9 @@ import type { EstadoPdf } from "../../services/estadoPdf";
 import { saldoVerificado, useCierrePdf, type CierrePdf } from "../../hooks/useCierrePdf";
 import { ResumenConciliacionCards } from "../ResumenConciliacionCards";
 
+const consultar = vi.hoisted(() => vi.fn());
+vi.mock("../../hooks/useEstadoCuenta", () => ({ useEstadoCuenta: consultar }));
+
 const cuenta = { id: "cuenta", organization_id: "org", banco: "BBVA", numero_cuenta: "76543210", moneda: "MXN" };
 const mes = "2026-08";
 const lectura = { ...lecturaVacia(), ...periodoPdf(mes), status: "verified", bank: "BBVA", currency: "MXN",
@@ -71,4 +74,21 @@ it("separa saldo y cierre incluso en cero y retira el cierre al cambiar de mes, 
   rerender(<Resumen periodo="2026-09" />);
   expect(screen.queryByText(/Cierre del PDF/)).toBeNull();
   expect(screen.getByText("MXN 19.00")).toBeVisible();
+});
+
+it("AG05 compara cierres del mismo mes y distingue los 66 renglones del PDF del saldo actual", () => {
+  const vista = <ResumenConciliacionCards moneda="USD" cuentaId="cuenta" saldo={1234}
+    cierrePdf={{ saldo: 149683.29, fecha: "2026-08-31", lineas: 66 }} isLoading={false} isError={false}
+    retrying={false} onRetry={vi.fn()} resumen={{ total_movimientos: 106, pendientes: 3, conciliados: 103, ignorados: 0,
+      cargos_pendientes: 1, abonos_pendientes: 2 }} />;
+  consultar.mockReturnValue({ data: { saldo_final: 188756.78, moneda: "USD" } });
+  const { rerender } = render(vista);
+  expect(consultar).toHaveBeenCalledWith("cuenta", "2026-08-01", "2026-08-31");
+  expect(screen.getByText(/Cierre del auxiliar/).parentElement).toHaveTextContent("USD 188,756.78");
+  expect(screen.getByText(/Banco menos auxiliar/)).toHaveTextContent("USD -39,073.49");
+  expect(screen.getByText("66 líneas del PDF verificado")).toBeVisible();
+  expect(screen.getByText("USD 1,234.00")).toBeVisible();
+  consultar.mockReturnValue({ data: { saldo_final: 188756.78, moneda: "MXN" } });
+  rerender(<div>{vista}</div>);
+  expect(screen.queryByText(/Banco menos auxiliar/)).toBeNull();
 });

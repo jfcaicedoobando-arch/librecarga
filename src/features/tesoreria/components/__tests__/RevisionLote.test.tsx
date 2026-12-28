@@ -47,6 +47,9 @@ it("un reemplazo ambiguo bloquea la acción y mantiene la evidencia", async () =
   await screen.findByText(/Falta una coincidencia/);
   expect(screen.queryByRole("button", { name: /Revisar corrección/ })).toBeNull();
   expect(screen.getByText(/Bajas y reemplazos/)).toBeVisible();
+  fireEvent.click(screen.getByText(/Bajas y reemplazos/));
+  expect(screen.queryByRole("link", { name: /Ver reemplazo/ })).toBeNull();
+  expect(screen.getByRole("link", { name: /Revisar factura/ })).toHaveAttribute("href", "/facturacion/" + id + "?tab=cobros");
 });
 
 it("solo manda la revisión del servidor con confirmación y motivo, y comprueba su acuse", async () => {
@@ -130,7 +133,8 @@ it("si se pierde el acuse, actualiza el auxiliar y no repite el ajuste", async (
 it("AG05 compara las remesas elegidas con reemplazos únicos sin preparar ni aplicar ajustes", async () => {
   const app = vista.aplicaciones[0];
   const lote = { ...vista, auxiliar: 249755.79, vigente: 169499.74, diferencia: 80256.05, original: 249755.79,
-    aplicaciones: [{ ...app, monto: 80256.05, folio: "F1042" }] };
+    aplicaciones: [{ ...app, monto: 80256.05, folio: "F_TEST" },
+      { ...app, monto: 169499.74, folio: "F_VIGENTE", baja: false, reemplazo: null, individual: null, folioRep: null, rep: "Pendiente" }] };
   const filas = [106128.14, 144943.41, -300].map((importe, i) => ({ id: "m" + i, importe, fecha: vista.fecha,
     concepto: "Depósito " + i, referencia: "", archivo: "banco", ocurrencia: 1, saldo: null, revision: null, vinculos: [] }));
   h.rpc.mockResolvedValueOnce({ data: lote }).mockResolvedValueOnce({ data: { moneda: "USD", cierre: null, filas, movimientos: [] } });
@@ -144,6 +148,8 @@ it("AG05 compara las remesas elegidas con reemplazos únicos sin preparar ni apl
   expect(screen.queryByText("Revisar corrección del lote")).toBeNull();
   fireEvent.click(screen.getByText(/Bajas y reemplazos/));
   expect(screen.getByRole("link", { name: /Ver reemplazo/ })).toHaveAttribute("href", "/facturacion/" + id + "?tab=cobros#cobro-" + id);
+  fireEvent.click(screen.getByText("Aplicaciones vigentes (1)"));
+  expect(screen.getByRole("link", { name: /F_VIGENTE/ })).toHaveAttribute("href", "/facturacion/" + id + "?tab=cobros#cobro-" + id);
   fireEvent.click(screen.getByRole("button", { name: "Comparar depósitos del día" }));
   const cajas = await screen.findAllByRole("checkbox");
   expect(cajas).toHaveLength(2);

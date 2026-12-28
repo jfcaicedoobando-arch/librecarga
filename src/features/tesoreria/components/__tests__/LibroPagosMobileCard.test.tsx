@@ -65,6 +65,16 @@ describe("LibroPagosMobileCard", () => {
     expect(screen.getByText(banco)).toBeVisible();
   });
 
+  it("separa un REP histórico del cobro individual, aun cuando tengan el mismo folio de factura", () => {
+    const anterior = pago({ estado_rep: "Cancelado", moneda: "USD", monto: 5720, monto_mxn: 102960, documento_folio: "F1036" });
+    const { rerender } = render(<LibroPagosMobileCard row={anterior} />);
+    expect(screen.getByText(/Histórico · no suma/)).toBeVisible();
+    expect(screen.getByText(/Equivalente en MXN/)).toHaveTextContent("102,960.00");
+    rerender(<LibroPagosMobileCard row={{ ...anterior, estado_rep: "Timbrado", folio_rep: "P175", monto: 5548.40 }} />);
+    expect(screen.getByText("Vigente · Individual · P175")).toBeVisible();
+    expect(screen.getByText("USD 5,548.40")).toBeVisible();
+  });
+
   it("distingue un ajuste sin conciliación y sin REP de cobro", () => {
     const { container } = render(<LibroPagosMobileCard row={pago({ tipo: "pago", es_ajuste: true })} />);
     expect(screen.getByText("Conciliación · No aplica")).toBeVisible();

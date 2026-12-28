@@ -36,8 +36,15 @@ function cuentasListas(cargando: boolean, error: boolean, cantidad: number) {
   return !cargando && !error && cantidad > 0;
 }
 
-function useFiltrosEstadoCuenta() {
-  const [searchParams, setSearchParams] = useSearchParams();
+function enlaceConciliacion(cuentaId: string, desde: string) {
+  const mesConciliacion = mesBancarioValido(desde.slice(0, 7));
+  const nombreMes = nombreMesBancario(mesConciliacion);
+  const queryConciliacion = new URLSearchParams({ cuenta: cuentaId });
+  if (mesConciliacion) queryConciliacion.set("mes", mesConciliacion);
+  return { nombreMes, queryConciliacion };
+}
+
+function filtrosEstadoCuenta([searchParams, setSearchParams]: ReturnType<typeof useSearchParams>) {
   const texto = searchParams.get("q") ?? "";
   const tipoParam = searchParams.get("tipo");
   const tipo: TipoMovimientoEstadoCuenta = tipoParam === "entradas" || tipoParam === "salidas" ? tipoParam : "todos";
@@ -68,8 +75,7 @@ function useFiltrosEstadoCuenta() {
   return { texto, tipo, filtrar, setCuentaId, setRango };
 }
 
-function usePagoEnlace(searchParams: URLSearchParams, cuentaId: string, consulta: ReturnType<typeof useEstadoCuenta>) {
-  const [, setSearchParams] = useSearchParams();
+function usePagoEnlace([searchParams, setSearchParams]: ReturnType<typeof useSearchParams>, cuentaId: string, consulta: ReturnType<typeof useEstadoCuenta>) {
   const [refPago, setRefPago] = useState<RefPago | null>(null);
   const enlace = !consulta.isError && !consulta.isFetching ? destinoLote(searchParams, cuentaId, consulta.data) : null;
   const pago: RefPago | null = enlace ? { tipo: "lote_cobro", id: enlace.lote } : refPago;
@@ -88,16 +94,14 @@ export default function TesoreriaEstadoCuenta() {
   const { data: cuentas = [], isLoading: cargandoCuentas, isError: errorCuentas, refetch: recargarCuentas } = useCuentasBancarias();
   const { canAdminCuentasBancarias } = usePermissions();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const busqueda = useSearchParams();
+  const [searchParams] = busqueda;
   const cuentaSolicitada = searchParams.get("cuenta") ?? "";
   const cuentaActual = errorCuentas ? undefined : cuentas.find((c) => c.id === cuentaSolicitada);
   const cuentaId = cuentaActual?.id ?? "";
   const rango = rangoAuxiliarUrl(searchParams);
-  const mesConciliacion = mesBancarioValido(rango.desde.slice(0, 7));
-  const nombreMes = nombreMesBancario(mesConciliacion);
-  const queryConciliacion = new URLSearchParams({ cuenta: cuentaId });
-  if (mesConciliacion) queryConciliacion.set("mes", mesConciliacion);
-  const { texto, tipo, filtrar, setCuentaId, setRango } = useFiltrosEstadoCuenta();
+  const { nombreMes, queryConciliacion } = enlaceConciliacion(cuentaId, rango.desde);
+  const { texto, tipo, filtrar, setCuentaId, setRango } = filtrosEstadoCuenta(busqueda);
   const consulta = useEstadoCuenta(cuentaId || null, rango.desde, rango.hasta);
   const estado = consulta.data;
   const visibles = useMemo(
@@ -105,7 +109,7 @@ export default function TesoreriaEstadoCuenta() {
     [estado, texto, tipo],
   );
   const limpiarMovimientos = () => filtrar("", "todos");
-  const { enlace, pago, cerrarPago, aviso, setRefPago } = usePagoEnlace(searchParams, cuentaId, consulta);
+  const { enlace, pago, cerrarPago, aviso, setRefPago } = usePagoEnlace(busqueda, cuentaId, consulta);
 
   return (
     <PageContainer>

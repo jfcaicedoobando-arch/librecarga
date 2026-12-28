@@ -54,7 +54,7 @@ function Tarjeta({ it, seleccion }: { it: Item; seleccion: Props["seleccion"] })
   </>;
   if (!seleccion) return <div>{contenido}</div>;
   const activa = it.estado === seleccion.estado && (it.sentido ?? "ambos") === seleccion.sentido;
-  return <button type="button" aria-pressed={activa}
+  return <button type="button" aria-label={it.label + " " + it.valor} aria-pressed={activa}
     className="rounded-md border p-2 text-left hover:bg-muted focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-muted"
     onClick={() => seleccion.filtrar(it.estado, it.sentido)}>{contenido}</button>;
 }

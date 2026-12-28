@@ -14,8 +14,18 @@ const bloqueos = {
   pausa: "Coordina la revisión con Contabilidad. Se requiere el puente en pausa y sin reconstrucción activa.",
 };
 
-function Aplicacion({ fila, moneda }: { fila: DatosLote["aplicaciones"][number]; moneda: string }) {
-  const pago = fila.baja ? fila.reemplazo : fila.pago;
+type FilaLote = DatosLote["aplicaciones"][number];
+
+function destinoAplicacion(fila: FilaLote, bloqueo: DatosLote["bloqueo"]) {
+  if (!fila.baja) return fila.pago;
+  if (!fila.individual || bloqueo === "reemplazo" || bloqueo === "origen") return null;
+  return fila.reemplazo;
+}
+
+function Aplicacion({ fila, moneda, bloqueo }: {
+  fila: FilaLote; moneda: string; bloqueo: DatosLote["bloqueo"];
+}) {
+  const pago = destinoAplicacion(fila, bloqueo);
   const enlace = "/facturacion/" + fila.factura + "?tab=cobros" + (pago ? "#cobro-" + pago : "");
   return (
     <li className="space-y-1 border-t py-2">
@@ -25,13 +35,15 @@ function Aplicacion({ fila, moneda }: { fila: DatosLote["aplicaciones"][number];
         </Link>
         <span className="tabular-nums">{formatCurrency(fila.monto, moneda)}</span>
       </div>
-      <p>{fila.baja ? pago ? "Baja del lote → cobro individual" : "Baja sin reemplazo único" : "En el lote"} · {fila.folioRep ? "REP P" + fila.folioRep : "REP " + (fila.rep ?? "por verificar")}</p>
+      <p>{fila.baja ? pago ? "Baja del lote → cobro individual" : "Baja sin reemplazo confirmado" : "En el lote"}
+        {pago && (fila.folioRep ? " · REP P" + fila.folioRep : " · REP " + (fila.rep ?? "por verificar"))}
+      </p>
       <details className="text-body-sm text-muted-foreground">
         <summary className="cursor-pointer">Identificadores</summary>
         <div className="break-all">
           <p>UUID de factura · {fila.uuid ?? "Sin UUID"}</p>
           <p>Aplicación original · {fila.pago}</p>
-          {fila.baja && <p>Cobro individual · {fila.reemplazo ?? "Sin coincidencia única"}</p>}
+          {fila.baja && <p>Cobro individual · {pago || "Sin coincidencia única"}</p>}
         </div>
       </details>
     </li>
@@ -61,7 +73,7 @@ export function ResumenLote({ vista: v }: { vista: DatosLote }) {
         return (
           <details key={String(baja)} className="rounded-md border bg-background px-3">
             <summary className="cursor-pointer py-3 font-medium">{baja ? "Bajas y reemplazos" : "Aplicaciones vigentes"} ({filas.length})</summary>
-            <ul>{filas.map(fila => <Aplicacion key={fila.pago} fila={fila} moneda={v.moneda} />)}</ul>
+            <ul>{filas.map(fila => <Aplicacion key={fila.pago} fila={fila} moneda={v.moneda} bloqueo={v.bloqueo} />)}</ul>
           </details>
         );
       })}

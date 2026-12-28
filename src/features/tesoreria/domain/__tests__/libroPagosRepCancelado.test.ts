@@ -78,6 +78,11 @@ describe("totalesLibroPagos · REP cancelado (MNY-07)", () => {
     for (const t of ["Histórico · no suma", "P175", "F1042", "Pendiente", "9,447.80"]) expect(csv).toContain(t);
   });
 
+  it("no redondea los equivalentes en MXN antes de sumar el periodo", () => {
+    const importes = [10.004, 10.004].map((monto_mxn, i) => pago({ id: String(i), moneda: "USD", monto_mxn }));
+    expect(totalesLibroPagos(importes).netoMxn).toBe(20.008);
+  });
+
   it("no aplica a pagos a proveedor ni a estados vigentes", () => {
     expect(repCancelado(pago({ tipo: "pago", estado_rep: "Cancelado" }))).toBe(false);
     expect(repCancelado(pago())).toBe(false);

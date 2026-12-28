@@ -6,6 +6,7 @@
  * `libroPagos.tipos.ts` y `libroPagos.filtros.ts` para respetar el límite de
  * 200 líneas por archivo (Power of 10). Sin red ni React.
  */
+import Decimal from "decimal.js";
 import { sumarMontos } from "@/lib/financial/financialUtils";
 import { esEntrada, normalizarTextoPago } from "./libroPagos.filtros";
 import { TIPO_PAGO_LABELS } from "./libroPagos.tipos";
@@ -75,9 +76,11 @@ export function desgloseLibroPagos(pagos: readonly PagoLibro[]) {
 
 /** Totales en MXN de los pagos visibles (para los KPIs y el pie). */
 export function totalesLibroPagos(pagos: readonly PagoLibro[]): TotalesLibroPagos {
-  const cobradoMxnImportes: number[] = [];
-  const pagadoMxnImportes: number[] = [];
-  const devueltoMxnImportes: number[] = [];
+  // El equivalente de cada fila conserva los decimales del tipo de cambio.
+  // Sólo redondeamos al presentar los totales, igual que en el libro original.
+  let cobrado = new Decimal(0);
+  let pagado = new Decimal(0);
+  let devuelto = new Decimal(0);
   let sinTcCount = 0;
   for (const p of pagos) {
     // Ola 4 · N20: los ajustes no mueven dinero y los anticipos aplicados ya se
@@ -89,18 +92,15 @@ export function totalesLibroPagos(pagos: readonly PagoLibro[]): TotalesLibroPago
       sinTcCount += 1;
       continue;
     }
-    if (p.tipo === "devolucion_anticipo") devueltoMxnImportes.push(p.monto_mxn);
-    else if (esEntrada(p)) cobradoMxnImportes.push(p.monto_mxn);
-    else pagadoMxnImportes.push(p.monto_mxn);
+    if (p.tipo === "devolucion_anticipo") devuelto = devuelto.plus(p.monto_mxn);
+    else if (esEntrada(p)) cobrado = cobrado.plus(p.monto_mxn);
+    else pagado = pagado.plus(p.monto_mxn);
   }
-  const cobradoMxn = sumarMontos(cobradoMxnImportes);
-  const pagadoMxn = sumarMontos(pagadoMxnImportes);
-  const devueltoMxn = sumarMontos(devueltoMxnImportes);
   return {
-    cobradoMxn,
-    pagadoMxn,
-    devueltoMxn,
-    netoMxn: sumarMontos([cobradoMxn, devueltoMxn, -pagadoMxn]),
+    cobradoMxn: cobrado.toNumber(),
+    pagadoMxn: pagado.toNumber(),
+    devueltoMxn: devuelto.toNumber(),
+    netoMxn: cobrado.plus(devuelto).minus(pagado).toNumber(),
     conteo: pagos.length,
     sinTcCount,
   };
