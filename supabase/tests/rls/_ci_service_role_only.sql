@@ -293,6 +293,7 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public.lp_bank_ack(uuid, uuid, integer, timestamp with time zone, text)'),
   ('public.mcp_servicio(text, text, jsonb)'),
   ('public.mcp_validar_propuesta_rep(uuid, uuid, uuid, uuid, text)'),
+  ('public.rep_fuente_fiscal(uuid, uuid, uuid)'),
   ('public.mcp_oauth_alta(uuid, uuid, text, text, text, boolean, timestamp with time zone)'),
   ('public.mcp_oauth_servicio(text, text, text, boolean, text, jsonb)'),
   -- 0225. El servicio consume la autorización. La programación es privada.

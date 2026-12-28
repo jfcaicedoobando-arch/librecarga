@@ -14,7 +14,10 @@ Deno.serve(wrapEdgeHandler("mcp-librecarga", async (req) => {
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const descargar = async (ruta: string) => (await db.storage.from("facturas").download(ruta)).data;
   const local = Deno.env.get("LC_MCP_LOCAL_ORIGIN") ?? "";
-  const base = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(local) ? local : "https://librecarga.com";
+  if (local && !/^http:\/\/(localhost|lc\.localhost|127\.0\.0\.1)(:\d+)?$/.test(local)) {
+    return new Response(null, { status: 503 });
+  }
+  const base = local || "https://librecarga.com";
   try {
     const path = new URL(req.url).pathname;
     if (oauth?.matches(path)) {

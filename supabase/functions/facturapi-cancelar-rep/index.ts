@@ -2,13 +2,13 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
-
 import { resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
 import { exigirInvoices } from "../_shared/facturapiSdk.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_COBRANZA_FISCAL } from "../_shared/auth.ts";
 import { describeFacturapiError, getFacturapiClient, withFacturapiTimeout, FacturapiTimeoutError, FACTURAPI_CANCEL_TIMEOUT_MS, type FacturapiClient } from "../_shared/facturapiClient.ts";
 import { MOTIVOS_CANCELACION_SAT, manejarFalloCancelacionFacturapi } from "../_shared/facturapiCancelacion.ts";
 import { sustituirRep } from "./sustitucion.ts";
+import { historialRep } from "./historial.ts";
 import type { Solicitud } from "./pasosSustitucion.ts";
 import { makeJson, withCors } from "../_shared/response.ts";
 import { marcarTimeoutCancelacionRep } from "./timeoutCancelacionRep.ts";
@@ -24,6 +24,7 @@ interface PagoRow {
   id: string;
   updated_at: string;
   rep_cancelado_uuid: string | null;
+  rep_cancelado_en: string | null;
   organization_id: string;
   facturapi_rep_id: string | null;
   estado_rep: string | null;
@@ -51,7 +52,7 @@ async function cargarPagoYAutorizar(
 ): Promise<{ ok: true; pago: PagoRow & { facturapi_rep_id: string } } | { ok: false; response: Response }> {
   const { data: pago, error: pErr } = await supabase
     .from("pagos_factura")
-    .select("id, updated_at, rep_cancelado_uuid, organization_id, facturapi_rep_id, estado_rep, uuid_rep, rep_cancellation_status, ambiente")
+    .select("id, updated_at, rep_cancelado_uuid, rep_cancelado_en, organization_id, facturapi_rep_id, estado_rep, uuid_rep, rep_cancellation_status, ambiente")
     .eq("id", pagoId)
     .is("deleted_at", null)
     .maybeSingle();
@@ -87,7 +88,6 @@ async function ejecutarCancelacionRep(params: {
   userId: string;
   userEmail?: string;
   body: ReqBody;
-
 }): Promise<Response> {
   const { supabase, json, facturapi, pago, userId, userEmail, body } = params;
   const objetivoFacturapiId = pago.facturapi_rep_id;
@@ -172,6 +172,7 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   const loaded = await cargarPagoYAutorizar(supabase, auth.userId, body.pago_id!, json);
   if (!loaded.ok) return loaded.response;
   const { pago } = loaded;
+  if (body.sustitucion === "historial") return historialRep(supabase, pago, body, json);
   const ambiente = pago.ambiente === "sandbox" || pago.ambiente === "live" ? pago.ambiente : undefined;
   const resolved = await getFacturapiClient(supabase, pago.organization_id, ambiente);
   if (!resolved.ok) return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);

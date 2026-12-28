@@ -3,6 +3,8 @@ import { prepararSustitucion, validarSustituto } from "../_shared/documentoSusti
 import { pasoSustitucion, type Intento, type Pasos } from "./pasosSustitucion.ts";
 
 import { original, nuevo, factura, pago, xml, fuente } from "../_shared/repSustitucion.fixture.ts";
+import { pagoUsd, facturaUsd, repXml, evidenciaUsd } from "../_shared/repFiscal.fixture.ts";
+import { correspondeAcuseRep } from "../_shared/acuseSustitucionRep.ts";
 const propuesta = prepararSustitucion(pago, factura, fuente, "pac");
 const remoto = { id: "proveedor-nuevo", uuid: nuevo, external_id: "SUST:1", livemode: false, type: "P", status: "valid",
   total: 0, organization: "pac", folio_number: 22, series: "P" };
@@ -85,4 +87,52 @@ Deno.test("rechazo, falta de acuse, relación incorrecta y estado incierto nunca
   p.original = async () => ({ cancellation_status: "rejected" });
   assertEquals((await pasoSustitucion(consultar, p)).fase, "rechazada");
   assertEquals(registro, ["finalizada", "rechazada"]);
+});
+
+Deno.test("un pago no conciliado se puede revisar, sin reservar ni timbrar", async () => {
+  const { p, registro } = laboratorio();
+  p.propuesta = prepararSustitucion(pagoUsd, facturaUsd, repXml, "pac", { ...evidenciaUsd, conciliado: false });
+  assertEquals((await pasoSustitucion({ original, sustitucion: "vista" }, p)).fase, "bloqueada");
+  await assertRejects(() => pasoSustitucion(timbrar, p));
+  assertEquals(registro, []);
+  p.propuesta = prepararSustitucion(pagoUsd, facturaUsd, repXml, "pac", evidenciaUsd);
+  assertEquals((await pasoSustitucion(timbrar, p)).fase, "emitido");
+  assertEquals(registro, ["reserva", "SUST:1", "emitido"]);
+});
+
+Deno.test("tras una caída al cerrar, la consulta sólo recupera el canje pendiente", async () => {
+  const { p, registro } = laboratorio(emitido);
+  p.propuesta = prepararSustitucion(pagoUsd, facturaUsd, repXml, "pac", evidenciaUsd);
+  const avanzar = p.avanzar;
+  let falla = true;
+  p.avanzar = async (i, fase, campos) => {
+    if (fase === "finalizada" && falla) {
+      falla = false;
+      throw new Error("corte");
+    }
+    p.intento = await avanzar(i, fase, campos);
+    return p.intento;
+  };
+  p.original = async () => p.intento?.fase === "cancelando" ?
+    { status: "canceled", cancellation_status: "accepted", cancellation: { motive: "01", substitutionUUID: nuevo } } :
+    { status: "valid", cancellation_status: "none" };
+  await assertRejects(() => pasoSustitucion(cancelar, p), Error, "corte");
+  await assertRejects(() => pasoSustitucion(cancelar, p));
+  await assertRejects(() => pasoSustitucion(timbrar, p));
+  assertEquals((await pasoSustitucion(consultar, p)).fase, "finalizada");
+  assertEquals((await pasoSustitucion(consultar, p)).fase, "finalizada");
+  assertEquals(registro, ["cancelando", { motive: "01", substitution: remoto.id }, "finalizada"]);
+});
+
+Deno.test("vencimiento, acuse ajeno, UUID en comentarios o acuse múltiple impiden el cierre", async () => {
+  const { p } = laboratorio({ ...emitido, fase: "cancelando" });
+  p.original = async () => ({ cancellation_status: "expired" });
+  assertEquals((await pasoSustitucion(consultar, p)).fase, "rechazada");
+  const folio = "<f:UUID>" + original + "</f:UUID>";
+  const acuse = "<Acuse><f:Folios>" + folio + "</f:Folios></Acuse>";
+  assertEquals(correspondeAcuseRep(acuse, original), true);
+  for (const otro of [acuse.replace(original, nuevo), acuse.replace(folio, "<!--" + folio + "-->"),
+    acuse.replace(folio, folio + folio), "<Nota>" + folio + "</Nota>", "<Acuse>" + original + "</Acuse>"]) {
+    assertEquals(correspondeAcuseRep(otro, original), false);
+  }
 });

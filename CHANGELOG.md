@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.143] - 2026-12-28
+
+- **Facturación y MCP.** Al sustituir un REP de una factura en dólares cobrada en dólares puedes cotejar el tipo de cambio, el IVA por tasa y los totales en pesos en una sola revisión. El asistente muestra los vínculos bancarios pendientes. Contabilidad confirma cada paso desde el cobro existente y conserva el historial del comprobante.
+
 ## [13.824.142] - 2026-12-28
 
 - **Tesorería.** Al filtrar la conciliación se cierra el detalle excluido y el subtotal identifica los movimientos visibles. Las asociaciones con discrepancias piden confirmación. Mejoran las fechas, los saldos y la consulta de evidencias en pantallas pequeñas.
