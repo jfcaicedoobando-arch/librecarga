@@ -67,7 +67,7 @@ export function SubirEstadoPdf({ cuenta, mes, bloqueado, cargar }: {
           onChange={(v) => { iniciar(v); confirmar(false); }}
         />
       </div>
-      <div className="space-y-1">
+      <div className="max-w-full space-y-1">
         <Label htmlFor={hastaId}>Fin del periodo</Label>
         <DatePickerMx
           id={hastaId}

@@ -46,10 +46,10 @@ export function EstadoCuentaToolbar({
   return (
     <Card>
       <CardContent density="compact" className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[220px] space-y-1">
+        <div className="w-full min-w-0 space-y-1 sm:w-72">
           <Label htmlFor="ec-cuenta" className="text-body-sm font-normal text-muted-foreground">Cuenta</Label>
           <Select value={cuentaId || undefined} onValueChange={onCuentaChange} disabled={cuentas.length === 0}>
-            <SelectTrigger id="ec-cuenta" aria-label="Cuenta bancaria"><SelectValue placeholder={cuentas.length ? "Selecciona una cuenta" : "Sin cuentas activas"} /></SelectTrigger>
+            <SelectTrigger id="ec-cuenta" className="h-auto min-h-11 text-left [&>span]:line-clamp-none [&>span]:whitespace-normal [&>span]:wrap-anywhere" aria-label="Cuenta bancaria"><SelectValue placeholder={cuentas.length ? "Selecciona una cuenta" : "Sin cuentas activas"} /></SelectTrigger>
             <SelectContent>
               {cuentas.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
@@ -60,7 +60,7 @@ export function EstadoCuentaToolbar({
           </Select>
         </div>
 
-        <div className="space-y-1">
+        <div className="w-full min-w-0 space-y-1 sm:w-52">
           <Label htmlFor="ec-desde" className="text-body-sm font-normal text-muted-foreground">Desde</Label>
           <DatePickerMx
             id="ec-desde"
@@ -74,7 +74,7 @@ export function EstadoCuentaToolbar({
             calendarMax={rango.hasta || undefined}
           />
         </div>
-        <div className="space-y-1">
+        <div className="w-full min-w-0 space-y-1 sm:w-52">
           <Label htmlFor="ec-hasta" className="text-body-sm font-normal text-muted-foreground">Hasta</Label>
           <DatePickerMx
             id="ec-hasta"
@@ -101,13 +101,13 @@ export function EstadoCuentaToolbar({
           </Button>
         </div>
 
-        <div className="min-w-[200px] flex-1 space-y-1">
+        <div className="min-w-0 flex-1 basis-full space-y-1 sm:min-w-52 sm:basis-52">
           <Label htmlFor="ec-buscar" className="text-body-sm font-normal text-muted-foreground">Buscar</Label>
           <SearchInput
             id="ec-buscar"
             value={texto}
             onChange={onTextoChange}
-            placeholder="Folio, cliente, concepto o referencia"
+            placeholder="Folio, cliente o referencia"
             aria-label="Buscar por concepto o referencia, folio o cliente"
           />
         </div>

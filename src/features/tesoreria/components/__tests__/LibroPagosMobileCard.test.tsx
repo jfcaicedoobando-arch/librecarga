@@ -41,6 +41,13 @@ describe("LibroPagosMobileCard", () => {
     expect(screen.getByText("MXN 116.00")).toBeVisible();
     expect(screen.queryByText("Ajuste no monetario")).not.toBeInTheDocument();
   });
+  it("conserva los centavos y permite ajustar el texto en importes grandes", () => {
+    render(<LibroPagosMobileCard row={pago({ monto: 1348576.5 })} />);
+    const importe = screen.getByText("MXN 1,348,576.50");
+    expect(importe).toHaveClass("whitespace-normal");
+    expect(importe).not.toHaveClass("whitespace-nowrap");
+  });
+
   it("muestra contraparte, folio y monto con moneda", () => {
     render(<LibroPagosMobileCard row={pago()} />);
     expect(screen.getByText("Cliente X")).toBeInTheDocument();

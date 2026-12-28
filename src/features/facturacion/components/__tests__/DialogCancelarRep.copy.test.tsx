@@ -7,7 +7,7 @@ describe("Cancelación REP: alcance fiscal, cobro y banco", () => {
   it("explica los vínculos bancarios y conserva otros abonos antes de confirmar", () => {
     const onConfirm = vi.fn();
     render(<DialogCancelarRep open onOpenChange={vi.fn()} motivo="02" onMotivoChange={vi.fn()} onConfirm={onConfirm} isPending={false} resultado={null} pago={{ id: "pago", fecha_pago: "2026-10-05", monto: 580, moneda: "MXN", serie_rep: "REP", folio_rep: 12 }} />);
-    const dialog = screen.getByRole("dialog");
+    const dialog = screen.getByRole("dialog", { name: "Cancelar REP12" });
     expect(dialog).toHaveTextContent(/recalculará el saldo.*conservando los demás abonos y créditos/);
     expect(dialog).toHaveTextContent(/generados.*se darán de baja.*importados.*pendientes de conciliación/);
     expect(dialog).toHaveTextContent("Esto no devuelve dinero en el banco");

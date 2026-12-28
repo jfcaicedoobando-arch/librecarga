@@ -5,6 +5,7 @@
  * El resumen del REP, el selector de motivo y las alertas de resultado viven
  * en `CancelarRepInfoSummary` y `CancelarRepResultadoAlerts`.
  */
+import { nombreRep } from "./detalle/nombreRep";
 import { Ban, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
@@ -48,7 +49,7 @@ export function DialogCancelarRep({
   const titulo =
     resultado === "accepted" ? "REP cancelado" :
     resultado === "accepted_sync_failed" ? "REP cancelado · sincronización pendiente" :
-    `Cancelar REP ${labelRep}`;
+    `Cancelar ${nombreRep(labelRep)}`;
   const descripcion =
     resultado === "accepted"
       ? "El REP fue cancelado ante el SAT. Se dio de baja su cobro y se recalculó el saldo de la factura."

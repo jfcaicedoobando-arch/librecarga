@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 const click = (label: RegExp) => fireEvent.click(screen.getByRole("button", { name: label }));
-const detalle = async () => fireEvent.click(await screen.findByRole("button", { name: "Detalle" }));
+const detalle = async () => fireEvent.click(await screen.findByRole("button", { name: /^Detalle del / }));
 
 it("no concede el expediente por ser administrador global, tesorero o auxiliar", () => {
   for (const role of ["admin_org", "admin", "contador"] as const) {

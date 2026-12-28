@@ -16,7 +16,7 @@ import {
 } from "../domain/evidencia";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { TraspasoBanco } from "./ControlBanco";
-import { HistorialBancario, ResumenVinculoBancario } from "./HistorialBancario";
+import { HistorialBancario } from "./HistorialBancario";
 import { DistribuirEvidencia } from "./DistribuirEvidencia";
 
 interface Props {
@@ -73,7 +73,7 @@ function Encabezado({ linea: l, datos }: Pick<Props, "linea" | "datos">) {
   return (
     <>
       <p className="font-medium tabular-nums [overflow-wrap:anywhere]">
-        {l.concepto && <span className="block">{l.concepto}</span>}
+        {l.concepto && <span className="block">Banco · {l.concepto}</span>}
         {formatDate(l.fecha)}{l.referencia && <> · <span className="font-mono">{l.referencia}</span></>}
         {" · "}{l.importe < 0 ? "Cargo" : "Abono"} {formatoImporteRevision(Math.abs(l.importe), datos.moneda)}
         {l.ocurrencia > 1 && ` · ocurrencia ${l.ocurrencia}`}
@@ -158,7 +158,6 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
           </AlertDescription>
         </Alert>
       )}
-      <ResumenVinculoBancario linea={l} moneda={datos.moneda} />
       <HistorialBancario linea={l} moneda={datos.moneda} cuenta={cuenta} movimientos={datos.movimientos} />
       <fieldset disabled={bloqueado} className="min-w-0 space-y-3">
         <legend className="sr-only">Acciones de revisión bancaria</legend>

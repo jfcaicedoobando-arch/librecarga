@@ -3,6 +3,7 @@ import { useInRouterContext, useSearchParams } from "react-router";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import type { PagoRow } from "./FacturaPagosTabla";
+import { nombreRep } from "./nombreRep";
 import { SustituirRep } from "./SustituirRep";
 
 interface Props {
@@ -36,7 +37,7 @@ function EnlacePropuesta({ pagos, organizacion, factura, editable }: Props & { p
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 p-3">
       <div>
-        <p className="text-body-sm font-medium">Propuesta del asistente · REP {folio}</p>
+        <p className="text-body-sm font-medium">Propuesta del asistente · {nombreRep(folio)}</p>
         <p className="text-body-sm text-muted-foreground">Revisa los importes antes de autorizar cada paso.</p>
       </div>
       <Button type="button" variant="outline" onClick={() => abrir(clave)}>Revisar sustitución</Button>

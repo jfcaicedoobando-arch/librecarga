@@ -93,7 +93,7 @@ function ListaPdf(props: PropsPdf) {
   return (
     <section className="space-y-3 rounded-md border bg-card p-3 text-body-sm" aria-label="PDF del estado bancario">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <SectionHeading as="h3" variant="subsection">{cuenta.banco} · terminación {terminacionPdf(cuenta)} · {cuenta.moneda} · {mes}</SectionHeading>
+        <SectionHeading as="h3" variant="subsection" className="min-w-0 max-w-full [&_span]:whitespace-normal [&_span]:wrap-anywhere">{cuenta.banco} · terminación {terminacionPdf(cuenta)} · {cuenta.moneda} · {mes}</SectionHeading>
         <Button type="button" variant="ghost" size="sm" disabled={ocupado || consulta.isFetching}
           onClick={() => void consulta.refetch()}>Actualizar lista</Button>
       </div>

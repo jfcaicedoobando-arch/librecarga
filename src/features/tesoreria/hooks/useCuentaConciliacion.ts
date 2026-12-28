@@ -2,10 +2,11 @@ import { useState } from "react";
 import type { RefPago } from "@/features/tesoreria/domain/pagoDetalle";
 import type { MovimientoBBVA } from "@/features/tesoreria/services";
 import type { useCuentasBancarias } from "./useTesoreriaCuentas";
+import type { VinculoPdfMovimiento } from "./useVinculosPdfPorMovimiento";
 
 type ConsultaCuentas = ReturnType<typeof useCuentasBancarias>;
 
-function resolverCuenta(consulta: ConsultaCuentas, solicitada: string) {
+export function resolverCuenta(consulta: ConsultaCuentas, solicitada: string) {
   const cuentas = consulta.data ?? [];
   const cuentasOcupadas = consulta.isLoading || consulta.isError;
   const activa = cuentasOcupadas ? undefined : cuentas.find((cuenta) => cuenta.id === solicitada);
@@ -20,21 +21,30 @@ function resolverCuenta(consulta: ConsultaCuentas, solicitada: string) {
   };
 }
 
-export function useCuentaConciliacion(consulta: ConsultaCuentas, cuentaSolicitada: string) {
-  const cuenta = resolverCuenta(consulta, cuentaSolicitada);
-  const { cuentaId } = cuenta;
-  const [seleccion, setSeleccion] = useState<MovimientoBBVA | null>(null);
+/** La selección sólo vale para el resultado y la evidencia con los que se abrió. */
+export function useCuentaConciliacion(
+  cuentaId: string, movimientos: readonly MovimientoBBVA[], contexto: string, error: boolean,
+  vinculos?: ReadonlyMap<string, VinculoPdfMovimiento>,
+) {
+  const [seleccion, setSeleccion] = useState<{ id: string; version: string } | null>(null);
   const [refPago, setRefPago] = useState<RefPago | null>(null);
-  const movimientoSeleccionado = seleccion?.cuenta_bancaria_id === cuentaId ? seleccion : null;
-  const panelKey = movimientoSeleccionado?.id ?? cuentaId;
+  const version = (m: MovimientoBBVA) => JSON.stringify([contexto, m, vinculos?.get(m.id)]);
+  const actual = seleccion && !error && movimientos.find(m => m.id === seleccion.id && m.cuenta_bancaria_id === cuentaId);
+  const movimientoSeleccionado = actual && seleccion?.version === version(actual) ? actual : null;
+
+  // Quitar también la selección guardada: volver al filtro anterior no debe reabrir el panel.
+  if (seleccion && !movimientoSeleccionado) {
+    setSeleccion(null);
+    setRefPago(null);
+  }
 
   const seleccionarMovimiento = (movimiento: MovimientoBBVA) => {
     if (movimiento.cuenta_bancaria_id !== cuentaId) return;
     if (movimiento.id !== movimientoSeleccionado?.id) setRefPago(null);
-    setSeleccion(movimiento);
+    setSeleccion({ id: movimiento.id, version: version(movimiento) });
   };
+  const cerrarMovimiento = () => setSeleccion(prev => prev === seleccion ? null : prev);
 
-  const cerrarMovimiento = () => setSeleccion((actual) => actual === movimientoSeleccionado ? null : actual);
-
-  return { cuenta, movimientoSeleccionado, panelKey, seleccionarMovimiento, cerrarMovimiento, refPago, setRefPago };
+  const panelKey = movimientoSeleccionado?.id ?? cuentaId;
+  return { movimientoSeleccionado, panelKey, seleccionarMovimiento, cerrarMovimiento, refPago, setRefPago };
 }

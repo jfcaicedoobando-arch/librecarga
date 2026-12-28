@@ -55,3 +55,39 @@ it("ignora resultados de otra sesión antes de dibujar", async () => {
   await waitFor(() => expect(h.hoja).toHaveBeenCalled());
   expect(h.pintar).not.toHaveBeenCalled();
 });
+
+it("amplía hasta el 300 %, conserva el zoom al paginar y vuelve al ancho inicial", async () => {
+  abrir();
+  const boton = (name: string) => screen.getByRole("button", { name });
+  await screen.findByRole("img");
+  expect(boton("Reducir")).toBeDisabled();
+  fireEvent.click(boton("Ampliar"));
+  fireEvent.click(boton("Ampliar"));
+  expect(screen.getByRole("img")).toHaveClass("w-[200%]");
+  fireEvent.click(boton("Página siguiente"));
+  expect(await screen.findByRole("img", { name: /Página 2/ })).toHaveClass("w-[200%]");
+  fireEvent.click(boton("Ampliar"));
+  fireEvent.click(boton("Ampliar"));
+  expect(boton("Ampliar")).toBeDisabled();
+  fireEvent.click(boton("Reducir"));
+  expect(boton("Ajustar al ancho")).toHaveTextContent("250%");
+  fireEvent.click(boton("Ajustar al ancho"));
+  expect(screen.getByRole("img")).toHaveClass("w-full");
+});
+
+it("lee texto local por página y conserva el lienzo si la extracción falla", async () => {
+  const getTextContent = vi.fn()
+    .mockResolvedValueOnce({ items: [{ str: "REP-52", hasEOL: true }, { type: "endMarkedContent" }, { str: "MXN 50.25" }] })
+    .mockRejectedValueOnce(Error("sin texto"));
+  h.hoja.mockResolvedValue({ getViewport: () => ({ width: 670, height: 850 }), render: h.pintar, getTextContent });
+  abrir();
+  await screen.findByRole("img");
+  fireEvent.click(screen.getByRole("button", { name: "Ver texto" }));
+  expect(await screen.findByText(/REP-52 MXN 50.25/)).toBeVisible();
+  expect(screen.queryByRole("img")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Página siguiente" }));
+  expect(await screen.findByText(/no tiene texto/)).toBeVisible();
+  expect(screen.queryByText(/REP-52/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Ver PDF" }));
+  expect(await screen.findByRole("img", { name: /Página 2/ })).toBeVisible();
+});

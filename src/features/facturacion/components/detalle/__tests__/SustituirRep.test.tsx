@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nombreRep } from "../nombreRep";
 import { AccionesPagoFactura } from "../AccionesPagoFactura";
 
 const { invoke, invalidar } = vi.hoisted(() => ({ invoke: vi.fn(), invalidar: vi.fn() }));
@@ -26,6 +27,48 @@ async function abrir() {
 
 describe("Sustituir REP", () => {
   beforeEach(() => { invoke.mockReset(); invalidar.mockReset(); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("sin folio identifica el documento una sola vez", () => {
+    expect(nombreRep("")).toBe("REP");
+    expect(nombreRep("P21")).toBe("REP P21");
+    expect(nombreRep("REP-21")).toBe("REP-21");
+  });
+
+  it.each([
+    [1228500.27, 1228500, "MXN -0.27", "El cobro es menor que el REP."],
+    [19.99, 20, "MXN 0.01", "El cobro es mayor que el REP."],
+    [10.075, 10.08, "MXN 0.00", "Los importes coinciden."],
+  ] as const)("coteja en centavos el REP de %s con el cobro de %s", async (anterior, recibido, diferencia, sentido) => {
+    invoke.mockResolvedValueOnce({ data: { ...vista, fase: "preparada", anterior, recibido } });
+    await abrir();
+    expect(await screen.findByText("Cobro − REP original")).toBeVisible();
+    expect(screen.getByText(diferencia)).toBeVisible();
+    expect(screen.getByText(sentido)).toBeVisible();
+    expect(screen.getByText("Paso 1 de 2")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Copiar sustituto" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Timbrar sustituto" })).toBeDisabled();
+  });
+
+  it("copia cada UUID y avisa si falla sin autorizar la cancelación", async () => {
+    invoke.mockResolvedValueOnce(respuesta("emitido", "SUSTITUTO"));
+    await abrir();
+    expect(await screen.findByText("Paso 2 de 2")).toBeVisible();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    fireEvent.click(screen.getByRole("button", { name: "Copiar original" }));
+    expect(await screen.findByText("UUID original copiado")).toBeVisible();
+    const copiar = screen.getByRole("button", { name: "Copiar sustituto" });
+    writeText.mockRejectedValueOnce(new Error("Acceso denegado"));
+    fireEvent.click(copiar);
+    expect(await screen.findByText(/Selecciona el UUID sustituto/)).toBeVisible();
+    fireEvent.click(copiar);
+    expect(await screen.findByText("UUID sustituto copiado")).toBeVisible();
+    expect(writeText.mock.calls).toEqual([["ORIGINAL"], ["SUSTITUTO"], ["SUSTITUTO"]]);
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Solicitar cancelación del original" })).toBeDisabled();
+    expect(invoke).toHaveBeenCalledOnce();
+  });
 
   it("coteja antes de timbrar, vuelve a pedir autorización y sólo refresca después del acuse", async () => {
     invoke.mockResolvedValueOnce(respuesta("preparada")).mockResolvedValueOnce(respuesta("emitido", "NUEVO"))
