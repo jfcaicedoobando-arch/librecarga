@@ -64,9 +64,10 @@ async function receipts(lc, lp) {
   assert.equal(await rows.count(), 2);
   assert.equal(await items.count(), 2);
   for (const [name, date, state] of [["Alta", "2026-11-13", "active"], ["Baja", "2026-11-16", "cancelled"]]) {
+    const displayed = date.split("-").reverse().join("/");
     const item = items.filter({ hasText: name });
     await item.waitFor();
-    assert.ok((await item.innerText()).includes(date));
+    assert.ok((await item.innerText()).includes(displayed));
     const li = item.locator("xpath=ancestor::li[1]");
     await li.getByText("Aprobado", { exact: true }).waitFor();
     const [response] = await Promise.all([lc.waitForResponse(r => isBridge(r, "detail")), keyboard(lc, item)]);
@@ -74,8 +75,12 @@ async function receipts(lc, lp) {
     assert.equal(received.state, state);
     assert.equal(received.cancelledOn || received.date, date);
     assert.equal(received.amount, 58);
-    await li.getByText(/TC 1/).waitFor();
-    if (state === "cancelled") await li.getByText("Baja · " + date, { exact: true }).waitFor();
+    assert.equal(received.currency, "MXN");
+    assert.equal(received.rate, 1);
+    const amount = li.getByText(/^13\/11\/2026 · .*58\.00/);
+    await amount.waitFor();
+    assert.doesNotMatch(await amount.innerText(), /\bTC\b/);
+    if (state === "cancelled") await li.getByText("Baja · " + displayed, { exact: true }).waitFor();
     await snap(lc, "UI-01-LC-" + name);
     const row = rows.filter({ hasText: name });
     await row.waitFor();
