@@ -56,3 +56,13 @@ Deno.test("round-robin: presupuesto no se excede aunque una sola familia tenga t
   const r = repartirRoundRobin(facturas, [], [], PRESUPUESTO_GLOBAL);
   assertEquals(r.facturas.length, PRESUPUESTO_GLOBAL);
 });
+
+Deno.test("round-robin: cuatro familias comparten el presupuesto y aprovechan turnos vacantes", () => {
+  const cola = ids(250, "s");
+  const lleno = repartirRoundRobin(cola, cola, cola, PRESUPUESTO_GLOBAL, cola);
+  assertEquals(Object.values(lleno).map(filas => filas.length), [45, 45, 45, 45]);
+  const mixto = repartirRoundRobin([], [], ids(1, "r"), PRESUPUESTO_GLOBAL, cola);
+  assertEquals(mixto.reps.length, 1);
+  assertEquals(mixto.sustituciones, cola.slice(0, PRESUPUESTO_GLOBAL - 1));
+  assertEquals(repartirRoundRobin(cola, cola, cola, 3, cola).sustituciones, []);
+});

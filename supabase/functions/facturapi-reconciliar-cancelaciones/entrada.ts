@@ -7,13 +7,13 @@
  * orden ni cursor — con backlog, siempre se procesaban las mismas primeras
  * 200 filas (starvation del resto) y una familia grande podía acaparar todo
  * el tiempo de ejecución del cron (wall-time). Ahora:
- *   - cada familia se ordena por su cursor de revisión (`reconciliacion_checked_at`
+ *   - cada familia ordinaria se ordena por su cursor de revisión (`reconciliacion_checked_at`
  *     / `rep_reconciliacion_checked_at`, NULLS FIRST = nunca revisada primero),
  *     que es el campo canónico agregado para este propósito (no existía uno
  *     previamente; `updated_at` no sirve porque lo pisa cualquier otra
  *     escritura ajena a la reconciliación).
  *   - se aplica un presupuesto GLOBAL pequeño (`PRESUPUESTO_GLOBAL`) repartido
- *     en round-robin entre las 3 familias, así ninguna hambrienta a las otras.
+ *     en round-robin entre las familias, incluidas las sustituciones de REP.
  *   - lo que no entra en el presupuesto de esta corrida queda con su cursor
  *     intacto (más antiguo) y es lo primero que se toma en la siguiente.
  */
@@ -23,9 +23,10 @@ import { captureEdgeMessage } from "../_shared/sentry.ts";
 import { jsonResponse } from "../_shared/response.ts";
 import { timingSafeEqual } from "../_shared/timingSafe.ts";
 import type { FacturaPendiente, NotaCreditoPendiente, RepPendiente } from "./reconcile.ts";
+import { cargarSustituciones, type SustitucionPendiente } from "./sustituciones.ts";
 
 /**
- * Presupuesto global de documentos procesados por corrida (suma de las 3
+ * Presupuesto global de documentos procesados por corrida (suma de las 4
  * familias). El cron corre cada 30 min; a 200 registros/familia secuenciales
  * con retrieves a Facturapi, un backlog de ~600 podía exceder el wall-time
  * de la edge function. 180 es un tope conservador con margen holgado.
@@ -39,6 +40,7 @@ export type Pendientes = {
   facturas: FacturaPendiente[];
   notasCredito: NotaCreditoPendiente[];
   reps: RepPendiente[];
+  sustituciones: SustitucionPendiente[];
 };
 
 /** Guard de método + secreto cron. Devuelve Response para cortar, o null para seguir. */
@@ -58,28 +60,42 @@ export function validarRequest(req: Request, cronSecret: string | undefined): Re
 }
 
 /**
- * Reparte el presupuesto global en round-robin entre 3 colas ya ordenadas
- * por cursor (más antiguo primero). Un turno por cola en cada ronda: así
- * ninguna familia grande acapara el presupuesto a costa de las otras.
+ * Reparte el presupuesto global en round-robin entre colas ya ordenadas.
+ * Un turno por cola en cada ronda evita que una familia grande acapare el presupuesto.
  */
-function repartirRoundRobin<A, B, C>(
+function repartirRoundRobin<A, B, C, D = never>(
   facturas: A[],
   notasCredito: B[],
   reps: C[],
   presupuesto: number,
-): { facturas: A[]; notasCredito: B[]; reps: C[] } {
+  sustituciones: D[] = [],
+) {
   const outFacturas: A[] = [];
   const outNc: B[] = [];
   const outReps: C[] = [];
+  const outSustituciones: D[] = [];
   let tomados = 0;
-  let i = 0;
-  while (tomados < presupuesto && (i < facturas.length || i < notasCredito.length || i < reps.length)) {
-    if (i < facturas.length && tomados < presupuesto) { outFacturas.push(facturas[i]); tomados++; }
+  const rondas = Math.max(facturas.length, notasCredito.length, reps.length, sustituciones.length);
+  for (let i = 0; i < rondas && tomados < presupuesto; i++) {
+    if (i < facturas.length) { outFacturas.push(facturas[i]); tomados++; }
     if (i < notasCredito.length && tomados < presupuesto) { outNc.push(notasCredito[i]); tomados++; }
     if (i < reps.length && tomados < presupuesto) { outReps.push(reps[i]); tomados++; }
-    i++;
+    if (i < sustituciones.length && tomados < presupuesto) { outSustituciones.push(sustituciones[i]); tomados++; }
   }
-  return { facturas: outFacturas, notasCredito: outNc, reps: outReps };
+  return { facturas: outFacturas, notasCredito: outNc, reps: outReps, sustituciones: outSustituciones };
+}
+
+async function sustitucionesEnTramite(supabase: SupabaseClient): Promise<SustitucionPendiente[] | null> {
+  try {
+    return await cargarSustituciones(supabase, FETCH_LIMIT);
+  } catch {
+    // Una lectura fallida de sustituciones no debe frenar las cancelaciones ordinarias.
+    const aviso = "facturapi_reconciliar_sustituciones_lectura_fallida";
+    await captureEdgeMessage(aviso, "error", {
+      fn: "facturapi-reconciliar-cancelaciones",
+    }).catch(() => console.warn(aviso));
+    return null;
+  }
 }
 
 /**
@@ -92,7 +108,7 @@ function repartirRoundRobin<A, B, C>(
  */
 export async function cargarPendientes(
   supabase: SupabaseClient,
-): Promise<{ ok: true; data: Pendientes } | { ok: false; res: Response }> {
+): Promise<{ ok: true; data: Pendientes; errorSustituciones: boolean } | { ok: false; res: Response }> {
   const { data: pendientes, error: fetchErr } = await supabase
     .from("facturas")
     .select("id, organization_id, facturapi_id, ambiente, cancellation_status, sustituida_por, reconciliacion_checked_at")
@@ -143,14 +159,16 @@ export async function cargarPendientes(
     return { ok: false, res: jsonResponse({ error: "db_fetch_failed", detail: repFetchErr.message }, 500) };
   }
 
+  const sustituciones = await sustitucionesEnTramite(supabase);
   const repartido = repartirRoundRobin(
     pendientes ?? [],
     ncPendientes ?? [],
     repPendientes ?? [],
     PRESUPUESTO_GLOBAL,
+    sustituciones ?? [],
   );
 
-  return { ok: true, data: repartido };
+  return { ok: true, data: repartido, errorSustituciones: sustituciones === null };
 }
 
 /** Sólo para tests: expone el reparto round-robin puro. */

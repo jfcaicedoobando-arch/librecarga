@@ -63,6 +63,7 @@ function armarDeps(presupuestoMs: number, reloj: () => number, fallarOrg?: strin
       factura: (ctx, d) => marcar(ctx, d.id),
       nc: (ctx, d) => marcar(ctx, d.id),
       rep: (ctx, d) => marcar(ctx, d.id),
+      sustitucion: (ctx, d) => marcar(ctx, d.id),
     },
   };
   return { iniciados, cursores, deps };
@@ -72,6 +73,7 @@ const pendientes = (p: Partial<Pendientes>): Pendientes => ({
   facturas: p.facturas ?? [],
   notasCredito: p.notasCredito ?? [],
   reps: p.reps ?? [],
+  sustituciones: p.sustituciones ?? [],
 });
 
 Deno.test("ejecutor: corta por presupuesto y reporta diferidos (no errores)", async () => {
@@ -185,7 +187,7 @@ Deno.test("ejecutor: usa y reutiliza credenciales por organización y ambiente d
     usadas.push([doc.id, ctx.ambiente, ctx.apiKey]);
     return Promise.resolve();
   };
-  deps.procesar = { factura: capturar, nc: capturar, rep: capturar };
+  deps.procesar = { factura: capturar, nc: capturar, rep: capturar, sustitucion: capturar };
   assertEquals((await ejecutarPlan(plan, deps)).errores, 0);
   assertEquals(resueltas, ["org-1:sandbox", "org-1:live", "otra-org:sandbox", "org-1:activo"]);
   assertEquals(usadas, [

@@ -3,6 +3,7 @@ import type { DocumentoFacturapiIsr } from "../_shared/conciliarCfdiIsr.ts";
 import type { ResultadoSolicitudTimbrado } from "../_shared/solicitarTimbradoIsr.ts";
 import type { prepararSustitucion } from "../_shared/documentoSustituto.ts";
 import { diferenciaRep, publicarVistaRep } from "../_shared/fuenteFiscalRep.ts";
+import { estadoSustitucionRep } from "../_shared/estadoSustitucionRep.ts";
 
 export type Propuesta = ReturnType<typeof prepararSustitucion>;
 export type Fase = "emitiendo" | "sin_timbre" | "emitido" | "cancelando" | "rechazada" | "finalizada";
@@ -51,13 +52,9 @@ async function confirmarXml(p: Pasos, i: Intento, remoto: DocumentoFacturapiIsr 
 }
 
 async function verificarCancelacion(p: Pasos, i: Intento) {
-  const original = await p.original();
-  const cancelacion = original.cancellation;
-  const datos = cancelacion && typeof cancelacion === "object" ? cancelacion : {};
-  if (["rejected", "expired"].includes(original.cancellation_status ?? "")) return p.avanzar(i, "rechazada");
-  if (original.status !== "canceled" || original.cancellation_status !== "accepted"
-    || !("motive" in datos) || datos.motive !== "01" || !("substitutionUUID" in datos)
-    || String(datos.substitutionUUID).toUpperCase() !== i.sustituto?.toUpperCase()) return i;
+  const estado = estadoSustitucionRep(await p.original(), i.sustituto);
+  if (estado === "rejected" || estado === "expired") return p.avanzar(i, "rechazada");
+  if (estado !== "accepted") return i;
   if (!await p.vigente(i)) return i;
   const acuse = await p.acuse();
   return acuse ? p.avanzar(i, "finalizada", { acuse, cerrado: new Date().toISOString() }) : i;
