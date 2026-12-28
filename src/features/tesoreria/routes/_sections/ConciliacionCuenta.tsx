@@ -11,7 +11,7 @@ import { SolicitudesMcp } from "../../components/mcp/SolicitudesMcp";
 import { EncabezadoConciliacion } from "./EncabezadoConciliacion";
 import { useCuentasBancarias, useMovimientos, useConciliarPago, useConciliacionResumen, useSaldosCuentas } from "@/features/tesoreria/hooks";
 import { useAutoConciliarExactos } from "@/features/tesoreria/hooks/useAutoConciliarExactos";
-import { ResumenConciliacionCards } from "@/features/tesoreria/components/ResumenConciliacionCards";
+import { CargosDirectosLista, ResumenConciliacionCards } from "@/features/tesoreria/components/ResumenConciliacionCards";
 import { PanelConciliacionMovimiento } from "@/features/tesoreria/components/PanelConciliacionMovimiento";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { SectionHeading } from "@/components/shared/SectionHeading";
@@ -27,7 +27,7 @@ import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useFiltroUrl } from "@/hooks/shared/useFiltroUrl";
 import { useImportarEstadoCuenta } from "@/features/tesoreria/hooks/useImportarEstadoCuenta";
 import { ImportacionRevisionDialog } from "@/features/tesoreria/components/ImportacionRevisionDialog";
-import { useCuentaConciliacion } from "@/features/tesoreria/hooks/useCuentaConciliacion";
+import { resolverCuenta, useCuentaConciliacion } from "@/features/tesoreria/hooks/useCuentaConciliacion";
 import { useIsMobile } from "@/hooks/shared/useIsMobile";
 import { ConciliacionMovimientosMobile } from "./ConciliacionMovimientosMobile";
 
@@ -54,9 +54,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
 }) {
   const mobile = useIsMobile();
   const consultaCuentas = useCuentasBancarias();
-  const { cuenta, movimientoSeleccionado, panelKey, seleccionarMovimiento, cerrarMovimiento, refPago, setRefPago } =
-    useCuentaConciliacion(consultaCuentas, cuentaSolicitada);
-  const { cuentas, cuentaId, moneda, alias, mensajeSinCuenta, cuentasOcupadas } = cuenta;
+  const { cuentas, cuentaId, moneda, alias, mensajeSinCuenta, cuentasOcupadas } = resolverCuenta(consultaCuentas, cuentaSolicitada);
   const { canCapturarMovimientoBancario, role } = usePermissions();
   const [estado, setEstado] = useFiltroUrl<"Pendiente" | "Conciliado" | "Ignorado" | "todos">(
     "estado",
@@ -78,6 +76,8 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
   const revision = useMemo(() => ({ cuenta: cuentaId, mes: periodo ?? "", movimientos: movs }), [cuentaId, periodo, movs]);
   const pdf = useVinculosPdfPorMovimiento(idsParaEvidencia(puedeRevisarPdf, movs), revision);
   const vinculos = pdf.data;
+  const { movimientoSeleccionado, panelKey, seleccionarMovimiento, cerrarMovimiento, refPago, setRefPago } =
+    useCuentaConciliacion(cuentaId, movs, JSON.stringify([estado, periodo]), movsError, vinculos);
   const columns = useMemo(() => crearMovimientoColumns(setRefPago, moneda, vinculos), [setRefPago, moneda, vinculos]);
   const directos = movs.filter(m => vinculos?.get(m.id)?.directo);
   const { isAutoConciliando, handleConciliarExactos } = useAutoConciliarExactos(movs, conciliarPago.mutateAsync, vinculos);
@@ -130,7 +130,6 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
         <ErrorEvidencia pdf={pdf} />
         <ResumenConciliacionCards
           resumen={resumen.data}
-          directos={directos}
           cierrePdf={cierrePdf}
           moneda={moneda}
           saldo={saldos.find((s) => s.id === cuentaId)?.saldo}
@@ -140,6 +139,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
           onRetry={() => void resumen.refetch()}
         />
         {puedeRevisarPdf && <FiltroEstadoAuxiliar estado={estado} onEstadoChange={setEstado} />}
+        <CargosDirectosLista directos={directos} moneda={moneda} />
         {mobile ? (
           <ConciliacionMovimientosMobile columns={columns} vinculos={vinculos} movimientos={movs} isLoading={isLoading}
             isError={movsError} onRetry={() => void refetchMovs()} seleccionado={movimientoSeleccionado}

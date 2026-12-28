@@ -9,7 +9,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invo
 const solicitud = "aaa00000-0000-4000-8000-000000000001";
 const pago = { id: "cobro", organization_id: "empresa", factura_id: "factura", fecha_pago: "2026-08-14",
   forma_pago: "03", moneda: "MXN", monto: 23141.03, monto_aplicado_factura: 1356.45, estado_rep: "Timbrado",
-  serie_rep: "P", folio_rep: 21, uuid_rep: "original", rep_cancellation_status: "none" };
+  serie_rep: "REP-", folio_rep: 21, uuid_rep: "original", rep_cancellation_status: "none" };
 const vista = { original: "ORIGINAL", factura: "factura", anterior: 23144.70, recibido: 23141.03, moneda: "MXN",
   aplicado: 1356.45, divisa: "USD", fecha: "2026-08-14", saldo: 0, equivalencia: 0.0586166649, parcialidad: 1, revision: "r1" };
 
@@ -29,8 +29,10 @@ describe("Revisión del enlace de sustitución", () => {
       .mockResolvedValueOnce({ data: { ...vista, fase: "cancelando", sustituto: "OTRO" } });
     mostrar("&mcpRep=" + solicitud + "&confirmar=true&sustitucion=cancelar");
     expect(invoke).not.toHaveBeenCalled();
+    expect(screen.getByText("Propuesta del asistente · REP-21")).toBeVisible();
     fireEvent.click(screen.getByText("Revisar sustitución"));
     expect(await screen.findByText("Timbrar sustituto")).toBeDisabled();
+    expect(screen.getByRole("dialog", { name: "Sustituir REP-21" })).toBeVisible();
     expect(invoke.mock.calls[0][1].body).toEqual({ pago_id: "cobro", original: "ORIGINAL", sustitucion: "vista", propuestaMcp: solicitud });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByText("Timbrar sustituto"));
@@ -54,6 +56,7 @@ describe("Revisión del enlace de sustitución", () => {
   it("una propuesta vencida no habilita el timbrado", async () => {
     invoke.mockRejectedValueOnce(new Error("Propuesta vencida"));
     mostrar("&mcpRep=" + solicitud);
+    expect(screen.getByText("Propuesta del asistente · REP-21")).toBeVisible();
     fireEvent.click(screen.getByText("Revisar sustitución"));
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(screen.queryByRole("checkbox")).toBeNull();

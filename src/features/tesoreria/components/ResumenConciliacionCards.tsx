@@ -20,10 +20,9 @@ interface Props {
   /** Saldo actual de la cuenta (saldo inicial + abonos - cargos). */
   saldo?: number;
   cierrePdf?: CierrePdf;
-  directos?: readonly { cargo: number | null }[];
 }
 
-export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, retrying, onRetry, saldo, cierrePdf, directos = [] }: Props) {
+export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, retrying, onRetry, saldo, cierrePdf }: Props) {
   if (isError) {
     return (
       <ErrorStateInline
@@ -63,7 +62,7 @@ export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, 
             <p className="text-kpi tabular-nums">{formatCurrency(cierrePdf.saldo, moneda)}</p>
           </div>}
         </div>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6" aria-busy={isLoading}>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4" aria-busy={isLoading}>
           {isLoading || !resumen
             ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
             : items.map((it) => (
@@ -74,14 +73,19 @@ export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, 
               ))}
         </div>
       </CardContent>
-      {!!directos.length && (
-        <p className="border-t px-4 py-3 text-body-sm">
-          <strong>Cargos directos del estado revisado · {directos.length} · {formatCurrency(
-            directos.reduce((s, m) => s + Math.round(Number(m.cargo) * 100), 0) / 100, moneda,
-          )}</strong>
-          {" "}Incluidos en cargos sin pago. Revisa la comisión o el IVA con Contabilidad.
-        </p>
-      )}
     </Card>
+  );
+}
+
+export function CargosDirectosLista({ directos, moneda }: {
+  directos: readonly { cargo: number | null }[]; moneda: string;
+}) {
+  if (!directos.length) return null;
+  const centavos = directos.reduce((s, m) => s + Math.round(Number(m.cargo) * 100), 0);
+  return (
+    <p className="rounded-md border bg-muted/40 px-4 py-3 text-body-sm">
+      <strong>Cargos directos en esta lista · {directos.length} · {formatCurrency(centavos / 100, moneda)}</strong>
+      {" "}Incluidos en cargos sin pago. Revisa la comisión o el IVA con Contabilidad.
+    </p>
   );
 }

@@ -31,7 +31,7 @@ export function FacturaPagosMobileCard({
   const anulado = row.estado_rep === "Cancelado";
   return (
     <div className="space-y-1.5">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="font-semibold text-body">{formatDate(row.fecha_pago)}</div>
           {anulado && <div className="text-label text-muted-foreground">Anulado</div>}
@@ -46,15 +46,17 @@ export function FacturaPagosMobileCard({
           label="Monto"
           value={formatCurrency(Number(row.monto), row.moneda)}
           highlight={!anulado}
-          className="shrink-0 max-w-[48%]"
+          className="sm:w-1/2 sm:shrink-0"
+          valueClassName="whitespace-normal wrap-anywhere overflow-visible text-clip"
         />
       </div>
       {detalleCobro}
       <MoneyCell
         label="Aplicado"
+        valueClassName="whitespace-normal wrap-anywhere overflow-visible text-clip"
         value={formatCurrency(anulado ? 0 : Number(row.monto_aplicado_factura), monedaFactura)}
       />
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <PagoRepCell
           pagoId={row.id}
           facturaId={facturaId}

@@ -120,7 +120,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
           className="border-none shadow-none"
         >
           {movimiento.referencia && (
-            <p className="text-body-sm text-muted-foreground">Ref: {movimiento.referencia}</p>
+            <p className="text-body-sm text-muted-foreground [overflow-wrap:anywhere]">Ref: {movimiento.referencia}</p>
           )}
         </KpiCard>
 

@@ -6,15 +6,15 @@ import { refPagoDeMovimiento, type RefPago } from "../domain/pagoDetalle";
 import { BotonVerPago } from "./BotonVerPago";
 import { ConceptoCobro } from "./ConceptoCobro";
 import { DetallePagoSheet } from "./DetallePagoSheet";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { formatDate, formatFechaHoraTexto } from "@/lib/formatters";
 import { limpiarConceptoBancario } from "../domain/conceptoBancario";
 import { bajaVinculada, centavos, resto, type Bandeja, type Linea } from "../domain/evidencia";
 import { formatoImporteRevision as monto } from "../domain/import/importesRevision";
 import { useApuntesHistorialBancario } from "../hooks/useRevisionMes";
 
-export function ResumenVinculoBancario({ linea, moneda }: { linea: Linea; moneda: string }) {
-  if (!linea.vinculos.length || bajaVinculada(linea)) return null;
+function ResumenVinculoBancario({ linea, moneda, children }: { linea: Linea; moneda: string; children?: ReactNode }) {
+  if (!linea.vinculos.length || bajaVinculada(linea)) return children;
   const pendiente = resto(linea);
   const uuid = uuidDelSoporte(linea.revision);
   const Icono = pendiente ? CircleDashed : CircleCheck;
@@ -24,11 +24,11 @@ export function ResumenVinculoBancario({ linea, moneda }: { linea: Linea; moneda
         <Icono aria-hidden className={pendiente ? "size-5" : "size-5 text-success"} />
         {pendiente ? "Cruce parcial" : "Vínculo bancario confirmado en LibreCarga"}
       </p>
-      <p>{linea.concepto}</p>
       <p className="tabular-nums">
         Aplicado {monto((centavos(linea.importe) - pendiente) / 100, moneda)}
         {" · "}Pendiente {monto(pendiente / 100, moneda)}
       </p>
+      {children}
       {linea.revision && (
         <div className="space-y-1 border-t pt-2">
           <p className="font-medium">{linea.revision.naturaleza} · {linea.revision.soporte}</p>
@@ -58,20 +58,26 @@ export function HistorialBancario({ linea, moneda, cuenta, movimientos }: {
     return registro.fecha && (activo || (abierto && sinConcepto)) ? [registro.fecha] : [];
   }).sort();
   const { data: apuntes } = useApuntesHistorialBancario(cuenta, fechas?.[0], fechas?.at(-1));
-  if (!historial?.length) return null;
+  if (!historial?.length) return <ResumenVinculoBancario linea={linea} moneda={moneda} />;
   const vinculados = apuntes?.filter(m => refPagoDeMovimiento(m) && historial.some(
     r => activos.has(r.id) && !r.baja && r.movimiento === m.id,
   ));
   return (
     <>
-      {vinculados?.map(m => (
-        <div key={m.id} className="flex flex-wrap items-center justify-between gap-2">
-          <ConceptoCobro cobro={m.cobroVigente} concepto={m.concepto}>
-            <span className="min-w-0 [overflow-wrap:anywhere]">{limpiarConceptoBancario(m.concepto)}</span>
-          </ConceptoCobro>
-          <BotonVerPago movimiento={m} onVerPago={verPago} />
-        </div>
-      ))}
+      <ResumenVinculoBancario linea={linea} moneda={moneda}>
+        {vinculados?.map(m => {
+          const concepto = limpiarConceptoBancario(m.concepto);
+          const distinto = concepto && concepto !== limpiarConceptoBancario(linea.concepto);
+          return (
+            <div key={m.id} className="flex flex-wrap items-center justify-between gap-2">
+              <ConceptoCobro cobro={m.cobroVigente} concepto={distinto ? m.concepto : null}>
+                {distinto && <span className="min-w-0 [overflow-wrap:anywhere]">Auxiliar · {concepto}</span>}
+              </ConceptoCobro>
+              <BotonVerPago movimiento={m} onVerPago={verPago} />
+            </div>
+          );
+        })}
+      </ResumenVinculoBancario>
       {pago && <DetallePagoSheet ref_pago={pago} onOpenChange={abierto => { if (!abierto) verPago(null); }} />}
       <details className="rounded-md border p-3 text-body-sm" onToggle={(event) => abrir(event.currentTarget.open)}>
         <summary className="flex min-h-11 cursor-pointer items-center font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0">

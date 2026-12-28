@@ -14,6 +14,12 @@ import { formatoImporteRevision } from "../domain/import/importesRevision";
 type FilaEvidencia = ReturnType<typeof propuestas>[number];
 const PAGE_SIZE = 50;
 
+function nombreDetalle({ linea }: FilaEvidencia) {
+  const dato = linea.referencia.trim() || linea.concepto;
+  const repeticion = linea.ocurrencia > 1 ? ` · ocurrencia ${linea.ocurrencia}` : "";
+  return `Detalle del ${formatDate(linea.fecha)} · ${dato}${repeticion}`;
+}
+
 export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSeleccion, seleccion, detalleId, resetKey = "" }: {
   filas: FilaEvidencia[];
   moneda: string;
@@ -51,7 +57,7 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
   };
   const verDetalle = (fila: FilaEvidencia) => (
     <Button id={`${detalleId}-${fila.linea.id}`} size="sm" variant="outline"
-      className="min-h-11 md:min-h-9" aria-expanded={seleccion === fila.linea.id}
+      className="min-h-11 md:min-h-9" aria-label={nombreDetalle(fila)} aria-expanded={seleccion === fila.linea.id}
       aria-controls={seleccion === fila.linea.id ? detalleId : undefined}
       onClick={() => setSeleccion(fila.linea.id)}>
       Detalle
@@ -94,7 +100,7 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             {verDetalle(fila)}
-            {fila.exacto && <span className="inline-flex items-center gap-2">Incluir en lote {seleccionLote(fila)}</span>}
+            {fila.exacto && <label className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 pr-2 whitespace-normal">Incluir en lote {seleccionLote(fila)}</label>}
           </div>
         </li>
       ))}
@@ -103,9 +109,11 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
     </>
     )
   ) : (
-    <div className="max-h-72 overflow-auto overscroll-contain">
       <DataTable
         data={paginaActual}
+        tableClassName="w-full"
+        scrollClassName="max-h-96 overscroll-contain"
+        stickyHeader
         pagination={pagination}
         rowKey={(x) => x.linea.id}
         emptyMessage="Sin líneas en este periodo."
@@ -124,22 +132,23 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
                 original: { linea: l, exacto },
               },
             }) => (
-              <>
-                {l.referencia && <><span className="font-mono">{l.referencia}</span>{" "}</>}{l.concepto}
-                {exacto && <p>Coincide con {exacto.concepto}</p>}
-              </>
+              <div className="whitespace-normal [overflow-wrap:anywhere]">
+                {l.referencia && <span className="block font-mono text-body-sm text-muted-foreground">{l.referencia}</span>}
+                {l.concepto}
+                {exacto && <p className="text-body-sm text-muted-foreground">Coincide con {exacto.concepto}</p>}
+              </div>
             ),
           },
           {
             id: "importe",
             header: "Importe",
-            meta: { align: "right", className: "tabular-nums" },
+            meta: { align: "right", className: "whitespace-nowrap tabular-nums" },
             accessorFn: (x) => formatoImporteRevision(x.linea.importe, moneda),
           },
           {
             id: "pendiente",
             header: "Pendiente",
-            meta: { align: "right", className: "tabular-nums" },
+            meta: { align: "right", className: "whitespace-nowrap tabular-nums" },
             accessorFn: pendiente,
           },
           { id: "estado", header: "Estado", accessorFn: (x) => etiquetaEstado(x.estado), cell: ({ row }) => estado(row.original) },
@@ -150,6 +159,5 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
           },
         ])}
       />
-    </div>
   )}</div>;
 }

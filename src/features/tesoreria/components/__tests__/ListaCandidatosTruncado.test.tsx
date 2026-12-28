@@ -53,6 +53,6 @@ describe("ListaCandidatos (MNY-P2.6)", () => {
   it("con resultados recortados avisa y conserva el botón de conciliar", () => {
     renderLista({ candidatos: [candidato], truncado: true });
     expect(screen.getByText(/Lista recortada/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Conciliar$/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Conciliar Cliente Uno" })).toBeEnabled();
   });
 });

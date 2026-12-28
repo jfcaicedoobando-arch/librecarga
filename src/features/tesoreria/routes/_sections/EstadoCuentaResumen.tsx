@@ -21,7 +21,7 @@ export function EstadoCuentaResumen({ estado, isLoading }: Props) {
   return (
     <div className="space-y-2">
       {periodo.rango}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+      <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-2">
         <KpiCard label="Saldo inicial" value={resumen?.saldoInicial ?? ""} loading={loading} />
         <KpiCard label="Entradas" value={resumen?.entradas ?? ""} loading={loading} />
         <KpiCard label="Salidas" value={resumen?.salidas ?? ""} loading={loading} />

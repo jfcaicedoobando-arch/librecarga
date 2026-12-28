@@ -19,7 +19,7 @@ export function LibroPagosKpis({ totales, isLoading, isError }: Props) {
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard label="Cobrado a clientes" value={importe(totales.cobradoMxn)} loading={isLoading} />
         <KpiCard label="Pagado a proveedores" value={importe(totales.pagadoMxn)} loading={isLoading} />
         <KpiCard

@@ -342,6 +342,57 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     expect(screen.getByText("No hay movimientos en el auxiliar con el filtro «Sin pago asociado».")).toBeInTheDocument();
   });
 
+  it("separa los cargos de la lista y no recupera el detalle al volver al filtro anterior", () => {
+    const cargo = { ...movimientos[0], cargo: 495, abono: 0 };
+    consultaPdf.mockReturnValue({ data: new Map([[cargo.id, { estado: "vinculado", directo: true }]]) });
+    mockUseMovimientos.mockImplementation(filtros => ({
+      data: [cargo, movimientos[1]].filter(m => filtros?.estado === "todos" || m.estado_conciliacion === filtros?.estado),
+      isLoading: false,
+    }));
+    renderPage();
+    seleccionarCuenta();
+    const filtrar = (value: string) => fireEvent.change(screen.getAllByTestId("mock-select")[1], { target: { value } });
+    const aviso = () => screen.queryByText(/Cargos directos en esta lista/);
+    const panel = () => screen.getByTestId("panel-conciliacion");
+    fireEvent.click(screen.getByText(cargo.concepto));
+    expect(panel()).toHaveTextContent("m-1 MXN");
+    expect(aviso()).toHaveTextContent(/1.*495/);
+    filtrar("Conciliado");
+    expect(aviso()).toBeNull();
+    expect(panel()).toHaveTextContent("sin-seleccion");
+    filtrar("Ignorado");
+    expect(aviso()).toBeNull();
+    filtrar("todos");
+    expect(aviso()).toHaveTextContent(/1.*495/);
+    filtrar("Pendiente");
+    expect(panel()).toHaveTextContent("sin-seleccion");
+    expect(aviso()).toHaveTextContent(/1.*495/);
+  });
+
+  it("cierra el movimiento si cambia el registro o se pierde la evidencia que advertía del cargo", () => {
+    const cargo = { ...movimientos[0], cargo: 495, abono: 0 };
+    mockUseMovimientos.mockReturnValue({ data: [cargo], isLoading: false });
+    consultaPdf.mockReturnValue({ data: new Map([[cargo.id, { estado: "vinculado", directo: true }]]) });
+    const pagina = () => <NuqsTestingAdapter searchParams="?cuenta=cta-1"><MemoryRouter>
+      <TooltipProvider><TesoreriaConciliacion /></TooltipProvider>
+    </MemoryRouter></NuqsTestingAdapter>;
+    const vista = render(pagina());
+    const abrir = () => fireEvent.click(screen.getByText(cargo.concepto));
+    const panel = () => screen.getByTestId("panel-conciliacion");
+    abrir();
+    expect(panel()).toHaveTextContent("m-1 MXN");
+    consultaPdf.mockReturnValue({});
+    vista.rerender(pagina());
+    expect(panel()).toHaveTextContent("sin-seleccion");
+    abrir();
+    mockUseMovimientos.mockReturnValue({ data: [{ ...cargo, cargo: 500 }], isLoading: false });
+    vista.rerender(pagina());
+    expect(panel()).toHaveTextContent("sin-seleccion");
+    mockUseMovimientos.mockReturnValue({ data: [cargo], isLoading: false });
+    vista.rerender(pagina());
+    expect(panel()).toHaveTextContent("sin-seleccion");
+  });
+
   it("borra la selección al cambiar de cuenta y muestra sólo la moneda del movimiento elegido", async () => {
     prepararDosCuentas();
     renderPage();

@@ -106,3 +106,46 @@ it("ordena por referencia y nombre sin decidir ante ambigüedad, discrepancia de
   await act(() => result.current.handleConciliarExactos());
   expect(aplicar).not.toHaveBeenCalled();
 });
+
+it("muestra los dos importes y referencias al revisar y sólo asocia tras confirmar", () => {
+  const pago = { tipo: "cxc" as const, pago_id: "p2", fecha: mov.fecha, monto: 100, moneda: "MXN", factura: "FAC-21",
+    referencia: "REF-9999", contraparte: "Otro cliente", delta_dias: 0, delta_monto: 0 };
+  const conciliar = vi.fn();
+  const vista = (referencia: string) => <ListaCandidatos movimiento={mov} candidatos={[{ ...pago, referencia }]}
+    hasData isLoading={false} isFetching={false} isError={false} isPending={false}
+    onRetry={vi.fn()} onIgnorar={vi.fn()} onConciliar={conciliar} />;
+  const { rerender } = render(vista(pago.referencia));
+  const revisar = () => fireEvent.click(screen.getByRole("button", { name: "Revisar FAC-21" }));
+  revisar();
+  const dialogo = screen.getByRole("alertdialog");
+  expect(dialogo).toHaveTextContent(mov.concepto);
+  expect(dialogo).toHaveTextContent("Otro cliente · FAC-21");
+  expect(dialogo).toHaveTextContent("Referencia del banco · REF-1234");
+  expect(dialogo).toHaveTextContent("Referencia del pago · REF-9999");
+  fireEvent.click(screen.getByRole("button", { name: "Volver" }));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  revisar();
+  rerender(vista("REF-0001"));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(conciliar).not.toHaveBeenCalled();
+  revisar();
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar conciliación" }));
+  expect(conciliar).toHaveBeenCalledOnce();
+  expect(conciliar).toHaveBeenCalledWith("cxc", "p2");
+});
+
+it("mantiene la acción directa sólo para coincidencias y distingue una referencia distinta aun con el mismo tercero", () => {
+  const candidato = { tipo: "cxc" as const, pago_id: "p1", fecha: mov.fecha, monto: 100, moneda: "MXN",
+    referencia: mov.referencia, contraparte: "Cliente Águila", factura: "FAC-20", delta_dias: 0, delta_monto: 0 };
+  const conciliar = vi.fn();
+  render(<ListaCandidatos movimiento={mov} candidatos={[candidato,
+    { ...candidato, pago_id: "p2", factura: "FAC-21", referencia: "REF-9876" },
+    { ...candidato, pago_id: "p3", factura: "FAC-22", referencia: "" },
+    { ...candidato, pago_id: "p4", factura: "FAC-23", monto: 99.99, delta_monto: 0.01 }]}
+    hasData isLoading={false} isFetching={false} isError={false} isPending={false}
+    onRetry={vi.fn()} onIgnorar={vi.fn()} onConciliar={conciliar} />);
+  expect(screen.getAllByRole("button", { name: /Revisar FAC/ })).toHaveLength(3);
+  fireEvent.click(screen.getByRole("button", { name: "Conciliar FAC-20" }));
+  expect(conciliar).toHaveBeenCalledWith("cxc", "p1");
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+});

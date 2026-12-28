@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.142] - 2026-12-28
+
+- **Tesorería.** Al filtrar la conciliación se cierra el detalle excluido y el subtotal identifica los movimientos visibles. Las asociaciones con discrepancias piden confirmación. Mejoran las fechas, los saldos y la consulta de evidencias en pantallas pequeñas.
+- **Facturación.** El historial muestra los importes completos y la sustitución de REP indica la diferencia y permite copiar los UUID. La vista previa incorpora ampliación y lectura de texto.
+
 ## [13.824.141] - 2026-12-28
 
 - **Tesorería.** Revisa cobros en lote desde el auxiliar y corrige importes duplicados con trazabilidad. El MCP puede proponer la corrección para su aprobación en LibreCarga.

@@ -14,7 +14,7 @@ export function LibroPagosMobileCard({ row }: { row: PagoLibro }) {
   const conciliacion = estadoPagoVisible(row);
   const rep = row.tipo === "cobro" ? estadoRepCanonico(row.estado_rep) : null;
   return (
-    <div className="flex items-start justify-between gap-2">
+    <div className="grid min-w-0 items-start gap-2 sm:grid-cols-2">
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center gap-1.5">
           {row.es_ajuste ? (
@@ -26,8 +26,8 @@ export function LibroPagosMobileCard({ row }: { row: PagoLibro }) {
             </>
           )}
         </div>
-        <div className="font-semibold text-body truncate">{row.contraparte ?? "—"}</div>
-        <div className="text-body-sm text-muted-foreground truncate">
+        <div className="font-semibold text-body wrap-anywhere">{row.contraparte ?? "—"}</div>
+        <div className="text-body-sm text-muted-foreground wrap-anywhere">
           {row.documento_folio ?? (row.tipo === "anticipo" ? "Sin factura" : "—")}
         </div>
         <div className="text-label text-muted-foreground">
@@ -42,7 +42,7 @@ export function LibroPagosMobileCard({ row }: { row: PagoLibro }) {
         label={row.es_ajuste ? "Importe ajustado" : "Monto"}
         value={formatCurrency(row.monto, row.moneda)}
         highlight={!row.es_ajuste && esEntrada(row)}
-        className="shrink-0 max-w-[48%]"
+        valueClassName="whitespace-normal wrap-anywhere"
       />
     </div>
   );

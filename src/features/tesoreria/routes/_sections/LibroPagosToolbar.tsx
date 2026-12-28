@@ -66,7 +66,7 @@ export function LibroPagosToolbar({
   return (
     <Card>
       <CardContent density="compact" className="grid grid-cols-2 items-end gap-3 short:gap-2 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-2">
+        <div className="col-span-2 min-w-0 sm:col-span-1 lg:col-span-3">
           <Label htmlFor={`${idRango}-desde`} className="mb-1 block text-body-sm font-normal text-muted-foreground">Desde</Label>
           <DatePickerMx
             id={`${idRango}-desde`}
@@ -78,7 +78,7 @@ export function LibroPagosToolbar({
             calendarMax={rango.hasta || undefined}
           />
         </div>
-        <div className="min-w-0 lg:col-span-2">
+        <div className="col-span-2 min-w-0 sm:col-span-1 lg:col-span-3">
           <Label htmlFor={`${idRango}-hasta`} className="mb-1 block text-body-sm font-normal text-muted-foreground">Hasta</Label>
           <DatePickerMx
             id={`${idRango}-hasta`}
@@ -118,12 +118,12 @@ export function LibroPagosToolbar({
         </details>
         <div className="hidden lg:contents">{filtrosSecundarios}</div>
 
-        <div className="col-span-2 min-w-0 lg:col-span-5 lg:row-start-1 lg:col-start-8">
+        <div className="col-span-2 min-w-0 lg:col-span-3 lg:row-start-1 lg:col-start-10">
           <p className="text-body-sm text-muted-foreground mb-1">Buscar</p>
           <SearchInput
             value={filtros.texto}
             onChange={(texto) => onFiltrosChange({ texto })}
-            placeholder="Cliente, proveedor, folio o referencia"
+            placeholder="Folio o referencia"
             aria-label="Buscar pagos por contraparte, folio o referencia"
           />
         </div>

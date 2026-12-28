@@ -4,7 +4,7 @@ import { cargoDirecto, uuidDelSoporte } from "../../domain/cargosDirectos";
 import type { Linea } from "../../domain/evidencia";
 import type { MovimientoBBVA } from "../../domain/conciliacionTypes";
 import { CopiarUuidSoporte } from "../CopiarUuidSoporte";
-import { ResumenConciliacionCards } from "../ResumenConciliacionCards";
+import { CargosDirectosLista, ResumenConciliacionCards } from "../ResumenConciliacionCards";
 
 const uuid = "A4000000-0000-40A0-8000-000000000001";
 const revision = { soporte: "CFDI", detalle: "IVA. UUID " + uuid.toLowerCase() + ".", naturaleza: "IVA bancario", aclaracion: false };
@@ -23,10 +23,10 @@ describe("cargos directos", () => {
   });
 
   it("cuenta por separado sin modificar el total del servidor", () => {
-    render(<ResumenConciliacionCards directos={[mov, { cargo: 4 }]} moneda="MXN" isLoading={false} isError={false}
+    render(<><ResumenConciliacionCards moneda="MXN" isLoading={false} isError={false}
       retrying={false} onRetry={vi.fn()} resumen={{ total_movimientos: 5, pendientes: 2, conciliados: 3, ignorados: 0,
-      cargos_pendientes: 4.64, abonos_pendientes: 0 }} />);
-    expect(screen.getByText(/Cargos directos del estado/)).toHaveTextContent(/2.*4.64/);
+      cargos_pendientes: 4.64, abonos_pendientes: 0 }} /><CargosDirectosLista directos={[mov, { cargo: 4 }]} moneda="MXN" /></>);
+    expect(screen.getByText(/Cargos directos en esta lista/)).toHaveTextContent(/2.*4.64/);
     expect(screen.getByText("5")).toBeVisible();
   });
 

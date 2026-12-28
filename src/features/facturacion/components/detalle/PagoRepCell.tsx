@@ -45,7 +45,7 @@ function PagoRepReintentoBadge({
     ? "Re-timbrar REP (el cancelado queda archivado como antecedente)"
     : "Reintentar timbrado del REP";
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       <CfdiEstadoBadge tono={repCancelado ? "cancelada" : "borrador"}>
         {repCancelado ? "REP cancelado" : "REP con error"}
       </CfdiEstadoBadge>
@@ -74,8 +74,8 @@ function PagoRepEnTramite({
   onConsultar: () => void;
 }) {
   return (
-    <div className="flex items-center gap-1.5">
-      <CfdiEstadoBadge tono="borrador">Cancelación en trámite</CfdiEstadoBadge>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <CfdiEstadoBadge tono="borrador" className="whitespace-normal">Cancelación en trámite</CfdiEstadoBadge>
       {puedeMutar && <Hint label="Actualizar estado ante el SAT">
         <span className="inline-flex">
           <Button
@@ -149,19 +149,21 @@ export function PagoRepCell({
   if (repTimbrado) {
     const label = `${serieRep ?? ""}${folioRep}`;
     return (
-      <div className="flex items-center gap-1.5">
-        <CfdiEstadoBadge tono="timbrada" mono>{label}</CfdiEstadoBadge>
-        <Hint label="Previsualizar PDF del REP">
-          <Button
-            variant="outline" size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0"
-            aria-label="Previsualizar PDF del REP"
-            onClick={(e) => { e.stopPropagation(); onPreview(pagoId, label); }}
-          >
-            <Eye className="h-3 w-3" />
-          </Button>
-        </Hint>
-        <FacturaDownloadButton stored={null} kind="pdf" pagoId={pagoId} size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0" />
-        <FacturaDownloadButton stored={null} kind="xml" pagoId={pagoId} size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0" />
+      <div className="contents md:flex md:items-center md:gap-2">
+        <CfdiEstadoBadge tono="timbrada" mono className="max-w-full whitespace-normal wrap-anywhere">{label}</CfdiEstadoBadge>
+        <div className="flex items-center gap-1.5">
+          <Hint label="Previsualizar PDF del REP">
+            <Button
+              variant="outline" size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0"
+              aria-label="Previsualizar PDF del REP"
+              onClick={(e) => { e.stopPropagation(); onPreview(pagoId, label); }}
+            >
+              <Eye className="h-3 w-3" />
+            </Button>
+          </Hint>
+          <FacturaDownloadButton stored={null} kind="pdf" pagoId={pagoId} size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0" />
+          <FacturaDownloadButton stored={null} kind="xml" pagoId={pagoId} size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0" />
+        </div>
       </div>
     );
   }

@@ -7,25 +7,15 @@
  */
 import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
 import { Eye } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
 import type { Candidato } from "@/features/tesoreria/services/sugerirCandidatos";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import type { RefPago, TipoPagoDetalle } from "@/features/tesoreria/domain/pagoDetalle";
 import type { MovimientoBBVA } from "@/features/tesoreria/services/conciliacion";
 import { EstadoConsultaCandidatos, type EstadoConsultaCandidatosProps } from "./EstadoConsultaCandidatos";
 import { PagosMultiples } from "./PagosMultiples";
-import { evidenciaConciliacion } from "../domain/evidenciaConciliacion";
-
-function Comparacion({ mov, pago }: { mov: MovimientoBBVA; pago: Candidato }) {
-  const { referencia, nombre } = evidenciaConciliacion(mov, pago);
-  return <p className="text-body-sm">
-    {referencia} · {nombre ? "Tercero en concepto" : "Tercero sin confirmar"} · {pago.moneda}
-    {pago.factura && " · " + pago.factura}
-  </p>;
-}
+import { CandidatoConciliacion } from "./CandidatoConciliacion";
 
 export function EstadoConciliado({
   origen, hash,
@@ -142,27 +132,8 @@ export function ListaCandidatos({
         {mostrarDatos && candidatos.length > 0 ? (
           <ul className="space-y-2">
             {candidatos.map((c) => (
-              <li key={`${c.tipo}-${c.pago_id}`} className="border rounded p-2 text-body-sm space-y-1">
-                <div className="flex justify-between">
-                  <span className="font-medium">{c.contraparte}</span>
-                  <Badge variant="outline" className="text-label">{c.tipo.toUpperCase()}</Badge>
-                </div>
-                <div className="text-muted-foreground">
-                  {formatDate(c.fecha)} · Ref {c.referencia || "—"}
-                </div>
-                {movimiento && <Comparacion mov={movimiento} pago={c} />}
-                <div className="flex justify-between items-center">
-                  <span className="tabular-nums font-medium">
-                    {formatCurrency(c.monto, c.moneda)}
-                  </span>
-                  <Button size="sm" onClick={() => onConciliar(c.tipo, c.pago_id)} disabled={isPending}>
-                    Conciliar
-                  </Button>
-                </div>
-                <div className="text-label tabular-nums text-muted-foreground">
-                  Δ monto {formatNumber(c.delta_monto, { decimals: 2 })} · Δ días {c.delta_dias}
-                </div>
-              </li>
+              <CandidatoConciliacion key={JSON.stringify([movimiento?.id, c])}
+                movimiento={movimiento} pago={c} ocupado={isPending} conciliar={onConciliar} />
             ))}
           </ul>
         ) : null}

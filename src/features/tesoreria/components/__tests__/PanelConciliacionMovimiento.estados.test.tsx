@@ -137,7 +137,7 @@ describe("candidatos de conciliación: lectura y recuperación", () => {
     await act(async () => { await client.refetchQueries(); });
     expect(await screen.findByRole("alert")).toHaveTextContent(/últimos datos cargados/);
     expect(screen.getByText("Cliente de prueba")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Conciliar$/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Revisar Cliente de prueba" })).toBeEnabled();
     expect(screen.queryByText(/No encontramos pagos compatibles/)).not.toBeInTheDocument();
     let resolver = (_res: SugerenciasResultado) => {};
     leerCandidatos.mockReturnValueOnce(new Promise<SugerenciasResultado>((resolve) => { resolver = resolve; }));

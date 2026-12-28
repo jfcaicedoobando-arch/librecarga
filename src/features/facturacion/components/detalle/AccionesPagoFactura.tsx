@@ -18,7 +18,7 @@ export function AccionesPagoFactura({ pago, onEliminar, onCancelarRep }: Props) 
   const estado = (pago.rep_cancellation_status ?? "").toLowerCase();
   const vigente = !!pago.uuid_rep && !pago.rep_cancelado_en && estado !== "accepted";
   const verificando = vigente && ["pending", "verifying"].includes(estado);
-  return <div data-no-row-nav className="flex justify-end" onClick={e => e.stopPropagation()}>
+  return <div data-no-row-nav className="ml-auto flex justify-end" onClick={e => e.stopPropagation()}>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label="Más acciones del pago" className="size-11 md:size-9">

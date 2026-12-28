@@ -127,7 +127,7 @@ export function FiltroEstadoAuxiliar({ estado, onEstadoChange, disabled, visible
   if (!visible) return null;
   return (
     <Select value={estado} onValueChange={(v) => onEstadoChange(v as EstadoFiltroAuxiliar)} disabled={disabled}>
-      <SelectTrigger aria-label="Estado de conciliación" className="w-full sm:w-52"><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label="Estado de conciliación" className="w-full sm:w-64"><SelectValue /></SelectTrigger>
       <SelectContent>
         {Object.entries(etiquetasFiltroAuxiliar).map(([valor, etiqueta]) =>
           <SelectItem key={valor} value={valor}>{etiqueta}</SelectItem>)}

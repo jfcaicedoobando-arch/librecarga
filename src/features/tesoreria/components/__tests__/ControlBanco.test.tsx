@@ -46,7 +46,7 @@ function mostrar(lineaInicial?: string) {
     </QueryClientProvider>,
   );
 }
-const detalle = async () => fireEvent.click(await screen.findByRole("button", { name: "Detalle" }));
+const detalle = async () => fireEvent.click(await screen.findByRole("button", { name: /^Detalle del / }));
 const boton = (nombre: RegExp) => screen.getByRole("button", { name: nombre });
 const motivo = () =>
   fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: "Orden revisada" } });
@@ -345,12 +345,12 @@ it("precarga sin escribir y conserva el detalle del vínculo confirmado", async 
   expect(consultarAuxiliar).toHaveBeenCalledWith("c", fecha, fecha);
   expect(consultarAuxiliar).toHaveBeenCalledTimes(1);
   fireEvent.click(boton(/Cerrar detalle/));
-  expect(boton(/^Detalle$/)).toHaveFocus();
+  expect(boton(/^Detalle del .*A-100$/)).toHaveFocus();
 });
 
 it("el enlace a una línea ausente conserva la bandeja sin preparar un cruce", async () => {
   mostrar("linea-de-otra-cuenta");
-  expect(await screen.findByRole("button", { name: "Detalle" })).toHaveAttribute("aria-expanded", "false");
+  expect(await screen.findByRole("button", { name: /^Detalle del / })).toHaveAttribute("aria-expanded", "false");
   expect(screen.queryByRole("region", { name: "Detalle de la línea bancaria" })).toBeNull();
   expect(rpc).toHaveBeenCalledExactlyOnceWith("banco_operar", {
     p_accion: "revisar", p_cuenta: "c", p_datos: { inicio: "2026-10-01", fin: "2026-10-31" },
