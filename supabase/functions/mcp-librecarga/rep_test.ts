@@ -10,7 +10,8 @@ const ver = "lc_previsualizar_sustitucion_rep";
 const preparar = "lc_preparar_sustitucion_rep";
 const estado = "lc_consultar_sustitucion_rep";
 const args = { cuenta, original };
-const cobro = { ...pago, organization_id: cuenta, id, factura_id: factura.uuid_fiscal, rep_xml_backup_path: cuenta+"/rep/"+original+".xml" };
+const orgHistorica = "00000000-0000-0000-0000-000000000001";
+const cobro = { ...pago, organization_id: orgHistorica, id, factura_id: factura.uuid_fiscal, rep_xml_backup_path: orgHistorica+"/rep/"+original+".xml" };
 const f = { ...factura, cliente_id: id };
 const datos = { emisor: "pac", pago: cobro, factura: f, versionBanco: "b".repeat(64), conciliado: true, movimiento: id, abono: pago.monto };
 const tracking = { pago: id, documento: f.uuid_fiscal, original, sustituto: null, repActual: original, estadoRep: "Timbrado",
@@ -27,15 +28,15 @@ function cliente(write = true, oauth = false, origen: object = datos, xml = fuen
     llamadas.push(String(data.vista ?? data.accion));
     if (action === "consultar" && data.vista === "rep_fuente") return { data: { ...origen, secreto: "privado" } };
     if (action === "consultar" && data.vista === "rep_estado") return { data: { ...tracking, fase: "finalizada",
-      sustituto: nuevo, repActual: nuevo, orgAcuse: cuenta, acuseArchivado: true, xmlArchivado: true, estadoPropuesta: "utilizada" } };
+      sustituto: nuevo, repActual: nuevo, orgAcuse: orgHistorica, acuseArchivado: true, xmlArchivado: true, estadoPropuesta: "utilizada" } };
     if (action !== "preparar" || data.accion !== "proponer_rep") throw new Error("Operación inesperada");
     propuestas.push(data);
     return { data: tracking };
   };
   const invoke = conRep(rpc, async ruta => {
-    if (ruta === cuenta + "/rep/" + original + "-acuse.xml") return new Blob(["<Acuse><UUID>" + original + "</UUID></Acuse>"]);
+    if (ruta === orgHistorica + "/rep/" + original + "-acuse.xml") return new Blob(["<Acuse><UUID>" + original + "</UUID></Acuse>"]);
     llamadas.push("xml");
-    assertEquals(ruta, cobro.rep_xml_backup_path);
+    assert([cobro.rep_xml_backup_path, cuenta + "/rep/" + original + ".xml"].includes(ruta));
     return new Blob([xml]);
   });
   async function llamar(name: string, argumentos: object) {
@@ -56,6 +57,9 @@ Deno.test("catálogo MCP con permisos de consulta y preparación, sin acciones f
   assert(!solo.some(x => x.name === preparar));
   assertEquals(todas.find(x => x.name === preparar)?.annotations.readOnlyHint, false);
   assertEquals(todas.length, 14);
+  assertEquals(toolCall(ver, { ...args, cuenta: orgHistorica }, true), null);
+  assertEquals(toolCall(ver, { ...args, original: orgHistorica }, true), null);
+  assertEquals(toolCall(ver, { ...args, organization_id: orgHistorica }, true), null);
   for (const name of [ver, estado, preparar, "lc_timbrar_rep", "lc_cancelar_rep"]) {
     for (const campo of ["confirmar", "pago", "monto", "ruta", "accion", "vista", "organizacion", "sustitucion"]) {
       const input = name === preparar ? { ...args, clave: id, revision: "0".repeat(64) } : args;
@@ -98,4 +102,16 @@ Deno.test("un cambio de banco o XML invalida la revisión y los datos incompleto
     assert(["MCP_REP_VERSION","MCP_REP_COINCIDE","MCP_REP_ORIGEN"].includes(r.error));
     assertEquals(c.propuestas.length,0);
   }
+});
+
+Deno.test("sólo un identificador de empresa válido y la ruta de esa empresa permiten leer el XML", async () => {
+  for (const org of ["00000000-0000-0000-0000-000000000000", "otra/../empresa", cuenta]) {
+    const c = cliente(true, false, { ...datos, pago: { ...cobro, organization_id: org,
+      rep_xml_backup_path: (org === cuenta ? orgHistorica : org) + "/rep/" + original + ".xml" } });
+    assertEquals((await c.llamar(ver, args)).error, "MCP_REP_ORIGEN");
+    assertEquals(c.llamadas, ["rep_fuente"]);
+  }
+  const moderno = cliente(true, false, { ...datos, pago: { ...cobro, organization_id: cuenta,
+    rep_xml_backup_path: cuenta + "/rep/" + original + ".xml" } });
+  assertEquals((await moderno.llamar(ver, args)).diferenciaRepMenosCobro, 3.67);
 });
