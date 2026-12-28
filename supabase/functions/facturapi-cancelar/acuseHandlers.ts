@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import { getFacturapiClient } from "../_shared/facturapiClient.ts";
-import { descargarAcuseCancelacion } from "./descargarAcuse.ts";
+import { descargarAcuseCancelacion } from "../_shared/descargarAcuse.ts";
 import { descargarAcuseCancelacionPdf } from "./descargarAcusePdf.ts";
 import { fetchOrgSlug } from "../_shared/orgSlug.ts";
 import { jsonResponse } from "../_shared/response.ts";

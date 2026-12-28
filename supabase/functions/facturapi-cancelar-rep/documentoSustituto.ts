@@ -2,7 +2,7 @@ import { atributo, importe, nodos, seccion } from "../_shared/xmlConciliacionCfd
 import { conciliarRepIsr, type PrevalidacionRepIsr } from "../_shared/conciliarRepIsr.ts";
 import type { DocumentoFacturapiIsr } from "../_shared/conciliarCfdiIsr.ts";
 import type { ImpuestoRepIsr } from "../_shared/impuestosRepIsr.ts";
-import { equivalenciaDelCobro, formaPagoRepObligatoria } from "../facturapi-emitir-rep/helpers.ts";
+import { equivalenciaDelCobro, formaPagoRepObligatoria } from "../_shared/importeRep.ts";
 
 export interface Cobro {
   id: string; organization_id: string; factura_id: string; updated_at: string;

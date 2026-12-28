@@ -52,7 +52,7 @@ Deno.test("facturapi-cancelar: rechaza factura sin facturapi_id (409 no_timbrada
 
 Deno.test("facturapi-cancelar: substitution acepta facturapi_id o UUID SAT y acuses usan timeout + guards", () => {
   const comando = Deno.readTextFileSync(new URL("./ejecutarCancelacionFactura.ts", import.meta.url));
-  const acuseXml = Deno.readTextFileSync(new URL("./descargarAcuse.ts", import.meta.url));
+  const acuseXml = Deno.readTextFileSync(new URL("../_shared/descargarAcuse.ts", import.meta.url));
   const acusePdf = Deno.readTextFileSync(new URL("./descargarAcusePdf.ts", import.meta.url));
   const acuseHandlers = Deno.readTextFileSync(new URL("./acuseHandlers.ts", import.meta.url));
 

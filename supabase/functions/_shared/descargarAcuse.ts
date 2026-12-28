@@ -8,7 +8,7 @@
  * descarga del acuse, así que aquí construimos la llamada HTTP aislada con
  * timeout explícito.
  */
-import { FACTURAPI_BASE, basicAuthHeader } from "../_shared/facturapiAuth.ts";
+import { FACTURAPI_BASE, basicAuthHeader } from "./facturapiAuth.ts";
 
 export async function descargarAcuseCancelacion(
   facturapiId: string,

@@ -3,7 +3,7 @@ import { exigirInvoices, type FacturapiInvoiceLike } from "../_shared/facturapiS
 import { withFacturapiTimeout, type FacturapiClientResolved } from "../_shared/facturapiClient.ts";
 import { obtenerEvidenciaTimbradoIsr } from "../_shared/evidenciaTimbradoIsr.ts";
 import { prepararSolicitudTimbradoIsr } from "../_shared/solicitarTimbradoIsr.ts";
-import { descargarAcuseCancelacion } from "../facturapi-cancelar/descargarAcuse.ts";
+import { descargarAcuseCancelacion } from "../_shared/descargarAcuse.ts";
 import { prepararSustitucion, validarSustituto, type Cobro } from "./documentoSustituto.ts";
 import { pasoSustitucion, type Intento, type Pasos, type Solicitud } from "./pasosSustitucion.ts";
 
