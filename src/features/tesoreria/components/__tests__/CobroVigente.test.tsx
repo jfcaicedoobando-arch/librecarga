@@ -169,3 +169,21 @@ it("usa el folio actual en el vínculo y su historial, y mantiene el concepto or
   expect(screen.getByText(/Concepto original · Cobro factura F1026/)).toBeVisible();
   expect(h.libro).toHaveBeenCalledOnce();
 });
+
+it("enfoca solo el cobro indicado por el enlace sin abrir ni aplicar la corrección", () => {
+  const origen = window.location.href;
+  try {
+    window.history.replaceState(null, "", "#cobro-p");
+    render(<>
+      <CobroEnTesoreria org="empresa" folio="F1035" pago="otro" />
+      <CobroEnTesoreria org="empresa" folio="F1035" pago="p" />
+    </>);
+    expect(document.activeElement).toHaveAttribute("id", "cobro-p");
+    window.history.replaceState(null, "", "#cobro-otro");
+    fireEvent(window, new Event("hashchange"));
+    expect(document.activeElement).toHaveAttribute("id", "cobro-otro");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  } finally {
+    window.history.replaceState(null, "", origen);
+  }
+});

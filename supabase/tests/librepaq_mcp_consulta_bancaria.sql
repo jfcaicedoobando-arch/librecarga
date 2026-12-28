@@ -9,7 +9,7 @@ DECLARE
  ene uuid:=gen_random_uuid(); feb uuid:=gen_random_uuid(); abr uuid:=gen_random_uuid();
  may uuid:=gen_random_uuid(); jun uuid:=gen_random_uuid(); jul uuid:=gen_random_uuid();
  linea uuid:=gen_random_uuid(); intento uuid:=gen_random_uuid(); hash text;
- contenido jsonb; periodo jsonb; detalle jsonb; argumentos jsonb; cursor_id text;
+ contenido jsonb; extra jsonb; periodo jsonb; detalle jsonb; argumentos jsonb; cursor_id text;
  aplicacion uuid:=gen_random_uuid(); saldo_previo numeric;
  remesa jsonb; propuesta jsonb; lote jsonb; escritura text;
  segundo_movimiento uuid:=gen_random_uuid(); partidas jsonb;
@@ -81,6 +81,18 @@ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  argumentos:=jsonb_build_object('vista','detalle_bancario','cuenta',cuenta,'statementId',ene,'version',3);
  detalle:=public.mcp_servicio(hash,'consultar',argumentos);
+ extra:=public.mcp_servicio(hash,'consultar',argumentos||'{"vista":"resumen_bancario"}');
+ IF jsonb_array_length(extra->'renglones') IS DISTINCT FROM 11
+   OR extra#>>'{renglones,0,aplicado}' IS DISTINCT FROM '7000.00'
+   OR extra#>>'{renglones,0,pendiente}' IS DISTINCT FROM '3000.00'
+   OR extra::text LIKE '%PRIVAD%' THEN RAISE EXCEPTION 'Resumen incompleto %',extra; END IF;
+ extra:=public.mcp_servicio(hash,'consultar',jsonb_build_object('cuenta',cuenta,'inicio','2026-01-02','fin','2026-01-02'));
+ IF extra#>>'{filas,0,estado}' IS DISTINCT FROM 'parcial'
+   OR extra#>>'{filas,0,vigentes,0}' IS DISTINCT FROM movimiento::text
+   THEN RAISE EXCEPTION 'No distingue aplicación y sugerencia %',extra; END IF;
+ extra:=public.mcp_servicio(hash,'consultar','{"vista":"envios","inicio":"2026-01-01","fin":"2026-01-31"}');
+ IF extra->>'estado' IS DISTINCT FROM 'paused' OR extra::text LIKE '%vinculo-de-prueba%'
+   THEN RAISE EXCEPTION 'Estado de envío %',extra; END IF;
  cursor_id:=detalle->>'siguienteCursor';
  IF detalle#>>'{renglones,0,source_id}' IS DISTINCT FROM linea::text
    OR detalle#>>'{renglones,0,fecha}' IS DISTINCT FROM '2026-01-02'

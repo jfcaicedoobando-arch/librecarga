@@ -1920,5 +1920,13 @@
       "0241_comprobacion_aplicacion_0240.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0242_mcp_expediente.sql",
+    "sha256": "72464b9e13aac044905f9893de3fe608d6e70d57073746da3547bd60ed4897db",
+    "replays": [
+      "0242_mcp_expediente.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

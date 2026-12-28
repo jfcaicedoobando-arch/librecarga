@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { usePermissions } from "@/hooks/shared/usePermissions";
@@ -24,9 +24,21 @@ export function CobroEnTesoreria(props: Props) {
 
 function Ficha({ org, folio, pago, cuenta, lote }: Props) {
   const [abierto, abrir] = useState(false);
+  const ficha = useRef<HTMLDivElement>(null);
+  const anchor = "cobro-" + pago;
+  useEffect(() => {
+    function enfocarCobro() {
+      if (window.location.hash !== "#" + anchor || !ficha.current) return;
+      ficha.current.scrollIntoView?.({ block: "center" });
+      ficha.current.focus({ preventScroll: true });
+    }
+    enfocarCobro();
+    window.addEventListener("hashchange", enfocarCobro);
+    return () => window.removeEventListener("hashchange", enfocarCobro);
+  }, [anchor]);
   const cuentas = useCuentasBancarias(false);
   const banco = cuentas.isSuccess && cuentas.data.find(c => c.id === cuenta && c.organization_id === org);
-  return <div data-no-row-nav className="min-w-0 whitespace-normal break-words text-body-sm" onClick={e => e.stopPropagation()}>
+  return <div id={anchor} ref={ficha} tabIndex={-1} data-no-row-nav className="rounded-md target:bg-accent target:ring-2 target:ring-ring min-w-0 whitespace-normal break-words text-body-sm" onClick={e => e.stopPropagation()}>
     <p className="text-muted-foreground">{folio}{banco && ` · ${banco.alias || banco.banco}`}{lote && " · En lote"}</p>
     <Button type="button" variant="link" size="sm" className="h-auto min-h-11 whitespace-normal p-0 text-left md:min-h-8"
       aria-haspopup="dialog" onClick={() => abrir(true)}>
