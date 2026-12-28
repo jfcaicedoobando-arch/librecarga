@@ -2,9 +2,13 @@
 
 ## Sin publicar
 
-## [13.824.143] - 2026-12-28
+## [13.824.144] - 2026-12-28
 
 - **Facturación y MCP.** Al sustituir un REP de una factura en dólares cobrada en dólares puedes cotejar el tipo de cambio, el IVA por tasa y los totales en pesos en una sola revisión. El asistente muestra los vínculos bancarios pendientes. Contabilidad confirma cada paso desde el cobro existente y conserva el historial del comprobante.
+
+## [13.824.143] - 2026-12-28
+
+- **Tesorería y Facturación.** Revisa depósitos agrupados, compara saldos y conserva el aviso por versión del estado. Permite cotejar XML del ERP anterior, corregir un lote con autorización y documentar una bonificación por separado.
 
 ## [13.824.142] - 2026-12-28
 

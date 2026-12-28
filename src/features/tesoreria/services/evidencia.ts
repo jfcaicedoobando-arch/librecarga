@@ -1,3 +1,4 @@
+import { vincularReparto } from "./expedienteCobro";
 import { z } from "zod";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { clienteConciliacion } from "@/services/conciliacion2027";
@@ -85,7 +86,13 @@ export async function consultarContrapartes(cuenta: string, linea: string) {
   return contrapartes.parse(await operar(cuenta, "contrapartes", { linea }));
 }
 export async function guardar(cuenta: string, accion: AccionBanco, datos: object) {
-  return z
-    .object({ ok: z.literal(true) })
-    .parse(await operar(cuenta, accion, { solicitud: crypto.randomUUID(), ...datos }));
+  const solicitud = { solicitud: crypto.randomUUID(), ...datos };
+  if (accion === "confirmar" && "expediente" in datos && datos.expediente === true) {
+    try {
+      return z.object({ ok: z.literal(true) }).parse(await vincularReparto(solicitud));
+    } catch {
+      throw new ErrorBanco("Revisa el aviso, la versión del PDF y el saldo de cada cobro antes de volver a vincular.");
+    }
+  }
+  return z.object({ ok: z.literal(true) }).parse(await operar(cuenta, accion, solicitud));
 }

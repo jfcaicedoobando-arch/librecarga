@@ -105,6 +105,14 @@ describe("forward demo cleanup fail-closed tenant graph contract", () => {
       expect.objectContaining({ parent: "banco_versiones", childKeys: ["estado_id", "version"],
         parentKeys: ["estado_id", "version"], action: "" }),
     ]);
+    expect(edges).toContainEqual(expect.objectContaining({
+      child: "banco_expedientes_cobro", parent: "banco_versiones", childKeys: ["estado_id", "version"],
+      parentKeys: ["estado_id", "version"], action: "",
+    }));
+    expect(edges).toContainEqual(expect.objectContaining({
+      child: "cxc_cotejo_externo", parent: "cxc_cfdi_externo", childKeys: ["organization_id", "documento"],
+      parentKeys: ["organization_id", "id"], action: "",
+    }));
     expect(edges.filter((edge) => edge.parent === "aeropuertos")).toEqual([
       expect.objectContaining({ child: "costeo_tarifas", childKeys: ["aeropuerto_destino"], parentKeys: ["iata"] }),
       expect.objectContaining({ child: "costeo_tarifas", childKeys: ["aeropuerto_origen"], parentKeys: ["iata"] }),
@@ -130,7 +138,8 @@ describe("forward demo cleanup fail-closed tenant graph contract", () => {
         for (const key of keys) {
           const hash = (table === "banco_evidencias" && key === "origen")
             || (["banco_originales", "banco_estados"].includes(table) && key === "digest");
-          const version = edge.child === "banco_pdf_decisiones" && edge.parent === "banco_versiones" && key === "version";
+          const version = ["banco_pdf_decisiones", "banco_expedientes_cobro"].includes(edge.child)
+            && edge.parent === "banco_versiones" && key === "version";
           const type = version ? "integer" : edge.parent === "aeropuertos" || hash ? "text" : "uuid";
           expect(tables.get(table), `${edge.name}: ${key}`).toMatch(new RegExp(`\\b${key} ${type}\\b`));
         }

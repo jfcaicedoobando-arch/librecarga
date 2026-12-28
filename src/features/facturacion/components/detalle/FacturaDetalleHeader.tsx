@@ -28,6 +28,7 @@ interface Props {
   acuseCancelacionStatus?: string | null;
   cancellationStatus?: string | null;
   sinTimbrar: boolean;
+  externo?: import("../../services/cfdiExterno").ExpedienteExterno;
   expediente: string;
   embarqueId?: string | null;
   proformaId?: string | null;
@@ -71,7 +72,11 @@ export function FacturaDetalleHeader(props: Props) {
       badge={
         <>
           <StatusBadge domain="factura" status={estadoVisual} />
-          {sinTimbrar && <Badge variant="outline" className="text-body-sm">Sin timbrar</Badge>}
+          {props.externo ? (
+            <Badge variant="outline" className="text-body-sm">
+              ERP anterior · {props.externo.documentos.some(d => d.resumen.tipo === "I") ? "CFDI externo verificado" : "XML por verificar"}
+            </Badge>
+          ) : sinTimbrar && <Badge variant="outline" className="text-body-sm">Sin timbrar</Badge>}
           <AmbienteBadge ambiente={ambiente} size="md" />
           {vencida && <AlertTriangle className="h-4 w-4 text-destructive" />}
         </>
@@ -117,7 +122,7 @@ export function FacturaDetalleHeader(props: Props) {
           )}
         </span>
       }
-      meta={<DocumentoStatusStepper resumen={resumenFacturaEmitida(estado)} />}
+      meta={!props.externo && <DocumentoStatusStepper resumen={resumenFacturaEmitida(estado)} />}
       trailing={actions ? <div className="w-full lg:w-auto">{actions}</div> : undefined}
     />
   );
