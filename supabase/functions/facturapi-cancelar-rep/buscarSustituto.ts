@@ -26,6 +26,38 @@ const visible = z.object({
 });
 type Acceso = Pick<AuthContext, "userId" | "adminClient" | "anonClient">;
 type Json = (data: unknown, status?: number) => Response;
+type Criterio = z.infer<typeof solicitud>;
+
+async function pagosVisibles(anonClient: Acceso["anonClient"], organization_id: string, ids: string[]) {
+  const pagos = await anonClient.from("pagos_factura")
+    .select("id,organization_id,uuid_rep,facturapi_rep_id,factura:facturas!inner(id,organization_id,numero)", { count: "exact" })
+    .in("id", ids).eq("organization_id", organization_id).is("deleted_at", null)
+    .eq("estado_rep", "Timbrado").eq("rep_cancellation_status", "none").is("rep_cancelado_en", null)
+    .eq("factura.organization_id", organization_id).is("factura.deleted_at", null).limit(maximo);
+  if (pagos.error || !pagos.data || pagos.count !== pagos.data.length) return null;
+  const visibles = new Map(z.array(visible).parse(pagos.data).map(p => [p.id, p]));
+  if (visibles.size !== pagos.count || [...visibles.keys()].some(id => !ids.includes(id))) return null;
+  return visibles;
+}
+
+function cotejar(criterio: Criterio, registros: z.infer<typeof registro>[], visibles: Map<string, z.infer<typeof visible>>) {
+  const { organization_id, termino } = criterio;
+  const porFolio = patronFolio.test(termino);
+  const coincidencias = [];
+  for (const r of registros) {
+    const p = visibles.get(r.pago_id);
+    if (!p) continue;
+    const folio = (r.serie ?? "").toUpperCase() + r.folio;
+    if (r.organization_id !== organization_id || p.organization_id !== organization_id ||
+      p.factura.organization_id !== organization_id || r.original !== p.uuid_rep ||
+      r.proveedor_original !== p.facturapi_rep_id || (porFolio ? folio : r.sustituto) !== termino) return null;
+    coincidencias.push({
+      pago_id: p.id, factura_id: p.factura.id, factura_numero: p.factura.numero,
+      folio, original: r.original, sustituto: r.sustituto, fase: r.fase,
+    });
+  }
+  return coincidencias;
+}
 
 // La bitácora no es legible con el JWT. Buscar únicamente la clave exacta en la
 // organización activa y comprobar el acceso al cobro y la factura antes de revelar cualquier dato.
@@ -56,27 +88,9 @@ export async function buscarSustituto(auth: Acceso, body: unknown, json: Json) {
     const registros = z.array(registro).parse(data);
     const ids = registros.map(r => r.pago_id);
     if (new Set(ids).size !== count) return fallo();
-    const pagos = await anonClient.from("pagos_factura")
-      .select("id,organization_id,uuid_rep,facturapi_rep_id,factura:facturas!inner(id,organization_id,numero)", { count: "exact" })
-      .in("id", ids).eq("organization_id", organization_id).is("deleted_at", null)
-      .eq("estado_rep", "Timbrado").eq("rep_cancellation_status", "none").is("rep_cancelado_en", null)
-      .eq("factura.organization_id", organization_id).is("factura.deleted_at", null).limit(maximo);
-    if (pagos.error || !pagos.data || pagos.count !== pagos.data.length) return fallo();
-    const visibles = new Map(z.array(visible).parse(pagos.data).map(p => [p.id, p]));
-    if (visibles.size !== pagos.count || [...visibles.keys()].some(id => !ids.includes(id))) return fallo();
-    const coincidencias = [];
-    for (const r of registros) {
-      const p = visibles.get(r.pago_id);
-      if (!p) continue;
-      const folio = (r.serie ?? "").toUpperCase() + r.folio;
-      if (r.organization_id !== organization_id || p.organization_id !== organization_id ||
-        p.factura.organization_id !== organization_id || r.original !== p.uuid_rep ||
-        r.proveedor_original !== p.facturapi_rep_id || (folioBuscado ? folio : r.sustituto) !== termino) return fallo();
-      coincidencias.push({
-        pago_id: p.id, factura_id: p.factura.id, factura_numero: p.factura.numero,
-        folio, original: r.original, sustituto: r.sustituto, fase: r.fase,
-      });
-    }
+    const visibles = await pagosVisibles(anonClient, organization_id, ids);
+    const coincidencias = visibles && cotejar(entrada.data, registros, visibles);
+    if (!coincidencias) return fallo();
     return json({ organization_id, termino, coincidencias });
   } catch {
     return fallo();

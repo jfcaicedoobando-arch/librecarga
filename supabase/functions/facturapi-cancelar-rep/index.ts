@@ -154,6 +154,7 @@ async function ejecutarCancelacionRep(params: {
   }
 }
 
+const leerBody = async (req: Request): Promise<ReqBody> => (await req.json().catch(() => null)) ?? {};
 Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
   const preflight = handlePreflightStrict(req);
@@ -165,8 +166,7 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   const auth = await authenticateOrRespond(req, json);
   if (auth instanceof Response) return auth;
   const supabase = auth.adminClient;
-
-  const body: ReqBody = (await req.json().catch(() => null)) ?? {};
+  const body = await leerBody(req);
   if (body.sustitucion === "estados") return estadosRep(auth, body, json);
   if (body.sustitucion === "buscar_sustituto") return buscarSustituto(auth, body, json);
   const invalid = validarBodyRep(body, json);
