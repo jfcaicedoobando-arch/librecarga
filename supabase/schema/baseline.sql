@@ -11200,6 +11200,67 @@ EXCEPTION WHEN numeric_value_out_of_range OR division_by_zero THEN
     USING ERRCODE = 'check_violation';
 END;
 $$;
+CREATE FUNCTION public._sustitucion_rep_cerrar() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+    AS $$
+DECLARE ruta text := 'https://www.facturapi.io/v2/invoices/' || NEW.proveedor_nuevo;
+BEGIN
+  -- La fase y el canje se confirman en la misma transacción. No se escribe estado_rep.
+  UPDATE public.pagos_factura SET
+    rep_cancelado_uuid=uuid_rep, rep_cancelado_facturapi_id=facturapi_rep_id,
+    uuid_rep=upper(NEW.sustituto::text), facturapi_rep_id=NEW.proveedor_nuevo,
+    rep_xml_backup_path=NEW.respaldo_nuevo, rep_xml_url=ruta||'/xml', rep_pdf_url=ruta||'/pdf',
+    serie_rep=NEW.serie, folio_rep=NEW.folio, timbrado_rep_en=NEW.timbrado, timbrado_rep_por=NEW.actor,
+    rep_motivo_cancel=NULL, rep_reconciliacion_checked_at=NULL, rep_error=NULL
+  WHERE id=NEW.pago_id AND organization_id=NEW.organization_id AND uuid_rep::uuid=NEW.original
+    AND facturapi_rep_id=NEW.proveedor_original AND estado_rep='Timbrado' AND deleted_at IS NULL;
+  IF NOT FOUND THEN RAISE EXCEPTION 'LC_REP_SUSTITUCION_DESACTUALIZADA' USING ERRCODE='23514'; END IF;
+  RETURN NEW;
+END $$;
+CREATE FUNCTION public._sustitucion_rep_guard() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+    AS $$
+BEGIN
+  -- Incluye notificaciones del PAC, consultas de estatus y cancelación ordinaria.
+  IF EXISTS (SELECT FROM public.sustituciones_rep s WHERE s.pago_id=OLD.id AND s.fase NOT IN ('finalizada','sin_timbre')) THEN
+    RAISE EXCEPTION 'LC_REP_SUSTITUCION_ACTIVA' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE FUNCTION public._sustitucion_rep_paso() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+    AS $$
+DECLARE p public.pagos_factura;
+BEGIN
+  SELECT * INTO STRICT p FROM public.pagos_factura WHERE id=NEW.pago_id FOR UPDATE;
+  IF p.organization_id <> NEW.organization_id OR p.deleted_at IS NOT NULL
+    OR p.estado_rep <> 'Timbrado' OR p.rep_cancellation_status <> 'none' OR p.rep_cancelado_en IS NOT NULL
+    OR p.uuid_rep::uuid IS DISTINCT FROM NEW.original OR p.facturapi_rep_id IS DISTINCT FROM NEW.proveedor_original
+    OR p.rep_xml_backup_path IS DISTINCT FROM NEW.respaldo_original OR p.updated_at <> NEW.version_pago
+    OR p.fecha_pago <= public.cierre_periodo_fecha(p.organization_id)
+    OR NOT EXISTS (SELECT FROM public.facturas f WHERE f.id=p.factura_id AND f.organization_id=p.organization_id
+      AND f.deleted_at IS NULL AND f.metodo_pago='PPD' AND f.ambiente=p.ambiente AND f.evaluacion_fiscal IS NULL
+      AND f.estado IN ('Emitida','Pagada','Vencida','Parcialmente pagada') AND f.uuid_fiscal IS NOT NULL) THEN
+    RAISE EXCEPTION 'LC_REP_SUSTITUCION_DESACTUALIZADA' USING ERRCODE='23514';
+  END IF;
+  IF TG_OP='INSERT' THEN
+    IF NEW.fase='emitiendo' AND NEW.sustituto IS NULL AND NEW.proveedor_nuevo IS NULL THEN RETURN NEW; END IF;
+  ELSIF (OLD.id,OLD.pago_id,OLD.organization_id,OLD.original,OLD.proveedor_original,OLD.respaldo_original,
+          OLD.actor,OLD.creado,OLD.revision,OLD.version_pago) IS NOT DISTINCT FROM
+        (NEW.id,NEW.pago_id,NEW.organization_id,NEW.original,NEW.proveedor_original,NEW.respaldo_original,
+          NEW.actor,NEW.creado,NEW.revision,NEW.version_pago) THEN
+    IF OLD.fase='emitiendo' AND NEW.fase IN ('sin_timbre','emitido') THEN RETURN NEW; END IF;
+    IF (OLD.sustituto,OLD.proveedor_nuevo,OLD.respaldo_nuevo,OLD.serie,OLD.folio,OLD.timbrado) IS NOT DISTINCT FROM
+       (NEW.sustituto,NEW.proveedor_nuevo,NEW.respaldo_nuevo,NEW.serie,NEW.folio,NEW.timbrado) AND
+       ((OLD.fase='emitido' AND NEW.fase='cancelando') OR
+        (OLD.fase='cancelando' AND NEW.fase IN ('rechazada','finalizada')
+         AND (OLD.cancela,OLD.solicitado) IS NOT DISTINCT FROM (NEW.cancela,NEW.solicitado))) THEN RETURN NEW; END IF;
+  END IF;
+  RAISE EXCEPTION 'LC_REP_SUSTITUCION_TRANSICION' USING ERRCODE='23514';
+END $$;
 CREATE FUNCTION public._sync_user_roles_desde_membership() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -54029,6 +54090,34 @@ CREATE TABLE public.suppressed_emails (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT suppressed_emails_reason_check CHECK ((reason = ANY (ARRAY['unsubscribe'::text, 'bounce'::text, 'complaint'::text])))
 );
+CREATE TABLE public.sustituciones_rep (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid NOT NULL,
+    pago_id uuid NOT NULL,
+    version_pago timestamp with time zone NOT NULL,
+    original uuid NOT NULL,
+    proveedor_original text NOT NULL,
+    respaldo_original text NOT NULL,
+    revision text NOT NULL,
+    actor uuid NOT NULL,
+    creado timestamp with time zone DEFAULT now() NOT NULL,
+    fase text DEFAULT 'emitiendo'::text NOT NULL,
+    sustituto uuid,
+    proveedor_nuevo text,
+    respaldo_nuevo text,
+    folio integer,
+    serie text,
+    timbrado timestamp with time zone,
+    cancela uuid,
+    solicitado timestamp with time zone,
+    acuse text,
+    cerrado timestamp with time zone,
+    CONSTRAINT sustituciones_rep_check CHECK (((sustituto <> original) AND (proveedor_nuevo <> proveedor_original))),
+    CONSTRAINT sustituciones_rep_check1 CHECK (((fase = ANY (ARRAY['emitiendo'::text, 'sin_timbre'::text])) OR (num_nonnulls(sustituto, proveedor_nuevo, respaldo_nuevo, timbrado, folio) = 5))),
+    CONSTRAINT sustituciones_rep_check2 CHECK (((fase <> ALL (ARRAY['cancelando'::text, 'rechazada'::text, 'finalizada'::text])) OR (num_nonnulls(cancela, solicitado) = 2))),
+    CONSTRAINT sustituciones_rep_check3 CHECK (((fase <> 'finalizada'::text) OR (num_nonnulls(acuse, cerrado) = 2))),
+    CONSTRAINT sustituciones_rep_fase_check CHECK ((fase = ANY (ARRAY['emitiendo'::text, 'sin_timbre'::text, 'emitido'::text, 'cancelando'::text, 'rechazada'::text, 'finalizada'::text])))
+);
 CREATE TABLE public.tipos_cambio_dof (
     fecha date NOT NULL,
     usd_mxn numeric(12,4) NOT NULL,
@@ -54701,6 +54790,12 @@ ALTER TABLE ONLY public.suppressed_emails
     ADD CONSTRAINT suppressed_emails_email_key UNIQUE (email);
 ALTER TABLE ONLY public.suppressed_emails
     ADD CONSTRAINT suppressed_emails_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.sustituciones_rep
+    ADD CONSTRAINT sustituciones_rep_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.sustituciones_rep
+    ADD CONSTRAINT sustituciones_rep_proveedor_nuevo_key UNIQUE (proveedor_nuevo);
+ALTER TABLE ONLY public.sustituciones_rep
+    ADD CONSTRAINT sustituciones_rep_sustituto_key UNIQUE (sustituto);
 ALTER TABLE ONLY public.tipos_cambio_dof
     ADD CONSTRAINT tipos_cambio_dof_pkey PRIMARY KEY (fecha);
 ALTER TABLE ONLY public.tipos_contenedor
@@ -55156,6 +55251,7 @@ CREATE UNIQUE INDEX proveedor_facturas_org_prov_folio_uq ON public.proveedor_fac
 CREATE INDEX proveedor_facturas_org_prov_folio_vivo_idx ON public.proveedor_facturas USING btree (organization_id, proveedor_id, folio_proveedor) WHERE ((deleted_at IS NULL) AND (estado <> 'Cancelada'::public.estado_proveedor_factura));
 CREATE UNIQUE INDEX proveedores_org_rfc_unique ON public.proveedores USING btree (organization_id, upper(btrim(rfc))) WHERE ((rfc IS NOT NULL) AND (btrim(rfc) <> ''::text) AND (upper(btrim(rfc)) <> ALL (ARRAY['XEXX010101000'::text, 'XAXX010101000'::text])) AND (deleted_at IS NULL));
 CREATE UNIQUE INDEX puertos_code_uniq_idx ON public.puertos USING btree (upper(btrim(code)));
+CREATE UNIQUE INDEX sustituciones_rep_abierta ON public.sustituciones_rep USING btree (pago_id) WHERE (fase <> ALL (ARRAY['finalizada'::text, 'sin_timbre'::text]));
 CREATE UNIQUE INDEX tipos_contenedor_code_uniq_idx ON public.tipos_contenedor USING btree (upper(btrim(code)));
 CREATE UNIQUE INDEX traspasos_bancarios_client_request_id_key ON public.traspasos_bancarios USING btree (client_request_id) WHERE (client_request_id IS NOT NULL);
 CREATE UNIQUE INDEX uniq_catalogo_claves_sat_org_patron ON public.catalogo_claves_sat USING btree (organization_id, lower(patron));
@@ -55204,6 +55300,7 @@ CREATE TRIGGER a00_h14_guard_escritura BEFORE INSERT OR DELETE OR UPDATE ON publ
 CREATE TRIGGER a00_h14_guard_escritura BEFORE INSERT OR DELETE OR UPDATE ON public.proveedor_facturas_conceptos FOR EACH ROW EXECUTE FUNCTION public._h14_guard_escritor_baja();
 CREATE TRIGGER a00_h14_guard_escritura BEFORE INSERT OR DELETE OR UPDATE ON public.proveedor_notas_credito FOR EACH ROW EXECUTE FUNCTION public._h14_guard_escritor_baja();
 CREATE TRIGGER a00_h14_guard_escritura BEFORE INSERT OR DELETE OR UPDATE ON public.seguros_embarque FOR EACH ROW EXECUTE FUNCTION public._h14_guard_escritor_baja();
+CREATE TRIGGER a01_sustitucion_rep_guard BEFORE UPDATE ON public.pagos_factura FOR EACH ROW WHEN ((old.uuid_rep IS NOT NULL)) EXECUTE FUNCTION public._sustitucion_rep_guard();
 CREATE TRIGGER b05_cliente_autorizacion_guard BEFORE INSERT OR UPDATE ON public.clientes FOR EACH ROW EXECUTE FUNCTION public._cliente_autorizacion_guard();
 CREATE TRIGGER b05_comision_excepcion_no_propia BEFORE INSERT OR UPDATE ON public.comisiones_excepciones FOR EACH ROW EXECUTE FUNCTION public._comision_excepcion_no_propia();
 CREATE TRIGGER b10_demora_autorizacion BEFORE INSERT OR UPDATE ON public.conceptos_costo FOR EACH ROW EXECUTE FUNCTION public._demora_autorizacion_guard();
@@ -55278,6 +55375,8 @@ CREATE TRIGGER notificar_cotizacion_enviada AFTER UPDATE OF estado ON public.cot
 CREATE TRIGGER pagos_proveedor_requiere_aprobacion BEFORE INSERT ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public.tg_pagos_proveedor_requiere_aprobacion();
 CREATE TRIGGER set_proformas_updated_at BEFORE UPDATE ON public.proformas FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 CREATE TRIGGER set_updated_at_proveedor_documentos BEFORE UPDATE ON public.proveedor_documentos FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+CREATE TRIGGER sustitucion_rep_cerrar AFTER UPDATE ON public.sustituciones_rep FOR EACH ROW WHEN ((new.fase = 'finalizada'::text)) EXECUTE FUNCTION public._sustitucion_rep_cerrar();
+CREATE TRIGGER sustitucion_rep_paso BEFORE INSERT OR UPDATE ON public.sustituciones_rep FOR EACH ROW EXECUTE FUNCTION public._sustitucion_rep_paso();
 CREATE TRIGGER trg_00_movimiento_anticipo_aplicado BEFORE INSERT OR UPDATE OF pago_proveedor_id, cuenta_bancaria_id, cargo, abono ON public.bbva_movimientos FOR EACH ROW EXECUTE FUNCTION public._guard_movimiento_anticipo_aplicado();
 CREATE TRIGGER trg_00_pago_anticipo_aplicado_edicion BEFORE UPDATE OF proveedor_factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio_usd, metodo_pago, referencia, cuenta_bancaria_id, notas, es_anticipo_aplicado ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public._guard_pago_anticipo_aplicado_edicion();
 CREATE TRIGGER trg_00_pago_clasificacion BEFORE INSERT OR UPDATE OF es_ajuste, lote_id ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public._guard_pago_clasificacion();
@@ -56317,6 +56416,8 @@ ALTER TABLE ONLY public.seguros_embarque
     ADD CONSTRAINT seguros_embarque_proveedor_factura_id_fkey FOREIGN KEY (proveedor_factura_id) REFERENCES public.proveedor_facturas(id) ON DELETE RESTRICT;
 ALTER TABLE ONLY public.super_admin_org_activa
     ADD CONSTRAINT super_admin_org_activa_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.sustituciones_rep
+    ADD CONSTRAINT sustituciones_rep_pago_id_fkey FOREIGN KEY (pago_id) REFERENCES public.pagos_factura(id);
 ALTER TABLE ONLY public.tracking_externo
     ADD CONSTRAINT tracking_externo_embarque_id_fkey FOREIGN KEY (embarque_id) REFERENCES public.embarques(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.tracking_links
@@ -57201,6 +57302,8 @@ CREATE POLICY "super_admin lee alertas" ON public.alertas_sistema FOR SELECT TO 
 CREATE POLICY "super_admin lee todos los logs" ON public.app_logs FOR SELECT TO authenticated USING (( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role));
 ALTER TABLE public.super_admin_org_activa ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.suppressed_emails ENABLE ROW LEVEL SECURITY;
+CREATE POLICY sustitucion_rep_scope ON public.sustituciones_rep AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
+ALTER TABLE public.sustituciones_rep ENABLE ROW LEVEL SECURITY;
 CREATE POLICY tc_dof_all_service_role ON public.tipos_cambio_dof TO service_role USING (true) WITH CHECK (true);
 CREATE POLICY tc_dof_select_authenticated ON public.tipos_cambio_dof FOR SELECT TO authenticated USING (true);
 ALTER TABLE public.tipos_cambio_dof ENABLE ROW LEVEL SECURITY;
@@ -57763,6 +57866,12 @@ GRANT ALL ON FUNCTION public._seed_demo_limpiar_financiero() TO service_role;
 REVOKE ALL ON FUNCTION public._seguro_validar_factura_proveedor() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._seguro_validar_factura_proveedor() TO authenticated;
 GRANT ALL ON FUNCTION public._seguro_validar_factura_proveedor() TO service_role;
+REVOKE ALL ON FUNCTION public._sustitucion_rep_cerrar() FROM PUBLIC;
+GRANT ALL ON FUNCTION public._sustitucion_rep_cerrar() TO service_role;
+REVOKE ALL ON FUNCTION public._sustitucion_rep_guard() FROM PUBLIC;
+GRANT ALL ON FUNCTION public._sustitucion_rep_guard() TO service_role;
+REVOKE ALL ON FUNCTION public._sustitucion_rep_paso() FROM PUBLIC;
+GRANT ALL ON FUNCTION public._sustitucion_rep_paso() TO service_role;
 REVOKE ALL ON FUNCTION public._sync_user_roles_desde_membership() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._sync_user_roles_desde_membership() TO service_role;
 REVOKE ALL ON FUNCTION public._tasa_iva_canonica(p_tipo_iva text, p_tasa_iva_aplicada numeric, p_aplica_iva boolean, p_tasa_global numeric) FROM PUBLIC;
@@ -60100,6 +60209,7 @@ GRANT ALL ON TABLE public.super_admin_org_activa TO service_role;
 GRANT ALL ON TABLE public.suppressed_emails TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.suppressed_emails TO anon;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.suppressed_emails TO authenticated;
+GRANT SELECT,INSERT,UPDATE ON TABLE public.sustituciones_rep TO service_role;
 GRANT SELECT ON TABLE public.tipos_cambio_dof TO authenticated;
 GRANT ALL ON TABLE public.tipos_cambio_dof TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.tracking_externo TO authenticated;

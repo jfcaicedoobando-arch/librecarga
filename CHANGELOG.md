@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.139] - 2026-12-27
+
+- **Facturación.** En el historial de pagos puedes comparar el REP con el importe recibido y corregir diferencias de conversión. El timbrado y la cancelación del original requieren confirmaciones separadas. Se conserva el cobro con su conciliación y se archivan los dos XML y el acuse.
+
 ## [13.824.138] - 2026-12-27
 
 - **Tesorería y MCP.** El asistente distingue los cobros aplicados de las coincidencias sugeridas. Permite consultar el historial por páginas, buscar comprobantes por folio o UUID y cotejar envíos con LibrePaq. El enlace lleva al cobro específico para revisar la cuenta en Tesorería. Las referencias bancarias libres se omiten en las consultas del conector.

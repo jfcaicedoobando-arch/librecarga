@@ -1936,5 +1936,13 @@
       "0243_comprobacion_aplicacion_0242.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0244_sustitucion_rep.sql",
+    "sha256": "15371720b57be187c91f7436b3b39f653d6b10997b8a03469679d6abbcd80256",
+    "replays": [
+      "0244_sustitucion_rep.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

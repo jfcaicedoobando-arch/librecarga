@@ -77,6 +77,7 @@ export async function cancelarRep(
   pagoId: string,
   motivo: MotivoCancelacionSat,
   sustituyeUuid?: string,
+  uuidActual?: string,
 ): Promise<CancelarRepResult> {
   const { data, error } = await supabase.functions.invoke<{
     ok?: boolean;
@@ -89,7 +90,7 @@ export async function cancelarRep(
     // Ola 13 · R4P-01 (retiro): la relación con el REP cancelado se evidencia
     // con `rep_cancelado_*` y el XML del REP nuevo, no con una segunda
     // cancelación motivo 01.
-    { body: { pago_id: pagoId, motivo, sustituye_uuid: sustituyeUuid } },
+    { body: { pago_id: pagoId, motivo, sustituye_uuid: sustituyeUuid, uuid_actual: uuidActual } },
   );
   if (error) {
     lanzarErrorRep(await parseFunctionError(error), error, "No se pudo cancelar el REP.");

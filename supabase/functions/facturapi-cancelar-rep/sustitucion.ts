@@ -1,0 +1,134 @@
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
+import { exigirInvoices, type FacturapiInvoiceLike } from "../_shared/facturapiSdk.ts";
+import { withFacturapiTimeout, type FacturapiClientResolved } from "../_shared/facturapiClient.ts";
+import { obtenerEvidenciaTimbradoIsr } from "../_shared/evidenciaTimbradoIsr.ts";
+import { prepararSolicitudTimbradoIsr } from "../_shared/solicitarTimbradoIsr.ts";
+import { descargarAcuseCancelacion } from "../facturapi-cancelar/descargarAcuse.ts";
+import { prepararSustitucion, validarSustituto, type Cobro } from "./documentoSustituto.ts";
+import { pasoSustitucion, type Intento, type Pasos, type Solicitud } from "./pasosSustitucion.ts";
+
+const tabla = "sustituciones_rep";
+const columnas = "id,fase,revision,sustituto,proveedor_nuevo";
+type Json = (body: unknown, status?: number) => Response;
+
+async function huella(valor: unknown) {
+  const bytes = new TextEncoder().encode(JSON.stringify(valor));
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+    b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function persistencia(db: SupabaseClient, pago: Cobro, actor: string, revision: string) {
+  return {
+    async reservar(): Promise<Intento> {
+      const { data, error } = await db.from(tabla).insert({ pago_id: pago.id,
+        organization_id: pago.organization_id, version_pago: pago.updated_at, actor, revision,
+        original: pago.uuid_rep, proveedor_original: pago.facturapi_rep_id, respaldo_original: pago.rep_xml_backup_path,
+      }).select(columnas).single();
+      if (error || !data) throw new Error("reserva");
+      return data;
+    },
+    async avanzar(i: Intento, fase: Intento["fase"], campos?: Record<string, unknown>): Promise<Intento> {
+      const { data, error } = await db.from(tabla).update({ ...campos, fase,
+        ...(fase === "cancelando" ? { cancela: actor } : {}) })
+        .eq("id", i.id).eq("pago_id", pago.id).eq("organization_id", pago.organization_id)
+        .eq("original", pago.uuid_rep).eq("revision", revision).eq("fase", i.fase).select(columnas).single();
+      if (error || !data) throw new Error("transicion");
+      return data;
+    },
+  };
+}
+
+function proveedor(db: SupabaseClient, p: Cobro, sdk: FacturapiClientResolved,
+  propuesta: Pasos["propuesta"], orgPac: string) {
+  const api = exigirInvoices(sdk.client, "retrieve", "list", "cancel");
+  async function consultar(id: string, uuid: string) {
+    const r = await withFacturapiTimeout("invoices.retrieve", api.retrieve(id));
+    if (r.id !== id || r.uuid?.toUpperCase() !== uuid.toUpperCase() || r.type !== "P"
+      || r.livemode !== (p.ambiente === "live") || (r.organization != null && r.organization !== orgPac)) {
+      throw new Error("identidad");
+    }
+    return r;
+  }
+  return {
+    original: () => consultar(p.facturapi_rep_id, p.uuid_rep),
+    crear: prepararSolicitudTimbradoIsr(sdk.client),
+    async recuperar(clave) {
+      const r = await withFacturapiTimeout("invoices.list", api.list({ external_id: clave, limit: 2 }));
+      const [doc] = r.data;
+      if (r.data.length !== 1 || doc.external_id !== clave || !doc.id || !doc.uuid) return null;
+      return documento(await consultar(doc.id, doc.uuid));
+    },
+    async comprobar(remoto, claim) {
+      if (!remoto.id || !remoto.uuid || remoto.id === p.facturapi_rep_id) return null;
+      const evidencia = await obtenerEvidenciaTimbradoIsr({ admin: db, organizationId: p.organization_id,
+        claim, remoto, apiKey: sdk.apiKey, ambiente: p.ambiente, facturapiOrgId: orgPac, tipo: "P", carpeta: "rep",
+        conciliar: xml => ({ uuid: validarSustituto(propuesta, claim, remoto, xml) }) });
+      if (evidencia.estado !== "confirmado") return null;
+      return { proveedor_nuevo: remoto.id, sustituto: remoto.uuid, folio: remoto.folio_number, serie: remoto.series ?? "",
+        timbrado: new Date().toISOString(), respaldo_nuevo: p.organization_id + "/rep/" + remoto.uuid.toUpperCase() + ".xml" };
+    },
+    async vigente(i) {
+      if (!i.proveedor_nuevo || !i.sustituto) return false;
+      const r = await consultar(i.proveedor_nuevo, i.sustituto);
+      return r.status === "valid" && r.cancellation_status === "none" && r.external_id === "SUST:" + i.id;
+    },
+    cancelar: params => withFacturapiTimeout("invoices.cancel", api.cancel(p.facturapi_rep_id, params)),
+    async acuse() {
+      const { xml } = await descargarAcuseCancelacion(p.facturapi_rep_id, sdk.apiKey);
+      if (!xml || !xml.toUpperCase().includes(p.uuid_rep.toUpperCase()) || !/<(?:[\w.-]+:)?Acuse\b/i.test(xml)) return null;
+      const ruta = p.organization_id + "/rep/" + p.uuid_rep.toUpperCase() + "-acuse.xml";
+      const { error } = await db.storage.from("facturas").upload(ruta, new TextEncoder().encode(xml),
+        { contentType: "application/xml", upsert: true });
+      return error ? null : ruta;
+    },
+  } satisfies Omit<Pasos, "revision" | "propuesta" | "intento" | "reservar" | "avanzar">;
+}
+
+function documento(r: FacturapiInvoiceLike) {
+  return { id: r.id, uuid: r.uuid ?? undefined, external_id: r.external_id ?? undefined, status: r.status,
+    series: r.series, folio_number: r.folio_number, total: r.total, currency: r.currency,
+    organization: typeof r.organization === "string" ? r.organization : undefined,
+    livemode: r.livemode === true, type: String(r.type) };
+}
+
+function errorSustitucion(error: unknown, s: Solicitud) {
+  const mensaje = error instanceof Error ? error.message : "";
+  if (mensaje === "reserva") return "Revisa el periodo y si existe otra solicitud. Actualiza antes de continuar.";
+  if (mensaje === "rep_no_vigente") return "No se confirmó la vigencia. Revisa ambos comprobantes con Contabilidad.";
+  return s.sustitucion === "vista" ? "No se pudo cotejar el XML con este pago. Pide a Contabilidad que revise el REP."
+    : "No se confirmó el resultado. Actualiza el estado antes de continuar. No repitas la solicitud.";
+}
+
+interface Entrada {
+  db: SupabaseClient; sdk: FacturapiClientResolved; actor: string;
+  id: string; org: string; s: Solicitud; json: Json;
+}
+
+export async function sustituirRep({ db, sdk, actor, id, org, s, json }: Entrada) {
+  const detener = (message: string) => json({ error: "sustitucion_rep", message }, 409);
+  try {
+    const { data: p, error } = await db.from("pagos_factura")
+      .select("id,organization_id,factura_id,updated_at,uuid_rep,facturapi_rep_id,rep_xml_backup_path,fecha_pago,forma_pago,moneda,monto,monto_aplicado_factura,tipo_cambio,ambiente")
+      .eq("id", id).eq("organization_id", org).eq("ambiente", sdk.ambiente).eq("estado_rep", "Timbrado")
+      .eq("rep_cancellation_status", "none").is("rep_cancelado_en", null).is("deleted_at", null).single();
+    if (error || !p || !sdk.facturapiOrgId || !p.uuid_rep || !/^[a-zA-Z0-9_-]+$/.test(p.facturapi_rep_id)
+      || p.rep_xml_backup_path?.toLowerCase() !== (org + "/rep/" + p.uuid_rep + ".xml").toLowerCase()) {
+      return detener("Revisa la vigencia, el ambiente y el XML original del REP.");
+    }
+    const { data: f } = await db.from("facturas").select("uuid_fiscal,moneda,rfc_cliente,cliente_id,evaluacion_fiscal")
+      .eq("organization_id", org).eq("id", p.factura_id).eq("metodo_pago", "PPD").eq("ambiente", p.ambiente)
+      .in("estado", ["Emitida", "Pagada", "Vencida", "Parcialmente pagada"]).is("deleted_at", null).single();
+    if (!f || f.evaluacion_fiscal != null) return detener("El perfil fiscal de esta factura requiere revisión de Contabilidad.");
+    const { data: respaldo } = await db.storage.from("facturas").download(p.rep_xml_backup_path);
+    if (!respaldo) return detener("Falta el XML de respaldo del REP original.");
+    const propuesta = prepararSustitucion(p, f, await respaldo.text(), sdk.facturapiOrgId);
+    const revision = await huella([org, id, p.updated_at, p.facturapi_rep_id, sdk.facturapiOrgId, propuesta]);
+    const actual = await db.from(tabla).select(columnas).eq("organization_id", org).eq("pago_id", id)
+      .eq("original", p.uuid_rep).neq("fase", "sin_timbre").maybeSingle();
+    if (actual.error) return detener("No pudimos consultar el historial. Actualiza antes de continuar.");
+    return json(await pasoSustitucion(s, { revision, propuesta, intento: actual.data,
+      ...persistencia(db, p, actor, revision), ...proveedor(db, p, sdk, propuesta, sdk.facturapiOrgId) }));
+  } catch (error) {
+    return detener(errorSustitucion(error, s));
+  }
+}

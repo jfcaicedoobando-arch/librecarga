@@ -181,5 +181,54 @@ DO $test$ BEGIN
  RAISE EXCEPTION 'Se permitió un cobro ya cotejado';
 EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_COBRO_VINCULO' THEN RAISE; END IF; END $test$;
 RESET ROLE;
+-- Sustituir el comprobante no cancela la operación, ni siquiera si llega
+-- una notificación de cancelación del documento original mientras esperamos.
+SET LOCAL ROLE postgres;
+UPDATE public.facturas SET ambiente='sandbox' WHERE id='aa280000-0000-4000-8000-000000000004';
+UPDATE public.pagos_factura SET ambiente='sandbox',facturapi_rep_id='original',rep_xml_backup_path='anterior.xml'
+ WHERE id=current_setting('test.cobro')::uuid;
+DO $test$
+DECLARE c uuid:=current_setting('test.cobro')::uuid; p public.pagos_factura; intento uuid;
+  m jsonb; a jsonb; nuevo uuid:=gen_random_uuid(); autor uuid:='aa280000-0000-4000-8000-000000000002';
+BEGIN
+ IF has_table_privilege('authenticated','public.sustituciones_rep','INSERT') OR
+   has_table_privilege('anon','public.sustituciones_rep','SELECT') THEN RAISE EXCEPTION 'Acceso de cliente'; END IF;
+ SELECT * INTO STRICT p FROM public.pagos_factura WHERE id=c;
+ SELECT to_jsonb(b),to_jsonb(v) INTO STRICT m,a FROM public.bbva_movimientos b JOIN public.banco_aplicaciones v
+   ON b.id=v.movimiento_id WHERE b.pago_factura_id=c AND b.deleted_at IS NULL;
+ SET LOCAL ROLE service_role;
+ INSERT INTO public.sustituciones_rep(organization_id,pago_id,version_pago,original,proveedor_original,respaldo_original,revision,actor)
+ VALUES(p.organization_id,c,p.updated_at,p.uuid_rep::uuid,'original','anterior.xml','qa',autor) RETURNING id INTO intento;
+ BEGIN
+   INSERT INTO public.sustituciones_rep(organization_id,pago_id,version_pago,original,proveedor_original,respaldo_original,revision,actor)
+   VALUES(p.organization_id,c,p.updated_at,p.uuid_rep::uuid,'original','anterior.xml','qa',autor);
+   RAISE EXCEPTION 'Solicitud duplicada';
+ EXCEPTION WHEN unique_violation THEN NULL; END;
+ BEGIN
+   UPDATE public.sustituciones_rep SET fase='cancelando' WHERE id=intento;
+   RAISE EXCEPTION 'Cancelación antes del sustituto';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ UPDATE public.sustituciones_rep SET fase='emitido',proveedor_nuevo='sustituto',sustituto=nuevo,
+  respaldo_nuevo='sustituto.xml',folio=2,serie='P',timbrado=now() WHERE id=intento;
+ UPDATE public.sustituciones_rep SET fase='cancelando',cancela=autor,solicitado=now() WHERE id=intento;
+ BEGIN
+   UPDATE public.pagos_factura SET estado_rep='Cancelado',rep_cancellation_status='accepted' WHERE id=c;
+   RAISE EXCEPTION 'Se permitió el reverso';
+ EXCEPTION WHEN check_violation THEN IF SQLERRM<>'LC_REP_SUSTITUCION_ACTIVA' THEN RAISE; END IF; END;
+ BEGIN
+   UPDATE public.sustituciones_rep SET fase='finalizada',cerrado=now() WHERE id=intento;
+   RAISE EXCEPTION 'Falta acuse';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ UPDATE public.sustituciones_rep SET fase='finalizada',acuse='acuse.xml',cerrado=now() WHERE id=intento;
+ RESET ROLE;
+ IF NOT EXISTS (SELECT FROM public.pagos_factura x WHERE x.id=c AND x.uuid_rep::uuid=nuevo AND x.estado_rep='Timbrado'
+    AND x.rep_cancelado_uuid=p.uuid_rep AND x.monto=p.monto AND x.monto_aplicado_factura=p.monto_aplicado_factura
+    AND x.cuenta_bancaria_id=p.cuenta_bancaria_id AND x.deleted_at IS NULL)
+    OR NOT EXISTS (SELECT FROM public.bbva_movimientos b JOIN public.banco_aplicaciones v ON b.id=v.movimiento_id
+      WHERE b.pago_factura_id=c AND to_jsonb(b)=m AND to_jsonb(v)=a)
+    OR public.saldo_cuenta_bancaria(p.cuenta_bancaria_id)<>100
+    OR (SELECT count(*) FROM public.pagos_factura WHERE factura_id=p.factura_id)<>1
+   THEN RAISE EXCEPTION 'Cambió el cobro o su aplicación'; END IF;
+END $test$;
 SELECT 'OK 0228';
 ROLLBACK;

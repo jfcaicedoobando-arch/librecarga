@@ -87,7 +87,7 @@ describe("useCancelarRepController", () => {
 
     await waitFor(() => expect(result.current.resultado).toBe("accepted"));
     // Sentry 8D: motivo 01 exige UUID que la ventana no pide; el default es 02.
-    expect(cancelarMutateAsync).toHaveBeenCalledWith({ pagoId: "pago-1", motivo: "02" });
+    expect(cancelarMutateAsync).toHaveBeenCalledWith({ pagoId: "pago-1", motivo: "02", uuidActual: "21658076-214A-49C5-A8BC-F47368BA54A5" });
     expect(eliminarMutateAsync).toHaveBeenCalledWith({ id: "pago-1", facturaId: "fac-1" });
     expect(registrarActividadMutate).toHaveBeenCalledTimes(2);
     expect(spy).toHaveBeenCalledWith({ queryKey: ["tesoreria"] });
