@@ -24,6 +24,7 @@ interface Props {
   id: string;
   uuid: string;
   factura?: string;
+  propuestaMcp?: string;
   folio: string;
   cerrar: () => void;
 }
@@ -48,7 +49,7 @@ function Comparacion({ v }: { v: VistaRep }) {
   </div>;
 }
 
-function useSustitucion({ id, uuid, factura }: Props) {
+function useSustitucion({ id, uuid, factura, propuestaMcp }: Props) {
   const qc = useQueryClient();
   const [vista, setVista] = useState<VistaRep>();
   const [acepta, setAcepta] = useState(false);
@@ -62,7 +63,7 @@ function useSustitucion({ id, uuid, factura }: Props) {
     setAcepta(false);
     setError("");
     try {
-      const resultado = await solicitarSustitucion(id, uuid, accion, anterior);
+      const resultado = await solicitarSustitucion(id, uuid, accion, anterior, propuestaMcp);
       setVista(resultado);
       if (resultado.fase === "finalizada") invalidarTrasRep(qc, factura);
     } catch (e) {
@@ -72,15 +73,15 @@ function useSustitucion({ id, uuid, factura }: Props) {
       pendiente.current = false;
       setOcupado(false);
     }
-  }, [id, uuid, qc, factura]);
+  }, [id, uuid, qc, factura, propuestaMcp]);
   useEffect(() => {
     let activo = true;
-    void solicitarSustitucion(id, uuid, "vista").then(
+    void solicitarSustitucion(id, uuid, "vista", undefined, propuestaMcp).then(
       datos => { if (activo) setVista(datos); },
       e => { if (activo) setError(getErrorMessage(e)); },
     ).finally(() => { if (activo) setOcupado(false); });
     return () => { activo = false; };
-  }, [id, uuid]);
+  }, [id, uuid, propuestaMcp]);
   const consultar = error || ["emitiendo", "cancelando"].includes(vista?.fase ?? "");
   return { vista, acepta, setAcepta, error, ocupado, ejecutar, consultar };
 }

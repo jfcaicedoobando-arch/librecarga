@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.140] - 2026-12-28
+
+- **Conector MCP.** Compara el REP con el cobro conciliado y prepara una propuesta para revisión desde la factura. Consulta la sustitución y el acuse sin emitir comprobantes ni cambiar movimientos desde el asistente.
+
 ## [13.824.139] - 2026-12-27
 
 - **Facturación.** En el historial de pagos puedes comparar el REP con el importe recibido y corregir diferencias de conversión. El timbrado y la cancelación del original requieren confirmaciones separadas. Se conserva el cobro con su conciliación y se archivan los dos XML y el acuse.

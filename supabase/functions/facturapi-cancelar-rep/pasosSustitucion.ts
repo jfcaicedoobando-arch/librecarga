@@ -1,7 +1,7 @@
 import type { FacturapiInvoiceLike } from "../_shared/facturapiSdk.ts";
 import type { DocumentoFacturapiIsr } from "../_shared/conciliarCfdiIsr.ts";
 import type { ResultadoSolicitudTimbrado } from "../_shared/solicitarTimbradoIsr.ts";
-import type { prepararSustitucion } from "./documentoSustituto.ts";
+import type { prepararSustitucion } from "../_shared/documentoSustituto.ts";
 
 export type Propuesta = ReturnType<typeof prepararSustitucion>;
 export type Fase = "emitiendo" | "sin_timbre" | "emitido" | "cancelando" | "rechazada" | "finalizada";
@@ -10,6 +10,7 @@ export interface Intento {
   sustituto: string | null; proveedor_nuevo: string | null;
 }
 export interface Solicitud {
+  propuestaMcp?: string;
   sustitucion?: string; original?: string; sustituto?: string; revision?: string; confirmar?: boolean;
 }
 

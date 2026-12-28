@@ -1,0 +1,135 @@
+import { z } from "npm:zod@4.6.7";
+import { prepararSustitucion, revisionSustitucion } from "../_shared/documentoSustituto.ts";
+import type { Invoke } from "./handler.ts";
+
+const id = z.uuid().transform((v) => v.toLowerCase());
+const base = { cuenta: id, original: id.describe("UUID del REP original, incluso después del canje.") };
+const digest = z.string().regex(/^[a-f0-9]{64}$/);
+export const herramientasRep = [
+  {
+    name: "lc_previsualizar_sustitucion_rep",
+    description: "Coteja el XML original de un REP con su cobro conciliado y calcula la diferencia y equivalencia. No reserva, consulta al SAT ni emite. Usa la revisión exacta para preparar.",
+    action: "consultar",
+    view: "rep_previa",
+    schema: z.strictObject(base),
+  },
+  {
+    name: "lc_preparar_sustitucion_rep",
+    description: "Prepara una propuesta de sustitución por diferencia cambiaria del mismo cobro. Entrega el enlace al revisor. No registra pagos, emite ni cancela. Las dos autorizaciones corresponden a una persona en LibreCarga.",
+    action: "preparar",
+    proposalAction: "proponer_rep",
+    schema: z.strictObject({ ...base, clave: id.describe("UUID de intento. Reutiliza la clave al reintentar."),
+      revision: digest.describe("Copia la revisión de lc_previsualizar_sustitucion_rep sin modificarla.") }),
+  },
+  {
+    name: "lc_consultar_sustitucion_rep",
+    description: "Consulta el último estado local del REP, ambos UUID, acuse archivado y conciliación. Incluye solicitud para rastrear una propuesta propia. No solicita cambios al proveedor ni actualiza el SAT.",
+    action: "consultar",
+    view: "rep_estado",
+    schema: z.strictObject({ ...base, solicitud: id.optional() }),
+  },
+] as const;
+
+// Los únicos datos que pueden salir del RPC privado son los campos expresos de la vista y el seguimiento.
+const fuente = z.object({
+  emisor: z.string().min(1), versionBanco: digest, conciliado: z.literal(true), movimiento: z.uuid(), abono: z.number(),
+  pago: z.object({
+    id: z.uuid(), organization_id: z.uuid(), factura_id: z.uuid(), updated_at: z.string(),
+    uuid_rep: z.uuid(), facturapi_rep_id: z.string(), rep_xml_backup_path: z.string(), fecha_pago: z.iso.date(),
+    forma_pago: z.string(), moneda: z.string(), monto: z.number().positive(), monto_aplicado_factura: z.number().positive(),
+    tipo_cambio: z.number().nullable().transform(v => v ?? 0), ambiente: z.enum(["live", "sandbox"]),
+  }),
+  factura: z.object({ uuid_fiscal: z.uuid(), moneda: z.string(), rfc_cliente: z.string(), cliente_id: z.uuid() }),
+});
+
+const estado = z.object({
+  pago: z.uuid(), documento: z.uuid(), original: z.uuid(), sustituto: z.uuid().nullable(), repActual: z.uuid().nullable(),
+  estadoRep: z.string().nullable(), fase: z.enum(["sin_intento","emitiendo","sin_timbre","emitido","cancelando","rechazada","finalizada"]),
+  timbrado: z.string().nullable(), solicitado: z.string().nullable(), cerrado: z.string().nullable(),
+  acuseArchivado: z.boolean(), xmlArchivado: z.boolean(), recibido: z.number(), moneda: z.string(),
+  conciliado: z.boolean(), movimiento: z.uuid().nullable(), abono: z.number().nullable(),
+  solicitud: z.uuid().nullable(), vence: z.string().nullable(),
+  estadoPropuesta: z.enum(["utilizada","vencida","pendiente","desactualizada"]).nullable(),
+});
+
+type Datos = Record<string, unknown>;
+type Descargar = (ruta: string) => Promise<Blob | null>;
+const fallo = (error = "MCP_REP_ORIGEN") => ({ data: null, error });
+
+async function resumen(datos: Datos, raw: unknown, descargar: Descargar) {
+  const { pago, factura, emisor, versionBanco, movimiento, abono } = fuente.parse(raw);
+  const ruta = pago.rep_xml_backup_path;
+  if (pago.uuid_rep.toLowerCase() !== datos.original || abono !== pago.monto ||
+    ruta.toLowerCase() !== pago.organization_id + "/rep/" + datos.original + ".xml") throw new Error("origen");
+  const archivo = await descargar(ruta);
+  if (!archivo || archivo.size > 2_000_000) throw new Error("xml");
+  const propuesta = prepararSustitucion(pago, factura, await archivo.text(), emisor);
+  const revision = await revisionSustitucion(pago, emisor, propuesta);
+  const bytes = new TextEncoder().encode(revision + ":" + versionBanco);
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  const claveVista = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
+  const { anterior, recibido } = propuesta.vista;
+  const vista = { ...propuesta.vista, movimiento, abono, conciliado: true, pago: pago.id, documento: pago.factura_id,
+    diferenciaRepMenosCobro: (Math.round(anterior * 100) - Math.round(recibido * 100)) / 100,
+    revision: claveVista, puedePreparar: anterior !== recibido, relacion: "04", motivo: "01" };
+  return { vista, revision, versionBanco, actualizado: pago.updated_at };
+}
+
+async function comprobarAcuse(org: unknown, r: z.infer<typeof estado>, descargar: Descargar) {
+  const scope = z.uuid().safeParse(org);
+  if (!scope.success || !r.acuseArchivado || !r.sustituto || r.fase !== "finalizada") return null;
+  const archivo = await descargar(scope.data + "/rep/" + r.original.toUpperCase() + "-acuse.xml");
+  if (!archivo || archivo.size > 2_000_000) return null;
+  const xml = (await archivo.text()).replace(/<!--[\s\S]*?-->/g, "");
+  if (!/<(?:[\w.-]+:)?Acuse\b/i.test(xml) || !xml.toUpperCase().includes(r.original.toUpperCase())) return null;
+  const bytes = await crypto.subtle.digest("SHA-256", await archivo.arrayBuffer());
+  return { original: r.original, sustituto: r.sustituto, cerrado: r.cerrado,
+    sha256: Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("") };
+}
+
+async function seguimiento(resp: Awaited<ReturnType<Invoke>>, datos: Datos, descargar: Descargar) {
+  if (resp.error || resp.data?.error) return fallo(resp.error ?? String(resp.data?.error));
+  const r = estado.parse(resp.data);
+  if (r.original.toLowerCase() !== datos.original || (datos.solicitud && datos.solicitud !== r.solicitud)) return fallo();
+  const acuse = await comprobarAcuse(resp.data?.orgAcuse, r, descargar).catch(() => null);
+  const completo = acuse && r.xmlArchivado && r.conciliado && r.estadoRep === "Timbrado" &&
+    r.sustituto?.toUpperCase() === r.repActual?.toUpperCase();
+  return { data: { ...r, acuse, requiereRevisionHumana: !completo } };
+}
+
+// Tanto las claves como OAuth pasan por el mismo control de acceso, cuota y empresa en cada RPC.
+// Esta ruta no importa el SDK de emisión ni acepta payloads, rutas o importes del cliente.
+export function conRep(invoke: Invoke, descargar: Descargar): Invoke {
+  return async (hash, accion, datos) => {
+    const preparar = accion === "preparar" && datos.accion === "proponer_rep";
+    try {
+      if (accion === "consultar" && datos.vista === "rep_estado") {
+        return await seguimiento(await invoke(hash, accion, datos), datos, descargar);
+      }
+      if (datos.vista === "rep_fuente") return fallo();
+      if (!preparar && datos.vista !== "rep_previa") return invoke(hash, accion, datos);
+      const origen = await invoke(hash, "consultar", { cuenta: datos.cuenta, original: datos.original, vista: "rep_fuente" });
+      if (origen.error || origen.data?.error) return fallo(origen.error ?? String(origen.data?.error));
+      const { vista, revision, versionBanco, actualizado } = await resumen(datos, origen.data, descargar);
+      if (!preparar) return { data: vista };
+      if (!vista.puedePreparar) return fallo("MCP_REP_COINCIDE");
+      if (vista.revision !== datos.revision) return fallo("MCP_REP_VERSION");
+      const r = await invoke(hash, "preparar", { ...datos, pago: vista.pago, revision, versionBanco, actualizado });
+      return await seguimiento(r, datos, descargar);
+    } catch {
+      return fallo();
+    }
+  };
+}
+
+export function enlacesRep(data: Datos, baseUrl: string) {
+  const url = new URL("/facturacion/" + data.documento, baseUrl);
+  url.searchParams.set("tab", "cobros");
+  url.hash = "cobro-" + data.pago;
+  const cobro = url.href;
+  if (!data.solicitud || !["pendiente", "utilizada"].includes(String(data.estadoPropuesta)) ||
+    data.fase === "finalizada" || (data.fase === "sin_timbre" && data.estadoPropuesta !== "pendiente")) return { ...data, cobro };
+  url.searchParams.set("mcpRep", String(data.solicitud));
+  url.searchParams.set("pago", String(data.pago));
+  return { ...data, cobro, enlaceRevision: url.href };
+}

@@ -8,6 +8,7 @@ import { FacturaResumenCard } from "@/features/facturacion/components/detalle/Fa
 import { FacturaReceptorCard } from "@/features/facturacion/components/detalle/FacturaReceptorCard";
 import { FacturaTimbradoCard } from "@/features/facturacion/components/detalle/FacturaTimbradoCard";
 import { FacturaConceptosTable } from "@/features/facturacion/components/detalle/FacturaConceptosTable";
+import { PropuestaRepMcp } from "./PropuestaRepMcp";
 import { FacturaPagosSection } from "@/features/facturacion/components/detalle/FacturaPagosSection";
 
 import { FacturaNotasCreditoSeccion } from "@/features/facturacion/components/detalle/FacturaNotasCreditoSeccion";
@@ -117,19 +118,23 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
       label: "Cobros",
       count: cargandoPagos || errorPagos ? undefined : pagos?.length,
       content: (
-        <FacturaPagosSection
-          facturaId={factura.id}
-          facturaNumero={factura.numero}
-          organizationId={factura.organization_id}
-          clienteNombre={factura.cliente_nombre}
-          rfcCliente={factura.rfc_cliente}
-          totalFactura={Number(factura.total)}
-          moneda={factura.moneda}
-          estadoFactura={factura.estado}
-          canEdit={canEdit}
-          soloLectura={!vigente}
-          onRegistrarPago={onRegistrarPago}
-        />
+        <>
+          <PropuestaRepMcp pagos={pagos} cargando={cargandoPagos} error={errorPagos} organizacion={factura.organization_id}
+            factura={factura.id} editable={canEdit} />
+          <FacturaPagosSection
+            facturaId={factura.id}
+            facturaNumero={factura.numero}
+            organizationId={factura.organization_id}
+            clienteNombre={factura.cliente_nombre}
+            rfcCliente={factura.rfc_cliente}
+            totalFactura={Number(factura.total)}
+            moneda={factura.moneda}
+            estadoFactura={factura.estado}
+            canEdit={canEdit}
+            soloLectura={!vigente}
+            onRegistrarPago={onRegistrarPago}
+          />
+        </>
       ),
     },
     {

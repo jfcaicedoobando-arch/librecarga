@@ -67,7 +67,7 @@ Deno.test("MCP descubre herramientas según alcance y valida cabeceras modernas"
   assertEquals(currentTools.ttlMs, 0);
   assertEquals(currentTools.cacheScope, "private");
   assertEquals(calls.filter((action) => action === "conectado").length, 2);
-  assertEquals(listed.length, 9);
+  assertEquals(listed.length, 11);
   assert(
     listed.find(
       (t: { name: string; annotations: { readOnlyHint: boolean } }) =>

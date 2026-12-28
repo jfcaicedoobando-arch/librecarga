@@ -9673,6 +9673,210 @@ BEGIN
  IF roles IS NULL THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
  RETURN perfil||jsonb_build_object('roles',roles);
 END $$;
+CREATE TABLE public.pagos_factura (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    factura_id uuid NOT NULL,
+    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
+    fecha_pago date NOT NULL,
+    monto numeric NOT NULL,
+    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
+    tipo_cambio numeric DEFAULT 1 NOT NULL,
+    monto_aplicado_factura numeric NOT NULL,
+    forma_pago text DEFAULT 'Transferencia'::text NOT NULL,
+    referencia text DEFAULT ''::text NOT NULL,
+    notas text DEFAULT ''::text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    diferencia_cambiaria_mxn numeric DEFAULT 0 NOT NULL,
+    embarque_id uuid,
+    facturapi_rep_id text,
+    uuid_rep text,
+    folio_rep integer,
+    serie_rep text,
+    rep_pdf_url text,
+    rep_xml_url text,
+    estado_rep text DEFAULT 'NoAplica'::text NOT NULL,
+    timbrado_rep_en timestamp with time zone,
+    timbrado_rep_por uuid,
+    rep_error text,
+    rep_cancelado_en timestamp with time zone,
+    rep_motivo_cancel text,
+    ambiente public.ambiente_facturapi,
+    rep_xml_backup_path text,
+    ret_isr numeric DEFAULT 0 NOT NULL,
+    ret_iva numeric DEFAULT 0 NOT NULL,
+    cuenta_bancaria_id uuid,
+    rep_cancellation_status text DEFAULT 'none'::text NOT NULL,
+    lote_id uuid,
+    facturapi_rep_claim_at timestamp with time zone,
+    rep_cancelado_facturapi_id text,
+    rep_cancelado_uuid text,
+    ordenante_distinto boolean DEFAULT false NOT NULL,
+    ordenante_nombre text,
+    ordenante_rfc text,
+    refacturacion_id uuid,
+    client_request_id uuid,
+    rep_reconciliacion_checked_at timestamp with time zone,
+    facturapi_rep_pendiente_id text,
+    facturapi_rep_pendiente_at timestamp with time zone,
+    CONSTRAINT pagos_factura_estado_rep_check CHECK ((estado_rep = ANY (ARRAY['NoAplica'::text, 'Pendiente'::text, 'Timbrado'::text, 'Cancelado'::text, 'Error'::text]))),
+    CONSTRAINT pagos_factura_monto_aplicado_factura_check CHECK ((monto_aplicado_factura > (0)::numeric)),
+    CONSTRAINT pagos_factura_monto_check CHECK ((monto > (0)::numeric)),
+    CONSTRAINT pagos_factura_monto_escala CHECK (((scale(monto) <= 2) AND (scale(COALESCE(ret_iva, (0)::numeric)) <= 2) AND (scale(COALESCE(ret_isr, (0)::numeric)) <= 2))),
+    CONSTRAINT pagos_factura_monto_pos CHECK (((deleted_at IS NOT NULL) OR (monto > (0)::numeric))),
+    CONSTRAINT pagos_factura_tc_pos CHECK (((tipo_cambio IS NULL) OR (tipo_cambio > (0)::numeric))),
+    CONSTRAINT pagos_factura_tipo_cambio_check CHECK ((tipo_cambio > (0)::numeric))
+);
+ALTER TABLE ONLY public.pagos_factura FORCE ROW LEVEL SECURITY;
+CREATE FUNCTION public._mcp_rep_banco(p public.pagos_factura) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+ WITH movimientos AS (
+   SELECT b.id,b.estado_conciliacion,b.abono,b.cuenta_bancaria_id,b.fecha,
+    (SELECT jsonb_agg(jsonb_build_array(a.id,e.id,a.importe,e.importe) ORDER BY a.id)
+      FROM public.banco_aplicaciones a JOIN public.banco_evidencias e ON e.id=a.evidencia_id
+      WHERE a.movimiento_id=b.id AND a.reverso IS NULL AND e.organization_id=p.organization_id
+        AND e.cuenta_id=p.cuenta_bancaria_id AND e.moneda=p.moneda::text AND e.importe>0
+        AND NOT EXISTS(SELECT FROM public.banco_aplicaciones x WHERE x.reverso=a.id)) AS aplicaciones
+    FROM public.bbva_movimientos b WHERE b.organization_id=p.organization_id
+     AND b.pago_factura_id=p.id AND b.deleted_at IS NULL
+ )
+ SELECT jsonb_build_object('movimiento',m.id,'abono',m.abono,'conciliado',
+    coalesce(m.estado_conciliacion='Conciliado' AND m.abono=p.monto
+      AND m.cuenta_bancaria_id=p.cuenta_bancaria_id AND
+      (SELECT sum((v->>2)::numeric) FROM jsonb_array_elements(m.aplicaciones) v)=p.monto,false),
+    'versionBanco',encode(sha256(convert_to(to_jsonb(m)::text,'UTF8')),'hex'))
+ FROM movimientos m WHERE (SELECT count(*) FROM movimientos)=1 AND m.cuenta_bancaria_id=p.cuenta_bancaria_id
+$$;
+CREATE TABLE public.mcp_accesos (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    org uuid NOT NULL,
+    persona uuid NOT NULL,
+    perfil jsonb NOT NULL,
+    huella text NOT NULL,
+    preparar boolean NOT NULL,
+    creado timestamp with time zone DEFAULT now() NOT NULL,
+    vence timestamp with time zone NOT NULL,
+    revocado timestamp with time zone,
+    nombre text DEFAULT 'Asistente MCP'::text NOT NULL,
+    ultimo_uso timestamp with time zone,
+    renovacion_de uuid,
+    modo text DEFAULT 'clave'::text NOT NULL
+);
+CREATE FUNCTION public._mcp_rep_estado(a public.mcp_accesos, datos jsonb) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE p public.pagos_factura; s public.sustituciones_rep; r public.mcp_propuestas_rep;
+ orig uuid:=(datos->>'original')::uuid; ct uuid:=(datos->>'cuenta')::uuid; banco jsonb;
+BEGIN
+ IF datos ? 'solicitud' THEN
+  SELECT * INTO STRICT r FROM public.mcp_propuestas_rep x WHERE x.acceso=a.id AND x.organization_id=a.org
+    AND x.id=(datos->>'solicitud')::uuid AND x.original=orig AND x.cuenta=ct;
+ END IF;
+ SELECT q.* INTO STRICT p FROM public.pagos_factura q JOIN public.cuentas_bancarias c
+   ON c.id=q.cuenta_bancaria_id AND c.organization_id=a.org AND c.activa AND c.deleted_at IS NULL
+   WHERE q.organization_id=a.org AND c.id=ct AND q.deleted_at IS NULL
+     AND (r.id IS NULL OR q.id=r.pago_id) AND (upper(q.uuid_rep)=upper(orig::text)
+       OR EXISTS(SELECT FROM public.sustituciones_rep h WHERE h.original=orig AND h.organization_id=a.org AND h.pago_id=q.id));
+ SELECT * INTO s FROM public.sustituciones_rep h WHERE h.organization_id=a.org AND h.pago_id=p.id AND h.original=orig
+   ORDER BY h.creado DESC,h.id DESC LIMIT 1;
+ banco:=public._mcp_rep_banco(p);
+ RETURN jsonb_build_object('pago',p.id,'documento',p.factura_id,'original',upper(orig::text),
+   'sustituto',upper(s.sustituto::text),'repActual',upper(p.uuid_rep),'estadoRep',p.estado_rep,
+   'fase',coalesce(s.fase,'sin_intento'),'timbrado',s.timbrado,'solicitado',s.solicitado,'cerrado',s.cerrado,
+   'acuseArchivado',s.fase IS NOT DISTINCT FROM 'finalizada' AND nullif(s.acuse,'') IS NOT NULL,
+   'orgAcuse',CASE WHEN s.fase='finalizada' AND s.acuse=a.org||'/rep/'||upper(orig::text)||'-acuse.xml' THEN a.org END,
+   'xmlArchivado',nullif(s.respaldo_nuevo,'') IS NOT NULL,'recibido',p.monto,'moneda',p.moneda,
+   'conciliado',coalesce((banco->>'conciliado')::boolean,false),'movimiento',banco->'movimiento','abono',banco->'abono',
+   'solicitud',r.id,'vence',r.vence,'estadoPropuesta',CASE WHEN r.id IS NULL THEN NULL
+    WHEN s.propuesta_mcp=r.id THEN 'utilizada'
+    WHEN r.vence<=clock_timestamp() THEN 'vencida'
+    WHEN upper(p.uuid_rep) IS DISTINCT FROM upper(orig::text) OR p.updated_at<>r.version_pago OR
+      r.version_banco IS DISTINCT FROM banco->>'versionBanco' OR (s.fase IS NOT NULL AND s.fase<>'sin_timbre')
+    THEN 'desactualizada' ELSE 'pendiente' END);
+EXCEPTION WHEN no_data_found OR too_many_rows THEN RAISE EXCEPTION 'MCP_REP_ORIGEN';
+END $$;
+CREATE FUNCTION public._mcp_rep_fuente(org_ uuid, cuenta_ uuid, original_ uuid) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $_$
+DECLARE p public.pagos_factura; factura jsonb; banco jsonb; emisor text;
+BEGIN
+ SELECT q.* INTO STRICT p FROM public.pagos_factura q JOIN public.cuentas_bancarias c
+  ON c.id=q.cuenta_bancaria_id AND c.organization_id=q.organization_id
+  WHERE q.organization_id=org_ AND c.id=cuenta_ AND c.activa AND c.deleted_at IS NULL AND q.deleted_at IS NULL
+    AND upper(q.uuid_rep::text)=upper(original_::text) AND q.estado_rep='Timbrado'
+    AND q.rep_cancellation_status='none' AND q.rep_cancelado_en IS NULL AND q.lote_id IS NULL
+    AND q.moneda=c.moneda AND q.facturapi_rep_id ~ '^[a-zA-Z0-9_-]+$'
+    AND lower(q.rep_xml_backup_path)=org_::text||'/rep/'||original_::text||'.xml' FOR SHARE OF q,c;
+ IF p.fecha_pago<=public.cierre_periodo_fecha(org_) OR p.fecha_pago>public.fecha_negocio_mx()
+    THEN RAISE EXCEPTION 'MCP_PERIODO'; END IF;
+ IF EXISTS(SELECT FROM public.sustituciones_rep s WHERE s.pago_id=p.id AND s.fase NOT IN ('finalizada','sin_timbre'))
+    THEN RAISE EXCEPTION 'MCP_REP_ACTIVO'; END IF;
+ SELECT jsonb_build_object('uuid_fiscal',f.uuid_fiscal,'moneda',f.moneda,'rfc_cliente',f.rfc_cliente,'cliente_id',f.cliente_id),
+    c.facturapi_org_id INTO STRICT factura,emisor
+ FROM public.facturas f JOIN public.facturapi_credenciales c ON c.organization_id=f.organization_id
+ WHERE f.id=p.factura_id AND f.organization_id=org_ AND f.metodo_pago='PPD' AND f.ambiente=p.ambiente
+    AND f.evaluacion_fiscal IS NULL AND f.deleted_at IS NULL AND f.uuid_fiscal IS NOT NULL
+    AND f.estado IN ('Emitida','Pagada','Vencida','Parcialmente pagada') AND nullif(c.facturapi_org_id,'') IS NOT NULL
+ FOR SHARE OF f,c;
+ banco:=public._mcp_rep_banco(p);
+ IF banco->>'conciliado' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'MCP_REP_BANCO'; END IF;
+ RETURN banco||jsonb_build_object('emisor',emisor,'factura',factura,'pago',jsonb_build_object(
+    'id',p.id,'organization_id',p.organization_id,'factura_id',p.factura_id,'updated_at',p.updated_at,
+    'uuid_rep',p.uuid_rep,'facturapi_rep_id',p.facturapi_rep_id,'rep_xml_backup_path',p.rep_xml_backup_path,
+    'fecha_pago',p.fecha_pago,'forma_pago',p.forma_pago,'moneda',p.moneda,'monto',p.monto,
+    'monto_aplicado_factura',p.monto_aplicado_factura,'tipo_cambio',p.tipo_cambio,'ambiente',p.ambiente));
+EXCEPTION WHEN no_data_found OR too_many_rows THEN RAISE EXCEPTION 'MCP_REP_ORIGEN';
+END $_$;
+CREATE FUNCTION public._mcp_rep_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+BEGIN
+ IF TG_OP='UPDATE' THEN
+   IF NEW.propuesta_mcp IS NOT DISTINCT FROM OLD.propuesta_mcp THEN RETURN NEW; END IF;
+ ELSIF NEW.propuesta_mcp IS NULL OR public.mcp_validar_propuesta_rep(NEW.propuesta_mcp,NEW.organization_id,
+   NEW.pago_id,NEW.original,NEW.revision) IS TRUE THEN RETURN NEW;
+ END IF;
+ RAISE EXCEPTION 'MCP_REP_VERSION' USING ERRCODE='23514';
+END $$;
+CREATE FUNCTION public._mcp_rep_preparar(a public.mcp_accesos, d jsonb) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE r public.mcp_propuestas_rep; fuente jsonb; req uuid:=(d->>'clave')::uuid;
+ orig uuid:=(d->>'original')::uuid; ct uuid:=(d->>'cuenta')::uuid;
+BEGIN
+ IF NOT a.preparar OR num_nonnulls(req,orig,ct,d->>'revision',d->>'versionBanco')<>5 THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('rep:'||a.org||orig,0));
+ SELECT * INTO r FROM public.mcp_propuestas_rep x WHERE x.acceso=a.id AND x.clave=req;
+ IF FOUND THEN
+   IF (r.original,r.cuenta,r.revision,r.version_banco) IS DISTINCT FROM (orig,ct,d->>'revision',d->>'versionBanco')
+    THEN RAISE EXCEPTION 'MCP_CLAVE'; END IF;
+ ELSE
+   fuente:=public._mcp_rep_fuente(a.org,ct,orig);
+   IF fuente->>'versionBanco' IS DISTINCT FROM d->>'versionBanco'
+     OR fuente#>>'{pago,id}' IS DISTINCT FROM d->>'pago'
+     OR (fuente#>>'{pago,updated_at}')::timestamptz IS DISTINCT FROM (d->>'actualizado')::timestamptz
+     THEN RAISE EXCEPTION 'MCP_REP_VERSION'; END IF;
+   IF EXISTS(SELECT FROM public.mcp_propuestas_rep x JOIN public.mcp_accesos k ON k.id=x.acceso
+     WHERE x.organization_id=a.org AND x.pago_id=(d->>'pago')::uuid AND x.original=orig
+       AND x.vence>clock_timestamp() AND k.revocado IS NULL AND k.vence>clock_timestamp()
+       AND x.version_banco=d->>'versionBanco' AND x.revision=d->>'revision'
+       AND NOT EXISTS(SELECT FROM public.sustituciones_rep h WHERE h.propuesta_mcp=x.id AND h.fase='sin_timbre'))
+     THEN RAISE EXCEPTION 'MCP_REP_ACTIVO'; END IF;
+   INSERT INTO public.mcp_propuestas_rep(acceso,organization_id,pago_id,cuenta,original,clave,revision,version_banco,version_pago,vence)
+   VALUES(a.id,a.org,(d->>'pago')::uuid,ct,orig,req,d->>'revision',d->>'versionBanco',(d->>'actualizado')::timestamptz,
+     least(a.vence,clock_timestamp()+interval '30 minutes')) RETURNING * INTO r;
+ END IF;
+ RETURN public._mcp_rep_estado(a,d||jsonb_build_object('solicitud',r.id));
+END $$;
 CREATE FUNCTION public._mcp_resumen(p_org uuid, p_datos jsonb) RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -10658,64 +10862,6 @@ CREATE FUNCTION public._refact_reps_bloqueantes(p_factura_id uuid) RETURNS TABLE
     AND pf.uuid_rep IS NOT NULL
     AND pf.rep_cancelado_en IS NULL;
 $$;
-CREATE TABLE public.pagos_factura (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    factura_id uuid NOT NULL,
-    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
-    fecha_pago date NOT NULL,
-    monto numeric NOT NULL,
-    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
-    tipo_cambio numeric DEFAULT 1 NOT NULL,
-    monto_aplicado_factura numeric NOT NULL,
-    forma_pago text DEFAULT 'Transferencia'::text NOT NULL,
-    referencia text DEFAULT ''::text NOT NULL,
-    notas text DEFAULT ''::text NOT NULL,
-    created_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    deleted_at timestamp with time zone,
-    deleted_by uuid,
-    diferencia_cambiaria_mxn numeric DEFAULT 0 NOT NULL,
-    embarque_id uuid,
-    facturapi_rep_id text,
-    uuid_rep text,
-    folio_rep integer,
-    serie_rep text,
-    rep_pdf_url text,
-    rep_xml_url text,
-    estado_rep text DEFAULT 'NoAplica'::text NOT NULL,
-    timbrado_rep_en timestamp with time zone,
-    timbrado_rep_por uuid,
-    rep_error text,
-    rep_cancelado_en timestamp with time zone,
-    rep_motivo_cancel text,
-    ambiente public.ambiente_facturapi,
-    rep_xml_backup_path text,
-    ret_isr numeric DEFAULT 0 NOT NULL,
-    ret_iva numeric DEFAULT 0 NOT NULL,
-    cuenta_bancaria_id uuid,
-    rep_cancellation_status text DEFAULT 'none'::text NOT NULL,
-    lote_id uuid,
-    facturapi_rep_claim_at timestamp with time zone,
-    rep_cancelado_facturapi_id text,
-    rep_cancelado_uuid text,
-    ordenante_distinto boolean DEFAULT false NOT NULL,
-    ordenante_nombre text,
-    ordenante_rfc text,
-    refacturacion_id uuid,
-    client_request_id uuid,
-    rep_reconciliacion_checked_at timestamp with time zone,
-    facturapi_rep_pendiente_id text,
-    facturapi_rep_pendiente_at timestamp with time zone,
-    CONSTRAINT pagos_factura_estado_rep_check CHECK ((estado_rep = ANY (ARRAY['NoAplica'::text, 'Pendiente'::text, 'Timbrado'::text, 'Cancelado'::text, 'Error'::text]))),
-    CONSTRAINT pagos_factura_monto_aplicado_factura_check CHECK ((monto_aplicado_factura > (0)::numeric)),
-    CONSTRAINT pagos_factura_monto_check CHECK ((monto > (0)::numeric)),
-    CONSTRAINT pagos_factura_monto_escala CHECK (((scale(monto) <= 2) AND (scale(COALESCE(ret_iva, (0)::numeric)) <= 2) AND (scale(COALESCE(ret_isr, (0)::numeric)) <= 2))),
-    CONSTRAINT pagos_factura_monto_pos CHECK (((deleted_at IS NOT NULL) OR (monto > (0)::numeric))),
-    CONSTRAINT pagos_factura_tc_pos CHECK (((tipo_cambio IS NULL) OR (tipo_cambio > (0)::numeric))),
-    CONSTRAINT pagos_factura_tipo_cambio_check CHECK ((tipo_cambio > (0)::numeric))
-);
-ALTER TABLE ONLY public.pagos_factura FORCE ROW LEVEL SECURITY;
 CREATE FUNCTION public._refact_validar_abono(p_pago public.pagos_factura) RETURNS void
     LANGUAGE plpgsql
     SET search_path TO 'public'
@@ -37785,6 +37931,13 @@ BEGIN
  IF p_datos IS NULL OR jsonb_typeof(p_datos)<>'object' OR octet_length(p_datos::text)>4096 THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
  SELECT public.check_ratelimit('mcp:'||a.org||':'||a.persona,60,60) INTO cuota;
  IF cuota->>'ok' IS DISTINCT FROM 'true' THEN RETURN '{"error":"MCP_LIMITE"}'; END IF;
+ IF p_accion='consultar' AND p_datos->>'vista'='rep_fuente' THEN
+   RETURN public._mcp_rep_fuente(a.org,(p_datos->>'cuenta')::uuid,(p_datos->>'original')::uuid);
+ ELSIF p_accion='consultar' AND p_datos->>'vista'='rep_estado' THEN
+   RETURN public._mcp_rep_estado(a,p_datos);
+ ELSIF p_accion='preparar' AND a.preparar AND p_datos->>'accion'='proponer_rep' THEN
+   RETURN public._mcp_rep_preparar(a,p_datos);
+ END IF;
  IF p_accion='consultar' THEN RETURN public._mcp_consulta(a.org,p_datos); END IF;
  IF p_accion='estado' THEN
    SELECT * INTO s FROM public.mcp_solicitudes WHERE id=(p_datos->>'id')::uuid AND org=a.org AND persona=a.persona AND acceso=a.id;
@@ -37820,6 +37973,23 @@ BEGIN
  RETURN jsonb_build_object('id',s.id,'cuenta',s.cuenta,'fecha',s.resumen->>'fecha','vence',s.vence,
    'version',s.version,'estado',coalesce(s.acuse->>'estado',CASE WHEN s.vence<=clock_timestamp() THEN 'vencida' ELSE 'pendiente' END),
    'acuse',s.acuse,'resumen',s.resumen);
+END $$;
+CREATE FUNCTION public.mcp_validar_propuesta_rep(p_solicitud uuid, p_org uuid, p_pago uuid, p_original uuid, p_revision text) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE r public.mcp_propuestas_rep; k public.mcp_accesos; fuente jsonb;
+BEGIN
+ SELECT * INTO STRICT r FROM public.mcp_propuestas_rep x WHERE x.id=p_solicitud AND x.organization_id=p_org
+   AND x.pago_id=p_pago AND x.original=p_original AND x.revision=p_revision AND x.vence>clock_timestamp();
+ SELECT * INTO STRICT k FROM public.mcp_accesos z WHERE z.id=r.acceso AND z.org=p_org AND z.preparar
+   AND z.revocado IS NULL AND z.vence>clock_timestamp() FOR SHARE;
+ IF k.perfil IS DISTINCT FROM public._mcp_perfil(p_org,k.persona)
+    OR EXISTS(SELECT FROM public.sustituciones_rep s WHERE s.propuesta_mcp=r.id) THEN RETURN false; END IF;
+ fuente:=public._mcp_rep_fuente(p_org,r.cuenta,p_original);
+ RETURN fuente->>'versionBanco'=r.version_banco AND fuente#>>'{pago,id}'=p_pago::text
+   AND (fuente#>>'{pago,updated_at}')::timestamptz=r.version_pago AND clock_timestamp()<r.vence;
+EXCEPTION WHEN no_data_found OR insufficient_privilege THEN RETURN false;
 END $$;
 CREATE FUNCTION public.migrar_roles_legacy_dry_run() RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
@@ -53785,21 +53955,6 @@ UNION ALL
     upper(btrim(liquidaciones_broker.referencia)) AS ref
    FROM public.liquidaciones_broker
   WHERE (liquidaciones_broker.estado = ANY (ARRAY['Pagada'::text, 'Pagado'::text]));
-CREATE TABLE public.mcp_accesos (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    org uuid NOT NULL,
-    persona uuid NOT NULL,
-    perfil jsonb NOT NULL,
-    huella text NOT NULL,
-    preparar boolean NOT NULL,
-    creado timestamp with time zone DEFAULT now() NOT NULL,
-    vence timestamp with time zone NOT NULL,
-    revocado timestamp with time zone,
-    nombre text DEFAULT 'Asistente MCP'::text NOT NULL,
-    ultimo_uso timestamp with time zone,
-    renovacion_de uuid,
-    modo text DEFAULT 'clave'::text NOT NULL
-);
 CREATE TABLE public.mcp_oauth_accesos (
     issuer text NOT NULL,
     subject text NOT NULL,
@@ -53809,6 +53964,23 @@ CREATE TABLE public.mcp_oauth_accesos (
     CONSTRAINT mcp_oauth_accesos_issuer_check CHECK ((((length(issuer) >= 9) AND (length(issuer) <= 400)) AND (issuer ~~ 'https://%'::text))),
     CONSTRAINT mcp_oauth_accesos_subject_check CHECK (((length(subject) >= 1) AND (length(subject) <= 400)))
 );
+CREATE TABLE public.mcp_propuestas_rep (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    acceso uuid NOT NULL,
+    organization_id uuid NOT NULL,
+    pago_id uuid NOT NULL,
+    cuenta uuid NOT NULL,
+    original uuid NOT NULL,
+    clave uuid NOT NULL,
+    revision text NOT NULL,
+    version_pago timestamp with time zone NOT NULL,
+    version_banco text NOT NULL,
+    creado timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    vence timestamp with time zone NOT NULL,
+    CONSTRAINT mcp_propuestas_rep_revision_check CHECK ((revision ~ '^[a-f0-9]{64}$'::text)),
+    CONSTRAINT mcp_propuestas_rep_version_banco_check CHECK ((version_banco ~ '^[a-f0-9]{64}$'::text))
+);
+ALTER TABLE ONLY public.mcp_propuestas_rep FORCE ROW LEVEL SECURITY;
 CREATE TABLE public.nav_events (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
@@ -54112,6 +54284,7 @@ CREATE TABLE public.sustituciones_rep (
     solicitado timestamp with time zone,
     acuse text,
     cerrado timestamp with time zone,
+    propuesta_mcp uuid,
     CONSTRAINT sustituciones_rep_check CHECK (((sustituto <> original) AND (proveedor_nuevo <> proveedor_original))),
     CONSTRAINT sustituciones_rep_check1 CHECK (((fase = ANY (ARRAY['emitiendo'::text, 'sin_timbre'::text])) OR (num_nonnulls(sustituto, proveedor_nuevo, respaldo_nuevo, timbrado, folio) = 5))),
     CONSTRAINT sustituciones_rep_check2 CHECK (((fase <> ALL (ARRAY['cancelando'::text, 'rechazada'::text, 'finalizada'::text])) OR (num_nonnulls(cancela, solicitado) = 2))),
@@ -54682,6 +54855,10 @@ ALTER TABLE ONLY public.mcp_oauth_accesos
     ADD CONSTRAINT mcp_oauth_accesos_acceso_key UNIQUE (acceso);
 ALTER TABLE ONLY public.mcp_oauth_accesos
     ADD CONSTRAINT mcp_oauth_accesos_pkey PRIMARY KEY (issuer, subject, client_id);
+ALTER TABLE ONLY public.mcp_propuestas_rep
+    ADD CONSTRAINT mcp_propuestas_rep_acceso_clave_key UNIQUE (acceso, clave);
+ALTER TABLE ONLY public.mcp_propuestas_rep
+    ADD CONSTRAINT mcp_propuestas_rep_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.mcp_solicitudes
     ADD CONSTRAINT mcp_solicitudes_org_persona_clave_key UNIQUE (org, persona, clave);
 ALTER TABLE ONLY public.mcp_solicitudes
@@ -54792,6 +54969,8 @@ ALTER TABLE ONLY public.suppressed_emails
     ADD CONSTRAINT suppressed_emails_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.sustituciones_rep
     ADD CONSTRAINT sustituciones_rep_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.sustituciones_rep
+    ADD CONSTRAINT sustituciones_rep_propuesta_mcp_key UNIQUE (propuesta_mcp);
 ALTER TABLE ONLY public.sustituciones_rep
     ADD CONSTRAINT sustituciones_rep_proveedor_nuevo_key UNIQUE (proveedor_nuevo);
 ALTER TABLE ONLY public.sustituciones_rep
@@ -55240,6 +55419,7 @@ CREATE INDEX lp_exception_event_steps ON public.lp_exception_steps USING btree (
 CREATE INDEX lp_history_org ON public.lp_history USING btree (org, id DESC);
 CREATE INDEX lp_outbox_latest ON public.lp_outbox USING btree (org, kind, source, version DESC);
 CREATE INDEX mcp_accesos_persona ON public.mcp_accesos USING btree (org, persona, vence);
+CREATE INDEX mcp_propuestas_rep_pago ON public.mcp_propuestas_rep USING btree (pago_id, original, vence);
 CREATE INDEX mcp_solicitudes_cuenta ON public.mcp_solicitudes USING btree (org, persona, cuenta, creada DESC);
 CREATE UNIQUE INDEX pagos_factura_client_request_id_key ON public.pagos_factura USING btree (client_request_id) WHERE (client_request_id IS NOT NULL);
 CREATE UNIQUE INDEX pagos_proveedor_client_request_id_key ON public.pagos_proveedor USING btree (client_request_id) WHERE (client_request_id IS NOT NULL);
@@ -55376,6 +55556,7 @@ CREATE TRIGGER pagos_proveedor_requiere_aprobacion BEFORE INSERT ON public.pagos
 CREATE TRIGGER set_proformas_updated_at BEFORE UPDATE ON public.proformas FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 CREATE TRIGGER set_updated_at_proveedor_documentos BEFORE UPDATE ON public.proveedor_documentos FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 CREATE TRIGGER sustitucion_rep_cerrar AFTER UPDATE ON public.sustituciones_rep FOR EACH ROW WHEN ((new.fase = 'finalizada'::text)) EXECUTE FUNCTION public._sustitucion_rep_cerrar();
+CREATE TRIGGER sustitucion_rep_mcp BEFORE INSERT OR UPDATE OF propuesta_mcp ON public.sustituciones_rep FOR EACH ROW EXECUTE FUNCTION public._mcp_rep_guard();
 CREATE TRIGGER sustitucion_rep_paso BEFORE INSERT OR UPDATE ON public.sustituciones_rep FOR EACH ROW EXECUTE FUNCTION public._sustitucion_rep_paso();
 CREATE TRIGGER trg_00_movimiento_anticipo_aplicado BEFORE INSERT OR UPDATE OF pago_proveedor_id, cuenta_bancaria_id, cargo, abono ON public.bbva_movimientos FOR EACH ROW EXECUTE FUNCTION public._guard_movimiento_anticipo_aplicado();
 CREATE TRIGGER trg_00_pago_anticipo_aplicado_edicion BEFORE UPDATE OF proveedor_factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio_usd, metodo_pago, referencia, cuenta_bancaria_id, notas, es_anticipo_aplicado ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public._guard_pago_anticipo_aplicado_edicion();
@@ -56302,6 +56483,10 @@ ALTER TABLE ONLY public.mcp_accesos
     ADD CONSTRAINT mcp_accesos_renovacion_de_fkey FOREIGN KEY (renovacion_de) REFERENCES public.mcp_accesos(id);
 ALTER TABLE ONLY public.mcp_oauth_accesos
     ADD CONSTRAINT mcp_oauth_accesos_acceso_fkey FOREIGN KEY (acceso) REFERENCES public.mcp_accesos(id);
+ALTER TABLE ONLY public.mcp_propuestas_rep
+    ADD CONSTRAINT mcp_propuestas_rep_acceso_fkey FOREIGN KEY (acceso) REFERENCES public.mcp_accesos(id);
+ALTER TABLE ONLY public.mcp_propuestas_rep
+    ADD CONSTRAINT mcp_propuestas_rep_pago_id_fkey FOREIGN KEY (pago_id) REFERENCES public.pagos_factura(id);
 ALTER TABLE ONLY public.mcp_solicitudes
     ADD CONSTRAINT mcp_solicitudes_acceso_fkey FOREIGN KEY (acceso) REFERENCES public.mcp_accesos(id);
 ALTER TABLE ONLY public.mcp_solicitudes
@@ -56418,6 +56603,8 @@ ALTER TABLE ONLY public.super_admin_org_activa
     ADD CONSTRAINT super_admin_org_activa_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.sustituciones_rep
     ADD CONSTRAINT sustituciones_rep_pago_id_fkey FOREIGN KEY (pago_id) REFERENCES public.pagos_factura(id);
+ALTER TABLE ONLY public.sustituciones_rep
+    ADD CONSTRAINT sustituciones_rep_propuesta_mcp_fkey FOREIGN KEY (propuesta_mcp) REFERENCES public.mcp_propuestas_rep(id);
 ALTER TABLE ONLY public.tracking_externo
     ADD CONSTRAINT tracking_externo_embarque_id_fkey FOREIGN KEY (embarque_id) REFERENCES public.embarques(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.tracking_links
@@ -57238,6 +57425,8 @@ ALTER TABLE public.lp_outbox ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lp_supplier_credit_ends ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mcp_accesos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mcp_oauth_accesos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mcp_propuestas_rep ENABLE ROW LEVEL SECURITY;
+CREATE POLICY mcp_propuestas_rep_scope ON public.mcp_propuestas_rep AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
 ALTER TABLE public.mcp_solicitudes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.nav_events ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "nav_events insert own org" ON public.nav_events FOR INSERT TO authenticated WITH CHECK (((organization_id = public.current_user_org_id()) AND (user_id = ( SELECT auth.uid() AS uid))));
@@ -57775,6 +57964,13 @@ GRANT ALL ON TABLE public.lp_connections TO service_role;
 REVOKE ALL ON FUNCTION public._mcp_estado_bancario(e public.banco_estados, v public.banco_versiones, vinculo public.lp_connections) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_linea_pagina(e public.banco_evidencias, h integer, dpage integer, event_ uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_perfil(p_org uuid, p_actor uuid) FROM PUBLIC;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.pagos_factura TO authenticated;
+GRANT ALL ON TABLE public.pagos_factura TO service_role;
+REVOKE ALL ON FUNCTION public._mcp_rep_banco(p public.pagos_factura) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._mcp_rep_estado(a public.mcp_accesos, datos jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._mcp_rep_fuente(org_ uuid, cuenta_ uuid, original_ uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._mcp_rep_guard() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._mcp_rep_preparar(a public.mcp_accesos, d jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_resumen(p_org uuid, p_datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_resumen_0220(p_org uuid, p_datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_resumen_vinculos(p_org uuid, p_datos jsonb) FROM PUBLIC;
@@ -57848,8 +58044,6 @@ REVOKE ALL ON FUNCTION public._recompute_totales_embarque(p_embarque_id uuid) FR
 GRANT ALL ON FUNCTION public._recompute_totales_embarque(p_embarque_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public._refact_reps_bloqueantes(p_factura_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._refact_reps_bloqueantes(p_factura_id uuid) TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.pagos_factura TO authenticated;
-GRANT ALL ON TABLE public.pagos_factura TO service_role;
 REVOKE ALL ON FUNCTION public._refact_validar_abono(p_pago public.pagos_factura) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._reprocesar_comisiones_org(p_org uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._reprocesar_comisiones_org(p_org uuid) TO service_role;
@@ -59120,6 +59314,8 @@ REVOKE ALL ON FUNCTION public.mcp_oauth_servicio(p_issuer text, p_subject text, 
 GRANT ALL ON FUNCTION public.mcp_oauth_servicio(p_issuer text, p_subject text, p_client text, p_prepare boolean, p_action text, p_args jsonb) TO service_role;
 REVOKE ALL ON FUNCTION public.mcp_servicio(p_huella text, p_accion text, p_datos jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.mcp_servicio(p_huella text, p_accion text, p_datos jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.mcp_validar_propuesta_rep(p_solicitud uuid, p_org uuid, p_pago uuid, p_original uuid, p_revision text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.mcp_validar_propuesta_rep(p_solicitud uuid, p_org uuid, p_pago uuid, p_original uuid, p_revision text) TO service_role;
 REVOKE ALL ON FUNCTION public.migrar_roles_legacy_dry_run() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.migrar_roles_legacy_dry_run() TO authenticated;
 GRANT ALL ON FUNCTION public.migrar_roles_legacy_dry_run() TO service_role;

@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
+import { conRep } from "./rep.ts";
 import { mcp } from "./handler.ts";
 import { loadMcpOAuth } from "./oauth.ts";
 
@@ -11,6 +12,7 @@ Deno.serve(wrapEdgeHandler("mcp-librecarga", async (req) => {
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) return new Response(null, { status: 503 });
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const descargar = async (ruta: string) => (await db.storage.from("facturas").download(ruta)).data;
   const local = Deno.env.get("LC_MCP_LOCAL_ORIGIN") ?? "";
   const base = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(local) ? local : "https://librecarga.com";
   try {
@@ -26,16 +28,16 @@ Deno.serve(wrapEdgeHandler("mcp-librecarga", async (req) => {
           p_args: args,
         });
         return { data, error: error?.message };
-      }, "contexto", (grant, invoke) => mcp(req, (_digest, action, args) => invoke(action, args), base, {
+      }, "contexto", (grant, invoke) => mcp(req, conRep((_digest, action, args) => invoke(action, args), descargar), base, {
         ...grant,
         tools: oauth.toolDescriptors,
       }));
     }
     if (path.includes("/oauth/")) return new Response(null, { status: 404 });
-    return await mcp(req, async (digest, action, args) => {
+    return await mcp(req, conRep(async (digest, action, args) => {
       const { data, error } = await db.rpc("mcp_servicio", { p_huella: digest, p_accion: action, p_datos: args });
       return { data, error: error?.message };
-    }, base);
+    }, descargar), base);
   } catch {
     return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
   }

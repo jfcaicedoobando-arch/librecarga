@@ -4,24 +4,19 @@ import { withFacturapiTimeout, type FacturapiClientResolved } from "../_shared/f
 import { obtenerEvidenciaTimbradoIsr } from "../_shared/evidenciaTimbradoIsr.ts";
 import { prepararSolicitudTimbradoIsr } from "../_shared/solicitarTimbradoIsr.ts";
 import { descargarAcuseCancelacion } from "../_shared/descargarAcuse.ts";
-import { prepararSustitucion, validarSustituto, type Cobro } from "./documentoSustituto.ts";
+import { prepararSustitucion, revisionSustitucion, validarSustituto, type Cobro } from "../_shared/documentoSustituto.ts";
 import { pasoSustitucion, type Intento, type Pasos, type Solicitud } from "./pasosSustitucion.ts";
 
 const tabla = "sustituciones_rep";
-const columnas = "id,fase,revision,sustituto,proveedor_nuevo";
+const columnas = "id,fase,revision,sustituto,proveedor_nuevo,propuesta_mcp";
 type Json = (body: unknown, status?: number) => Response;
 
-async function huella(valor: unknown) {
-  const bytes = new TextEncoder().encode(JSON.stringify(valor));
-  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-    b => b.toString(16).padStart(2, "0")).join("");
-}
-
-function persistencia(db: SupabaseClient, pago: Cobro, actor: string, revision: string) {
+function persistencia(db: SupabaseClient, pago: Cobro, actor: string, revision: string, solicitud?: string) {
   return {
     async reservar(): Promise<Intento> {
       const { data, error } = await db.from(tabla).insert({ pago_id: pago.id,
         organization_id: pago.organization_id, version_pago: pago.updated_at, actor, revision,
+        ...(solicitud ? { propuesta_mcp: solicitud } : {}),
         original: pago.uuid_rep, proveedor_original: pago.facturapi_rep_id, respaldo_original: pago.rep_xml_backup_path,
       }).select(columnas).single();
       if (error || !data) throw new Error("reserva");
@@ -104,6 +99,17 @@ interface Entrada {
   id: string; org: string; s: Solicitud; json: Json;
 }
 
+async function validarPropuestaMcp(db: SupabaseClient, pago: Cobro, revision: string,
+  solicitud: string, actual: { propuesta_mcp?: string | null } | null) {
+  if (!solicitud || typeof solicitud !== "string") return false;
+  // Tras el inicio, expirar la propuesta no debe impedir concluir la operación fiscal.
+  if (actual) return actual.propuesta_mcp === solicitud;
+  const vigente = await db.rpc("mcp_validar_propuesta_rep", {
+    p_solicitud: solicitud, p_org: pago.organization_id, p_pago: pago.id, p_original: pago.uuid_rep, p_revision: revision,
+  });
+  return !vigente.error && vigente.data === true;
+}
+
 export async function sustituirRep({ db, sdk, actor, id, org, s, json }: Entrada) {
   const detener = (message: string) => json({ error: "sustitucion_rep", message }, 409);
   try {
@@ -122,12 +128,15 @@ export async function sustituirRep({ db, sdk, actor, id, org, s, json }: Entrada
     const { data: respaldo } = await db.storage.from("facturas").download(p.rep_xml_backup_path);
     if (!respaldo) return detener("Falta el XML de respaldo del REP original.");
     const propuesta = prepararSustitucion(p, f, await respaldo.text(), sdk.facturapiOrgId);
-    const revision = await huella([org, id, p.updated_at, p.facturapi_rep_id, sdk.facturapiOrgId, propuesta]);
+    const revision = await revisionSustitucion(p, sdk.facturapiOrgId, propuesta);
     const actual = await db.from(tabla).select(columnas).eq("organization_id", org).eq("pago_id", id)
       .eq("original", p.uuid_rep).neq("fase", "sin_timbre").maybeSingle();
     if (actual.error) return detener("No pudimos consultar el historial. Actualiza antes de continuar.");
+    if (s.propuestaMcp !== undefined && !await validarPropuestaMcp(db, p, revision, s.propuestaMcp, actual.data)) {
+      return detener("Propuesta vencida o modificada. Vuelve a revisar el cobro desde LibreCarga.");
+    }
     return json(await pasoSustitucion(s, { revision, propuesta, intento: actual.data,
-      ...persistencia(db, p, actor, revision), ...proveedor(db, p, sdk, propuesta, sdk.facturapiOrgId) }));
+      ...persistencia(db, p, actor, revision, s.propuestaMcp), ...proveedor(db, p, sdk, propuesta, sdk.facturapiOrgId) }));
   } catch (error) {
     return detener(errorSustitucion(error, s));
   }
