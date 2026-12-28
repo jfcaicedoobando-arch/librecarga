@@ -13607,6 +13607,10 @@ export type Database = {
         Args: { p_datos: Json; p_org: string }
         Returns: Json
       }
+      _mcp_correccion_cobro: {
+        Args: { args: Json; org_: string }
+        Returns: Json
+      }
       _mcp_detalle_bancario: {
         Args: { p_datos: Json; p_org: string }
         Returns: Json
@@ -13620,6 +13624,8 @@ export type Database = {
         }
         Returns: Json
       }
+      _mcp_documentos: { Args: { args: Json; org_: string }; Returns: Json }
+      _mcp_envios: { Args: { args: Json; org_: string }; Returns: Json }
       _mcp_estado_bancario: {
         Args: {
           e: Omit<
@@ -13634,6 +13640,18 @@ export type Database = {
             Database["public"]["Tables"]["lp_connections"]["Row"],
             Database["public"]["Tables"]["lp_connections"]["ComputedFields"]
           >
+        }
+        Returns: Json
+      }
+      _mcp_linea_pagina: {
+        Args: {
+          dpage: number
+          e: Omit<
+            Database["public"]["Tables"]["banco_evidencias"]["Row"],
+            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
+          >
+          event_: string
+          h: number
         }
         Returns: Json
       }

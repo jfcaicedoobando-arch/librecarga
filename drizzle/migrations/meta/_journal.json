@@ -1702,6 +1702,13 @@
       "when": 1798419600000,
       "tag": "0242_mcp_expediente",
       "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1798428048158,
+      "tag": "0243_comprobacion_aplicacion_0242",
+      "breakpoints": true
     }
   ]
 }
