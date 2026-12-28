@@ -79,6 +79,7 @@ export const bandeja = z.object({
       }),
     )
     .optional(),
+  fechasLotePendiente: z.array(z.string()).optional(),
   movimientos: z.array(
     base.extend({
       aplicado: z.number(),

@@ -43,12 +43,13 @@ export function EstadoConciliado({
   onVerPago: () => void;
   onDesconciliar: () => void;
 }) {
+  const revisar = tipo === "lote_cobro" && motivo?.includes("revisar lote:");
   return (
     <>
       <StatusBadge domain="conciliacion" status={estadoAuxiliar({ estado_conciliacion: "Conciliado", origen, hash_dedupe: hash })} />
-      {tipo === "lote_cobro" && motivo?.includes("revisar lote:") && (
+      {revisar && (
         <p role="alert" className="text-body-sm font-medium">
-          Revisa este lote. Se anuló una aplicación y el depósito conserva su importe completo.
+          Revisa este lote. Se anuló una aplicación y el depósito conserva su importe completo. Abre el detalle antes de vincularlo al PDF.
         </p>
       )}
       {tienePago ? (
@@ -63,7 +64,7 @@ export function EstadoConciliado({
       )}
       {tipo === "traspaso" ? <p className="text-body-sm text-muted-foreground">
         Movimiento de un traspaso entre cuentas propias. La salida, entrada y comisión se consultan en su detalle.
-      </p> : <Button variant="outline" size="sm" onClick={onDesconciliar} className="w-full">
+      </p> : <Button variant="outline" size="sm" disabled={revisar} onClick={onDesconciliar} className="w-full">
         Desconciliar
       </Button>}
       {tipo !== "traspaso" && <p className="text-body-sm text-muted-foreground">Desconciliar sólo retira el vínculo bancario. Conserva el pago y sus aplicaciones a facturas; no devuelve dinero ni anula el pago.</p>}

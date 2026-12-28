@@ -11,3 +11,9 @@ REVOKE ALL ON FUNCTION public._mcp_rep_banco(public.pagos_factura),public._mcp_r
  public._mcp_rep_guard(),public.mcp_validar_propuesta_rep(uuid,uuid,uuid,uuid,text)
  FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.mcp_validar_propuesta_rep(uuid,uuid,uuid,uuid,text) TO service_role;
+
+-- Privilegios independientes de revisión bancaria.
+REVOKE ALL ON FUNCTION public._lote_pendiente(uuid,uuid,uuid),public._guardar_vinculo_lote(),
+ public._lote_revision(uuid,uuid),public._lote_consultar(uuid,jsonb),public.banco_revisar_lote(uuid,text,text)
+ FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.banco_revisar_lote(uuid,text,text) TO authenticated;

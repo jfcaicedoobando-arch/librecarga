@@ -1,3 +1,4 @@
+import { datosLote } from "./revisionLote";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,17 +22,18 @@ const acceso = z.object({
 const conexiones = z.object({ empresa: z.string(), rfc: z.string(), accesos: z.array(acceso) });
 const credencial = z.object({ id, token: z.string().regex(/^lc_mcp_[a-f0-9]{64}$/), vence: z.string() });
 const bandeja = z.object({
-  solicitudes: z.array(z.object({ id, accion, fecha: z.string(), estado: z.string(), creada: z.string(), cuenta: id, alias: z.string() })),
+  solicitudes: z.array(z.object({ id, accion: accion.or(z.literal("corregir_lote")), fecha: z.string(), estado: z.string(), creada: z.string(), cuenta: id, alias: z.string() })),
 });
 const acuse = z.object({
   solicitud: id, fecha: z.string(), estado: z.enum(["registrada", "rechazada", "devuelta"]), motivo: z.string(),
   autor: id, responsable: id, version: z.string(), pago: id.nullish(), movimiento: id.nullish(),
+  anterior: z.number().optional(), actual: z.number().optional(),
   revision: z.number().nullish(), vinculo: id.nullish(),
   vinculos: z.array(z.object({ id, linea: id, movimiento: id, importe: z.number() })).optional(),
 });
 const detalle = z.object({
   id, version: z.string(), vence: z.string(), creada: z.string(), autor: id,
-  resumen: z.object({
+  resumen: z.union([datosLote.extend({ accion: z.literal("corregir_lote"), motivo: z.string() }), z.object({
     empresa: z.string(), accion, cuenta: id, banco: z.string(), ultimos: z.string(),
     fecha: z.string(), linea: id, referencia: z.string(), importe: z.number(), moneda: z.string(),
     destino: id.nullable(), documento: z.string().nullable(), tercero: z.string().nullable(),
@@ -44,7 +46,7 @@ const detalle = z.object({
       linea: id, movimiento: id, fecha: z.string(), fechaMovimiento: z.string(), importe: z.number(),
       importeBanco: z.number(), remanenteBanco: z.number(), remanenteAuxiliar: z.number(),
     })).optional(),
-  }),
+  })]),
   acuse: acuse.nullable(),
   puente: z.object({ estado: z.string(), pausa: z.boolean(), entrega: z.string().nullable(), poliza: z.string().nullable() }),
 });

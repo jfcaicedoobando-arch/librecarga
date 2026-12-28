@@ -17,6 +17,7 @@ import {
   BloqueMovimiento,
   BloquePago,
 } from "./DetallePagoSheet.parts";
+import { RevisionLote } from "./RevisionLote";
 import { CorregirCuentaCobro } from "./CorregirCuentaCobro";
 import { cobroDeDetalle } from "../domain/cobroVigente";
 import { BloqueAplicaciones } from "./DetallePagoAplicaciones";
@@ -79,6 +80,7 @@ function DetallePagoConvencional({ ref_pago, onOpenChange, desdeAuxiliar }: Prop
                 esAjuste={data.pago.es_ajuste}
               />
 
+              {data.tipo === "lote_cobro" && <RevisionLote lote={data.pago.id} />}
               {data.tipo === "cobro" && !data.pago.lote_id && !data.pago.es_ajuste && (
                 <CorregirCuentaCobro detalle={data} />
               )}

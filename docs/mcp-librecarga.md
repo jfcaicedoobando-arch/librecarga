@@ -48,3 +48,10 @@ Una sustitución conserva el cobro. No registres otro pago ni desvincules el ban
 ### Privacidad y reintentos
 
 Los listados bancarios omiten referencias libres para las claves y OAuth. Los errores de negocio incluyen `error`, `retryable` y `nextAction`. Si se desconoce el resultado de una preparación, recupera la solicitud con la credencial original y la misma clave de intento. Una renovación permite consultar las operaciones vigentes según el permiso actual, sin transferir las propuestas de otra credencial.
+
+### Corrección de un cobro en lote
+
+1. Usa `lc_revisar_lote_cobros` con `cuenta` y `fecha` (AAAA-MM-DD). Repite la consulta con el identificador `lote`. Lee el importe del auxiliar, las bajas, sus reemplazos y el detalle de los REP. Un lote equilibrado no requiere corrección.
+2. Con `bloqueo` nulo, usa `lc_preparar_correccion_lote` con esos tres campos, la `revision` recibida, un `motivo` de 10 a 400 caracteres y una `clave` UUID nueva. Reutiliza la clave solo para recuperar el mismo intento. Los importes se calculan en el servidor.
+3. Entrega el enlace de revisión al titular. Solo la sesión financiera autorizada decide en **Conciliación bancaria → Propuestas de IA**. La propuesta dura como máximo 30 minutos. Ante cualquier cambio de evidencia vuelve a consultar. Consulta el acuse con `lc_estado` y el `id` de la propuesta.
+4. También se puede revisar directamente en **Dinero → Estado de cuenta → Ver pago**. El ajuste exige que la conexión esté en pausa, el periodo esté abierto y cada baja tenga un reemplazo inequívoco sin vínculos activos con el PDF. Se respalda el movimiento en bitácora y se conserva la cabecera histórica del lote. Los cobros, REP, vínculos y pólizas se revisan por separado.

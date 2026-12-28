@@ -310,3 +310,115 @@ BEGIN
 END $test$;
 SELECT 'OK 0228';
 ROLLBACK;
+
+-- Pruebas aisladas de corrección del banco del cobro.
+BEGIN;
+SET LOCAL ROLE postgres;
+INSERT INTO public.organizations (id, nombre)
+VALUES ('aa280000-0000-4000-8000-000000000001', 'Regio Forwarding QA');
+INSERT INTO auth.users (id, email, raw_user_meta_data)
+VALUES ('aa280000-0000-4000-8000-000000000002', 'corregir-qa@example.test', '{"skip_auto_org":true}');
+INSERT INTO public.organization_members (organization_id, user_id, role)
+VALUES ('aa280000-0000-4000-8000-000000000001', 'aa280000-0000-4000-8000-000000000002', 'contador');
+INSERT INTO public.clientes (id, organization_id, nombre, email)
+VALUES ('aa280000-0000-4000-8000-000000000003', 'aa280000-0000-4000-8000-000000000001',
+        'Refacciones Industriales Regiomontanas', 'compras@example.test');
+INSERT INTO public.facturas (id, organization_id, cliente_id, cliente_nombre, numero,
+  subtotal, iva, total, moneda, metodo_pago, fecha_emision, fecha_vencimiento, estado)
+VALUES ('aa280000-0000-4000-8000-000000000004', 'aa280000-0000-4000-8000-000000000001',
+  'aa280000-0000-4000-8000-000000000003', 'Refacciones Industriales Regiomontanas', 'QA-COBRO-1',
+  1000, 0, 1000, 'MXN', 'PPD', public.fecha_negocio_mx() - 1, public.fecha_negocio_mx() + 30, 'Borrador');
+INSERT INTO public.conceptos_factura (factura_id, organization_id, descripcion, cantidad, precio_unitario, total, moneda)
+VALUES ('aa280000-0000-4000-8000-000000000004', 'aa280000-0000-4000-8000-000000000001',
+        'Coordinación logística Ningbo–Manzanillo', 1, 1000, 1000, 'MXN');
+UPDATE public.facturas SET estado = 'Emitida', uuid_fiscal = 'aa280000-0000-4000-8000-000000000005'
+WHERE id = 'aa280000-0000-4000-8000-000000000004';
+INSERT INTO public.cuentas_bancarias (id, organization_id, alias, banco, moneda,
+  saldo_inicial, fecha_saldo_inicial, activa)
+VALUES ('aa280000-0000-4000-8000-000000000006', 'aa280000-0000-4000-8000-000000000001',
+        'Cobros QA MXN', 'BBVA', 'MXN', 0, public.fecha_negocio_mx() - 30, true);
+INSERT INTO public.organizations (id,nombre) VALUES ('aa280000-0000-4000-8000-000000000020','Otro laboratorio');
+INSERT INTO public.cuentas_bancarias (id,organization_id,alias,banco,moneda,saldo_inicial,fecha_saldo_inicial)
+VALUES
+('aa280000-0000-4000-8000-000000000007','aa280000-0000-4000-8000-000000000001','Segunda','Otra','MXN',0,public.fecha_negocio_mx()-1),
+('aa280000-0000-4000-8000-000000000008','aa280000-0000-4000-8000-000000000001','Posterior','Otra','MXN',0,public.fecha_negocio_mx()),
+('aa280000-0000-4000-8000-000000000009','aa280000-0000-4000-8000-000000000001','Dólares','Otra','USD',0,public.fecha_negocio_mx()-1),
+('aa280000-0000-4000-8000-000000000010','aa280000-0000-4000-8000-000000000020','Ajena','Otra','MXN',0,public.fecha_negocio_mx()-1);
+INSERT INTO public.lp_connections(org,rfc,cutoff,state,conciliacion_2027)
+ VALUES('aa280000-0000-4000-8000-000000000001','AAA010101AAA',public.fecha_negocio_mx()-20,'paused',true);
+SELECT set_config('request.jwt.claims','{"sub":"aa280000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+-- Dos facturas, una baja y un cobro individual. Solo datos ficticios.
+SET LOCAL ROLE postgres;
+INSERT INTO public.user_roles(user_id,role) VALUES('aa280000-0000-4000-8000-000000000002','contador') ON CONFLICT DO NOTHING;
+UPDATE public.lp_connections SET company='empresa',credential='simulada',suspended=false,remote_suspended=false
+ WHERE org='aa280000-0000-4000-8000-000000000001';
+INSERT INTO public.facturas(id, organization_id, cliente_id, cliente_nombre, numero,subtotal,iva,total,moneda,metodo_pago,fecha_emision,fecha_vencimiento,estado)
+ SELECT 'aa280000-0000-4000-8000-000000000051',organization_id,cliente_id,cliente_nombre,'QA-LOTE-2',
+  subtotal,iva,total,moneda,metodo_pago,fecha_emision,fecha_vencimiento,'Borrador' FROM public.facturas WHERE id='aa280000-0000-4000-8000-000000000004';
+INSERT INTO public.conceptos_factura(factura_id,organization_id,descripcion,cantidad,precio_unitario,total,moneda)
+ VALUES ('aa280000-0000-4000-8000-000000000051','aa280000-0000-4000-8000-000000000001','Servicio de prueba',1,1000,1000,'MXN');
+UPDATE public.facturas SET estado='Emitida',uuid_fiscal=gen_random_uuid() WHERE id='aa280000-0000-4000-8000-000000000051';
+SET LOCAL ROLE authenticated;
+DO $ag05$
+DECLARE org_ uuid:='aa280000-0000-4000-8000-000000000001'; cuenta_ uuid:='aa280000-0000-4000-8000-000000000006';
+ dia date:=public.fecha_negocio_mx()-1; f uuid:='aa280000-0000-4000-8000-000000000004'; lote uuid; p uuid; reemplazo uuid;
+ v jsonb; k text; datos jsonb; solicitud jsonb; clave jsonb; acuse jsonb; msg text:='Cotejo de aplicaciones del laboratorio';
+BEGIN
+ v:=public.registrar_pago_cliente_lote(jsonb_build_object('cliente_id','aa280000-0000-4000-8000-000000000003',
+   'fecha_pago',dia,'importe_recibido',350,'moneda','MXN','forma_pago','03','cuenta_bancaria_id',cuenta_,
+   'request_id',gen_random_uuid(),'renglones',jsonb_build_array(jsonb_build_object('factura_id',f,'monto',100),
+    jsonb_build_object('factura_id','aa280000-0000-4000-8000-000000000051','monto',250))));
+ lote:=(v->>'lote_id')::uuid;
+ SELECT id INTO STRICT p FROM public.pagos_factura WHERE lote_id=lote AND factura_id=f;
+ PERFORM public.eliminar_pago_cliente(p,msg);
+ v:=public.banco_revisar_lote(lote,NULL,NULL);
+ IF v->>'bloqueo' IS DISTINCT FROM 'reemplazo' THEN RAISE EXCEPTION 'Debió bloquear la baja sin reemplazo %',v; END IF;
+ reemplazo:=(public.registrar_pago_factura_atomico(f,dia,100,'MXN',1,100,'03','QA-IND','',0,cuenta_,gen_random_uuid())->>'pago_id')::uuid;
+ v:=public.banco_revisar_lote(lote,NULL,NULL);
+ IF v->>'bloqueo' IS NOT NULL OR NOT v @> '{"auxiliar":350,"vigente":250,"diferencia":100,"bajas":1}'
+   OR public.saldo_cuenta_bancaria(cuenta_)<>450 THEN RAISE EXCEPTION 'Vista previa inesperada %',v; END IF;
+ BEGIN
+   PERFORM public.banco_revisar_lote(lote,repeat('0',64),msg); RAISE EXCEPTION 'Revisión caducada aceptada';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_REVISAR' THEN RAISE; END IF; END;
+ IF NOT (public.estado_cuenta_bancario(cuenta_,dia,dia)->'movimientos') @> jsonb_build_array(jsonb_build_object('pago_factura_lote_id',lote))
+   OR NOT (public.libro_pagos(dia,dia,org_)->'pagos') @> jsonb_build_array(jsonb_build_object('lote_id',lote,'cuenta_bancaria_id',cuenta_))
+ THEN RAISE EXCEPTION 'El auxiliar o el filtro perdió el lote'; END IF;
+ datos:=public.banco_operar(cuenta_,'revisar',jsonb_build_object('inicio',dia,'fin',dia));
+ IF datos->'movimientos'<>'[]'::jsonb OR datos->'fechasLotePendiente' IS DISTINCT FROM jsonb_build_array(dia)
+ THEN RAISE EXCEPTION 'Se ofrecieron candidatos duplicados %',datos; END IF;
+ k:=encode(sha256(convert_to(public.mcp_erp(org_,'crear','{"preparar":true}')->>'token','UTF8')),'hex');
+ SET LOCAL ROLE postgres;
+ IF NOT public._lote_pendiente(org_,lote,NULL) OR NOT public._lote_pendiente(org_,NULL,reemplazo)
+ OR has_function_privilege('authenticated','public._lote_revision(uuid,uuid)','EXECUTE')
+ OR has_function_privilege('service_role','public.banco_revisar_lote(uuid,text,text)','EXECUTE')
+ THEN RAISE EXCEPTION 'Faltan protecciones del lote'; END IF;
+ datos:=jsonb_build_object('cuenta',cuenta_,'fecha',dia,'lote',lote);
+ IF public.mcp_servicio(k,'consultar',datos||'{"vista":"lote_cobro"}') IS DISTINCT FROM v
+ THEN RAISE EXCEPTION 'La vista no coincide con el MCP'; END IF;
+ datos:=datos||jsonb_build_object('accion','corregir_lote','motivo',msg,'revision',v->>'revision','clave',gen_random_uuid());
+ solicitud:=public.mcp_servicio(k,'preparar',datos);
+ IF solicitud->>'id' IS NULL OR public.mcp_servicio(k,'preparar',datos) IS DISTINCT FROM solicitud
+ THEN RAISE EXCEPTION 'Preparación no idempotente %',solicitud; END IF;
+ clave:=jsonb_build_object('cuenta',cuenta_,'id',solicitud->>'id','version',solicitud->>'version','motivo',msg);
+ BEGIN
+   UPDATE public.pagos_factura SET notas='Revisión distinta' WHERE id=reemplazo;
+   SET LOCAL ROLE authenticated;
+   PERFORM public.mcp_erp(org_,'aprobar',clave); RAISE EXCEPTION 'Aceptó un reemplazo modificado';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_REVISAR' THEN RAISE; END IF; END;
+ SET LOCAL ROLE authenticated;
+ IF public.saldo_cuenta_bancaria(cuenta_)<>450 THEN RAISE EXCEPTION 'El MCP movió el saldo'; END IF;
+ acuse:=public.mcp_erp(org_,'aprobar',clave);
+ IF acuse#>>'{acuse,estado}' IS DISTINCT FROM 'registrada' OR public.saldo_cuenta_bancaria(cuenta_)<>350
+   OR public.mcp_erp(org_,'aprobar',clave) IS DISTINCT FROM acuse
+   OR public.banco_revisar_lote(lote,NULL,NULL)->>'bloqueo' IS DISTINCT FROM 'equilibrado'
+ THEN RAISE EXCEPTION 'Ajuste incorrecto o repetido %',acuse; END IF;
+ SET LOCAL ROLE postgres;
+ IF (SELECT count(*) FROM public.pagos_factura WHERE lote_id=lote)<>2
+ OR (SELECT count(*) FROM public.pagos_factura WHERE organization_id=org_ AND deleted_at IS NULL)<>2
+ OR NOT EXISTS(SELECT FROM public.bitacora_actividad WHERE entidad_id=lote AND accion='corregir_lote_cobro')
+ OR NOT EXISTS(SELECT FROM public.pagos_factura_lote WHERE id=lote AND monto_total=350)
+ OR public._lote_pendiente(org_,NULL,reemplazo)
+ THEN RAISE EXCEPTION 'Se perdió historial o quedó el bloqueo'; END IF;
+END $ag05$;
+ROLLBACK;

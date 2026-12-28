@@ -1,3 +1,4 @@
+import { ResumenLote } from "../ResumenLote";
 import { label, polizaDelAcuse } from "@/features/contabilidad";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatFechaHora } from "@/lib/formatters";
@@ -11,6 +12,7 @@ import { useDetalleMcp } from "../../hooks/useSolicitudesMcp";
 import type { DetalleMcp, SesionMcp } from "../../services/mcp";
 
 const acciones = {
+  corregir_lote: "Corregir importe del lote",
   cobro: "Registrar cobro y vincular",
   pago: "Registrar pago y vincular",
   vincular: "Vincular movimiento existente",
@@ -20,6 +22,12 @@ const acciones = {
 
 function Resumen({ propuesta }: { propuesta: DetalleMcp }) {
   const { resumen: r } = propuesta;
+  if (r.accion === "corregir_lote") return (
+    <div className="space-y-2">
+      <ResumenLote vista={r} />
+      <p className="break-words">Motivo propuesto · {r.motivo}</p>
+    </div>
+  );
   const importe = (v: number) => formatoImporteRevision(v, r.moneda);
   return (
     <div className="space-y-2 break-words">
@@ -61,7 +69,9 @@ function Acuse({ propuesta }: { propuesta: DetalleMcp }) {
       <p>Acuse {a.solicitud} · {formatFechaHora(a.fecha)}</p>
       <p>Responsable {a.responsable} · {a.motivo}</p>
       {a.pago && <p>Registro {a.pago}</p>}
-      {a.movimiento && <p>Movimiento {a.movimiento} · Vínculo {a.vinculo}</p>}
+      {a.actual != null && <p>Auxiliar corregido · {formatoImporteRevision(a.actual, propuesta.resumen.moneda)}</p>}
+      {a.movimiento && !a.vinculo && <p>Movimiento {a.movimiento}</p>}
+      {a.movimiento && a.vinculo && <p>Movimiento {a.movimiento} · Vínculo {a.vinculo}</p>}
       {a.revision && <p>Revisión {a.revision}</p>}
       {a.vinculos && (
         <ul className="list-disc space-y-1 pl-5">

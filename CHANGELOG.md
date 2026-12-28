@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.141] - 2026-12-28
+
+- **Tesorería.** Revisa cobros en lote desde el auxiliar y corrige importes duplicados con trazabilidad. El MCP puede proponer la corrección para su aprobación en LibreCarga.
+
 ## [13.824.140] - 2026-12-28
 
 - **Conector MCP.** Compara el REP con el cobro conciliado y prepara una propuesta para revisión desde la factura. Consulta la sustitución y el acuse sin emitir comprobantes ni cambiar movimientos desde el asistente.

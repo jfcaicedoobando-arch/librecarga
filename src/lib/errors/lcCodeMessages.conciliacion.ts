@@ -1,4 +1,10 @@
 export const LC_CODE_MESSAGES_CONCILIACION: Record<string, string> = {
+  LC_LOTE_AUXILIAR: "No se pudo actualizar el detalle del auxiliar. Comunícate con soporte.",
+  LC_LOTE_BANCO: "La revisión del lote en conciliación no está disponible. Comunícate con soporte.",
+  LC_LOTE_LIBRO: "No se pudo actualizar el libro de pagos. Comunícate con soporte.",
+  LC_LOTE_LIMITE: "El lote supera las 100 aplicaciones. Pide a Tesorería una revisión manual.",
+  LC_LOTE_ORIGEN: "No se identificó un movimiento único para el lote. Revisa la cuenta y el auxiliar con Tesorería.",
+  LC_LOTE_PENDIENTE: "El lote tiene una diferencia. Revisa el abono y sus reemplazos en el auxiliar antes de conciliar.",
   LC_PDF_CONTINUIDAD: "El saldo no coincide con el mes vecino o con el inicio operativo. Revisa los estados y la apertura.",
   LC_COBRO_DESTINO: "Revisa que la cuenta receptora esté activa y use la moneda del cobro.",
   LC_COBRO_ORIGEN: "Revisa la cuenta original y su moneda antes de cambiar el banco del cobro.",

@@ -21,6 +21,7 @@ export interface MovimientoEstadoCuenta {
   abono: number;
   estado_conciliacion: string;
   saldo_corrido: number;
+  pago_factura_lote_id?: string | null;
   pago_factura_id: string | null;
   pago_proveedor_id: string | null;
   anticipo_proveedor_id: string | null;
