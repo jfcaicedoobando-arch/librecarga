@@ -8,7 +8,8 @@ import { prepararSustitucion, revisionSustitucion, type Cobro } from "../_shared
 import { aplicaFiscal, calcularFiscalRep, mensajeFiscalRep } from "../_shared/fuenteFiscalRep.ts";
 import { correspondeAcuseRep } from "../_shared/acuseSustitucionRep.ts";
 import { comprobarIdentidadRep, vigenteSustituto } from "../_shared/estadoSustitucionRep.ts";
-import { conciliarLugarExpedicion } from "./lugarExpedicionRep.ts";
+import { compararMxn } from "./comparativoMxn.ts";
+import { revisionPendiente } from "./revisionPendiente.ts";
 import { pasoSustitucion, type Intento, type Pasos, type Solicitud } from "./pasosSustitucion.ts";
 
 const tabla = "sustituciones_rep";
@@ -38,8 +39,8 @@ function persistencia(db: SupabaseClient, pago: Cobro, actor: string, revision: 
   };
 }
 
-function proveedor(db: SupabaseClient, p: Cobro, sdk: FacturapiClientResolved,
-  propuesta: Pasos["propuesta"], orgPac: string) {
+function proveedor({ db, sdk }: Entrada, p: Cobro,
+  propuesta: Pasos["propuesta"], orgPac: string, revision: ReturnType<typeof revisionPendiente>) {
   const api = exigirInvoices(sdk.client, "retrieve", "list", "cancel");
   async function consultar(id: string, uuid: string) {
     const r = await withFacturapiTimeout("invoices.retrieve", api.retrieve(id));
@@ -51,15 +52,21 @@ function proveedor(db: SupabaseClient, p: Cobro, sdk: FacturapiClientResolved,
     async recuperar(clave) {
       const r = await withFacturapiTimeout("invoices.list", api.list({ external_id: clave, limit: 2 }));
       const [doc] = r.data;
-      if (r.data.length !== 1 || doc.external_id !== clave || !doc.id || !doc.uuid) return null;
+      if (r.data.length !== 1 || doc.external_id !== clave || !doc.id || !doc.uuid) {
+        revision.pendiente("referencia");
+        return null;
+      }
       return documento(await consultar(doc.id, doc.uuid));
     },
     async comprobar(remoto, claim) {
       if (!remoto.id || !remoto.uuid || remoto.id === p.facturapi_rep_id) return null;
       const evidencia = await obtenerEvidenciaTimbradoIsr({ admin: db, organizationId: p.organization_id,
         claim, remoto, apiKey: sdk.apiKey, ambiente: p.ambiente, facturapiOrgId: orgPac, tipo: "P", carpeta: "rep",
-        conciliar: xml => conciliarLugarExpedicion({ propuesta, claim, remoto, xml, sdk }) });
-      if (evidencia.estado !== "confirmado") return null;
+        conciliar: xml => revision.cotejar({ propuesta, claim, remoto, xml, sdk }) });
+      if (evidencia.estado !== "confirmado") {
+        revision.pendiente(evidencia.datos.motivo);
+        return null;
+      }
       return { proveedor_nuevo: remoto.id, sustituto: remoto.uuid, folio: remoto.folio_number, serie: remoto.series ?? "",
         timbrado: new Date().toISOString(), respaldo_nuevo: p.organization_id + "/rep/" + remoto.uuid.toUpperCase() + ".xml" };
     },
@@ -140,8 +147,9 @@ async function diagnostico({ db, s }: Entrada, emisor: string, p: Cobro, f: Fact
   if (!usaFiscal(s, p, f, actual)) {
     const respaldo = await descargar(p.rep_xml_backup_path);
     if (!respaldo) throw new Error("REP_XML");
-    const propuesta = prepararSustitucion(p, f, await respaldo.text(), emisor);
-    return { propuesta, revision: await revisionSustitucion(p, emisor, propuesta), fiscal: undefined };
+    const xml = await respaldo.text();
+    const propuesta = prepararSustitucion(p, f, xml, emisor);
+    return { propuesta, revision: await revisionSustitucion(p, emisor, propuesta), fiscal: undefined, xml, descargar };
   }
   const fuente = await db.rpc("rep_fuente_fiscal", { p_org: p.organization_id, p_pago: p.id, p_original: p.uuid_rep });
   if (fuente.error || !fuente.data || fuente.data.pago?.updated_at !== p.updated_at ||
@@ -155,20 +163,27 @@ export async function sustituirRep(entrada: Entrada) {
   try {
     const p = await obtenerPago(entrada);
     if (!p || !sdk.facturapiOrgId) return detener("Revisa la vigencia, el ambiente y el XML original del REP.");
-    const { data: f } = await db.from("facturas").select("uuid_fiscal,moneda,rfc_cliente,cliente_id,evaluacion_fiscal")
+    const { data: f } = await db.from("facturas").select("uuid_fiscal,moneda,rfc_cliente,cliente_id,evaluacion_fiscal,factura_xml_backup_path")
       .eq("organization_id", org).eq("id", p.factura_id).eq("metodo_pago", "PPD").eq("ambiente", p.ambiente)
       .in("estado", ["Emitida", "Pagada", "Vencida", "Parcialmente pagada"]).is("deleted_at", null).single();
     if (!f || f.evaluacion_fiscal != null) return detener("El perfil fiscal de esta factura requiere revisión de Contabilidad.");
     const actual = await db.from(tabla).select(columnas).eq("organization_id", org).eq("pago_id", id)
       .eq("original", p.uuid_rep).neq("fase", "sin_timbre").maybeSingle();
     if (actual.error) return detener("No pudimos consultar el historial. Actualiza antes de continuar.");
-    const { propuesta, revision, fiscal } = await diagnostico(entrada, sdk.facturapiOrgId, p, f, actual.data);
+    const datos = await diagnostico(entrada, sdk.facturapiOrgId, p, f, actual.data);
+    const { propuesta, revision, fiscal } = datos;
     if (s.propuestaMcp !== undefined && !await validarPropuestaMcp(db, p, revision, s.propuestaMcp, actual.data)) {
       return detener("Propuesta vencida o modificada. Vuelve a revisar el cobro desde LibreCarga.");
     }
-    return json(await pasoSustitucion(s, { revision, propuesta, intento: actual.data,
+    const cotejo = revisionPendiente();
+    const vista = await pasoSustitucion(s, { revision, propuesta, intento: actual.data,
       ...persistencia(db, p, actor, revision, { solicitud: s.propuestaMcp, fiscal }),
-      ...proveedor(db, p, sdk, propuesta, sdk.facturapiOrgId) }));
+      ...proveedor(entrada, p, propuesta, sdk.facturapiOrgId, cotejo) });
+    if (vista.fase === "preparada" && "xml" in datos) {
+      const comparativoMxn = await compararMxn({ ...datos, org, sdk, ruta: f.factura_xml_backup_path });
+      return json({ ...vista, comparativoMxn });
+    }
+    return json({ ...vista, pendiente: vista.fase === "emitiendo" ? cotejo.aviso : undefined });
   } catch (error) {
     if (s.sustitucion === "vista" && !s.propuestaMcp && error instanceof Error && error.message === "REP_TASA") {
       return json({ error: "REP_TASA", message: mensajeFiscalRep(error.message) }, 409);

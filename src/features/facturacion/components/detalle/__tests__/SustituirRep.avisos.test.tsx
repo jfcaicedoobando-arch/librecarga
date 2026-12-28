@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { revokeAuthOperations } from "@/lib/auth/authOperationScope";
 import { claveEstadosRep } from "../../../hooks/useEstadosRep";
@@ -137,8 +137,42 @@ describe("Avisos de sustitución del REP", () => {
     });
     const invalidar = abrir();
     fireEvent.click(await screen.findByText("Actualizar estado"));
-    await waitFor(() => expect(invalidar).toHaveBeenCalled());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Cambió la sesión");
+    expect(invalidar).not.toHaveBeenCalled();
     expect(totalAvisos()).toBe(0);
+  });
+
+  it.each([
+    ["preparada", "Timbrar sustituto", "emitido"],
+    ["emitido", "Solicitar cancelación del original", "cancelando"],
+  ] as const)("descarta la vista %s si cambia la sesión durante el envío", async (fase, boton, final) => {
+    let responder!: () => void;
+    const pendiente = new Promise<void>(resolve => { responder = resolve; });
+    invoke.mockResolvedValueOnce(respuesta(fase, fase === "emitido" ? nuevo : null))
+      .mockImplementationOnce(async () => { await pendiente; return respuesta(final, nuevo); });
+    const invalidar = abrir();
+    await autorizar(boton);
+    expect(invoke).toHaveBeenCalledTimes(2);
+    await act(async () => { revokeAuthOperations(); });
+    expect(screen.getByRole("alert")).toHaveTextContent("Vuelve a abrir el cobro");
+    expect(screen.queryByText(nuevo)).toBeNull();
+    await act(async () => { responder(); await pendiente; });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByText(boton)).toBeNull();
+    expect(screen.queryByText("Actualizar estado")).toBeNull();
+    expect(invalidar).not.toHaveBeenCalled();
+    expect(totalAvisos()).toBe(0);
+  });
+
+  it("descarta el permiso marcado aunque se pulse el botón antes de repintar la nueva sesión", async () => {
+    invoke.mockResolvedValueOnce(respuesta("preparada"));
+    abrir();
+    fireEvent.click(await screen.findByRole("checkbox"));
+    const boton = screen.getByText("Timbrar sustituto");
+    await act(async () => { revokeAuthOperations(); fireEvent.click(boton); });
+    expect(invoke).toHaveBeenCalledOnce();
+    expect(screen.getByRole("alert")).toHaveTextContent("Cambió la sesión");
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
   it.each([
