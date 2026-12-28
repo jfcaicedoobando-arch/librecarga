@@ -1,0 +1,157 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { revokeAuthOperations } from "@/lib/auth/authOperationScope";
+import { claveEstadosRep } from "../../../hooks/useEstadosRep";
+import type { VistaRep } from "../../../services/sustitucionRep";
+import { SustituirRep } from "../SustituirRep";
+
+const { invoke, avisos } = vi.hoisted(() => ({
+  invoke: vi.fn(),
+  avisos: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn() },
+}));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke } } }));
+vi.mock("sonner", () => ({ toast: avisos }));
+vi.mock("@/lib/observability/reportCaughtError", () => ({ reportCaughtError: vi.fn() }));
+
+const nuevo = "ABCDEF12-3456-4567-89AB-000000000000";
+function respuesta(fase: VistaRep["fase"], sustituto: string | null = null) {
+  return { data: {
+    fase, sustituto, original: "ORIGINAL", factura: "factura", revision: "r1",
+    moneda: "MXN", anterior: 23144.70, recibido: 23141.03, divisa: "USD", aplicado: 1356.45,
+    saldo: 0, equivalencia: 0.0586166649, parcialidad: 1, fecha: "2026-08-14",
+  } satisfies VistaRep };
+}
+function abrir() {
+  const cliente = new QueryClient();
+  const invalidar = vi.spyOn(cliente, "invalidateQueries");
+  render(<QueryClientProvider client={cliente}>
+    <SustituirRep id="cobro" uuid="original" factura="factura" folio="P21" cerrar={vi.fn()} />
+  </QueryClientProvider>);
+  return invalidar;
+}
+async function autorizar(boton: string) {
+  fireEvent.click(await screen.findByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: boton }));
+}
+const totalAvisos = () => Object.values(avisos).reduce((n, aviso) => n + aviso.mock.calls.length, 0);
+
+describe("Avisos de sustitución del REP", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    invoke.mockReset();
+  });
+
+  it("muestra un aviso por acción y reemplaza el pendiente al confirmar sin volver a timbrar", async () => {
+    invoke.mockResolvedValueOnce(respuesta("preparada")).mockResolvedValueOnce(respuesta("emitiendo"))
+      .mockResolvedValueOnce(respuesta("emitido", nuevo)).mockResolvedValueOnce(respuesta("cancelando", nuevo))
+      .mockResolvedValueOnce(respuesta("finalizada", nuevo));
+    const invalidar = abrir();
+    expect(await screen.findByText("Timbrar sustituto")).toBeDisabled();
+    expect(totalAvisos()).toBe(0);
+    expect(invalidar).not.toHaveBeenCalled();
+
+    await autorizar("Timbrar sustituto");
+    expect(await screen.findByText(/Falta confirmar el timbrado/)).toBeVisible();
+    expect(invalidar).toHaveBeenCalledWith({ queryKey: claveEstadosRep("factura") });
+    expect(avisos.warning).toHaveBeenCalledWith(expect.stringMatching(/pendiente/), expect.objectContaining({
+      description: expect.stringMatching(/REP P21.*No vuelvas a timbrar/),
+      position: "top-right",
+    }));
+    expect(totalAvisos()).toBe(1);
+    const id = avisos.warning.mock.calls[0][1].id;
+    expect(id).toBeTruthy();
+    fireEvent.click(screen.getByText("Actualizar estado"));
+    expect(await screen.findByText("Solicitar cancelación del original")).toBeDisabled();
+    expect(avisos.success).toHaveBeenCalledWith(expect.stringMatching(/sustituto timbrado.*ABCDEF12/), expect.objectContaining({
+      id, description: expect.stringMatching(/Falta cancelar el original/),
+    }));
+    expect(totalAvisos()).toBe(2);
+    await autorizar("Solicitar cancelación del original");
+    expect(await screen.findByText(/Falta confirmar la cancelación/)).toBeVisible();
+    expect(avisos.warning).toHaveBeenLastCalledWith(expect.stringMatching(/Cancelación.*pendiente/), expect.objectContaining({ id }));
+    expect(totalAvisos()).toBe(3);
+    fireEvent.click(screen.getByText("Actualizar estado"));
+    expect(await screen.findByText(/Sustitución completada/)).toBeVisible();
+    expect(avisos.success).toHaveBeenLastCalledWith(expect.stringMatching(/completada/), expect.objectContaining({
+      id, description: expect.stringMatching(/XML nuevo y el acuse/),
+    }));
+    expect(totalAvisos()).toBe(4);
+    expect(invoke.mock.calls.map(([, opciones]) => opciones.body.sustitucion))
+      .toEqual(["vista", "timbrar", "consultar", "cancelar", "consultar"]);
+  });
+
+  it.each([
+    ["emitiendo", "sin_timbre", null, /Timbrado.*rechazado/],
+    ["cancelando", "rechazada", nuevo, /Cancelación rechazada/],
+  ] as const)("abrir en %s es silencioso y la consulta avisa de %s", async (inicial, final, uuid, titulo) => {
+    invoke.mockResolvedValueOnce(respuesta(inicial, uuid)).mockResolvedValueOnce(respuesta(final, uuid));
+    abrir();
+    const consultar = await screen.findByText("Actualizar estado");
+    expect(totalAvisos()).toBe(0);
+    fireEvent.click(consultar);
+    await waitFor(() => expect(avisos.warning).toHaveBeenCalledOnce());
+    expect(avisos.warning.mock.calls[0][0]).toMatch(titulo);
+    expect(totalAvisos()).toBe(1);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("una respuesta perdida conserva el error en pantalla y dirige a consultar, sin reenviar", async () => {
+    const error = new Error("Sin respuesta");
+    invoke.mockResolvedValueOnce(respuesta("preparada")).mockRejectedValueOnce(error);
+    const invalidar = abrir();
+    await autorizar("Timbrar sustituto");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sin respuesta");
+    expect(avisos.error).toHaveBeenCalledWith(expect.stringMatching(/confirmar el timbrado/), expect.objectContaining({
+      description: expect.stringMatching(/Actualizar estado.*sin repetir/),
+      action: expect.objectContaining({ label: "Ver detalles" }),
+    }));
+    expect(totalAvisos()).toBe(1);
+    expect(screen.getByText("Actualizar estado")).toBeEnabled();
+    expect(screen.queryByText("Timbrar sustituto")).toBeNull();
+    expect(invalidar).toHaveBeenCalledWith({ queryKey: claveEstadosRep("factura") });
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it("la respuesta perdida de cancelación reemplaza el éxito previo y se recupera con la misma identidad", async () => {
+    invoke.mockResolvedValueOnce(respuesta("preparada")).mockResolvedValueOnce(respuesta("emitido", nuevo))
+      .mockRejectedValueOnce(new Error("Respuesta perdida")).mockResolvedValueOnce(respuesta("cancelando", nuevo));
+    abrir();
+    await autorizar("Timbrar sustituto");
+    expect(await screen.findByText("Solicitar cancelación del original")).toBeDisabled();
+    const id = avisos.success.mock.calls[0][1].id;
+    expect(id).toBeTruthy();
+    await autorizar("Solicitar cancelación del original");
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(avisos.error).toHaveBeenCalledWith(expect.stringMatching(/cancelación/), expect.objectContaining({ id }));
+    fireEvent.click(screen.getByText("Actualizar estado"));
+    expect(await screen.findByText(/Falta confirmar la cancelación/)).toBeVisible();
+    expect(avisos.warning).toHaveBeenCalledWith(expect.stringMatching(/pendiente/), expect.objectContaining({ id }));
+    expect(totalAvisos()).toBe(3);
+  });
+
+  it("no publica en otra sesión un aviso del pago que se estaba verificando", async () => {
+    invoke.mockResolvedValueOnce(respuesta("emitiendo")).mockImplementationOnce(async () => {
+      revokeAuthOperations();
+      return respuesta("emitido", nuevo);
+    });
+    const invalidar = abrir();
+    fireEvent.click(await screen.findByText("Actualizar estado"));
+    await waitFor(() => expect(invalidar).toHaveBeenCalled());
+    expect(totalAvisos()).toBe(0);
+  });
+
+  it.each([
+    ["desconocida", null], ["emitido", null], ["emitido", "original"], ["cancelando", ""],
+    ["rechazada", null], ["finalizada", "   "], ["preparada", nuevo],
+  ] as const)("no anuncia éxito ni pide autorización si la respuesta es %s con sustituto %s", async (fase, sustituto) => {
+    invoke.mockResolvedValueOnce(respuesta("emitiendo"))
+      .mockResolvedValueOnce({ data: { ...respuesta("emitiendo").data, fase, sustituto } });
+    abrir();
+    fireEvent.click(await screen.findByText("Actualizar estado"));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(avisos.error).toHaveBeenCalledOnce();
+    expect(totalAvisos()).toBe(1);
+  });
+});

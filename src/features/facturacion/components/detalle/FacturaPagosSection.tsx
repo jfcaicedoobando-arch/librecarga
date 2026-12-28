@@ -2,20 +2,20 @@
  * Historial de pagos, eliminación confirmada y cancelación de REP.
  * Reusa los hooks de lectura/mutación y el cálculo compartido de saldo.
  */
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
-import { formatCurrency } from "@/lib/formatters";
 import { usePagosFactura, useEliminarPagoFactura } from "@/features/facturacion/hooks";
 import { useNotasCreditoAplicadas, useSaldoFacturaServidor } from "@/features/facturacion/hooks/useSaldoFactura";
-import { calcularSaldoFactura } from "@/lib/financial/saldoFactura";
+import { calcularSaldoFactura, esEstadoSinSaldo } from "@/lib/financial/saldoFactura";
 import { useRegistrarActividad } from "@/features/auditoria";
 import { DialogPreviewCfdiPdf } from "@/features/facturacion/components/DialogPreviewCfdiPdf";
 import { DialogCancelarRep } from "@/features/facturacion/components/DialogCancelarRep";
 import { useCancelarRepController } from "@/features/facturacion/hooks/useCancelarRepController";
-import { FacturaPagosTabla, type PagoRow } from "./FacturaPagosTabla";
-import { FacturaPagosHeader } from "./FacturaPagosHeader";
+import type { PagoRow } from "./FacturaPagosTabla";
+import { HistorialPagos } from "./HistorialPagos";
+import { FacturaPagosHeader, ResumenPagos } from "./FacturaPagosHeader";
 import { FacturaEstadoInconsistenteAlert } from "./FacturaEstadoInconsistenteAlert";
 import { esEstadoInconsistente } from "./facturaEstadoInconsistente";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -37,10 +37,6 @@ interface Props {
   estadoFactura?: string;
   /** @deprecated Ahora el botón vive en `FacturaDetalleActionsBar`. */
   onRegistrarPago?: () => void;
-}
-
-function saldoClass(liquidada: boolean) {
-  return `text-section tabular-nums ${liquidada ? "text-success" : "text-accent"}`;
 }
 
 function mensajeBaja(lote?: string | null) {
@@ -75,17 +71,17 @@ export function FacturaPagosSection({
   const [pagoAEliminar, setPagoAEliminar] = useState<string | null>(null);
   const [pagoACancelar, setPagoACancelar] = useState<PagoRow | null>(null);
   const [previewRep, setPreviewRep] = useState<{ id: string; label: string } | null>(null);
+  const abrirPreview = useCallback((id: string, label: string) => setPreviewRep({ id, label }), []);
 
   const repController = useCancelarRepController(pagoACancelar, facturaId, facturaNumero);
 
   // El estado impide mostrar saldo por cobrar en facturas terminales.
-  const { saldo, pagado: totalPagado, liquidada: sinSaldo } = calcularSaldoFactura(
+  const resumen = calcularSaldoFactura(
     totalFactura, pagos, notasAplicadas, estadoFactura, saldoServidorQuery?.data,
   );
 
   const saldoDisponible = !isLoading && !lecturaFallida;
   const hayPagos = pagos.length > 0;
-  const liquidada = sinSaldo && hayPagos;
 
   const inconsistente = esEstadoInconsistente({
     isLoading,
@@ -116,7 +112,7 @@ export function FacturaPagosSection({
   return (
     <>
       <Card>
-        <FacturaPagosHeader hayPagos={saldoDisponible && hayPagos} liquidada={liquidada} />
+        <FacturaPagosHeader hayPagos={saldoDisponible && hayPagos && !esEstadoSinSaldo(estadoFactura)} liquidada={resumen.liquidada} />
         <CardContent className="space-y-3">
           {saldoDisponible && inconsistente && <FacturaEstadoInconsistenteAlert estadoFactura={estadoFactura} />}
           {lecturaFallida ? (
@@ -134,28 +130,15 @@ export function FacturaPagosSection({
           ) : !hayPagos ? (
             <HistorialVacio facturaId={facturaId} soloLectura={soloLectura} estadoFactura={estadoFactura} />
           ) : (
-            <FacturaPagosTabla
+            <HistorialPagos
               pagos={pagos} facturaId={facturaId} facturaNumero={facturaNumero} organizationId={organizationId}
               clienteNombre={clienteNombre} rfcCliente={rfcCliente}
               moneda={moneda} canEdit={canEdit} soloLectura={soloLectura}
               onEliminar={setPagoAEliminar} onCancelarRep={setPagoACancelar}
-              onPreviewRep={(id, label) => setPreviewRep({ id, label })}
+              onPreviewRep={abrirPreview}
             />
           )}
-          {saldoDisponible && (
-          <div className="border-t pt-3 grid grid-cols-2 gap-2">
-            <div>
-              <p className="text-overline font-medium">Pagado</p>
-              <p className="text-section tabular-nums">{formatCurrency(totalPagado, moneda)}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-overline font-medium">Saldo</p>
-              <p className={saldoClass(liquidada)}>
-                {formatCurrency(saldo, moneda)}
-              </p>
-            </div>
-          </div>
-          )}
+          {saldoDisponible && <ResumenPagos resumen={resumen} moneda={moneda} conNotas={notasAplicadas.length > 0} />}
         </CardContent>
       </Card>
 

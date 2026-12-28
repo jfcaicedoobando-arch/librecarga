@@ -75,6 +75,8 @@ export const facturas = {
   byOrg: (organizationId?: string | null) => ['facturas', organizationId] as const,
   detail: (id?: string | null) => ['facturas', 'detail', id] as const,
   pagos: (facturaId: string) => ['pagos_factura', facturaId] as const,
+  estadosRep: (facturaId: string, organizacion?: string) =>
+    ['pagos_factura', facturaId, 'sustituciones', ...(organizacion ? [organizacion] : [])] as const,
   pagosAll: ['pagos_factura'] as const,
   cobranza: (filtros?: unknown) => ['facturas', 'cobranza', filtros ?? null] as const,
   series: ['factura_series'] as const,

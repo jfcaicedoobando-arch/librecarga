@@ -8,21 +8,12 @@ import { formatCurrency, formatDate } from "@/lib/formatters";
 import { sumarMontos } from "@/lib/financial/financialUtils";
 import { nombreRep } from "./nombreRep";
 import { getErrorMessage } from "@/lib/errors";
+import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { invalidarTrasRep } from "../../hooks/invalidarRep";
+import { claveEstadosRep } from "../../hooks/useEstadosRep";
 import { solicitarSustitucion, TasaPendienteRep, type AccionSustitucion, type SoporteRep, type VistaRep } from "../../services/sustitucionRep";
 import { CapturaTasaRep, RevisionFiscalRep } from "./RevisionFiscalRep";
-
-const instrucciones: Record<VistaRep["fase"], string> = {
-  preparada: "El sustituto se vinculará al original con la clave 04.",
-  coincide: "El importe coincide con el cobro. Si necesitas corregir otro dato, solicita una revisión a Contabilidad.",
-  bloqueada: "Antes de timbrar, vincula el abono al cobro existente en Tesorería y revisa la fecha. No registres otro cobro.",
-  emitiendo: "Falta confirmar el timbrado o validar el XML. Actualiza el estado. Si persiste, pide a Contabilidad que revise el intento.",
-  sin_timbre: "El proveedor rechazó el timbrado. El original sigue vigente. Revisa los datos con Contabilidad.",
-  emitido: "XML verificado. Cancela solo el original con motivo 01.",
-  cancelando: "Falta confirmar la cancelación y guardar el acuse. Actualiza el estado sin repetir la solicitud.",
-  rechazada: "La cancelación fue rechazada o venció. Entrega ambos UUID a Contabilidad. No vuelvas a timbrar.",
-  finalizada: "Sustitución completada. Se guardaron el XML nuevo y el acuse. El cobro y su conciliación se conservaron.",
-};
+import { avisarErrorSustitucion, avisarSustitucion, instruccionRep } from "./avisosSustitucionRep";
 
 interface Props {
   id: string;
@@ -80,7 +71,7 @@ function IdentificadorRep({ tipo, uuid }: { tipo: "original" | "sustituto"; uuid
 function Comparacion({ v }: { v: VistaRep }) {
   return <div className="space-y-2">
     <p role="status" className="rounded-lg bg-muted p-3 text-body-sm">
-      {v.fiscal && v.fase === "coincide" ? "La factura y el REP coinciden. No se requiere una sustitución." : instrucciones[v.fase]}
+      {instruccionRep(v)}
     </p>
     <ComparacionImportes v={v} />
     <p className="text-body-sm">{formatDate(v.fecha)} · Parcialidad {v.parcialidad} · Aplicado {formatCurrency(v.aplicado, v.divisa)}
@@ -95,7 +86,7 @@ function Comparacion({ v }: { v: VistaRep }) {
   </div>;
 }
 
-function useSustitucion({ id, uuid, factura, propuestaMcp, alFinalizar }: Props) {
+function useSustitucion({ id, uuid, folio, factura, propuestaMcp, alFinalizar }: Props) {
   const qc = useQueryClient();
   const [vista, setVista] = useState<VistaRep>();
   const [acepta, setAcepta] = useState(false);
@@ -106,28 +97,36 @@ function useSustitucion({ id, uuid, factura, propuestaMcp, alFinalizar }: Props)
   const pendiente = useRef(false);
   const ejecutar = useCallback(async (accion: AccionSustitucion, anterior?: VistaRep, respaldo?: SoporteRep) => {
     if (pendiente.current) return;
+    const scope = captureAuthOperationScope();
     pendiente.current = true;
     setOcupado(true);
     setAcepta(false);
     setError("");
+    let finalizada = false;
     try {
       const resultado = await solicitarSustitucion(id, uuid, accion, anterior, { propuestaMcp, soporte: respaldo });
       setVista(resultado);
       setEditar(false);
       setSoporte(respaldo);
-      if (resultado.fase === "finalizada") {
+      finalizada = resultado.fase === "finalizada";
+      if (accion !== "vista" && scope.isCurrent()) avisarSustitucion(id, folio, resultado);
+      if (finalizada) {
         alFinalizar?.();
         invalidarTrasRep(qc, factura);
       }
     } catch (e) {
+      if (accion !== "vista" && scope.isCurrent()) avisarErrorSustitucion(id, accion, e);
       setError(getErrorMessage(e));
       setEditar(e instanceof TasaPendienteRep && !propuestaMcp);
       setVista(undefined);
     } finally {
       pendiente.current = false;
       setOcupado(false);
+      if (accion !== "vista" && factura && !finalizada) {
+        void qc.invalidateQueries({ queryKey: claveEstadosRep(factura) });
+      }
     }
-  }, [id, uuid, qc, factura, propuestaMcp, alFinalizar]);
+  }, [id, uuid, folio, qc, factura, propuestaMcp, alFinalizar]);
   useEffect(() => {
     let activo = true;
     void solicitarSustitucion(id, uuid, "vista", undefined, { propuestaMcp }).then(

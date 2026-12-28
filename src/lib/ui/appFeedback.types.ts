@@ -10,7 +10,12 @@
  */
 export type AnyToastFn = (props: never) => unknown;
 
-export interface ErrorNotifyOptions {
+interface ToastPlacement {
+  /** Un diálogo puede reservar la parte inferior para sus botones de confirmación. */
+  position?: "top-right" | "bottom-right";
+}
+
+export interface ErrorNotifyOptions extends ToastPlacement {
   step?: number;
   stepLabel?: string;
   phase?: string;
@@ -35,7 +40,7 @@ export interface ErrorNotifyOptions {
 }
 
 /** Opciones comunes para success/warning/info (todas con debug opcional). */
-export interface InfoNotifyOptions {
+export interface InfoNotifyOptions extends ToastPlacement {
   phase?: string;
   step?: number;
   errors?: Record<string, string>;
