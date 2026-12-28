@@ -5,7 +5,8 @@
  * v13.823.287 · Muestra "Cancelación en trámite" y permite actualizar el
  * estado ante el SAT sin esperar el cron de reconciliación.
  */
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { ContextoExterno } from "./contextoExterno";
 import { Eye, RotateCw, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FacturaDownloadButton } from "@/features/facturacion/components/FacturaDownloadButton";
@@ -131,6 +132,11 @@ export function PagoRepCell({
     />
   ) : null;
 
+  const externo = useContext(ContextoExterno);
+  if (externo) {
+    const verificado = externo.documentos.some(d => d.pago === pagoId);
+    return <span className="text-body text-muted-foreground">{verificado ? "REP externo verificado" : "REP por verificar"}</span>;
+  }
   if (estadoRep === "NoAplica") {
     return <span className="text-body text-muted-foreground">REP no aplica</span>;
   }

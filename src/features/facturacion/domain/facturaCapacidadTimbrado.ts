@@ -1,7 +1,7 @@
 /**
  * Fecha a partir de la cual el sistema tuvo capacidad de timbrar CFDI.
- * Facturas creadas antes de este corte fueron timbradas directamente en
- * el portal del SAT, por lo que no se puede/debe re-timbrar desde la app.
+ * Este límite técnico no determina el origen fiscal. El expediente de otro
+ * ERP se coteja de forma independiente y queda excluido del timbrado.
  */
 export const FECHA_INICIO_TIMBRADO_SISTEMA = "2026-07-01T00:00:00Z";
 

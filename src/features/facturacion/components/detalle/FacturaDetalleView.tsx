@@ -106,6 +106,7 @@ export function FacturaDetalleView(props: FacturaDetalleViewProps) {
             acuseCancelacionStatus={acuseCancelacionStatus}
             cancellationStatus={cancellationStatus}
             sinTimbrar={sinTimbrar}
+            externo={factura.externo}
             expediente={expedienteCabecera(factura, conceptosVivos)}
             embarqueId={factura.embarque_id}
             proformaId={factura.proforma_id}

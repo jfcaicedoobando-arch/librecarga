@@ -5,7 +5,10 @@ import { Label } from "@/components/ui/label";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatDate } from "@/lib/formatters";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
-import { centavos, fechaHistorica, libre, partida, resto, type AccionBanco, type Bandeja, type Linea } from "../domain/evidencia";
+import { centavos, fechaHistorica, libre, resto, type AccionBanco, type Bandeja, type Linea } from "../domain/evidencia";
+import { useRepartoCobros, type ParametrosReparto } from "../hooks/useRepartoCobros";
+import { useCobrosDelDia } from "../hooks/useCobrosDelDia";
+import { GruposCobros, SaldosDistribucion } from "./GruposCobros";
 
 function agrupar(opciones: Bandeja["movimientos"], l: Linea, montos: Record<string, string>, verOtros: boolean) {
   const coincide = (m: (typeof opciones)[number]) => m.fecha === l.fecha && libre(m) === resto(l);
@@ -42,39 +45,31 @@ function puedeCrear(coincidencias: number, invalida: boolean, total: number) {
   return !coincidencias && !invalida && !total;
 }
 
-export function DistribuirEvidencia({
-  linea: l,
-  datos,
-  enviar,
-  detalle,
-  aclaracion,
-  captura,
-}: {
+interface Props extends ParametrosReparto {
+  avisoId?: string;
+  expediente?: (partidas: { movimiento: string; importe: number }[]) => ReactNode;
   captura?: ReactNode;
-  linea: Linea;
-  datos: Bandeja;
   enviar: (tipo: AccionBanco, datos: object) => void;
-  detalle: string;
-  aclaracion: boolean;
-}) {
-  const [montos, aplicar] = useState<Record<string, string>>({});
+}
+
+export function DistribuirEvidencia(props: Props) {
+  const { cuenta, datos, linea } = props;
+  if (!distribuible(datos, linea)) return null;
+  return cuenta && linea.importe > 0 && (!datos.cierre || datos.cierre < linea.fecha)
+    ? <ConLibro {...props} cuenta={cuenta} /> : <Reparto {...props} />;
+}
+
+function ConLibro(props: Props & { cuenta: string }) {
+  const libro = useCobrosDelDia(props.cuenta, props.linea.fecha);
+  return <Reparto {...props} libro={libro} />;
+}
+
+function Reparto(props: Props & { libro?: ReturnType<typeof useCobrosDelDia> }) {
+  const { linea: l, datos, enviar, detalle, captura, expediente, libro } = props;
   const [verOtros, mostrarOtros] = useState(false);
-  const opciones = datos.movimientos.filter(
-    (m) => libre(m) > 0 && !fechaHistorica(datos, m.fecha) && Math.sign(m.importe) === Math.sign(l.importe),
-  );
+  const { opciones, montos, sugerencia, opcionesGrupo, cambio, partidas, total, saldo, disponible,
+    faltaSoporte, invalida, sinConfirmar, sugerir, manual, limpiar, confirmar } = useRepartoCobros(props);
   const { primeras, otras, desplegado, mostrarMas } = agrupar(opciones, l, montos, verOtros);
-  const partidas = opciones
-    .filter((m) => Number(montos[m.id]) > 0)
-    .map((m) => partida(l, m, Number(montos[m.id]), detalle));
-  const total = partidas.reduce((a, x) => a + centavos(x.importe), 0);
-  const saldo = resto(l) - total;
-  const invalida =
-    l.revision?.aclaracion ||
-    aclaracion ||
-    opciones.some(
-      (m) => montos[m.id] && (!/^\d+(?:\.\d{1,2})?$/.test(montos[m.id]) || centavos(+montos[m.id]) > libre(m)),
-    );
-  if (!distribuible(datos, l)) return null;
   const confirmacion = etiqueta(total, saldo, partidas.length, l.importe, datos.moneda);
   return (
     <section className="space-y-2 rounded-md border p-3" aria-label="Vincular con el auxiliar">
@@ -86,7 +81,14 @@ export function DistribuirEvidencia({
         </span>
       </p>
       <AvisoLote datos={datos} linea={l} />
+      <p className="tabular-nums">Pendiente actual del PDF {formatoImporteRevision(resto(l) / 100, datos.moneda)}</p>
       <p>Revisa la referencia y la contraparte antes de elegir uno o varios apuntes.</p>
+      {libro?.isError && <p role="status">No se pudo consultar el libro de pagos. Revisa los apuntes manualmente.</p>}
+      <GruposCobros {...opcionesGrupo} moneda={datos.moneda} seleccion={sugerencia} elegir={sugerir} />
+      {cambio && <p role="alert">Cambió el grupo. Revisa los cobros y vuelve a seleccionarlos.</p>}
+      {Object.values(montos).some(Boolean) && (
+        <Button type="button" size="sm" variant="ghost" onClick={limpiar}>Limpiar reparto</Button>
+      )}
       {primeras.length > 0 && (
         <p className="text-body-sm font-medium">
           Misma fecha e importe disponible · {primeras.length}
@@ -96,7 +98,7 @@ export function DistribuirEvidencia({
       {!opciones.length && (
         <p>Sin apuntes disponibles. Comprueba la cuenta y la fecha o registra una aclaración.</p>
       )}
-      <div className="max-h-52 overflow-auto overscroll-contain">
+      <div className="max-h-80 overflow-auto overscroll-contain">
         {(desplegado ? [...primeras, ...otras] : primeras).map((m) => {
           const actual = partidas.find((partida) => partida.movimiento === m.id)?.importe ?? 0;
           const disponible = Math.max(0, Math.min(libre(m), saldo + centavos(actual)));
@@ -118,11 +120,11 @@ export function DistribuirEvidencia({
                   max={libre(m) / 100}
                   step="0.01"
                   value={montos[m.id] ?? ""}
-                  onChange={(e) => aplicar({ ...montos, [m.id]: e.target.value })}
+                  onChange={(e) => manual(m.id, e.target.value)}
                 />
                 <Button type="button" size="sm" variant="outline"
                   disabled={!disponible || centavos(actual) === disponible}
-                  onClick={() => aplicar({ ...montos, [m.id]: String(disponible / 100) })}>
+                  onClick={() => manual(m.id, String(disponible / 100))}>
                   Aplicar {formatoImporteRevision(disponible / 100, datos.moneda)}
                 </Button>
               </div>
@@ -135,11 +137,13 @@ export function DistribuirEvidencia({
           {verOtros ? "Ocultar otros apuntes" : `Otros apuntes para distribuir (${otras.length})`}
         </Button>
       )}
-      <p className="tabular-nums">Por aplicar {formatoImporteRevision(saldo / 100, datos.moneda)}</p>
+      <SaldosDistribucion saldo={saldo} disponible={disponible} moneda={datos.moneda} />
+      {expediente?.(partidas)}
+      {faltaSoporte && <p role="status">Completa el expediente para vincular el grupo.</p>}
       <AyudaConfirmar total={total} detalle={detalle} />
       <Button type="button" className="h-auto min-h-11 max-w-full whitespace-normal"
-        disabled={invalida || !detalle.trim() || !total || saldo < 0}
-        onClick={() => enviar("confirmar", { modo: "remesa", partidas })}
+        disabled={invalida || sinConfirmar}
+        onClick={() => void confirmar(() => enviar("confirmar", { modo: "remesa", partidas, ...(sugerencia && { expediente: true, avisoId: props.avisoId }) }))}
       >
         {confirmacion}
       </Button>
