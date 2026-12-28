@@ -9621,6 +9621,81 @@ export type Database = {
           },
         ]
       }
+      mcp_propuestas_rep: {
+        Row: {
+          acceso: string
+          clave: string
+          creado: string
+          cuenta: string
+          id: string
+          organization_id: string
+          original: string
+          pago_id: string
+          revision: string
+          vence: string
+          version_banco: string
+          version_pago: string
+        }
+        ComputedFields: never
+        Insert: {
+          acceso: string
+          clave: string
+          creado?: string
+          cuenta: string
+          id?: string
+          organization_id: string
+          original: string
+          pago_id: string
+          revision: string
+          vence: string
+          version_banco: string
+          version_pago: string
+        }
+        Update: {
+          acceso?: string
+          clave?: string
+          creado?: string
+          cuenta?: string
+          id?: string
+          organization_id?: string
+          original?: string
+          pago_id?: string
+          revision?: string
+          vence?: string
+          version_banco?: string
+          version_pago?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_propuestas_rep_acceso_fkey"
+            columns: ["acceso"]
+            isOneToOne: false
+            referencedRelation: "mcp_accesos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mcp_propuestas_rep_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "pagos_factura"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mcp_propuestas_rep_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "v_pagos_rep_pendientes"
+            referencedColumns: ["pago_id"]
+          },
+          {
+            foreignKeyName: "mcp_propuestas_rep_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "v_reps_historico"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mcp_solicitudes: {
         Row: {
           acceso: string
@@ -10032,9 +10107,10 @@ export type Database = {
           tipo_cambio: number
           updated_at: string
           uuid_rep: string | null
+          _mcp_rep_banco: Json | null
           _refact_validar_abono: undefined | null
         }
-        ComputedFields: "_refact_validar_abono"
+        ComputedFields: "_mcp_rep_banco" | "_refact_validar_abono"
         Insert: {
           ambiente?: Database["public"]["Enums"]["ambiente_facturapi"] | null
           client_request_id?: string | null
@@ -12228,6 +12304,7 @@ export type Database = {
           organization_id: string
           original: string
           pago_id: string
+          propuesta_mcp: string | null
           proveedor_nuevo: string | null
           proveedor_original: string
           respaldo_nuevo: string | null
@@ -12252,6 +12329,7 @@ export type Database = {
           organization_id: string
           original: string
           pago_id: string
+          propuesta_mcp?: string | null
           proveedor_nuevo?: string | null
           proveedor_original: string
           respaldo_nuevo?: string | null
@@ -12275,6 +12353,7 @@ export type Database = {
           organization_id?: string
           original?: string
           pago_id?: string
+          propuesta_mcp?: string | null
           proveedor_nuevo?: string | null
           proveedor_original?: string
           respaldo_nuevo?: string | null
@@ -12306,6 +12385,13 @@ export type Database = {
             columns: ["pago_id"]
             isOneToOne: false
             referencedRelation: "v_reps_historico"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sustituciones_rep_propuesta_mcp_fkey"
+            columns: ["propuesta_mcp"]
+            isOneToOne: true
+            referencedRelation: "mcp_propuestas_rep"
             referencedColumns: ["id"]
           },
         ]
@@ -13751,6 +13837,39 @@ export type Database = {
         Returns: Json
       }
       _mcp_perfil: { Args: { p_actor: string; p_org: string }; Returns: Json }
+      _mcp_rep_banco: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["pagos_factura"]["Row"],
+            Database["public"]["Tables"]["pagos_factura"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _mcp_rep_estado: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["mcp_accesos"]["Row"],
+            Database["public"]["Tables"]["mcp_accesos"]["ComputedFields"]
+          >
+          datos: Json
+        }
+        Returns: Json
+      }
+      _mcp_rep_fuente: {
+        Args: { cuenta_: string; org_: string; original_: string }
+        Returns: Json
+      }
+      _mcp_rep_preparar: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["mcp_accesos"]["Row"],
+            Database["public"]["Tables"]["mcp_accesos"]["ComputedFields"]
+          >
+          d: Json
+        }
+        Returns: Json
+      }
       _mcp_resumen: { Args: { p_datos: Json; p_org: string }; Returns: Json }
       _mcp_resumen_0220: {
         Args: { p_datos: Json; p_org: string }
@@ -17335,6 +17454,16 @@ export type Database = {
       mcp_servicio: {
         Args: { p_accion: string; p_datos: Json; p_huella: string }
         Returns: Json
+      }
+      mcp_validar_propuesta_rep: {
+        Args: {
+          p_org: string
+          p_original: string
+          p_pago: string
+          p_revision: string
+          p_solicitud: string
+        }
+        Returns: boolean
       }
       migrar_roles_legacy_dry_run: {
         Args: Record<PropertyKey, never>

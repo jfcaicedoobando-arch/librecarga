@@ -1730,6 +1730,13 @@
       "when": 1798441800000,
       "tag": "0246_mcp_sustitucion_rep",
       "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1798444510099,
+      "tag": "0247_comprobacion_aplicacion_0246",
+      "breakpoints": true
     }
   ]
 }
