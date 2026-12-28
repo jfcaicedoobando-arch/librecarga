@@ -58,7 +58,8 @@ async function simular(opts: { previo?: object; siguiente?: object; recibo?: str
       if (opts.falla) return Promise.resolve(Response.json({ message: "cambio" }, { status: 400 }));
       return Promise.resolve(Response.json(opts.carrera ? [] : [{ id: s.id }]));
     }
-    if (ruta.endsWith("organization_members")) return Promise.resolve(Response.json([{ user_id: "usuario", organization_id: "org" }]));
+    if (ruta.endsWith("user_roles")) return Promise.resolve(Response.json([]));
+    if (ruta.endsWith("organization_members")) return Promise.resolve(Response.json([{ role: "contador" }]));
     return Promise.resolve(Response.json({ Key: "acuse" }));
   });
   const ctx: ReconcileCtx = {
@@ -118,7 +119,7 @@ Deno.test("Sin acuse correcto o sustituto vigente · no hay respaldo, canje ni a
 Deno.test("Aceptada · respalda, confirma el mismo intento y avisa sólo tras el canje", async () => {
   const r = await simular();
   assert.deepEqual(r.lecturas, ["viejo", "nuevo", "GET acuse"]);
-  const [respaldo, cambio, , aviso] = r.peticiones;
+  const [respaldo, cambio, , , aviso] = r.peticiones;
   const ruta = "org/rep/" + s.original.toUpperCase() + "-acuse.xml";
   assert(respaldo.url.endsWith(ruta));
   assert.equal(cambio.method, "PATCH");
@@ -133,6 +134,16 @@ Deno.test("Aceptada · respalda, confirma el mismo intento y avisa sólo tras el
   assert(datos.cerrado);
   assert(aviso.url.endsWith("notificaciones_internas?on_conflict=id"));
   assert.equal(r.resumen.aceptadas, 1);
+});
+
+Deno.test("Datos contradictorios del proveedor no cierran ni rechazan un intento", async () => {
+  for (const previo of [{ cancellation_status: "rejected" }, { cancellation: { motive: "01", substitutionUUID: [s.sustituto] } },
+    { status: "valid", cancellation_status: "expired", cancellation: { motive: "02" } },
+    { status: "valid", cancellation_status: "rejected", cancellation: { substitutionUUID: s.original } }]) {
+    const r = await simular({ previo });
+    assert.equal(r.resumen.sustituciones?.inconclusa, 1);
+    assert(r.peticiones.every(req => req.url.includes("/bitacora_actividad")));
+  }
 });
 
 Deno.test("Rechazo o vencimiento · sólo cambia la fase, una carrera o bloqueo de BD no genera avisos", async () => {

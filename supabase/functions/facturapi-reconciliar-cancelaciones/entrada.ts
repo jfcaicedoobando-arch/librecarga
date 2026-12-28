@@ -85,7 +85,7 @@ function repartirRoundRobin<A, B, C, D = never>(
   return { facturas: outFacturas, notasCredito: outNc, reps: outReps, sustituciones: outSustituciones };
 }
 
-async function sustitucionesEnTramite(supabase: SupabaseClient): Promise<SustitucionPendiente[]> {
+async function sustitucionesEnTramite(supabase: SupabaseClient): Promise<SustitucionPendiente[] | null> {
   try {
     return await cargarSustituciones(supabase, FETCH_LIMIT);
   } catch {
@@ -94,7 +94,7 @@ async function sustitucionesEnTramite(supabase: SupabaseClient): Promise<Sustitu
     await captureEdgeMessage(aviso, "error", {
       fn: "facturapi-reconciliar-cancelaciones",
     }).catch(() => console.warn(aviso));
-    return [];
+    return null;
   }
 }
 
@@ -108,7 +108,7 @@ async function sustitucionesEnTramite(supabase: SupabaseClient): Promise<Sustitu
  */
 export async function cargarPendientes(
   supabase: SupabaseClient,
-): Promise<{ ok: true; data: Pendientes } | { ok: false; res: Response }> {
+): Promise<{ ok: true; data: Pendientes; errorSustituciones: boolean } | { ok: false; res: Response }> {
   const { data: pendientes, error: fetchErr } = await supabase
     .from("facturas")
     .select("id, organization_id, facturapi_id, ambiente, cancellation_status, sustituida_por, reconciliacion_checked_at")
@@ -159,15 +159,16 @@ export async function cargarPendientes(
     return { ok: false, res: jsonResponse({ error: "db_fetch_failed", detail: repFetchErr.message }, 500) };
   }
 
+  const sustituciones = await sustitucionesEnTramite(supabase);
   const repartido = repartirRoundRobin(
     pendientes ?? [],
     ncPendientes ?? [],
     repPendientes ?? [],
     PRESUPUESTO_GLOBAL,
-    await sustitucionesEnTramite(supabase),
+    sustituciones ?? [],
   );
 
-  return { ok: true, data: repartido };
+  return { ok: true, data: repartido, errorSustituciones: sustituciones === null };
 }
 
 /** Sólo para tests: expone el reparto round-robin puro. */

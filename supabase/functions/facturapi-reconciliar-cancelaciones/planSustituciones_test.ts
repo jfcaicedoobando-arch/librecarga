@@ -73,5 +73,6 @@ Deno.test("Plan · un fallo al cargar sustituciones conserva las tres colas ordi
   });
   const pendientes = await cargarPendientes(db);
   assert(pendientes.ok);
+  assert.equal(pendientes.errorSustituciones, true);
   assert.deepEqual(planificarTareas(pendientes.data).map(t => t.doc.id), ["facturas", "factura_notas_credito", "pagos_factura"]);
 });

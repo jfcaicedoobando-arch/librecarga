@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
+import { authorizeOrgRole, ROLES_COBRANZA_FISCAL } from "../_shared/auth.ts";
 
 interface Sustitucion {
   id: string;
@@ -24,13 +25,7 @@ export async function avisarSustitucion(
 ): Promise<void> {
   let etapa = "membresia";
   try {
-    const limite = AbortSignal.timeout(5_000);
-    const { data, error } = await db.from("organization_members")
-      .select("user_id,organization_id")
-      .eq("organization_id", s.organization_id).eq("user_id", s.cancela)
-      .abortSignal(limite).maybeSingle();
-    if (error) throw error;
-    if (!data || data.user_id !== s.cancela || data.organization_id !== s.organization_id) return;
+    if (!await authorizeOrgRole(db, s.cancela, s.organization_id, ROLES_COBRANZA_FISCAL)) return;
 
     etapa = "notificacion";
     const folio = (s.serie?.trim() ?? "") + s.folio;
@@ -48,7 +43,7 @@ export async function avisarSustitucion(
       enlace: `/facturacion/${s.factura_id}?tab=cobros#cobro-${s.pago_id}`,
       entidad_tipo: "sustitucion_rep",
       entidad_id: s.id,
-    }, { onConflict: "id", ignoreDuplicates: true }).abortSignal(limite);
+    }, { onConflict: "id", ignoreDuplicates: true }).abortSignal(AbortSignal.timeout(5_000));
     if (aviso.error) throw aviso.error;
   } catch {
     console.error("[reconciliar-cancelaciones] fallo_aviso_sustitucion_rep", { etapa, resultado });
