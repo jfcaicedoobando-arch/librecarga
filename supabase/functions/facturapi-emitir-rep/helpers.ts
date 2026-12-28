@@ -251,7 +251,7 @@ export function validateRepContext(ctx: PagoContext): RepValidationIssue[] {
  * no el TC histórico de emisión. La verificación impide alterar Monto por redondeo.
  * Referencia: docs.facturapi.io/redocusaurus/api-es.yaml, PaymentInput (2026-10-05).
  */
-export function equivalenciaDelCobro(ctx: PagoContext): number | null {
+export function equivalenciaDelCobro(ctx: { monto: number; moneda: string; documento_relacionado: { moneda_dr: string; imp_pagado: number } }): number | null {
   const recibido = round2(ctx.monto);
   const aplicado = round2(ctx.documento_relacionado.imp_pagado);
   if (!Number.isFinite(recibido) || !Number.isFinite(aplicado) || recibido <= 0 || aplicado <= 0) return null;

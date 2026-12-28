@@ -71,7 +71,7 @@ export function useCancelarRepController(
     if (inFlightRef.current) return null;
     inFlightRef.current = true;
     try {
-      const res = await cancelar.mutateAsync({ pagoId: pago.id, motivo });
+      const res = await cancelar.mutateAsync({ pagoId: pago.id, motivo, uuidActual: pago.uuid_rep ?? undefined });
 
       if (res.uncertain) {
         invalidarQueries();

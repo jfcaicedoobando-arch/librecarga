@@ -1,4 +1,6 @@
-import { Ban, Ellipsis, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { SustituirRep } from "./SustituirRep";
+import { Ban, Replace, Ellipsis, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
@@ -12,6 +14,7 @@ interface Props {
 }
 
 export function AccionesPagoFactura({ pago, onEliminar, onCancelarRep }: Props) {
+  const [sustituir, setSustituir] = useState<{ uuid: string; folio: string } | null>(null);
   const estado = (pago.rep_cancellation_status ?? "").toLowerCase();
   const vigente = !!pago.uuid_rep && !pago.rep_cancelado_en && estado !== "accepted";
   const verificando = vigente && ["pending", "verifying"].includes(estado);
@@ -26,6 +29,10 @@ export function AccionesPagoFactura({ pago, onEliminar, onCancelarRep }: Props) 
         {vigente && <DropdownMenuLabel className="font-normal text-muted-foreground">
           {verificando ? "Cancelación en revisión ante el SAT." : "Cancela el REP antes de eliminar el pago."}
         </DropdownMenuLabel>}
+        {vigente && !verificando && pago.estado_rep === "Timbrado" && <DropdownMenuItem
+          className="min-h-11" onSelect={() => setSustituir({ uuid: pago.uuid_rep!, folio: [pago.serie_rep, pago.folio_rep].join("") })}>
+          <Replace aria-hidden className="size-4" />Sustituir REP
+        </DropdownMenuItem>}
         {vigente && !verificando && <DropdownMenuItem className="min-h-11 text-destructive" onSelect={() => onCancelarRep(pago)}>
           <Ban aria-hidden className="size-4" />Cancelar REP ante el SAT
         </DropdownMenuItem>}
@@ -36,5 +43,7 @@ export function AccionesPagoFactura({ pago, onEliminar, onCancelarRep }: Props) 
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    {sustituir && <SustituirRep key={pago.id} id={pago.id} uuid={sustituir.uuid}
+      factura={pago.factura_id} folio={sustituir.folio} cerrar={() => setSustituir(null)} />}
   </div>;
 }

@@ -102,11 +102,11 @@ export function useCancelarRep(
   const inFlightRef = useRef(false);
   return useMutation({
     mutationKey: queryKeys.facturacion.cancelarRep,
-    mutationFn: async (vars: { pagoId: string; motivo: MotivoCancelacionSat; sustituyeUuid?: string }) => {
+    mutationFn: async (vars: { pagoId: string; motivo: MotivoCancelacionSat; sustituyeUuid?: string; uuidActual?: string }) => {
       if (inFlightRef.current) throw new RepOperacionEnCursoError("Ya hay una cancelación de REP en curso.");
       inFlightRef.current = true;
       try {
-        return await cancelarRep(vars.pagoId, vars.motivo, vars.sustituyeUuid);
+        return await cancelarRep(vars.pagoId, vars.motivo, vars.sustituyeUuid, vars.uuidActual);
       } finally {
         inFlightRef.current = false;
       }

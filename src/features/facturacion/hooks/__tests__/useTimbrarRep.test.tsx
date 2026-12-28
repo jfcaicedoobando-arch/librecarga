@@ -128,7 +128,7 @@ describe("useCancelarRep", () => {
     result.current.mutate({ pagoId: "p-1", motivo: "02" });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(cancelarRep).toHaveBeenCalledWith("p-1", "02", undefined);
+    expect(cancelarRep).toHaveBeenCalledWith("p-1", "02", undefined, undefined);
     expect(toastSuccess).toHaveBeenCalledWith("REP cancelado");
     expect(spy).toHaveBeenCalledWith({ queryKey: ["pagos_factura", "fac-1"] });
     qc.clear();
@@ -164,7 +164,7 @@ describe("useCancelarRep", () => {
     result.current.mutate({ pagoId: "p-2", motivo: "01", sustituyeUuid: "uuid-old" });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(cancelarRep).toHaveBeenCalledWith("p-2", "01", "uuid-old");
+    expect(cancelarRep).toHaveBeenCalledWith("p-2", "01", "uuid-old", undefined);
     expect(spy).toHaveBeenCalledWith({ queryKey: ["pagos_factura"] });
     qc.clear();
   });

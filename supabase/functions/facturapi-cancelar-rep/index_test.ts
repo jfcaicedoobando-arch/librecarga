@@ -14,12 +14,11 @@ const srcResultado = await Deno.readTextFile(
 );
 const src = `${srcIndex}\n${srcResultado}`;
 
-Deno.test("N5: substitution usa el facturapi_rep_id (ObjectId) del REP sustituto, no el UUID SAT", () => {
-  assertStringIncludes(src, "sustituyeFacturapiId");
-  assertStringIncludes(src, "cancelPayload.substitution = sustituyeFacturapiId");
-  // La resolución busca por uuid_rep y toma facturapi_rep_id, nunca al revés.
-  assertStringIncludes(src, '.eq("uuid_rep", body.sustituye_uuid!)');
-  assertStringIncludes(src, "sustituyeFacturapiId = sustituto.facturapi_rep_id");
+Deno.test("01 sólo existe en la sustitución del mismo cobro, con identificador del proveedor", async () => {
+  const pasos = await Deno.readTextFile(new URL("./pasosSustitucion.ts", import.meta.url));
+  assertStringIncludes(pasos, 'motive: "01", substitution: i.proveedor_nuevo');
+  assertStringIncludes(srcIndex, "usar_sustitucion");
+  assert(!srcIndex.includes("resolverSustitutoRep"));
 });
 
 Deno.test("N5: se persiste rep_cancellation_status en todas las ramas (rechazada/pendiente/aceptada)", () => {
@@ -50,7 +49,5 @@ Deno.test("R4P-01: la rama de sustitución 01 del REP archivado fue retirada", (
   // El archivo rep_cancelado_* lo mantiene facturapi-emitir-rep (claimRep):
   // aquí ya no se lee ni se limpia.
   assert(!src.includes("rep_cancelado_facturapi_id"), "cancelar-rep ya no toca el archivo rep_cancelado_*");
-  // La cancelación normal motivo 01 con UUID sustituto sigue vigente.
-  assertStringIncludes(src, "sustituye_uuid_requerido");
-  assertStringIncludes(src, "cancelPayload.substitution = sustituyeFacturapiId");
+  assertStringIncludes(src, "usar_sustitucion");
 });
