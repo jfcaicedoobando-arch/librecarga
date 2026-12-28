@@ -4,6 +4,9 @@
  * respetar el límite Power-of-10 de 200 líneas por archivo.
  */
 export const LC_CODE_MESSAGES_COBRANZA: Record<string, string> = {
+  LC_REP_SUSTITUCION_ACTIVA: "Hay una sustitución en curso. Abre Sustituir REP en Cobros y actualiza el estado.",
+  LC_REP_SUSTITUCION_DESACTUALIZADA: "El cobro cambió o el periodo está cerrado. Revisa los datos antes de continuar.",
+  LC_REP_SUSTITUCION_TRANSICION: "Revisa el estado del REP original y del sustituto antes de continuar.",
   LC_COBRO_LOTE_INTENTO_DISTINTO:
     "Este intento ya se guardó con otros importes o datos. Consulta el lote en el historial antes de registrar otro cobro.",
   LC_COBRO_LOTE_MINIMO_FACTURAS:
