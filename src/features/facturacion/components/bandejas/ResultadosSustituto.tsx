@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/hooks/shared/usePermissions";
-import { queryKeys } from "@/lib/query";
-import { buscarSustituto } from "../../services/buscarSustituto";
+import { useBuscarSustituto } from "../../hooks/useBuscarSustituto";
 import { nombreRep } from "../detalle/nombreRep";
 
 type Props = { org: string; termino: string; vacio: ReactNode };
@@ -22,11 +20,7 @@ export function ResultadosSustituto(props: Props) {
 }
 
 function Consulta({ org, termino, vacio }: Props) {
-  const { data, isError, isFetching, refetch } = useQuery({
-    queryKey: queryKeys.facturacion.sustitutoRep(org, termino),
-    queryFn: () => buscarSustituto(org, termino),
-    retry: false, staleTime: 0, gcTime: 0,
-  });
+  const { data, isError, isFetching, refetch } = useBuscarSustituto(org, termino);
   if (isFetching) return <p role="status" className="p-4 text-body-sm">Buscando el REP sustituto…</p>;
   if (isError || !data) return <Alert variant="warning">
     <AlertTitle>No se pudo verificar el REP sustituto</AlertTitle>
