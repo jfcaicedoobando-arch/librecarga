@@ -1,13 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, unwrapOr } from "@/lib/supabase/response";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Database, Tables } from "@/integrations/supabase/types";
 import { registrarActividad } from "@/services/bitacora/registrar";
 
 import { CAP_LISTA } from "@/constants/queryCaps";
 
 
-// La fila generada incluye un campo calculado que el SELECT nunca devuelve.
-export type PagoFactura = Omit<Tables<"pagos_factura">, "_refact_validar_abono">;
+// SELECT * devuelve las columnas almacenadas. Los campos calculados requieren una selección explícita.
+export type PagoFactura = Omit<Tables<"pagos_factura">, Database["public"]["Tables"]["pagos_factura"]["ComputedFields"]>;
 
 export interface RegistrarPagoInput {
   factura_id: string;
