@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.146] - 2026-12-28
+
+- **Facturación.** El historial de pagos distingue el importe recibido, el importe aplicado y el saldo de la factura. Si la sustitución de un REP sigue pendiente, puedes revisar su estado desde la tarjeta. Al timbrar, actualizar el estado o solicitar la cancelación, un aviso indica el resultado y el siguiente paso.
+
 ## [13.824.145] - 2026-12-28
 
 - **Tesorería y Compras.** Busca la orden en todo el estado bancario y filtra los pagos por proveedor, folio, fecha o importe. El reparto muestra el saldo pendiente, los importes repetidos y las diferencias de fecha. Puedes revisar pagos y facturas antes de crear un movimiento manual. El pago en lote conserva el folio completo de cada factura.

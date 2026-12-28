@@ -52,6 +52,7 @@ function mostrarAdvertencia(opts: InfoNotifyOptions) {
     description: descripcionSaneada,
     duration: opts.persistent ? Infinity : opts.duration,
     id: idDedupe(opts, "warn"),
+    position: opts.position,
     ...controls,
   });
 }
@@ -70,6 +71,7 @@ export function notifySuccess(
     description: descripcionSaneada,
     duration: opts.persistent ? Infinity : opts.duration,
     id: idDedupe(opts, "ok"),
+    position: opts.position,
     ...controls,
   });
 }
@@ -88,6 +90,7 @@ export function notifyInfo(
     description: descripcionSaneada,
     duration: opts.persistent ? Infinity : opts.duration,
     id: idDedupe(opts, "info"),
+    position: opts.position,
     ...controls,
   });
 }
@@ -118,6 +121,7 @@ export function emitirToastError(args: {
     description,
     // Replace the same operation without suppressing its newest diagnostic.
     id: errorToastId,
+    position: opts.position,
     duration: 8000,
     // Q-08: si hay acción primaria (Reintentar), "Ver detalles" baja a secundaria.
     action: action ? { ...action, onClick: scopedReportAction(debug, action.onClick) } : detallesAction,

@@ -20,43 +20,44 @@ interface Props {
   monedaFactura: string;
   canEdit: boolean;
   soloLectura?: boolean;
+  onSustituir?: (pago: PagoRow) => void;
   onEliminar: (pagoId: string) => void;
   onCancelarRep: (pago: PagoRow) => void;
   onPreviewRep: (id: string, label: string) => void;
 }
 
 export function FacturaPagosMobileCard({
-  row, detalleCobro, facturaId, organizationId, clienteNombre, rfcCliente, monedaFactura, canEdit, soloLectura, onEliminar, onCancelarRep, onPreviewRep,
+  row, detalleCobro, facturaId, organizationId, clienteNombre, rfcCliente, monedaFactura, canEdit, soloLectura,
+  onEliminar, onCancelarRep, onPreviewRep, onSustituir,
 }: Props) {
   const anulado = row.estado_rep === "Cancelado";
   return (
-    <div className="space-y-1.5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="font-semibold text-body">{formatDate(row.fecha_pago)}</div>
-          {anulado && <div className="text-label text-muted-foreground">Anulado</div>}
-          <div className="text-body-sm text-muted-foreground">
-            {labelDeCatalogo(FORMAS_PAGO_SAT, row.forma_pago)}
-          </div>
-          {row.referencia && (
-            <div className="wrap-anywhere text-label text-muted-foreground">{row.referencia}</div>
-          )}
-        </div>
+    <div className="min-w-0 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="text-body font-semibold tabular-nums">{formatDate(row.fecha_pago)}</div>
+        {anulado && <div className="text-label text-muted-foreground">Anulado</div>}
+        <div className="text-body-sm text-muted-foreground">{labelDeCatalogo(FORMAS_PAGO_SAT, row.forma_pago)}</div>
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row">
         <MoneyCell
-          label="Monto"
+          label="Recibido"
           value={formatCurrency(Number(row.monto), row.moneda)}
           highlight={!anulado}
-          className="sm:w-1/2 sm:shrink-0"
+          className="sm:flex-1"
           valueClassName="whitespace-normal wrap-anywhere overflow-visible text-clip"
         />
+        <MoneyCell
+          label="Aplicado"
+          className="sm:flex-1"
+          valueClassName="whitespace-normal wrap-anywhere overflow-visible text-clip"
+          value={formatCurrency(anulado ? 0 : Number(row.monto_aplicado_factura), monedaFactura)}
+        />
       </div>
-      {detalleCobro}
-      <MoneyCell
-        label="Aplicado"
-        valueClassName="whitespace-normal wrap-anywhere overflow-visible text-clip"
-        value={formatCurrency(anulado ? 0 : Number(row.monto_aplicado_factura), monedaFactura)}
-      />
-      <div className="flex flex-wrap items-center gap-2">
+      {(row.referencia || detalleCobro) && <div className="wrap-anywhere text-body-sm">
+        {row.referencia && <p className="font-medium">{row.referencia}</p>}
+        {detalleCobro}
+      </div>}
+      <div className="flex flex-wrap items-center gap-1 border-t pt-2 sm:gap-2">
         <PagoRepCell
           pagoId={row.id}
           facturaId={facturaId}
@@ -74,7 +75,8 @@ export function FacturaPagosMobileCard({
           soloLectura={soloLectura}
         />
 
-        {canEdit && !soloLectura && <AccionesPagoFactura pago={row} onEliminar={onEliminar} onCancelarRep={onCancelarRep} />}
+        {canEdit && !soloLectura && <AccionesPagoFactura pago={row} onEliminar={onEliminar}
+          onCancelarRep={onCancelarRep} onSustituir={onSustituir} />}
       </div>
     </div>
   );

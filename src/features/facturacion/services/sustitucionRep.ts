@@ -2,6 +2,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { parseFunctionError, toReadableError } from "./facturapiError";
 
 export type AccionSustitucion = "vista" | "timbrar" | "cancelar" | "consultar";
+const requiereSustituto = {
+  preparada: false, coincide: false, bloqueada: false, emitiendo: false, sin_timbre: false,
+  emitido: true, cancelando: true, rechazada: true, finalizada: true,
+};
 export interface SoporteRep { tipoCambio: number; referencia: string }
 export class TasaPendienteRep extends Error {}
 export interface ComparativoFiscalRep {
@@ -19,7 +23,7 @@ export interface ComparativoFiscalRep {
   grupos: { factor: string; tasa: number; base: number; importe: number }[];
 }
 export interface VistaRep {
-  fase: "preparada" | "coincide" | "bloqueada" | "emitiendo" | "sin_timbre" | "emitido" | "cancelando" | "rechazada" | "finalizada";
+  fase: keyof typeof requiereSustituto;
   fiscal?: ComparativoFiscalRep;
   original: string;
   sustituto: string | null;
@@ -34,6 +38,12 @@ export interface VistaRep {
   parcialidad: number;
   fecha: string;
   factura: string;
+}
+
+function faseVerificable({ fase, original, sustituto }: VistaRep) {
+  if (typeof fase !== "string" || !Object.hasOwn(requiereSustituto, fase)) return false;
+  if (!requiereSustituto[fase]) return sustituto == null;
+  return typeof sustituto === "string" && sustituto.trim().length > 0 && sustituto.trim().toUpperCase() !== original;
 }
 
 export async function solicitarSustitucion(id: string, uuid: string, accion: AccionSustitucion, vista?: VistaRep,
@@ -51,6 +61,8 @@ export async function solicitarSustitucion(id: string, uuid: string, accion: Acc
     if (detalle.error === "REP_TASA") throw new TasaPendienteRep(detalle.message);
     throw toReadableError(error, detalle, "No se confirmó el resultado. Actualiza el estado.");
   }
-  if (!data?.revision || data.original !== original || !data.fase) throw new Error("Actualiza el historial del pago antes de continuar.");
+  if (!data?.revision || data.original !== original || !faseVerificable(data)) {
+    throw new Error("Actualiza el historial del pago antes de continuar.");
+  }
   return data;
 }

@@ -120,7 +120,7 @@ describe("Sustituir REP", () => {
   });
 
   it.each(["rechazada", "coincide", "sin_timbre"])("detiene acciones en %s", async fase => {
-    invoke.mockResolvedValueOnce(respuesta(fase));
+    invoke.mockResolvedValueOnce(respuesta(fase, fase === "rechazada" ? "NUEVO" : null));
     await abrir();
     expect(await screen.findByText("ORIGINAL")).toBeVisible();
     expect(screen.queryByRole("checkbox")).toBeNull();

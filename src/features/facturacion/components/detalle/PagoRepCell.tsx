@@ -155,20 +155,22 @@ export function PagoRepCell({
   if (repTimbrado) {
     const label = `${serieRep ?? ""}${folioRep}`;
     return (
-      <div className="contents md:flex md:items-center md:gap-2">
-        <CfdiEstadoBadge tono="timbrada" mono className="max-w-full whitespace-normal wrap-anywhere">{label}</CfdiEstadoBadge>
-        <div className="flex items-center gap-1.5">
+      <div role="group" aria-label={`Documentos del REP ${label}`} className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-2">
+        <CfdiEstadoBadge tono="timbrada" mono className="max-w-full shrink-0 whitespace-nowrap">
+          {label}
+        </CfdiEstadoBadge>
+        <div className="flex flex-wrap items-center gap-0.5 sm:gap-1.5">
           <Hint label="Previsualizar PDF del REP">
             <Button
-              variant="outline" size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0"
+              variant="outline" size="icon" className="size-11 md:size-8"
               aria-label="Previsualizar PDF del REP"
               onClick={(e) => { e.stopPropagation(); onPreview(pagoId, label); }}
             >
-              <Eye className="h-3 w-3" />
+              <Eye className="size-4" />
             </Button>
           </Hint>
-          <FacturaDownloadButton stored={null} kind="pdf" pagoId={pagoId} size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0" />
-          <FacturaDownloadButton stored={null} kind="xml" pagoId={pagoId} size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0" />
+          <FacturaDownloadButton stored={null} kind="pdf" pagoId={pagoId} size="icon" className="size-11 md:size-8" />
+          <FacturaDownloadButton stored={null} kind="xml" pagoId={pagoId} size="icon" className="size-11 md:size-8" />
         </div>
       </div>
     );
