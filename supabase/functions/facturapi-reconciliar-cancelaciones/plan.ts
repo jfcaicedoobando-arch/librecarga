@@ -15,27 +15,31 @@
 import type { FacturaPendiente, NotaCreditoPendiente, RepPendiente } from "./reconcile.ts";
 import { agruparPorOrg } from "./reconcile.ts";
 import type { Pendientes } from "./entrada.ts";
+import type { SustitucionPendiente } from "./sustituciones.ts";
 
-export type Familia = "factura" | "nc" | "rep";
+export type Familia = "factura" | "nc" | "rep" | "sustitucion";
 
 export type Tarea =
   | { orgId: string; familia: "factura"; doc: FacturaPendiente }
   | { orgId: string; familia: "nc"; doc: NotaCreditoPendiente }
-  | { orgId: string; familia: "rep"; doc: RepPendiente };
+  | { orgId: string; familia: "rep"; doc: RepPendiente }
+  | { orgId: string; familia: "sustitucion"; doc: SustitucionPendiente };
 
 interface ColasOrg {
   factura: FacturaPendiente[];
   nc: NotaCreditoPendiente[];
   rep: RepPendiente[];
+  sustitucion: SustitucionPendiente[];
 }
 
-const FAMILIAS: Familia[] = ["factura", "nc", "rep"];
+const FAMILIAS: Familia[] = ["factura", "nc", "rep", "sustitucion"];
 
 function colasPorOrg(pendientes: Pendientes): Map<string, ColasOrg> {
   const facturas = agruparPorOrg(pendientes.facturas);
   const ncs = agruparPorOrg(pendientes.notasCredito);
   const reps = agruparPorOrg(pendientes.reps);
-  const orgIds = [...new Set<string>([...facturas.keys(), ...ncs.keys(), ...reps.keys()])];
+  const sustituciones = agruparPorOrg(pendientes.sustituciones);
+  const orgIds = [...new Set<string>([...facturas.keys(), ...ncs.keys(), ...reps.keys(), ...sustituciones.keys()])];
 
   const colas = new Map<string, ColasOrg>();
   for (const orgId of orgIds) {
@@ -43,6 +47,7 @@ function colasPorOrg(pendientes: Pendientes): Map<string, ColasOrg> {
       factura: facturas.get(orgId) ?? [],
       nc: ncs.get(orgId) ?? [],
       rep: reps.get(orgId) ?? [],
+      sustitucion: sustituciones.get(orgId) ?? [],
     });
   }
   return colas;

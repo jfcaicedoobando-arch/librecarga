@@ -10,8 +10,10 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import type { FacturaPendiente, FapiInvoiceStatus, NotaCreditoPendiente, RepPendiente, Resumen } from "./reconcile.ts";
 import { nuevoResumen } from "./reconcile.ts";
 import type { FacturapiAmbiente } from "../_shared/facturapiAuth.ts";
+import type { FacturapiInvoiceLike } from "../_shared/facturapiSdk.ts";
 import { withFacturapiTimeout } from "../_shared/facturapiClient.ts";
 import type { Tarea } from "./plan.ts";
+import type { SustitucionPendiente } from "./sustituciones.ts";
 import { CRON_RETRIEVE_TIMEOUT_MS, type Presupuesto } from "./presupuesto.ts";
 
 export interface RetrieveClient {
@@ -22,13 +24,14 @@ export interface ReconcileCtx {
   supabase: SupabaseClient;
   facturapi: RetrieveClient;
   apiKey: string;
+  facturapiOrgId?: string | null;
   ambiente: FacturapiAmbiente;
   orgId: string;
   resumen: Resumen;
 }
 
 export type ClienteResuelto =
-  | { ok: true; client: RetrieveClient; apiKey: string; ambiente: FacturapiAmbiente }
+  | { ok: true; client: RetrieveClient; apiKey: string; ambiente: FacturapiAmbiente; facturapiOrgId?: string | null }
   | { ok: false };
 
 export interface EjecutarDeps {
@@ -39,12 +42,14 @@ export interface EjecutarDeps {
     factura: (ctx: ReconcileCtx, doc: FacturaPendiente) => Promise<void>;
     nc: (ctx: ReconcileCtx, doc: NotaCreditoPendiente) => Promise<void>;
     rep: (ctx: ReconcileCtx, doc: RepPendiente) => Promise<void>;
+    sustitucion: (ctx: ReconcileCtx, doc: SustitucionPendiente) => Promise<void>;
   };
 }
 
 async function despachar(ctx: ReconcileCtx, tarea: Tarea, deps: EjecutarDeps): Promise<void> {
   if (tarea.familia === "factura") return await deps.procesar.factura(ctx, tarea.doc);
   if (tarea.familia === "nc") return await deps.procesar.nc(ctx, tarea.doc);
+  if (tarea.familia === "sustitucion") return await deps.procesar.sustitucion(ctx, tarea.doc);
   return await deps.procesar.rep(ctx, tarea.doc);
 }
 
@@ -61,9 +66,10 @@ function memoResolver(deps: EjecutarDeps): EjecutarDeps["resolverCliente"] {
   };
 }
 
-export async function consultarCancelacion(ctx: Pick<ReconcileCtx, "facturapi" | "ambiente">, facturapiId: string): Promise<FapiInvoiceStatus> {
+type Respuesta = FapiInvoiceStatus & FacturapiInvoiceLike;
+export async function consultarCancelacion(ctx: Pick<ReconcileCtx, "facturapi" | "ambiente">, facturapiId: string): Promise<Respuesta> {
   const remote = await withFacturapiTimeout("invoices.retrieve", ctx.facturapi.invoices.retrieve(facturapiId), CRON_RETRIEVE_TIMEOUT_MS) as
-    (FapiInvoiceStatus & { id?: string; livemode?: boolean }) | null;
+    Respuesta | null;
   if (remote?.id !== facturapiId || remote.livemode !== (ctx.ambiente === "live")) {
     throw new Error("Respuesta de cancelación de otro CFDI o ambiente");
   }
@@ -90,14 +96,14 @@ export async function ejecutarPlan(tareas: Tarea[], deps: EjecutarDeps): Promise
         continue;
       }
       await despachar({ supabase: deps.supabase, facturapi: cliente.client, apiKey: cliente.apiKey,
-        ambiente: cliente.ambiente, orgId: tarea.orgId, resumen }, tarea, deps);
+        facturapiOrgId: cliente.facturapiOrgId, ambiente: cliente.ambiente, orgId: tarea.orgId, resumen }, tarea, deps);
     } catch (err) {
       // Blindaje: un fallo inesperado de un documento no debe abortar la
       // corrida (el lock se libera en el `finally` del handler).
       resumen.errores++;
       console.error("[reconciliar-cancelaciones] tarea fallida", {
         familia: tarea.familia,
-        error: err instanceof Error ? err.message : String(err),
+        error: tarea.familia === "sustitucion" ? "Error al verificar la sustitución" : err instanceof Error ? err.message : String(err),
       });
     }
   }

@@ -7,6 +7,7 @@ import { descargarAcuseCancelacion } from "../_shared/descargarAcuse.ts";
 import { prepararSustitucion, revisionSustitucion, type Cobro } from "../_shared/documentoSustituto.ts";
 import { aplicaFiscal, calcularFiscalRep, mensajeFiscalRep } from "../_shared/fuenteFiscalRep.ts";
 import { correspondeAcuseRep } from "../_shared/acuseSustitucionRep.ts";
+import { comprobarIdentidadRep, vigenteSustituto } from "../_shared/estadoSustitucionRep.ts";
 import { conciliarLugarExpedicion } from "./lugarExpedicionRep.ts";
 import { pasoSustitucion, type Intento, type Pasos, type Solicitud } from "./pasosSustitucion.ts";
 
@@ -42,11 +43,7 @@ function proveedor(db: SupabaseClient, p: Cobro, sdk: FacturapiClientResolved,
   const api = exigirInvoices(sdk.client, "retrieve", "list", "cancel");
   async function consultar(id: string, uuid: string) {
     const r = await withFacturapiTimeout("invoices.retrieve", api.retrieve(id));
-    if (r.id !== id || r.uuid?.toUpperCase() !== uuid.toUpperCase() || r.type !== "P"
-      || r.livemode !== (p.ambiente === "live") || (r.organization != null && r.organization !== orgPac)) {
-      throw new Error("identidad");
-    }
-    return r;
+    return comprobarIdentidadRep(r, id, uuid, p.ambiente, orgPac);
   }
   return {
     original: () => consultar(p.facturapi_rep_id, p.uuid_rep),
@@ -69,7 +66,7 @@ function proveedor(db: SupabaseClient, p: Cobro, sdk: FacturapiClientResolved,
     async vigente(i) {
       if (!i.proveedor_nuevo || !i.sustituto) return false;
       const r = await consultar(i.proveedor_nuevo, i.sustituto);
-      return r.status === "valid" && r.cancellation_status === "none" && r.external_id === "SUST:" + i.id;
+      return vigenteSustituto(r, i.id);
     },
     cancelar: params => withFacturapiTimeout("invoices.cancel", api.cancel(p.facturapi_rep_id, params)),
     async acuse() {
