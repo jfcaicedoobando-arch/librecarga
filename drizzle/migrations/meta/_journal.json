@@ -1772,6 +1772,13 @@
       "when": 1798470743000,
       "tag": "0252_rep_fiscal",
       "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1798473526676,
+      "tag": "0253_comprobacion_aplicacion_0252",
+      "breakpoints": true
     }
   ]
 }

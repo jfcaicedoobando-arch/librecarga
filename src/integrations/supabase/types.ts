@@ -9903,6 +9903,7 @@ export type Database = {
           clave: string
           creado: string
           cuenta: string
+          fiscal: Json | null
           id: string
           organization_id: string
           original: string
@@ -9918,6 +9919,7 @@ export type Database = {
           clave: string
           creado?: string
           cuenta: string
+          fiscal?: Json | null
           id?: string
           organization_id: string
           original: string
@@ -9932,6 +9934,7 @@ export type Database = {
           clave?: string
           creado?: string
           cuenta?: string
+          fiscal?: Json | null
           id?: string
           organization_id?: string
           original?: string
@@ -12575,6 +12578,7 @@ export type Database = {
           cerrado: string | null
           creado: string
           fase: string
+          fiscal: Json | null
           folio: number | null
           id: string
           organization_id: string
@@ -12600,6 +12604,7 @@ export type Database = {
           cerrado?: string | null
           creado?: string
           fase?: string
+          fiscal?: Json | null
           folio?: number | null
           id?: string
           organization_id: string
@@ -12624,6 +12629,7 @@ export type Database = {
           cerrado?: string | null
           creado?: string
           fase?: string
+          fiscal?: Json | null
           folio?: number | null
           id?: string
           organization_id?: string
@@ -14193,6 +14199,10 @@ export type Database = {
         Args: { cuenta_: string; org_: string; original_: string }
         Returns: Json
       }
+      _mcp_rep_fuente_v2: {
+        Args: { cuenta_: string; org_: string; original_: string }
+        Returns: Json
+      }
       _mcp_rep_preparar: {
         Args: {
           a: Omit<
@@ -14274,6 +14284,10 @@ export type Database = {
             Database["public"]["Tables"]["pagos_factura"]["ComputedFields"]
           >
         }
+        Returns: undefined
+      }
+      _rep_validar_fiscal: {
+        Args: { d: Json; fiscal: Json; manual: boolean }
         Returns: undefined
       }
       _reprocesar_comisiones_org: {
@@ -18538,6 +18552,10 @@ export type Database = {
           p_tipo_cambio?: number
         }
         Returns: string
+      }
+      rep_fuente_fiscal: {
+        Args: { p_org: string; p_original: string; p_pago: string }
+        Returns: Json
       }
       reportes_resumen: {
         Args: {
