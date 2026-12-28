@@ -13761,6 +13761,12 @@ export type Database = {
         }
         Returns: undefined
       }
+      _lote_consultar: { Args: { d: Json; org_: string }; Returns: Json }
+      _lote_pendiente: {
+        Args: { lote_: string; org_: string; pago_: string }
+        Returns: boolean
+      }
+      _lote_revision: { Args: { lote_: string; org_: string }; Returns: Json }
       _mcp_aplicar: {
         Args: {
           p_s: Omit<
@@ -14625,6 +14631,10 @@ export type Database = {
           l: Json
         }
         Returns: undefined
+      }
+      banco_revisar_lote: {
+        Args: { p_lote: string; p_motivo: string; p_version: string }
+        Returns: Json
       }
       banco_traspaso: {
         Args: {
