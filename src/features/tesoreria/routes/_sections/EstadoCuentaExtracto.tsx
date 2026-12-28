@@ -37,7 +37,7 @@ function ExtractoMobileCard({ movimiento, moneda, cierre, vinculo, onAbrirPago }
         <p className="break-words font-medium">{movimiento.concepto ?? "—"}</p>
       </ConceptoCobro>
       {movimiento.referencia && <p className="break-words text-body-sm text-muted-foreground">Ref. <span className="font-mono">{movimiento.referencia}</span></p>}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2">
         <MoneyCell valueClassName="whitespace-normal wrap-anywhere" label={movimiento.cargo > 0 ? "Salida" : "Entrada"} value={formatCurrency(movimiento.cargo || movimiento.abono, moneda)} />
         <MoneyCell valueClassName="whitespace-normal wrap-anywhere" label={cierre ? "Cierre del día" : "Saldo del auxiliar"} value={formatCurrency(movimiento.saldo_corrido, moneda)} highlight />
       </div>

@@ -62,7 +62,7 @@ export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, 
             <p className="text-kpi tabular-nums">{formatCurrency(cierrePdf.saldo, moneda)}</p>
           </div>}
         </div>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-4" aria-busy={isLoading}>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4" aria-busy={isLoading}>
           {isLoading || !resumen
             ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
             : items.map((it) => (

@@ -14,7 +14,7 @@ export function LibroPagosMobileCard({ row }: { row: PagoLibro }) {
   const conciliacion = estadoPagoVisible(row);
   const rep = row.tipo === "cobro" ? estadoRepCanonico(row.estado_rep) : null;
   return (
-    <div className="grid min-w-0 items-start gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(10.5rem,auto)]">
+    <div className="grid min-w-0 items-start gap-2 sm:grid-cols-2">
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center gap-1.5">
           {row.es_ajuste ? (

@@ -46,7 +46,7 @@ export function FacturaPagosMobileCard({
           label="Monto"
           value={formatCurrency(Number(row.monto), row.moneda)}
           highlight={!anulado}
-          className="sm:max-w-[48%]"
+          className="sm:w-1/2 sm:shrink-0"
           valueClassName="whitespace-normal wrap-anywhere overflow-visible text-clip"
         />
       </div>

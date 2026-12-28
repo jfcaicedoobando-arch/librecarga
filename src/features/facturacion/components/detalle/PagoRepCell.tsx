@@ -149,7 +149,7 @@ export function PagoRepCell({
   if (repTimbrado) {
     const label = `${serieRep ?? ""}${folioRep}`;
     return (
-      <div className="contents md:flex md:items-center md:gap-1.5">
+      <div className="contents md:flex md:items-center md:gap-2">
         <CfdiEstadoBadge tono="timbrada" mono className="max-w-full whitespace-normal wrap-anywhere">{label}</CfdiEstadoBadge>
         <div className="flex items-center gap-1.5">
           <Hint label="Previsualizar PDF del REP">
