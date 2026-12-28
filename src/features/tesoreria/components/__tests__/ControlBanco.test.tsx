@@ -68,12 +68,15 @@ it("presenta empates sin elegir, protege el remanente y mantiene la justificaci�
   rpc.mockResolvedValueOnce({ data: { ...bandeja, movimientos: [apunte, segundo] } });
   mostrar(linea.id);
   expect(await screen.findByText(/Misma fecha e importe disponible · 2/)).toBeVisible();
-  const opciones = screen.getAllByRole("button", { name: "Aplicar USD 100.00" });
+  const opciones = screen.getAllByRole("button", { name: /Aplicar USD 100\.00/ });
   expect(opciones).toHaveLength(2);
+  expect(opciones[1]).toHaveAccessibleName(/Otro depósito/);
   for (const campo of screen.getAllByRole("spinbutton")) expect(campo).toHaveValue(null);
   fireEvent.click(opciones[1]);
   expect(boton(/Vincular abono/)).toBeDisabled();
   expect(screen.getByText(/Escribe la justificación/)).toBeVisible();
+  fireEvent.click(boton(/Ir a la justificación/));
+  expect(screen.getByLabelText(/Justificación/)).toHaveFocus();
   expect(rpc).toHaveBeenCalledTimes(1);
 });
 

@@ -52,7 +52,7 @@ export function SaldosDistribucion({ moneda, saldo, disponible }: {
       <div className="flex flex-wrap gap-3 rounded-md bg-muted p-3">
         <div className="flex-1 basis-40">
           <p className="text-muted-foreground">Estado bancario original</p>
-          <p>Por aplicar {formatoImporteRevision(saldo / 100, moneda)}</p>
+          <p>{saldo < 0 ? "Exceso en el banco" : "Pendiente en el banco"} {formatoImporteRevision(Math.abs(saldo) / 100, moneda)}</p>
         </div>
         <div className="flex-1 basis-40">
           <p className="text-muted-foreground">Auxiliar seleccionado</p>

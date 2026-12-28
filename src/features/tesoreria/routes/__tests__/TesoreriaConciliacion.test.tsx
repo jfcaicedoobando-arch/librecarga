@@ -157,7 +157,9 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
       wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
     });
     expect(consultaPdf).toHaveBeenLastCalledWith(["m-1", "m-2"], expect.objectContaining({ cuenta: "cta-1", mes: "2026-08" }));
-    const crear = () => screen.queryByRole("button", { name: "Crear apunte desde esta línea" });
+    const crear = () => screen.queryByRole("button", { name: "Crear un movimiento nuevo en el auxiliar" });
+    fireEvent.click(screen.getByText("¿Falta un pago?"));
+    expect(screen.getByText(/puede duplicar el cargo/)).toBeVisible();
     fireEvent.click(crear()!);
     const modal = within(screen.getByRole("dialog", { name: "Crear apunte desde el PDF" }));
     expect(modal.getByLabelText(/Concepto/)).toHaveValue(linea.concepto);
@@ -177,7 +179,7 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     expect(screen.getAllByRole("spinbutton")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Ocultar otros apuntes" }));
     fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: "Cotejado" } });
-    fireEvent.click(screen.getByRole("button", { name: "Aplicar MXN 4.00" }));
+    fireEvent.click(screen.getByRole("button", { name: /Aplicar MXN 4\.00/ }));
     expect(enviar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Vincular cargo por MXN 4.00" }));
     expect(enviar).toHaveBeenCalledWith({ tipo: "confirmar", datos: { modo: "remesa",

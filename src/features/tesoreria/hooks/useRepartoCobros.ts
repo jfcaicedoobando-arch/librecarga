@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
+import { importeInvalido } from "../domain/busquedaBancaria";
 import { centavos, fechaHistorica, libre, partida, resto, type Apunte, type Bandeja, type Linea } from "../domain/evidencia";
 import { sugerirCobros, type GrupoCobros } from "../domain/sugerenciasCobros";
 import type { useCobrosDelDia } from "./useCobrosDelDia";
@@ -17,17 +18,13 @@ interface Opciones extends ParametrosReparto {
   libro?: ReturnType<typeof useCobrosDelDia>;
 }
 
-function montoInvalido(m: Apunte, valor: string) {
-  return !!valor && (!/^\d+(?:\.\d{1,2})?$/.test(valor) || centavos(+valor) > libre(m));
-}
-
 function distribuir(opciones: Apunte[], montos: Record<string, string>, l: Linea, detalle: string) {
   const elegidos = opciones.filter(m => Number(montos[m.id]) > 0);
   const partidas = elegidos.map(m => partida(l, m, Number(montos[m.id]), detalle));
   const total = partidas.reduce((a, x) => a + centavos(x.importe), 0);
   const saldo = resto(l) - total;
   const disponible = elegidos.length ? elegidos.reduce((sum, m) => sum + libre(m), 0) - total : null;
-  const invalido = opciones.some(m => montoInvalido(m, montos[m.id]));
+  const invalido = opciones.some(m => importeInvalido(m, montos[m.id]));
   const sinConfirmar = !detalle.trim() || !total || saldo < 0;
   return { partidas, total, saldo, disponible, invalido, sinConfirmar };
 }

@@ -32,7 +32,7 @@ function preparar(importes = [40, 60]) {
   const componente = (pendiente = false) => (
     <QueryClientProvider client={client}>
       <DistribuirEvidencia linea={linea} datos={datos} cuenta="cuenta" detalle="Aviso" aclaracion={false} enviar={enviar}
-        avisoId={pendiente ? undefined : "aviso-vigente"}
+        avisoId={pendiente ? undefined : "aviso-vigente"} irANota={vi.fn()}
         expediente={partidas => <div>Expediente con {partidas.length} partidas</div>}
         soportePendiente={() => pendiente} />
     </QueryClientProvider>
@@ -46,7 +46,7 @@ beforeEach(() => {
   vigente.mockReset().mockReturnValue(true);
 });
 const revisar = async () => fireEvent.click(await screen.findByRole("button", { name: "Revisar grupo 1" }));
-const confirmar = () => screen.getByRole("button", { name: "Confirmar distribución de USD 100.00" });
+const confirmar = () => screen.getByRole("button", { name: "Confirmar distribución completa de USD 100.00" });
 
 it("solo confirma una selección con expediente y revalida los cobros en la misma empresa", async () => {
   const { componente, enviar } = preparar();
@@ -60,6 +60,11 @@ it("solo confirma una selección con expediente y revalida los cobros en la mism
   expect(screen.getByText("Pendiente actual del PDF USD 100.00")).toBeInTheDocument();
   expect(screen.getByText("Por aplicar USD 0.00")).toBeInTheDocument();
   expect(screen.getByText("Disponible USD 0.00")).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "no coincide" } });
+  expect(screen.getByText(/Con importe fuera del filtro: 2/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Quitar filtros" }));
+  expect(screen.getByText("Pendiente en el banco USD 0.00")).toBeVisible();
+  expect(screen.getByText("Grupo seleccionado")).toBeVisible();
   expect(screen.getByText(/Completa el expediente/)).toBeInTheDocument();
   expect(confirmar()).toBeDisabled();
   expect(enviar).not.toHaveBeenCalled();

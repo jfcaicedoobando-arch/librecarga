@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -97,6 +97,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
   const natId = useId();
   const sopId = useId();
   const aclId = useId();
+  const nota = useRef<HTMLTextAreaElement>(null);
   const anterior = l.revision ?? { naturaleza: naturalezas[0], soporte: soportes[0], aclaracion: false, detalle: "" };
   const [naturaleza, setNaturaleza] = useState(anterior.naturaleza);
   const [soporte, setSoporte] = useState(anterior.soporte);
@@ -136,7 +137,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
       </div>
       <MarcaHistorica apertura={apertura} manual={historica} asignar={asignarHistorica}
         bloqueada={relacionada || !!l.vinculos.length} traspaso={traspaso} abono={l.importe > 0} />
-      <NotaRevision detalle={detalle} anotar={anotar} />
+      <NotaRevision ref={nota} detalle={detalle} anotar={anotar} />
       {traspaso && !historica && !cerrado && (
         <TraspasoBanco cuenta={cuenta} linea={l} moneda={datos.moneda} motivo={detalle} enviar={enviar} />
       )}
@@ -189,7 +190,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
         })}
         {distribuir && (
           <DistribuirEvidencia {...deposito.props} captura={capturable ? captura : null}
-            linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} />
+            linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} irANota={() => nota.current?.focus()} />
         )}
         {deposito.abono && <CorregirLoteCobro linea={l} datos={datos} cuenta={cuenta} />}
       </fieldset>
