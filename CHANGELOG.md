@@ -2,9 +2,13 @@
 
 ## Sin publicar
 
-## [13.824.144] - 2026-12-28
+## [13.824.145] - 2026-12-28
 
 - **Tesorería y Compras.** Busca la orden en todo el estado bancario y filtra los pagos por proveedor, folio, fecha o importe. El reparto muestra el saldo pendiente, los importes repetidos y las diferencias de fecha. Puedes revisar pagos y facturas antes de crear un movimiento manual. El pago en lote conserva el folio completo de cada factura.
+
+## [13.824.144] - 2026-12-28
+
+- **Facturación y MCP.** Al sustituir un REP de una factura en dólares cobrada en dólares puedes cotejar el tipo de cambio, el IVA por tasa y los totales en pesos en una sola revisión. El asistente muestra los vínculos bancarios pendientes. Contabilidad confirma cada paso desde el cobro existente y conserva el historial del comprobante.
 
 ## [13.824.143] - 2026-12-28
 

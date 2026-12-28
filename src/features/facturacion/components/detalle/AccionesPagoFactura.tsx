@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { SustituirRep } from "./SustituirRep";
-import { Ban, Replace, Ellipsis, Trash2 } from "lucide-react";
+import { HistorialRep } from "./HistorialRep";
+import { Ban, Replace, Ellipsis, History, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
@@ -15,9 +16,11 @@ interface Props {
 
 export function AccionesPagoFactura({ pago, onEliminar, onCancelarRep }: Props) {
   const [sustituir, setSustituir] = useState<{ uuid: string; folio: string } | null>(null);
+  const [historial, setHistorial] = useState(false);
   const estado = (pago.rep_cancellation_status ?? "").toLowerCase();
   const vigente = !!pago.uuid_rep && !pago.rep_cancelado_en && estado !== "accepted";
   const verificando = vigente && ["pending", "verifying"].includes(estado);
+  const consultable = vigente && !verificando && pago.estado_rep === "Timbrado";
   return <div data-no-row-nav className="ml-auto flex justify-end" onClick={e => e.stopPropagation()}>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -29,7 +32,10 @@ export function AccionesPagoFactura({ pago, onEliminar, onCancelarRep }: Props) 
         {vigente && <DropdownMenuLabel className="font-normal text-muted-foreground">
           {verificando ? "Cancelación en revisión ante el SAT." : "Cancela el REP antes de eliminar el pago."}
         </DropdownMenuLabel>}
-        {vigente && !verificando && pago.estado_rep === "Timbrado" && <DropdownMenuItem
+        {consultable && <DropdownMenuItem className="min-h-11" onSelect={() => setHistorial(true)}>
+          <History aria-hidden className="size-4" />Historial del REP
+        </DropdownMenuItem>}
+        {consultable && <DropdownMenuItem
           className="min-h-11" onSelect={() => setSustituir({ uuid: pago.uuid_rep!, folio: [pago.serie_rep, pago.folio_rep].join("") })}>
           <Replace aria-hidden className="size-4" />Sustituir REP
         </DropdownMenuItem>}
@@ -43,6 +49,8 @@ export function AccionesPagoFactura({ pago, onEliminar, onCancelarRep }: Props) 
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    {historial && consultable && <HistorialRep key={pago.id + pago.uuid_rep} id={pago.id}
+      uuid={pago.uuid_rep!} cerrar={() => setHistorial(false)} />}
     {sustituir && <SustituirRep key={pago.id} id={pago.id} uuid={sustituir.uuid}
       factura={pago.factura_id} folio={sustituir.folio} cerrar={() => setSustituir(null)} />}
   </div>;

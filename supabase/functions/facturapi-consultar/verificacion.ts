@@ -140,16 +140,23 @@ function debeCancelarse(remoto: { status: string | null; cancellation_status: st
   return cancelado && !yaCancelado;
 }
 
-async function reconciliarRepCancelado(
+export async function reconciliarRepCancelado(
   supabase: SupabaseClient,
   args: { p: PagoRow; organizationId: string; remoto: { status: string | null; cancellation_status: string | null }; estatusSat: EstatusSat; user?: { id: string; email?: string } },
 ): Promise<boolean> {
   const { p, organizationId, remoto, estatusSat, user } = args;
-  if (!debeCancelarse(remoto, estatusSat, p)) return false;
+  if (!debeCancelarse(remoto, estatusSat, p) || !p.facturapi_rep_id) return false;
   const patch = { estado_rep: "Cancelado", rep_cancellation_status: "accepted", rep_cancelado_en: new Date().toISOString() };
-  const { error } = await supabase.from("pagos_factura").update(patch)
-    .eq("id", p.id).eq("organization_id", organizationId).is("deleted_at", null);
-  if (error) return false;
+  // El pago conserva su id al canjear un REP. Una respuesta tardía sólo puede cambiar el documento consultado.
+  const query = supabase.from("pagos_factura").update(patch).eq("id", p.id).eq("organization_id", organizationId)
+    .eq("facturapi_rep_id", p.facturapi_rep_id).is("deleted_at", null);
+  if (p.facturapi_rep_pendiente_id) query.eq("facturapi_rep_pendiente_id", p.facturapi_rep_pendiente_id);
+  if (p.uuid_rep) query.eq("uuid_rep", p.uuid_rep);
+  else query.is("uuid_rep", null);
+  if (p.rep_cancellation_status == null) query.is("rep_cancellation_status", null);
+  else query.eq("rep_cancellation_status", p.rep_cancellation_status);
+  const { data, error } = await query.select("id").maybeSingle();
+  if (error || !data) return false;
   await registrarBitacoraEdge(supabase, {
     organizationId, usuarioId: user?.id ?? null, usuarioEmail: user?.email,
     modulo: "facturacion", accion: "facturapi_rep_consulta_reconciliada",

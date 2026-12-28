@@ -1,15 +1,9 @@
+import { mensajeFiscalRep } from "../_shared/fuenteFiscalRep.ts";
+
 export function safeError(code?: string) {
+  const fiscal = code?.startsWith("MCP_REP_") && mensajeFiscalRep(code.slice(4));
+  if (fiscal) return fiscal;
   switch (code) {
-    case "MCP_REP_ACTIVO":
-      return "Ya existe una propuesta o sustitución. Consulta el estado y continúa desde el cobro en LibreCarga.";
-    case "MCP_REP_BANCO":
-      return "Comprueba que haya un único abono conciliado y aplicaciones vigentes por el total del cobro.";
-    case "MCP_REP_ORIGEN":
-      return "No se pudo cotejar un REP con su XML y factura. Pide a Contabilidad que revise el origen.";
-    case "MCP_REP_VERSION":
-      return "Cambió la revisión. Obtén otra vista previa antes de preparar.";
-    case "MCP_REP_COINCIDE":
-      return "El REP y el cobro ya coinciden. No corresponde una sustitución por diferencia de importe.";
     case "MCP_EXISTENTE":
       return "Ya hay un registro posible. Revisa el movimiento y propone sólo el vínculo.";
     case "MCP_AMBIGUA":
@@ -37,6 +31,9 @@ export function safeError(code?: string) {
 
 export function failure(code: unknown) {
   const known = [
+    "MCP_REP_TASA", "MCP_REP_FECHA", "MCP_REP_XML", "MCP_REP_PARCIALIDAD",
+    "MCP_REP_IDENTIDAD", "MCP_REP_PERFIL", "MCP_REP_IMPUESTOS",
+    "MCP_REP_RETENCIONES", "MCP_REP_REPARTO", "MCP_REP_FECHA_FACTURA", "MCP_REP_TOTALES",
     "MCP_REP_ACTIVO", "MCP_REP_BANCO", "MCP_REP_ORIGEN", "MCP_REP_VERSION", "MCP_REP_COINCIDE",
     "MCP_ACCESO",
     "MCP_OAUTH_ACCESS",

@@ -244,6 +244,8 @@ export const HISTORY = [
   { file: '0248_revision_lote_cobros.sql', sha256: '8fb81b80e1c13a8878cc4e1a9a9ed341f878a4494884df550f16d76424accf52', eligibleName: '20261228093000_replay_revision_lote_cobros.sql' },
   { file: '0249_comprobacion_aplicacion_0248.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261228111022_replay_comprobacion_aplicacion_0248.sql' },
   { file: '0250_cobros_agrupados.sql', sha256: '8b7dfa6b102747c0dd66a58bf2ce9540abfe0c3f2eea02266f7d6a0f30869692', eligibleName: '20261228111430_replay_cobros_agrupados.sql' },
+  { file: '0251_comprobacion_aplicacion_0250.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261228150000_replay_comprobacion_aplicacion_0250.sql' },
+  { file: '0252_rep_fiscal.sql', sha256: 'a5edd3224630c783c596f25634e22c5d9b640b7e8ba91dfd3d9f3ef8fe9797c9', eligibleName: '20261228151223_replay_rep_fiscal.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

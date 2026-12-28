@@ -36,14 +36,20 @@ En una conexión OAuth, la autorización nueva admite hasta siete días. Para re
 
 Con los envíos pausados, usa `lc_previsualizar_correccion_cobro` indicando `cuenta`, `statementId`, `version`, `linea` y `pago`. Contrasta el inicio de la cuenta, la fecha, la moneda y el importe. Abre el enlace del cobro, selecciona **Ver cobro en Tesorería** y revisa ahí la corrección. La vista previa es informativa. Tesorería vuelve a comprobar el permiso, el estado de los envíos y las versiones antes de guardar. Evita duplicar el cobro.
 
-### Sustituir un REP por diferencia de conversión
+### Sustituir un REP por diferencias de importe, conversión o IVA
 
-1. Identifica la cuenta y el UUID original del REP en el cobro. Usa `lc_previsualizar_sustitucion_rep` con `cuenta` y `original`. Revisa la diferencia (REP menos cobro), la moneda de cada importe, la equivalencia, la parcialidad y el saldo. La vista usa el XML archivado y pide un abono único conciliado y aplicado por el total del cobro. Si el perfil fiscal, las aplicaciones o el XML requieren revisión, remite el caso a Contabilidad.
+1. Localiza el cobro con `lc_buscar_factura`. Usa `lc_previsualizar_sustitucion_rep` con `cuenta` y `original`. En una factura en USD cobrada en USD se comparan los dos XML aunque coincidan los importes. La equivalencia entre los documentos es uno. El tipo de cambio expresa los pesos por dólar en la fecha del pago. Revisa la parcialidad, el saldo, la fuente de la tasa, las bases, el IVA y los totales en pesos. Continúa sólo si `puedePreparar` es verdadero.
 2. Con permiso de preparación y tras revisar la diferencia, llama a `lc_preparar_sustitucion_rep` con los mismos datos, la `revision` recibida y una `clave` UUID única. El servidor vuelve a cotejar los importes. Conserva la `solicitud`. Reutiliza la clave solo para recuperar el mismo intento. La propuesta dura hasta 30 minutos, limitada por el vencimiento del acceso.
 3. Abre `enlaceRevision` en la factura y selecciona **Revisar sustitución** en **Cobros**. El revisor autorizado comprueba la vigencia fiscal, valida los importes y decide en LibreCarga si timbra el sustituto. Después de validar el XML, revisa ambos UUID y decide por separado si solicita cancelar el original. El enlace nunca autoriza estas acciones. Si el intento ya está en curso, usa **Actualizar estado** en el ERP.
 4. Consulta `lc_consultar_sustitucion_rep` con la misma cuenta y el UUID original. Para conocer también el estado de tu propuesta, añade `solicitud` desde la credencial que la generó. El seguimiento indica el último estado local, los UUID, la conciliación y la huella del acuse archivado cuando el XML contiene el UUID original. La huella identifica el archivo y no certifica su validez ante el SAT. Si hay rechazo o falta evidencia, pasa el caso a Contabilidad sin repetir el timbrado.
 
-Una sustitución conserva el cobro. No registres otro pago ni desvincules el banco. El MCP no dispone de herramientas para emitir, cancelar, aprobar, exportar XML ni reactivar envíos.
+**Cuando falta evidencia** consulta el abono y sus aplicaciones con `lc_consultar_banco` y `lc_detalle_operativo`. Una remesa puede cubrir varios cobros individuales. Tesorería revisa el desglose y autoriza por separado el vínculo de cada partida con el movimiento existente. No selecciones por importe si la fecha, la cuenta o la referencia son ambiguas. Documenta la aclaración en Tesorería y deja pendiente el REP. Si falta un XML, solicita recuperar el respaldo del mismo UUID. El sistema bloquea los perfiles con retenciones y los repartos históricos mixtos sin desglose suficiente.
+
+**Inicio desde LibreCarga** en Facturación → Factura → Cobros → Más acciones del pago → Sustituir REP. Si la tasa del catálogo requiere revisión, Contabilidad puede registrar una tasa y la referencia al documento que la sustenta. Conserva el documento en el expediente. Al recalcular se descarta el consentimiento anterior. Las propuestas iniciadas por MCP conservan la fuente revisada.
+
+**Después del canje** abre Más acciones del pago → Historial del REP. Comprueba el original cancelado, el REP vigente y la valuación fiscal. Descarga el acuse verificado y coteja por UUID el expediente de LibrePaq con `lp_expediente_poliza`. El PDF y el XML vigentes corresponden al nuevo comprobante. La diferencia cambiaria y el tipo de cambio operativos conservan su valor anterior. La conciliación contable requiere una revisión independiente.
+
+Una sustitución conserva el cobro. No registres otro pago ni desvincules el banco. El MCP no dispone de herramientas para emitir, cancelar, aprobar, exportar XML ni reactivar envíos. Consulta el [laboratorio con datos sintéticos](../scripts/puente/rep/README.md) para reproducir el flujo completo.
 
 ### Privacidad y reintentos
 
