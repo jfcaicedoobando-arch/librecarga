@@ -22,9 +22,18 @@ export interface ComparativoFiscalRep {
   diferencias: string[];
   grupos: { factor: string; tasa: number; base: number; importe: number }[];
 }
+export interface ComparativoMxn {
+  factura: { cp: string | null; total: number; iva: number } | null;
+  cpOriginal: string | null;
+  cpVigente: string | null;
+  original: { ivaMxn: number; ivaUsd: number; equivalencia: number } | null;
+  estimacion: { base: number; tasa: number; ivaUsd: number; antes: string; ivaMxn: number } | null;
+}
 export interface VistaRep {
   fase: keyof typeof requiereSustituto;
   fiscal?: ComparativoFiscalRep;
+  comparativoMxn?: ComparativoMxn;
+  pendiente?: string;
   original: string;
   sustituto: string | null;
   revision: string;

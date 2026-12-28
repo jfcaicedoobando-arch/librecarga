@@ -33,8 +33,8 @@ const solicitud = { body: { ...ambito, sustitucion: "estados" } };
 const pendiente: EstadoRepAbierto = { pago_id: pago.id, original: uuid.toUpperCase(), fase: "emitiendo", folio: null };
 const respuesta = (...estados: EstadoRepAbierto[]) => ({ data: { ...ambito, estados }, error: null });
 
-function montar(props: Partial<ComponentProps<typeof HistorialPagos>> = {}) {
-  const cliente = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+function montar(props: Partial<ComponentProps<typeof HistorialPagos>> = {},
+  cliente = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })) {
   const pantalla = () => <QueryClientProvider client={cliente}><MemoryRouter><TooltipProvider>
     <HistorialPagos facturaId={factura} organizationId={org} pagos={[pago]} moneda="USD" canEdit
       onEliminar={vi.fn()} onCancelarRep={vi.fn()} onPreviewRep={vi.fn()} {...props} />
@@ -84,7 +84,7 @@ it("lee los intentos por factura en una sola llamada y abre únicamente la vista
   expect(h.consultar).not.toHaveBeenCalled();
   expect(h.timbrar).not.toHaveBeenCalled();
   fireEvent.click(revisar);
-  const dialogo = within(await screen.findByRole("dialog", { name: "Sustituir REP P42" }));
+  const dialogo = within(await screen.findByRole("dialog", { name: "Seguimiento · REP P42" }));
   expect(await dialogo.findByRole("button", { name: "Actualizar estado" })).toBeEnabled();
   expect(dialogo.queryByRole("checkbox")).toBeNull();
   expect(h.invoke).toHaveBeenLastCalledWith("facturapi-cancelar-rep",
@@ -116,6 +116,64 @@ it.each([
   expect(await screen.findByText("REP P42 → P88 · " + titulo)).toBeVisible();
   expect(screen.getByRole("group", { name: "Documentos del REP P42" })).toBeVisible();
   expect(screen.queryByRole("group", { name: "Documentos del REP P88" })).toBeNull();
+});
+
+it.each([false, true])("mantiene los folios y el acuse pendiente al cambiar de presentación, móvil inicial %s", async movil => {
+  h.movil = movil;
+  const cancelando = { ...pendiente, fase: "cancelando", folio: "P187" } as const;
+  const datos = { original: pendiente.original, revision: "r1", factura, sustituto: otro, fase: "cancelando",
+    moneda: "MXN", divisa: "USD", anterior: 201, recibido: 200, aplicado: 10,
+    saldo: 0, fecha: pago.fecha_pago, parcialidad: 1, equivalencia: 0.05 };
+  h.invoke.mockResolvedValueOnce(respuesta(cancelando)).mockResolvedValueOnce({ data: datos })
+    .mockRejectedValueOnce(new Error("Sin respuesta")).mockResolvedValueOnce(respuesta(cancelando));
+  const actualizar = montar({ pagos: [{ ...pago, folio_rep: 21 }] });
+  fireEvent.click(await screen.findByRole("button", { name: "Revisar sustitución de REP P21" }));
+  const dialogo = within(await screen.findByRole("dialog", { name: "Seguimiento · REP P21 → P187" }));
+  expect(await dialogo.findByText(/Cancelación en trámite · Acuse pendiente/)).toBeVisible();
+  expect(dialogo.getByText("UUID original · P21")).toBeVisible();
+  expect(dialogo.getByText("UUID sustituto · P187")).toBeVisible();
+  expect(dialogo.queryByRole("checkbox")).toBeNull();
+  h.movil = !movil;
+  actualizar();
+  fireEvent.click(dialogo.getByRole("button", { name: "Actualizar estado" }));
+  expect(await dialogo.findByRole("alert")).toHaveTextContent("Sin respuesta");
+  expect(dialogo.getByText(otro)).toBeVisible();
+  expect(dialogo.queryByRole("button", { name: /Solicitar cancelación|Timbrar sustituto/ })).toBeNull();
+  fireEvent.click(dialogo.getByText("Cerrar", { selector: "button" }));
+  expect(await screen.findByText("REP P21 → P187 · Cancelación del original en trámite")).toBeVisible();
+  expect(h.invoke.mock.calls.map(([, args]) => args.body.sustitucion)).toEqual(["estados", "vista", "consultar", "estados"]);
+});
+
+it("retira la autorización si el historial detecta una solicitud iniciada en otra sesión", async () => {
+  const cliente = new QueryClient();
+  const emitido = { ...pendiente, fase: "emitido", folio: "P187" } as const;
+  h.invoke.mockResolvedValueOnce(respuesta(emitido))
+    .mockResolvedValueOnce({ data: { original: pendiente.original, revision: "r1", factura, sustituto: otro, fase: "emitido",
+      moneda: "MXN", divisa: "USD", anterior: 201, recibido: 200, aplicado: 10,
+      saldo: 0, fecha: pago.fecha_pago, parcialidad: 1, equivalencia: 0.05 } })
+    .mockResolvedValueOnce(respuesta({ ...emitido, fase: "cancelando" }));
+  montar({}, cliente);
+  fireEvent.click(await screen.findByRole("button", { name: "Revisar sustitución de REP P42" }));
+  fireEvent.click(await screen.findByRole("checkbox"));
+  expect(screen.getByText("Solicitar cancelación del original")).toBeEnabled();
+  await cliente.invalidateQueries();
+  expect(await screen.findByRole("alert")).toHaveTextContent("Cambió el estado");
+  expect(screen.queryByText("Solicitar cancelación del original")).toBeNull();
+  expect(screen.getByText("Actualizar estado")).toBeEnabled();
+  expect(h.invoke.mock.calls.map(([, args]) => args.body.sustitucion)).toEqual(["estados", "vista", "estados"]);
+});
+
+it("omite el folio nuevo en el diálogo hasta que la revisión identifica un UUID sustituto", async () => {
+  h.invoke.mockResolvedValueOnce(respuesta({ ...pendiente, fase: "emitido", folio: "P187" }))
+    .mockResolvedValueOnce({ data: { original: pendiente.original, revision: "r1", factura, sustituto: null, fase: "emitiendo",
+      moneda: "MXN", divisa: "USD", anterior: 201, recibido: 200, aplicado: 10,
+      saldo: 0, fecha: pago.fecha_pago, parcialidad: 1, equivalencia: 0.05 } });
+  montar();
+  fireEvent.click(await screen.findByRole("button", { name: "Revisar sustitución de REP P42" }));
+  const dialogo = within(await screen.findByRole("dialog", { name: "Seguimiento · REP P42" }));
+  expect(await dialogo.findByRole("button", { name: "Actualizar estado" })).toBeVisible();
+  expect(dialogo.queryByText(/P187/)).toBeNull();
+  expect(dialogo.queryByRole("checkbox")).toBeNull();
 });
 
 it.each([{ organization_id: otro }, { factura_id: otro }])("descarta datos de otro ámbito y conserva los importes", async ajeno => {

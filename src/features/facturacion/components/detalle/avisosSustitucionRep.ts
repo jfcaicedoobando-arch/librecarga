@@ -31,7 +31,7 @@ const mensajes = {
   },
   cancelando: {
     titulo: "Cancelación del original pendiente", tono: "warning",
-    texto: "Falta confirmar la cancelación y guardar el acuse. Usa «Actualizar estado» sin repetir la solicitud.",
+    texto: "Falta confirmar la cancelación del original y guardar el acuse XML. Usa «Actualizar estado» sin repetir la solicitud.",
   },
   rechazada: {
     titulo: "Cancelación rechazada o vencida", tono: "warning",

@@ -119,6 +119,27 @@ describe("Sustituir REP", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
+  it("tras perder la respuesta de cancelación, una lectura anterior no autoriza repetirla", async () => {
+    invoke.mockResolvedValueOnce(respuesta("emitido", "NUEVO"))
+      .mockRejectedValueOnce(new Error("Sin respuesta"))
+      .mockResolvedValueOnce(respuesta("emitido", "NUEVO"))
+      .mockResolvedValueOnce(respuesta("cancelando", "NUEVO"));
+    await abrir();
+    fireEvent.click(await screen.findByRole("checkbox"));
+    fireEvent.click(screen.getByText("Solicitar cancelación del original"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sin respuesta");
+    expect(screen.getByText("ORIGINAL")).toBeVisible();
+    expect(screen.getByText("NUEVO")).toBeVisible();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    fireEvent.click(screen.getByText("Actualizar estado"));
+    expect(await screen.findByText(/No se confirmó el estado de la cancelación/)).toBeVisible();
+    expect(screen.queryByText("Solicitar cancelación del original")).toBeNull();
+    fireEvent.click(screen.getByText("Actualizar estado"));
+    expect(await screen.findByText(/Acuse pendiente/)).toBeVisible();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(invoke.mock.calls.map(([, v]) => v.body.sustitucion)).toEqual(["vista", "cancelar", "consultar", "consultar"]);
+  });
+
   it.each(["rechazada", "coincide", "sin_timbre"])("detiene acciones en %s", async fase => {
     invoke.mockResolvedValueOnce(respuesta(fase, fase === "rechazada" ? "NUEVO" : null));
     await abrir();

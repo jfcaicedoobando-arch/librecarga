@@ -7,7 +7,7 @@ import { useEstadosRep } from "../../hooks/useEstadosRep";
 import type { EstadoRepAbierto } from "../../services/estadosRep";
 import { FacturaPagosTabla, type PagoRow } from "./FacturaPagosTabla";
 import { SustituirRep } from "./SustituirRep";
-import { nombreRep } from "./nombreRep";
+import { foliosRep, nombreRep } from "./nombreRep";
 
 type Props = ComponentProps<typeof FacturaPagosTabla>;
 
@@ -37,13 +37,13 @@ function HistorialConRep(props: Props & { organizationId: string }) {
 const mensajes = {
   emitiendo: ["Sustitución por verificar", "Falta confirmar el timbrado o validar el XML. Revisa el estado antes de continuar. No vuelvas a timbrar."],
   emitido: ["Sustituto timbrado", "El XML está verificado. Sigue pendiente la cancelación del REP original."],
-  cancelando: ["Cancelación del original en trámite", "Falta confirmar la cancelación y guardar el acuse. No repitas la solicitud."],
+  cancelando: ["Cancelación del original en trámite", "Acuse pendiente. Revisa el estado sin repetir la solicitud."],
   rechazada: ["Cancelación rechazada o vencida", "Consulta ambos UUID con Contabilidad. No vuelvas a timbrar."],
 };
 
 function AvisoRep({ pago, estado, revisar }: { pago: PagoRow; estado: EstadoRepAbierto; revisar: () => void }) {
   const [titulo, mensaje] = mensajes[estado.fase];
-  const folio = nombreRep([pago.serie_rep, pago.folio_rep].join(""));
+  const folio = [pago.serie_rep, pago.folio_rep].join("");
   const verificado = estado.fase === "emitido";
   const Icono = verificado ? FileCheck2 : Clock;
   return (
@@ -52,12 +52,12 @@ function AvisoRep({ pago, estado, revisar }: { pago: PagoRow; estado: EstadoRepA
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 w-80 grow">
           <AlertTitle className="wrap-anywhere leading-snug">
-            {folio}{estado.folio && " → " + estado.folio} · {titulo}
+            {foliosRep(folio, estado.folio)} · {titulo}
           </AlertTitle>
           <AlertDescription className="text-body-sm">{mensaje}</AlertDescription>
         </div>
         <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-9"
-          aria-label={`Revisar sustitución de ${folio}`} onClick={revisar}>Revisar sustitución</Button>
+          aria-label={`Revisar sustitución de ${nombreRep(folio)}`} onClick={revisar}>Revisar sustitución</Button>
       </div>
     </Alert>
   );
@@ -66,6 +66,7 @@ function AvisoRep({ pago, estado, revisar }: { pago: PagoRow; estado: EstadoRepA
 function HistorialFiscal(props: Props & { organizationId: string }) {
   const { data, isError, isFetching, refetch } = useEstadosRep(props.organizationId, props.facturaId);
   const [abierto, abrir] = useState<PagoRow | null>(null);
+  const intento = abierto && data?.get(abierto.id);
   const avisos: ReactElement[] = [];
   const pagos = props.pagos.map((p): PagoRow => {
     if (!elegible(p, props)) return p;
@@ -87,6 +88,7 @@ function HistorialFiscal(props: Props & { organizationId: string }) {
     {/* La ventana pertenece al cobro, aunque la tabla cambie a tarjetas o se refresque la fila. */}
     <FacturaPagosTabla {...props} pagos={pagos} onSustituir={abrir} />
     {abierto?.uuid_rep && <SustituirRep id={abierto.id} factura={props.facturaId} uuid={abierto.uuid_rep}
+      seguimiento={intento && intento.original.toUpperCase() === abierto.uuid_rep.toUpperCase() ? intento : undefined}
       folio={[abierto.serie_rep, abierto.folio_rep].join("")} cerrar={() => abrir(null)} />}
   </>;
 }
