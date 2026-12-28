@@ -298,8 +298,9 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0249_comprobacion_aplicacion_0248.sql",
       "0250_cobros_agrupados.sql",
       "0251_comprobacion_aplicacion_0250.sql",
+      "0252_rep_fiscal.sql",
     ]);
-    expect(readIsolatedDrizzleReplay().size).toBe(229);
+    expect(readIsolatedDrizzleReplay().size).toBe(230);
     expect(read("drizzle/migrations/0201_comprobacion_aplicacion_0200.sql").trim()).toBe("SELECT 1;");
     expect(read("drizzle/migrations/0203_comprobacion_aplicacion_0202.sql").trim()).toBe("SELECT 1;");
     expect(read("drizzle/migrations/0205_comprobacion_aplicacion_0204.sql").trim()).toBe("SELECT 1;");

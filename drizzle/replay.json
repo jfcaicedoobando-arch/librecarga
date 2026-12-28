@@ -2000,5 +2000,13 @@
       "0251_comprobacion_aplicacion_0250.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0252_rep_fiscal.sql",
+    "sha256": "a5edd3224630c783c596f25634e22c5d9b640b7e8ba91dfd3d9f3ef8fe9797c9",
+    "replays": [
+      "0252_rep_fiscal.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
