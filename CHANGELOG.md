@@ -2,10 +2,14 @@
 
 ## Sin publicar
 
-## [13.824.162] - 2026-12-29
+## [13.824.163] - 2026-12-29
 
 - **Facturación.** El seguimiento de un REP muestra primero el estado y el acuse. Durante la espera normal se explica la revisión automática cada 30 minutos. Puedes cerrar y volver al mismo cobro sin repetir la solicitud.
 - **MCP.** Cada conexión puede recibir permiso independiente para sustituir REP. El timbrado y la cancelación del original requieren confirmaciones separadas. Se puede retomar el trámite y verificar el acuse desde el asistente.
+
+## [13.824.162] - 2026-12-29
+
+- **Tesorería.** Pago Histórico avisa cuando una propuesta venció o cambió y bloquea su autorización. Ese aviso deja de generar incidentes en Sentry.
 
 ## [13.824.161] - 2026-12-29
 

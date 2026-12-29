@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
+import { queryClient } from "@/lib/query/queryClient";
 import type { Linea } from "../../domain/evidencia";
 import PagoHistorico from "../PagoHistorico";
 
@@ -10,10 +11,15 @@ const db = vi.hoisted(() => {
     isCurrent: vi.fn(() => true), assertCurrent: vi.fn() };
   return { s, rpc: vi.fn(), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn(), permite: true };
 });
+const sentry = vi.hoisted(() => ({
+  addBreadcrumb: vi.fn(), captureException: vi.fn(), isEnabled: () => true,
+}));
+vi.mock("@sentry/react", () => sentry);
+vi.mock("@/lib/observability/sentry/core", () => ({ initSentry: vi.fn(), isSentryReady: () => true }));
 vi.mock("@/hooks/shared/usePermissions", () => ({
   usePermissions: () => ({ role: "contador", canPagarProveedor: db.permite }),
 }));
-vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: vi.fn() }));
+vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
 vi.mock("@/lib/auth/authOperationScope", () => ({
   captureAuthOperationScope: () => db.s, captureAuthDataScope: () => db.s,
 }));
@@ -44,11 +50,11 @@ const acuse = { estado: "registrado", pago: uuid(), movimiento: uuid(), vinculo:
 const ficha = { id: solicitud, version: "b".repeat(64), accion: "pago_historico", estado: "pendiente", datos: {}, resumen: vista };
 const ok = (data: unknown) => ({ data, error: null });
 const confirmar = "Confirmar registro y vínculo";
-function montar(propuesta = false, l: Linea = linea, moneda = "USD") {
+function montar(propuesta = false, l: Linea = linea, moneda = "USD", client = new QueryClient()) {
   const ruta = propuesta ? "/?linea=" + l.id + "&ag06=" + solicitud : "/";
   render(
     <MemoryRouter initialEntries={[ruta]}>
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <PagoHistorico cuenta={cuenta} linea={l} moneda={moneda} />
       </QueryClientProvider>
     </MemoryRouter>,
@@ -59,6 +65,7 @@ const escribir = (nombre: string, value: string) => fireEvent.change(screen.getB
 const autorizar = () => fireEvent.click(screen.getByRole("checkbox", { name: /Verifiqué la orden/ }));
 
 beforeEach(() => {
+  queryClient.clear();
   vi.clearAllMocks();
   db.permite = true;
   db.rpc.mockReset();
@@ -224,13 +231,30 @@ it("si el acuse tiene otro importe evita anunciar éxito y conserva la clave par
   expect(db.rpc.mock.calls[2]).toEqual(db.rpc.mock.calls[1]);
 });
 
-it.each([
-  { estado: "rechazada", aviso: /Propuesta rechazada/ },
-  { estado: "vencida", aviso: /La propuesta venció o cambió/ },
-])("no permite autorizar una propuesta MCP $estado", async ({ estado, aviso }) => {
-  db.rpc.mockResolvedValueOnce(ok({ ...ficha, estado }));
+it("no permite autorizar una propuesta MCP rechazada", async () => {
+  db.rpc.mockResolvedValueOnce(ok({ ...ficha, estado: "rechazada" }));
   montar(true);
-  expect(await screen.findByText(aviso)).toBeVisible();
+  expect(await screen.findByText(/Propuesta rechazada/)).toBeVisible();
   expect(screen.queryByRole("button", { name: confirmar })).not.toBeInTheDocument();
   expect(db.rpc).toHaveBeenCalledTimes(1);
+});
+
+it.each(["vencida", "desactualizada"])("muestra el aviso y bloquea una propuesta %s sin reportarla", async (estado) => {
+  db.rpc.mockResolvedValueOnce(ok({ ...ficha, estado }));
+  montar(true, linea, "USD", queryClient);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/La propuesta venció o cambió/);
+  expect(screen.queryByRole("button", { name: confirmar })).not.toBeInTheDocument();
+  expect(db.rpc).toHaveBeenCalledExactlyOnceWith("ag06_propuesta", expect.objectContaining({ p_accion: "detalle" }));
+  await vi.waitFor(() => expect(sentry.addBreadcrumb).toHaveBeenCalledWith(expect.objectContaining({
+    category: "react_query", message: "business_validation",
+  })));
+  expect(sentry.captureException).not.toHaveBeenCalled();
+});
+
+it("reporta un fallo técnico al consultar una propuesta", async () => {
+  db.rpc.mockResolvedValueOnce({ data: null, error: { message: "TypeError: Failed to fetch" } });
+  montar(true, linea, "USD", queryClient);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/No se pudo verificar el resultado/);
+  expect(screen.queryByRole("button", { name: confirmar })).not.toBeInTheDocument();
+  await vi.waitFor(() => expect(sentry.captureException).toHaveBeenCalledTimes(1));
 });
