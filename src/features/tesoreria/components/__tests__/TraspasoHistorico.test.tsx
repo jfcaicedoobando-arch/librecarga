@@ -6,6 +6,7 @@ import type { Linea } from "../../domain/evidencia";
 import { comprobarPareja, type VistaFx } from "../../domain/traspasoHistorico";
 import { consultarFx, decidirFx, revisarFx } from "../../services/traspasoHistorico";
 import { TraspasoHistorico } from "../TraspasoHistorico";
+import { ResumenTraspasoHistorico } from "../ResumenTraspasoHistorico";
 import { TraspasoDetalleContent } from "../TraspasoDetalleContent";
 
 const mock = vi.hoisted(() => ({
@@ -41,11 +42,12 @@ const accion = (a: string, p: object) => ["fx_traspaso", { p_accion: a, p_datos:
 const destinos = { cuenta: op.cuenta, linea: linea.id, contraparte: destino.linea };
 const responder = (data: unknown) => mock.rpc.mockResolvedValueOnce({ data });
 const boton = (name: RegExp) => screen.getByRole("button", { name });
-const abrir = (fx = false, cerrado = false) => {
+const abrir = (fx = false, cerrado = false, volverAMovimientos = vi.fn()) => {
   const ruta = "/tesoreria/conciliacion?cuenta=" + op.cuenta + "&mes=2026-08&linea=" + linea.id + (fx ? "&fx=" + propuesta.id : "");
   const cliente = new QueryClient();
   render(<MemoryRouter initialEntries={[ruta]}><QueryClientProvider client={cliente}>
-    <TraspasoHistorico {...op} cerrado={cerrado} editar={mock.editar}>
+    <TraspasoHistorico {...op} cerrado={cerrado} editar={mock.editar} volverAMovimientos={volverAMovimientos}
+      soporte={<p>Soporte de prueba</p>}>
       {divisas => divisas ? "Sólo relación" : "Otros pagos"}
     </TraspasoHistorico>
   </QueryClientProvider></MemoryRouter>);
@@ -57,6 +59,47 @@ beforeEach(() => {
   mock.sesion.isCurrent.mockReturnValue(true);
 });
 
+it("identifica cada saldo negativo sin duplicar la advertencia ni el importe completo", async () => {
+  responder(pares(vista));
+  responder({ ...vista, origen: { ...origen, saldo: 100, proyectado: -1740, pendiente: 1840 },
+    destino: { ...destino, saldo: -180, proyectado: -80, pendiente: 100 },
+    aviso: "El saldo del auxiliar quedará negativo. El banco ya ejecutó la operación. Revisa los ingresos pendientes." });
+  abrir();
+  fireEvent.click(await screen.findByRole("button", { name: "Revisar traspaso" }));
+  const salida = await screen.findByText("Quedará en negativo");
+  expect(salida.closest("div")).toHaveTextContent("Salida · Banco MX");
+  expect(screen.getByText("Seguirá en negativo").closest("div")).toHaveTextContent("Entrada · Banco US");
+  expect(screen.queryByText(/El saldo del auxiliar quedará/)).toBeNull();
+  expect(screen.getByText(/sin enviar dinero/)).toBeVisible();
+  expect(screen.getAllByText("Sin vincular")).toHaveLength(2);
+  expect(screen.getByText("Soporte de prueba")).not.toBeVisible();
+  expect(screen.getByText(referencia)).toBeVisible();
+});
+
+it("respeta el pendiente parcial y los ocho decimales sin alertar al recuperar saldo", () => {
+  render(<ResumenTraspasoHistorico par={{ ...vista, tipoCambio: 17.24240196,
+    destino: { ...destino, saldo: -50, proyectado: 50, pendiente: 55 } }} efecto="Tras registrar" />);
+  expect(screen.getByText("17.24240196 MXN por USD")).toBeVisible();
+  expect(screen.getByText("Pendiente de vincular · USD 55.00")).toBeVisible();
+  expect(screen.queryByText(/en negativo/)).toBeNull();
+});
+
+it("prioriza el acuse y regresa a la bandeja sin iniciar otra operación", async () => {
+  responder(pares(detalle));
+  responder(detalle);
+  const volver = vi.fn();
+  abrir(false, false, volver);
+  expect(await screen.findByText(/TR-0001 · Traspaso registrado/)).toBeVisible();
+  const soporte = screen.getByText("Soporte de prueba");
+  expect(soporte).not.toBeVisible();
+  expect(screen.getByText("Revisar reversión")).not.toBeVisible();
+  fireEvent.click(screen.getByText("Ver soporte e historial"));
+  expect(soporte).toBeVisible();
+  fireEvent.click(boton(/Volver a movimientos/));
+  expect(volver).toHaveBeenCalledOnce();
+  expect(mock.rpc).toHaveBeenCalledTimes(2);
+});
+
 it("compara los dos saldos, exige revisión y conserva la referencia completa al registrar con importe fijo", async () => {
   responder(pares(vista));
   responder({ ...vista, aviso: "Aviso de saldo" });
@@ -65,7 +108,7 @@ it("compara los dos saldos, exige revisión y conserva la referencia completa al
   fireEvent.click(await screen.findByRole("button", { name: "Revisar traspaso" }));
   expect(await screen.findByText("Aviso de saldo")).toBeVisible();
   expect(screen.getByText(referencia)).toBeVisible();
-  expect(screen.getByText("18.40000000 MXN por USD")).toBeVisible();
+  expect(screen.getByText("18.40 MXN por USD")).toBeVisible();
   expect(screen.getByText("MXN 160.00")).toBeVisible();
   expect(screen.getByText("USD 150.00")).toBeVisible();
   expect(screen.queryByRole("spinbutton")).toBeNull();
@@ -120,10 +163,12 @@ it("revierte el registro completo, exige motivo y cotejo, y muestra el pendiente
   responder(detalle);
   responder(reversa);
   abrir();
-  fireEvent.click(await screen.findByRole("button", { name: "Revisar reversión" }));
+  fireEvent.click(await screen.findByText("Ver soporte e historial"));
+  fireEvent.click(boton(/Revisar reversión/));
   expect(screen.getByText("MXN 2,000.00")).toBeVisible();
   expect(screen.getByText("USD 50.00")).toBeVisible();
   fireEvent.click(boton(/Conservar traspaso/));
+  fireEvent.click(screen.getByText("Ver soporte e historial"));
   fireEvent.click(boton(/Revisar reversión/));
   expect(boton(/Confirmar reversión conjunta/)).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Motivo de la reversión"), { target: { value: motivo } });
@@ -205,7 +250,7 @@ it("muestra la negativa de la revisión sin activar el registro", async () => {
   abrir();
   fireEvent.click(await screen.findByRole("button", { name: "Revisar traspaso" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Ya existe un registro");
-  expect(screen.queryByText("Registrar y vincular ambos movimientos")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Registrar y vincular/ })).toBeNull();
 });
 
 it("muestra ambos remanentes y enlaces en la ficha del auxiliar con el mismo folio", async () => {

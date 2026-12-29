@@ -2,10 +2,14 @@
 
 ## Sin publicar
 
-## [13.824.161] - 2026-12-29
+## [13.824.162] - 2026-12-29
 
 - **Facturación.** El seguimiento de un REP muestra primero el estado y el acuse. Durante la espera normal se explica la revisión automática cada 30 minutos. Puedes cerrar y volver al mismo cobro sin repetir la solicitud.
 - **MCP.** Cada conexión puede recibir permiso independiente para sustituir REP. El timbrado y la cancelación del original requieren confirmaciones separadas. Se puede retomar el trámite y verificar el acuse desde el asistente.
+
+## [13.824.161] - 2026-12-29
+
+- **Tesorería · Conciliación.** La revisión de traspasos reúne el cargo y el abono, identifica la cuenta que quedará o seguirá en negativo y distingue el saldo actual del cierre del mes. El comprobante muestra primero el folio y permite volver a los movimientos con los filtros de la revisión.
 
 ## [13.824.160] - 2026-12-29
 

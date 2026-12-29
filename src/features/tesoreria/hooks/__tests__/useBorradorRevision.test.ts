@@ -17,3 +17,23 @@ it.each(["pago", "traspaso"] as const)("conserva el cambio en %s al vaciar el re
   reparto(false);
   expect(editar).toHaveBeenLastCalledWith(false);
 });
+
+it("el motivo del traspaso se limpia al confirmar y conserva las demás ediciones", () => {
+  const editar = vi.fn();
+  const { result } = renderHook(() => useBorradorRevision(editar));
+  const campo = document.createElement("textarea");
+  const panel = document.createElement("fieldset");
+  panel.dataset.traspaso = "";
+  panel.append(campo);
+  const evento = { target: campo };
+  const traspaso = result.current.editarSeccion("traspaso");
+  result.current.capturar(evento, null);
+  traspaso(true);
+  expect(editar).toHaveBeenCalledTimes(1);
+  traspaso(false);
+  expect(editar).toHaveBeenLastCalledWith(false);
+  campo.remove();
+  result.current.capturar(evento, null);
+  traspaso(false);
+  expect(editar).toHaveBeenLastCalledWith(true);
+});

@@ -122,17 +122,14 @@ function RevisionMes(props: ParametrosRevision & { captura?: Captura }) {
         {activa && (
           <section data-lc-detail="" key={activa.linea.id} id={detalleId} ref={enfocarDetalle} tabIndex={-1} hidden={!abierta}
             aria-label="Detalle de la línea bancaria" className="min-w-0 space-y-2 scroll-mt-20">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Button variant="outline" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2"
-                loading={descargar.isPending} disabled={descargar.isPending} onClick={() => descargar.mutate(activa.linea)}>
-                Descargar original
-              </Button>
-              <Button variant="ghost" size="sm" className="min-h-11" onClick={() => seleccionar("")}>
-                Cerrar detalle<span className="lc-back"> · Volver a movimientos</span>
-              </Button>
-            </div>
             <RevisarEvidencia
               key={activa.linea.id + activa.linea.versionLinea} cuenta={cuenta} linea={activa.linea} datos={q.data}
+              volverAMovimientos={() => seleccionar("")}
+              descarga={<Button variant="outline" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2"
+                loading={descargar.isPending} disabled={descargar.isPending} onClick={() => descargar.mutate(activa.linea)}>
+                Descargar original
+              </Button>}
+              alRevisarTraspaso={abierta ? navegacion?.revisarTraspaso : undefined}
               captura={captura?.(activa.linea, accion.isPending || q.isFetching)}
               ocupado={accion.isPending || q.isFetching} editar={navegacion?.editar}
               enviar={async (tipo, datos) => {
@@ -154,7 +151,7 @@ function Resultados({ revision, resultados, moneda, corte, cuenta, mes }: {
     mostrar, busqueda, setBusqueda, detalleId } = revision;
   const { filas, visible, enAclaracion, cambiarFiltro, activa, abierta, porAplicar, elegidas } = resultados;
   return (
-    <div data-lc-list="" className="lc-ledger space-y-3">
+    <div data-lc-list="" id={detalleId + "-lista"} tabIndex={-1} className="lc-ledger space-y-3">
       {movil && <Button type="button" variant="outline" aria-expanded={expandir}
         onClick={() => mostrar(!expandir)}>{expandir ? "Cerrar filtros" : "Filtros y selección"} · {visible.length} líneas</Button>}
       <div hidden={movil && !expandir} className="flex flex-wrap items-end gap-3">

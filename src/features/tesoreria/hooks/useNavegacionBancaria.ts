@@ -17,6 +17,7 @@ export function useNavegacionBancaria(cuenta: string, mes: string, linea: string
   const sesion = captureAuthDataScope();
   const clave = JSON.stringify([key, cuenta, mes, linea, sesion.organizationId, sesion.userId, sesion.generation]);
   const [borrador, guardarBorrador] = useState("");
+  const [enTraspaso, revisarTraspaso] = useState(false);
   const sucia = borrador === clave;
   const editar = (valor: boolean) => guardarBorrador(valor ? clave : "");
   const { guardDialog, confirmarSalida } = useDirtyGuard(sucia, true);
@@ -26,7 +27,8 @@ export function useNavegacionBancaria(cuenta: string, mes: string, linea: string
     if (memoria.size >= 20) memoria.delete(memoria.keys().next().value!);
     memoria.set(clave, filtros);
   };
-  return { editar, salir, guardDialog, cambiarLinea, guardar, inicial: tipo === "POP" ? memoria.get(clave) : undefined };
+  return { editar, salir, guardDialog, cambiarLinea, guardar, enTraspaso, revisarTraspaso,
+    inicial: tipo === "POP" ? memoria.get(clave) : undefined };
 }
 
 export type NavegacionBancaria = ReturnType<typeof useNavegacionBancaria>;
