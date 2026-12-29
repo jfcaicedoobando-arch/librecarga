@@ -14,6 +14,7 @@ import { DetailNotFound } from "@/components/shared/DetailNotFound";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DocumentoDetalleShell } from "@/components/shared/documento/DocumentoDetalleShell";
+import { DocumentoKpiStrip } from "@/components/shared/documento/DocumentoKpiStrip";
 
 import { documentaInvoice } from "@/lib/conciliacion2027";
 import { liquidadaPorAjuste } from "../domain/ajusteFactura";
@@ -116,8 +117,7 @@ export default function FacturaProveedorDetalle() {
     <TooltipProvider delayDuration={150}>
       <PageContainer>
         <DocumentoDetalleShell
-          kpis={kpis}
-          className={kpis.length === 2 ? "sm:[&>.grid.grid-cols-2]:grid-cols-2" : undefined}
+          banners={<DocumentoKpiStrip kpis={kpis} className={kpis.length === 2 ? "sm:grid-cols-2" : undefined} />}
           header={
             <FacturaProveedorHeader
               pagos={pagos}

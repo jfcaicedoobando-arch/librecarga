@@ -1,6 +1,5 @@
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useInRouterContext, useSearchParams } from "react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -11,20 +10,10 @@ import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { revisaBanco } from "@/lib/conciliacion2027";
 import { todayLocalISO } from "@/lib/date/today";
 import { formatDate } from "@/lib/formatters";
-import { notifySuccess } from "@/lib/ui/appFeedback";
-import { queryKeys } from "@/lib/query";
 import { centavos, resto } from "../domain/evidencia";
 import { formatoImporteRevision as importe } from "../domain/import/importesRevision";
-import {
-  decidirPago, ErrorHistorico, revisarPago, revisarPropuesta,
-  type CapturaPago, type OrigenPago, type RevisionPago, type VistaPago,
-} from "../services/pagoHistorico";
-
-type Props = OrigenPago & { editar?: (sucia: boolean) => void };
-type Opciones = Props & { org: string; propuesta: string };
-const vacio: CapturaPago = { folio: "", importe: "", tipoCambio: "", soporte: "", motivo: "" };
-const errorSeguro = (e: unknown) => e instanceof ErrorHistorico ? e.message :
-  "No se pudo verificar el resultado. Consulta el historial y la factura antes de reintentar.";
+import type { CapturaPago, OrigenPago, RevisionPago, VistaPago } from "../services/pagoHistorico";
+import { usePagoHistorico, type PropsPagoHistorico as Props, type OpcionesPagoHistorico } from "../hooks/usePagoHistorico";
 
 export default function PagoHistorico(props: Props) {
   const router = useInRouterContext();
@@ -111,65 +100,6 @@ function Comparar({ r }: { r: VistaPago }) {
   );
 }
 
-function usePago(op: Opciones) {
-  const { org, propuesta } = op;
-  const sesion = captureAuthDataScope();
-  const cliente = useQueryClient();
-  const [campos, cambiar] = useState(vacio);
-  const [manual, revisar] = useState<RevisionPago>();
-  const [aviso, avisar] = useState("");
-  const [acuse, terminar] = useState("");
-  const [ocupado, esperar] = useState(false);
-  const peticion = useRef(false);
-  const clave = queryKeys.tesoreria.pagoHistorico(org, sesion.userId, sesion.generation, propuesta, {
-    cuenta: op.cuenta, linea: op.linea.id, version: op.linea.versionLinea, documento: op.linea.version, resto: resto(op.linea),
-  });
-  const consulta = useQuery({
-    queryKey: clave,
-    enabled: Boolean(propuesta) && !acuse, retry: false, gcTime: 0, staleTime: Infinity,
-    queryFn: async () => {
-      sesion.assertCurrent();
-      const rev = await revisarPropuesta(propuesta, op);
-      sesion.assertCurrent();
-      return rev;
-    },
-  });
-  const revision = propuesta ? consulta.data?.revision : manual;
-  async function enviar(aprobar?: boolean) {
-    if (peticion.current || acuse || !sesion.isCurrent()) return;
-    peticion.current = true;
-    esperar(true);
-    avisar("");
-    try {
-      if (aprobar === undefined) {
-        const r = await revisarPago(op, campos);
-        if (sesion.isCurrent()) revisar(r);
-        return;
-      }
-      if (!revision) return;
-      const r = await decidirPago(org, revision, aprobar);
-      if (!sesion.isCurrent()) return;
-      const titulo = r ? "Pago registrado y vinculado. Quedan " + importe(r.remanenteBanco, op.moneda) + " por vincular."
-        : "Propuesta rechazada. No se registró ningún pago.";
-      terminar(titulo);
-      notifySuccess(undefined, { title: titulo });
-      op.editar?.(false);
-      if (r) {
-        for (const queryKey of [queryKeys.tesoreria.all, queryKeys.cxp.all, queryKeys.proveedorFacturas.all,
-          queryKeys.bandejas.all, queryKeys.proveedores.all, queryKeys.embarques.all]) {
-          void cliente.invalidateQueries({ queryKey, predicate: q => q.queryKey[1] !== clave[1] });
-        }
-      }
-    } catch (e) {
-      if (sesion.isCurrent()) avisar(errorSeguro(e));
-    } finally {
-      peticion.current = false;
-      if (sesion.isCurrent()) esperar(false);
-    }
-  }
-  return { campos, cambiar, revision, revisar, ocupado, enviar, aviso, acuse, consulta };
-}
-
 function Decision({ revision, enviar, editar }: {
   revision: RevisionPago; enviar: (aprobar: boolean) => void; editar: () => void;
 }) {
@@ -204,20 +134,19 @@ function Decision({ revision, enviar, editar }: {
   );
 }
 
-function Editor(op: Opciones) {
+function Editor(op: OpcionesPagoHistorico) {
   const [abierto, abrir] = useState(Boolean(op.propuesta));
-  const p = usePago(op);
+  const p = usePagoHistorico(op);
   const falta = validar(p.campos, op);
-  const mensaje = p.acuse || p.consulta.data?.estado;
-  if (mensaje) return <p role="status" className="lc-section">{mensaje}</p>;
+  if (p.mensaje) return <p role="status" className="lc-section">{p.mensaje}</p>;
   if (!abierto) return <Button type="button" variant="outline" size="sm" onClick={() => abrir(true)}>Registrar pago histórico</Button>;
   const revision = p.revision;
   return (
     <fieldset className="lc-section min-w-0 space-y-3" disabled={p.ocupado} aria-busy={p.ocupado}>
       <legend className="font-medium">Registrar pago histórico</legend>
       <p>Este cargo ya aparece en el banco. El registro reduce la deuda con el proveedor sin enviar otra transferencia.</p>
-      {p.consulta.isLoading && <p role="status">Consultando la propuesta…</p>}
-      {p.consulta.isError && <p role="alert">{errorSeguro(p.consulta.error)}</p>}
+      {p.consultando && <p role="status">Consultando la propuesta…</p>}
+      {p.errorConsulta && <p role="alert">{p.errorConsulta}</p>}
       {revision && <Decision key={revision.resumen.version} revision={revision} enviar={p.enviar} editar={() => p.revisar(undefined)} />}
       {!op.propuesta && !revision && (
         <>

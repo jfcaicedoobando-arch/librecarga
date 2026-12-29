@@ -1,4 +1,6 @@
 export const LC_CODE_MESSAGES_CONCILIACION: Record<string, string> = {
+  LC_0260_BANDEJA: "No se pudo actualizar la bandeja de propuestas. Comunícate con soporte.",
+  LC_0260_PERFIL: "No se pudo actualizar la revisión de permisos de Compras. Comunícate con soporte.",
   LC_0258_BANCO: "No se pudo actualizar la validación de depósitos. Comunícate con soporte.",
   LC_0258_PROPUESTA: "No se pudo actualizar la preparación de propuestas bancarias. Comunícate con soporte.",
   LC_0258_EXACTO: "No se pudo actualizar la validación de coincidencias exactas. Comunícate con soporte.",

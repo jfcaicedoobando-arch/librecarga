@@ -100,10 +100,12 @@ export function MarcarCapturadaDialog({
           <div className="space-y-2">
             <Label htmlFor="factura-vinculable">Selecciona la factura capturada</Label>
             <Select value={facturaId} onValueChange={setFacturaId} disabled={pendiente}>
-              <SelectTrigger id="factura-vinculable" className="h-auto min-h-11 text-left [&>span]:line-clamp-none [&>span]:whitespace-normal">
-                <SelectValue placeholder="Elige una factura del embarque" />
+              <SelectTrigger id="factura-vinculable" className="h-auto min-h-11">
+                <span className="whitespace-normal" style={{ WebkitLineClamp: "unset" }}>
+                  <SelectValue placeholder="Elige una factura del embarque" />
+                </span>
               </SelectTrigger>
-              <SelectContent className="max-w-[min(90vw,var(--radix-select-trigger-width))]">
+              <SelectContent style={{ maxWidth: "min(90vw, var(--radix-select-trigger-width))" }}>
                 {candidatas.map((f) => (
                   <SelectItem key={f.id} value={f.id}>
                     <span className="block whitespace-normal text-left tabular-nums [overflow-wrap:anywhere]">

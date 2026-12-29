@@ -90,6 +90,11 @@ async function probar(caso, width) {
     await ancho();
     await acciones("detalle,validar");
     await click("Autorizar captura");
+    if (caso === "otro-proveedor") {
+      await expect(page.locator("body")).toHaveAttribute("data-error", "No se pueden vincular los costos");
+      await acciones("detalle,validar");
+      return;
+    }
     if (caso === "duplicado" || caso === "vencida") {
       const mensaje = caso === "duplicado" ? "Factura duplicada" : "No se pudo capturar la factura";
       await expect(page.locator("body")).toHaveAttribute("data-error", mensaje);
@@ -107,7 +112,7 @@ async function probar(caso, width) {
 }
 
 try {
-  for (const caso of ["alta", "reintento", "duplicado", "vencida", "rechazar"]) {
+  for (const caso of ["alta", "reintento", "duplicado", "vencida", "otro-proveedor", "rechazar"]) {
     const ancho = caso === "alta" ? 1280 : 390;
     await probar(caso, ancho);
     console.log("Captura de proveedor · " + caso + " · " + ancho + " px");

@@ -27,7 +27,7 @@ export function BuzonEntrantesKpis({ total, atrasados, sinXml, chipActivo = "tod
     <div className="grid grid-cols-3 gap-2">
       {opciones.map(({ id, label, value, icon: Icon }) => (
         <Button key={id} variant="outline" aria-pressed={chipActivo === id} onClick={() => onChip(id)}
-          className="h-auto min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-label aria-pressed:border-primary aria-pressed:bg-primary/10 sm:flex-row sm:gap-2">
+          className="h-auto min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-label aria-pressed:border-primary aria-pressed:bg-muted sm:flex-row sm:gap-2">
           <Icon className="hidden size-4 sm:block" aria-hidden />
           {label}
           <span className="text-body font-semibold tabular-nums">{value}</span>

@@ -28,7 +28,7 @@ function Resumen({ linea, total, saldo, cantidad, moneda }: {
   const porcentaje = Math.min(100, Math.floor((total + vinculado) * 1000 / importe) / 10);
   const monto = (valor: number) => formatoImporteRevision(valor / 100, moneda);
   return (
-    <div className="space-y-2 border-y py-2 tabular-nums">
+    <div className="sticky top-0 z-10 space-y-2 border-y bg-background py-2 tabular-nums">
       <p className="font-medium [overflow-wrap:anywhere]">
         {formatDate(linea.fecha)}{linea.referencia && <span className="font-mono"> · Ref. {linea.referencia}</span>}
         {" · "}{linea.importe < 0 ? "Cargo" : "Abono"} {monto(importe)}

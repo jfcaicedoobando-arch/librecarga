@@ -1,7 +1,4 @@
-/**
- * Hook controller para DialogNuevaFacturaProveedor.
- * Orquesta estado del formulario, parseo CFDI, validación y submit.
- */
+/** Controla el formulario, lectura de CFDI, validación y guardado de facturas de proveedor. */
 import { useRef } from "react";
 import { useCapturaProveedorPendiente } from "./useCapturaProveedorPendiente";
 import { useQueryClient } from "@tanstack/react-query";

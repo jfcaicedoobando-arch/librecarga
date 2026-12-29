@@ -1,7 +1,4 @@
-/**
- * Cuerpo del formulario para DialogRegistrarPagoProveedor.
- * Extraído para mantener el dialog <= 200 líneas.
- */
+/** Cuerpo del formulario para DialogRegistrarPagoProveedor. */
 import { AlertTriangle, Info } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";

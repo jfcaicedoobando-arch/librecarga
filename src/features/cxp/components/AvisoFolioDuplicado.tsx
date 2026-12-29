@@ -1,23 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { cxp } from "@/features/cxp/queryKeys";
-import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
-import { buscarFacturaDuplicadaFolio } from "@/features/cxp/services";
+import { useFolioProveedorDuplicado } from "../hooks/useFolioProveedorDuplicado";
 
 interface Props { org: string; proveedor: string; folio: string; fecha: string }
 
 /** La consulta es indicativa. Al guardar se vuelve a verificar la llave completa. */
 export function AvisoFolioDuplicado({ org, proveedor, folio, fecha }: Props) {
-  const estable = useDebouncedValue(folio);
-  const { data, isError } = useQuery({
-    queryKey: cxp.duplicadoFolio(org, proveedor, estable, fecha),
-    queryFn: () => buscarFacturaDuplicadaFolio(proveedor, estable, fecha, undefined, org),
-    enabled: folio === estable,
-    retry: false,
-    staleTime: 0,
-    gcTime: 0,
-  });
-  if (folio !== estable) return null;
+  const { data, isError, editando } = useFolioProveedorDuplicado(org, proveedor, folio, fecha);
+  if (editando) return null;
   if (isError) return <p role="status">No se pudo verificar el folio. Se revisará de nuevo al guardar.</p>;
   if (!data) return null;
   return (

@@ -14,7 +14,7 @@ const adaptadores = [
   "@/components/shared/DetailNotFound", "@/components/empty/ErrorStateInline",
   "@/features/cxp/hooks/useFacturaProveedor", "@/features/cxp/hooks/useSodAprobacion",
   "@/features/cxp/hooks/useCancelarFacturaProveedor", "@/features/cxp/hooks/useCerrarFacturaSinPago",
-  "../../hooks/usePagosProveedor", "../../hooks/useConceptosCostoAbiertos",
+  "./usePagosProveedor", "./useConceptosCostoAbiertos",
   "@/features/cxp/components/DialogDetallePagosProveedor.actionbar", "@/features/cxp/components/DialogDetallePagosProveedor.flags",
   "@/features/cxp/components/HistorialFacturaSection", "@/features/cxp/components/detalle/FacturaProveedorTabs",
   "@/features/cxp/components/detalle/FacturaProveedorDialogs", /^@\/features\/cxp\/hooks$/, /^@\/hooks\/shared$/,
@@ -30,7 +30,7 @@ const { output } = await build({
     name: "bloquear-clientes", generateBundle() {
       const modulos = [...this.getModuleIds()].map(id => id.replaceAll("\\", "/"));
       assert.deepEqual(modulos.filter(id => /\/src\/integrations\/|\/@supabase\/|\/@sentry\//.test(id)), []);
-      for (const archivo of ["FacturaProveedorDetalle.tsx", "FacturaProveedorHeader.tsx", "ReasignarFactura.tsx", "reasignarFactura.ts", "ag06.ts"]) {
+      for (const archivo of ["FacturaProveedorDetalle.tsx", "FacturaProveedorHeader.tsx", "ReasignarFactura.tsx", "useReasignacionFactura.ts", "reasignarFactura.ts", "ag06.ts"]) {
         assert.ok(modulos.some(id => id.endsWith("/" + archivo)), archivo);
       }
     },

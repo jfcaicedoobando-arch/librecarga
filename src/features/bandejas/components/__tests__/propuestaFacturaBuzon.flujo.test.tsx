@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { createWrapper } from "@/test/utils/queryWrapper";
 import { PropuestaFacturaBuzon } from "../PropuestaFacturaBuzon";
-import { DialogNuevaFacturaProveedor } from "@/features/cxp/components/DialogNuevaFacturaProveedor";
+import { DialogNuevaFacturaProveedor } from "@/features/cxp";
 
 const m = vi.hoisted(() => ({
   rpc: vi.fn(), crear: vi.fn(), marcar: vi.fn(), documentos: vi.fn(), pdf: vi.fn(), copiar: vi.fn(),

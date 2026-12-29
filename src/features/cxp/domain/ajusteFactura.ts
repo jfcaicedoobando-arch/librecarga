@@ -1,11 +1,17 @@
 import Decimal from "decimal.js";
 import type { FacturaCxP } from "../types";
-import type { PagoProveedorConMov } from "../services/pagosProveedorTypes";
-import { esPagoAnticipo } from "./pagoAnticipoOrigen";
+import { esPagoAnticipo, type PagoConOrigenAnticipo } from "./pagoAnticipoOrigen";
 
-export type AplicacionesFactura = readonly Pick<PagoProveedorConMov,
-  "id" | "es_ajuste" | "monto_en_moneda_factura" | "cuenta_bancaria_id" | "lote_id" |
-  "es_anticipo_aplicado" | "anticipos_aplicaciones" | "bbva_movimientos">[];
+interface AplicacionFactura extends PagoConOrigenAnticipo {
+  id: string;
+  es_ajuste: boolean;
+  monto_en_moneda_factura: number | null;
+  cuenta_bancaria_id: string | null;
+  lote_id: string | null;
+  bbva_movimientos: readonly { deleted_at?: string | null }[] | null;
+}
+
+export type AplicacionesFactura = readonly AplicacionFactura[];
 
 /** El saldo cero también puede venir de un anticipo, una NC o aplicaciones mixtas. */
 export function liquidadaPorAjuste(

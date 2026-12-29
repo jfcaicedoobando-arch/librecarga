@@ -19,6 +19,7 @@ const documento = {
 };
 const costo = {
   id: datos.costo, embarque_id: datos.embarque, embarque_expediente: "EXP-001", concepto: "Flete marítimo",
+  proveedor_id: prueba === "otro-proveedor" ? crypto.randomUUID() : datos.proveedor,
   monto: datos.importe, moneda: datos.moneda,
 };
 const duplicado = { id: "f-dupe", folio_interno: "FP-EJEMPLO", embarque_id: datos.embarque, embarques: documento.embarques };

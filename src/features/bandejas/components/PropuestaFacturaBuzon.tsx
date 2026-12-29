@@ -1,18 +1,18 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Link, useSearchParams } from "react-router";
 import { z } from "zod";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { Button } from "@/components/ui/button";
 import { DialogNuevaFacturaProveedor } from "@/features/cxp";
-import { leerPropuestaFacturaBuzon, prepararFacturaBuzon } from "@/features/cxp/services";
+import { prepararFacturaBuzon } from "@/features/cxp/services";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { decidirAG06 } from "@/services/ag06";
 import { useCapturaDesdeBuzon } from "../hooks/useCapturaDesdeBuzon";
-import { bandejas } from "../queryKeys";
+import { useConsultaPropuestaFactura, type RevisionFacturaBuzon } from "../hooks/useConsultaPropuestaFactura";
 
 interface Props {
   abrirArchivo: (path: string, nombre: string) => Promise<void>;
@@ -36,12 +36,8 @@ function Revision({ id, org, usuario, abrirArchivo }: Props & { id: string; org:
   const [creada, setCreada] = useState<string>();
   const [error, setError] = useState<string>();
   const [decision, setDecision] = useState<"registrada" | "rechazada">();
-  const consulta = useQuery({
-    queryKey: bandejas.propuestaFactura(org, usuario, id),
-    queryFn: () => leerPropuestaFacturaBuzon(id, org),
-    enabled: ![captura.entrante, guardando, creada, decision].some(Boolean),
-    retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: false,
-  });
+  const consultar = ![captura.entrante, guardando, creada, decision].some(Boolean);
+  const consulta = useConsultaPropuestaFactura(id, org, usuario, consultar);
   const revision = consulta.data?.revision;
   const propuesta = consulta.data?.propuesta;
   const entrante = useMemo(() => captura.entrante && revision
@@ -77,7 +73,7 @@ function Revision({ id, org, usuario, abrirArchivo }: Props & { id: string; org:
 
   return (
     <section aria-label="Propuesta de factura de proveedor" className="space-y-2 rounded-lg border bg-card p-3 text-body-sm break-words">
-      <h2 className="font-semibold" role="status">Propuesta MCP de captura · {estado}</h2>
+      <SectionHeading variant="subsection"><span role="status">Propuesta MCP de captura · {estado}</span></SectionHeading>
       {error && <p role="alert">{error}</p>}
       {facturaId && (
         <div className="flex flex-wrap items-center gap-3">
@@ -99,7 +95,7 @@ function Revision({ id, org, usuario, abrirArchivo }: Props & { id: string; org:
 }
 
 interface ResumenProps extends Props {
-  revision: NonNullable<Awaited<ReturnType<typeof leerPropuestaFacturaBuzon>>["revision"]>;
+  revision: RevisionFacturaBuzon;
   ocupado: boolean;
   error?: string;
   iniciar: () => void;

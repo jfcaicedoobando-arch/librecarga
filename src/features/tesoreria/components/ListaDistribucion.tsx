@@ -65,8 +65,14 @@ function EnlaceCobro({ pago, texto }: { pago: PagoLibro; texto: string }) {
   const { role } = usePermissions();
   const compra = pago.tipo === "pago";
   const url = (compra ? "/compras/facturas/" : "/facturacion/") + pago.documento_id;
-  return pago.documento_id && hasRouteAccess(role, url)
-    ? <Link className="text-primary underline" to={compra ? url : url + "?tab=cobros#cobro-" + pago.id}>{texto}</Link> : texto;
+  const embarque = compra && pago.embarque_id ? "/embarques/" + pago.embarque_id : null;
+  return <>
+    {pago.documento_id && hasRouteAccess(role, url)
+      ? <Link className="text-primary underline" to={compra ? url : url + "?tab=cobros#cobro-" + pago.id}>{texto}</Link>
+      : texto}
+    {embarque && hasRouteAccess(role, embarque) && <> · <Link className="text-primary underline"
+      aria-label={"Ver embarque de " + (pago.documento_folio || "factura de proveedor")} to={embarque}>Ver embarque</Link></>}
+  </>;
 }
 
 function diferente(m: Apunte, fecha: string, referencia?: string) {

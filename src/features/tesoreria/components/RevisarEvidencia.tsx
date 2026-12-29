@@ -7,9 +7,7 @@ import { NotaRevision } from "./NotaRevision";
 import { formatDate } from "@/lib/formatters";
 import { RevertirVinculo } from "./RevertirVinculo";
 import { Label } from "@/components/ui/label";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   bajaVinculada, fechaHistorica, naturalezas, resto, soportes,
   type AccionBanco, type Bandeja, type Linea,
@@ -23,14 +21,9 @@ import { CorregirLoteCobro } from "./CorregirLoteCobro";
 import { DistribuirEvidencia } from "./DistribuirEvidencia";
 
 const PagoHistorico = lazy(() => import("./PagoHistorico"));
-
-function etiquetaClasificacion(aclaracion: boolean) {
-  return aclaracion ? "Guardar aclaración" : "Guardar clasificación";
-}
-
-function admitePago(l: Linea, distribuir: boolean, captura: boolean, aclaracion: boolean) {
-  return distribuir && captura && !aclaracion && l.importe < 0 && !!l.statementId && !!l.version;
-}
+const etiquetaClasificacion = (aclaracion: boolean) => aclaracion ? "Guardar aclaración" : "Guardar clasificación";
+const admitePago = (l: Linea, distribuir: boolean, captura: boolean, aclaracion: boolean) =>
+  distribuir && captura && !aclaracion && l.importe < 0 && !!l.statementId && !!l.version;
 
 interface Props {
   editar?: (sucia: boolean) => void;

@@ -61,6 +61,7 @@ it("muestra los dos embarques y el ajuste, y exige revisión antes de aprobar la
   expect(screen.getByText("ELIMP90210")).toBeVisible();
   expect(screen.getByText(/mismo BL house/)).toBeVisible();
   expect(screen.getByText(/El ajuste se conserva/)).toBeVisible();
+  expect(screen.getByText(/Revisa la utilidad de ambos embarques/)).toHaveTextContent("Los envíos a LibrePaq siguen en pausa");
   expect(screen.getByRole("link", { name: "buzón" })).toHaveAttribute("href", "/compras/buzon");
   expect(boton).toBeDisabled();
   expect(rpc).toHaveBeenCalledTimes(1);

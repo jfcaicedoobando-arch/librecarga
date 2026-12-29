@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Link } from "react-router";
 import { ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,10 +12,8 @@ import { useOrgFilter } from "@/hooks/shared/useOrgFilter";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { formatCurrency } from "@/lib/formatters";
-import { queryKeys } from "@/lib/query";
-import { useConceptosCostoAbiertos } from "../../hooks/useConceptosCostoAbiertos";
-import { invalidatePagoProveedorQueries } from "../../hooks/usePagosProveedor";
-import { decidirReasignacion, mensajeReasignacion, revisarReasignacion, type CambioEmbarque, type Revision } from "../../services/reasignarFactura";
+import { useReasignacionFactura, useRefrescarReasignacion } from "../../hooks/useReasignacionFactura";
+import { decidirReasignacion, mensajeReasignacion, type CambioEmbarque, type Revision } from "../../services/reasignarFactura";
 import type { FacturaCxP } from "../../types";
 
 interface Props { factura: FacturaCxP; solicitud: string | null }
@@ -28,15 +26,7 @@ export function ReasignarFactura(props: Props) {
   return <Editor key={clave} {...props} org={organizationId} clave={clave} />;
 }
 
-function useDestinos(f: FacturaCxP, org: string, costo: string, buscar: boolean) {
-  const costos = useConceptosCostoAbiertos(buscar ? f.proveedor_id : null, org);
-  const opciones = costos.data?.filter(c => c.embarque_id !== f.embarque_id && c.moneda === f.moneda &&
-    Math.round(c.monto * 100) === Math.round(f.subtotal * 100));
-  const destino = opciones?.find(c => c.id === costo)?.embarque_id;
-  return { costos, opciones, destino };
-}
-
-function SeleccionCosto({ costos, opciones, costo, seleccionar, ocupado }: Omit<ReturnType<typeof useDestinos>, "destino"> & {
+function SeleccionCosto({ costos, opciones, costo, seleccionar, ocupado }: Pick<ReturnType<typeof useReasignacionFactura>, "costos" | "opciones"> & {
   costo: string; seleccionar: (id: string) => void; ocupado: boolean;
 }) {
   return <>
@@ -60,25 +50,19 @@ function Editor({ factura: f, solicitud, org, clave }: Props & { org: string; cl
   const [costo, seleccionar] = useState("");
   const [ocupado, ocupar] = useState(false);
   const [resultado, terminar] = useState("");
-  const manual = solicitud === null;
-  const { costos, opciones, destino } = useDestinos(f, org, costo, manual && abierto && !resultado);
-  const visible = !manual || (!!destino && !costos.isError);
-  const consulta = useQuery({
-    queryKey: queryKeys.cxp.reasignacion(f.id, clave, costo, destino),
-    queryFn: () => revisarReasignacion(manual ? { factura: f.id, destino: destino ?? "", costo } : { factura: f.id, solicitud }),
-    enabled: abierto && visible && !resultado,
-    retry: false, staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false,
+  const { costos, opciones, visible, consulta, manual } = useReasignacionFactura({
+    factura: f, solicitud, org, clave, costo, activo: abierto && !resultado,
   });
-  if (resultado) return <p role="status" className="rounded-md border p-3 text-sm">{resultado}</p>;
+  if (resultado) return <p role="status" className="rounded-md border p-3 text-body-sm">{resultado}</p>;
   if (!abierto) return <Button variant="outline" size="sm" onClick={() => abrir(true)}>
     <ArrowRightLeft aria-hidden />Reasignar embarque
   </Button>;
 
-  return <section aria-label="Reasignación de factura" className="space-y-3 rounded-lg border p-4 text-sm">
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="font-semibold">{manual ? "Reasignar embarque" : "Propuesta de reasignación"}</h2>
-      {manual && <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => { abrir(false); seleccionar(""); }}>Cancelar</Button>}
-    </div>
+  return <section aria-label="Reasignación de factura" className="space-y-3 rounded-lg border p-4 text-body-sm">
+    <SectionHeading as="h2" actions={manual &&
+      <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => { abrir(false); seleccionar(""); }}>Cancelar</Button>}>
+      {manual ? "Reasignar embarque" : "Propuesta de reasignación"}
+    </SectionHeading>
     {manual && <SeleccionCosto {...{ costos, opciones, costo, seleccionar, ocupado }} />}
     {visible && (consulta.isFetching ? <p role="status">Verificando factura, ajuste y costos…</p>
       : consulta.isError ? <p role="alert">{mensajeReasignacion(consulta.error)} <Button variant="link" onClick={() => void consulta.refetch()}>Volver a revisar</Button></p>
@@ -91,7 +75,7 @@ function Comparacion({ cambio: c }: { cambio: CambioEmbarque }) {
     <p>{c.folio} · {c.proveedor} · {c.folioProveedor} · <strong>{formatCurrency(c.total, c.moneda)}</strong></p>
     <div className="grid gap-2 sm:grid-cols-2">
       {(["Origen", "Destino"] as const).map(lado => <div key={lado} className="min-w-0 rounded-md bg-muted p-3">
-        <h3 className="font-medium">{lado} · <Link className="underline" to={ROUTES.EMBARQUES + "/" + (lado === "Origen" ? c.origen : c.destino)}>{c[`expediente${lado}`]}</Link></h3>
+        <SectionHeading as="h3" variant="subsection">{lado} · <Link className="underline" to={ROUTES.EMBARQUES + "/" + (lado === "Origen" ? c.origen : c.destino)}>{c[`expediente${lado}`]}</Link></SectionHeading>
         <p>BL house · {c[`house${lado}`] || "Sin dato"}</p>
         <p>BL master · {c[`bl${lado}`] || "Sin dato"}</p>
         <p>Contenedor · {c[`contenedor${lado}`] || "Sin dato"}</p>
@@ -101,6 +85,8 @@ function Comparacion({ cambio: c }: { cambio: CambioEmbarque }) {
     {c.houseOrigen && c.houseOrigen === c.houseDestino && <p className="font-medium">Ambos embarques tienen el mismo BL house. Compara también el BL master y el contenedor con el documento.</p>}
     <p>Se reasignará el costo de {formatCurrency(c.importe, c.moneda)} junto con la factura y sus adjuntos ({c.adjuntos}).
       El ajuste se conserva, el saldo sigue en cero y no se crea otro pago ni movimiento bancario.</p>
+    <p>El costo facturado disminuye en origen y aumenta en destino. Revisa la utilidad de ambos embarques al completar los costos.
+      Los envíos a LibrePaq siguen en pausa.</p>
     {c.porRevisar > 0 && <p>Documentos pendientes del proveedor en destino · {c.porRevisar}. Revísalos en el <Link className="underline" to="/compras/buzon">buzón</Link> antes de capturar otra factura.</p>}
   </div>;
 }
@@ -114,7 +100,7 @@ interface DecisionProps {
 
 function Decision({ revision, ocupado, ocupar, terminar }: DecisionProps) {
   const { cambio, propuesta } = revision;
-  const qc = useQueryClient();
+  const refrescar = useRefrescarReasignacion();
   const [error, avisar] = useState("");
   const [motivo, escribir] = useState(propuesta?.motivo ?? "");
   const [intento, renovar] = useState(() => crypto.randomUUID());
@@ -132,10 +118,7 @@ function Decision({ revision, ocupado, ocupar, terminar }: DecisionProps) {
       await decidirReasignacion(revision, aprobar, motivo, intento);
       if (!scope.isCurrent()) return;
       terminar(aprobar ? "Factura reasignada y aprobada en " + cambio.expedienteDestino + ". Se conservó el ajuste." : "Propuesta rechazada. La factura se conserva sin cambios.");
-      invalidatePagoProveedorQueries(qc, cambio.factura, true);
-      for (const queryKey of [queryKeys.proveedorFacturas.all, queryKeys.conceptosCosto.all, queryKeys.embarques.all, queryKeys.embarques.conceptosCosto()]) {
-        void qc.invalidateQueries({ queryKey });
-      }
+      refrescar(cambio.factura);
     } catch (e) {
       if (scope.isCurrent()) avisar(mensajeReasignacion(e));
     } finally {
