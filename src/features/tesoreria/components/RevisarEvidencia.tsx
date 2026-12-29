@@ -15,6 +15,7 @@ import {
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { EncabezadoRevision } from "./ResumenRevisionBancaria";
 import { TraspasoBanco } from "./ControlBanco";
+import { TraspasoHistorico } from "./TraspasoHistorico";
 import { HistorialBancario } from "./HistorialBancario";
 import { useSoporteDeposito } from "../hooks/useExpedienteCobro";
 import { CorregirLoteCobro } from "./CorregirLoteCobro";
@@ -159,6 +160,8 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
         </Alert>
       )}
       <HistorialBancario linea={l} moneda={datos.moneda} cuenta={cuenta} movimientos={datos.movimientos} />
+      <TraspasoHistorico cuenta={cuenta} linea={l} moneda={datos.moneda} cerrado={cerrado} ocupado={ocupado} editar={editar}>
+      {divisas => <>
       {deposito.lectura}
       <fieldset disabled={bloqueado} className="min-w-0 space-y-3">
         <legend className="sr-only">Acciones de revisión bancaria</legend>
@@ -182,17 +185,19 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
             </div>
           );
         })}
-        {admitePago(l, distribuir, capturable, aclaracion) && (
+        {!divisas && admitePago(l, distribuir, capturable, aclaracion) && (
           <Suspense fallback={<p role="status">Cargando revisión del pago…</p>}>
             <PagoHistorico linea={l} cuenta={cuenta} moneda={datos.moneda} editar={editar} />
           </Suspense>
         )}
         {distribuir && (
-          <DistribuirEvidencia {...deposito.props} cuenta={cuenta} captura={capturable ? captura : null} editar={editar}
+          <DistribuirEvidencia {...deposito.props} cuenta={cuenta} captura={capturable && !divisas ? captura : null} editar={editar}
             linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} irANota={() => nota.current?.focus()} />
         )}
         {deposito.abono && <CorregirLoteCobro linea={l} datos={datos} cuenta={cuenta} />}
       </fieldset>
+      </>}
+      </TraspasoHistorico>
     </div>
   );
 }

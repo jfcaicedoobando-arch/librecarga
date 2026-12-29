@@ -1,4 +1,5 @@
 import { herramientasProveedor } from "./proveedor.ts";
+import { herramientasTraspaso } from "./traspaso.ts";
 import { herramientasLote } from "./lote.ts";
 import { z } from "npm:zod@4.6.7";
 import { herramientasRep } from "./rep.ts";
@@ -148,6 +149,7 @@ const tools = [
     action: "preparar",
   },
   ...herramientasProveedor,
+  ...herramientasTraspaso,
   ...herramientasLote,
   herramientaVinculos,
   ...herramientasRep,

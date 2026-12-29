@@ -1,58 +1,14 @@
 // node e2e/ag06-payment/run.mjs
 import assert from "node:assert/strict";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium, expect } from "@playwright/test";
-import { build } from "vite";
+import { expect } from "@playwright/test";
+import { prepararRevision } from "../fixtures/revisionBancaria.mjs";
 
-const local = fileURLToPath(new URL(".", import.meta.url));
-const src = path.resolve(local, "../../src");
-const adaptadores = [
-  "@/hooks/shared/usePermissions", "@/lib/auth/authOperationScope", "@/lib/ui/appFeedback", "@/integrations/supabase/client",
-  "../hooks/useExpedienteCobro", "./HistorialBancario", "./ControlBanco", "./RevertirVinculo", "./CorregirLoteCobro", "./DistribuirEvidencia",
-];
-const { output } = await build({
-  root: local, configFile: false, envDir: false, publicDir: false, logLevel: "warn",
-  css: { postcss: path.resolve(local, "../visual") },
-  resolve: { alias: [
-    ...adaptadores.map(find => ({ find, replacement: path.join(local, "fixture.ts") })),
-    { find: "@", replacement: src },
-  ] },
-  plugins: [{
-    name: "bloquear-clientes", generateBundle() {
-      const modulos = [...this.getModuleIds()].map(id => id.replaceAll("\\", "/"));
-      assert.deepEqual(modulos.filter(id => /\/src\/integrations\/|\/@supabase\/|\/@sentry\//.test(id)), []);
-      for (const archivo of ["RevisarEvidencia.tsx", "PagoHistorico.tsx", "pagoHistorico.ts", "ag06.ts"]) {
-        assert.ok(modulos.some(id => id.endsWith("/" + archivo)), archivo);
-      }
-    },
-  }],
-  build: { write: false, sourcemap: false },
-});
-const recursos = new Map(output.map(f => ["/" + f.fileName, f.type === "asset" ? f.source : f.code]));
-const origen = "http://127.0.0.1:8991";
-const browser = await chromium.launch();
+const { browser, abrir } = await prepararRevision(import.meta.url, ["PagoHistorico.tsx", "pagoHistorico.ts", "ag06.ts"]);
 try {
   for (const mcp of [false, true]) {
-    const page = await browser.newPage({ viewport: { width: mcp ? 375 : 1100, height: 840 }, serviceWorkers: "block" });
-    const errores = [];
-    page.on("pageerror", e => errores.push(e.message));
-    await page.route("**/*", route => {
-      const url = new URL(route.request().url());
-      const html = url.pathname === "/tesoreria/conciliacion";
-      const body = recursos.get(html ? "/index.html" : url.pathname);
-      if (!body || url.origin !== origen || route.request().method() !== "GET") {
-        errores.push("Petición fuera del ensayo " + url.pathname);
-        return route.abort();
-      }
-      return route.fulfill({
-        contentType: html ? "text/html" : url.pathname.endsWith(".css") ? "text/css" : "text/javascript", body,
-        headers: { "Content-Security-Policy": "default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" },
-      });
-    });
     const params = new URLSearchParams({ linea: crypto.randomUUID(), mes: "2026-08" });
     if (mcp) params.set("ag06", crypto.randomUUID());
-    await page.goto(origen + "/tesoreria/conciliacion?" + params);
+    const { page, errores } = await abrir(params, mcp ? 375 : 1100);
     const boton = name => page.getByRole("button", { name, exact: true });
     if (!mcp) {
       await boton("Registrar pago histórico").click({ timeout: 8000 });

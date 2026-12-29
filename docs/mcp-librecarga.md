@@ -1,5 +1,14 @@
 # Conectar un asistente MCP a LibreCarga
 
+## Traspasos históricos entre cuentas propias
+
+Documenta sólo traspasos que ya ocurrieron entre cuentas BBVA propias en USD y MXN. Se cotejan el cargo E62 y el abono E57 de estados verificados, con fecha y referencia coincidentes. MCP permite consultarlos y preparar propuestas. La autorización, el rechazo y la reversión se hacen en LibreCarga. El registro no envía dinero.
+
+1. Usa `lc_revisar_traspasos` con `cuenta` y fechas `inicio` y `fin` en formato AAAA-MM-DD. El límite es de 366 días y 100 resultados. Puedes filtrar por `linea` de esa cuenta, sea cargo o abono. Si `truncado` es verdadero, acota el periodo o la línea. Revisa en Tesorería cualquier coincidencia ambigua, movimiento existente, aplicación parcial o bloqueo.
+2. Para un par `disponible`, pasa `cuenta`, `linea` y `contraparte` a `lc_previsualizar_traspaso`. La contraparte identifica el renglón de la otra cuenta. Verifica las monedas, ambos importes, el tipo de cambio y los dos saldos proyectados. MCP indica si la referencia coincide. La referencia completa se revisa en LibreCarga.
+3. En `lc_preparar_traspaso_historico` conserva esos tres identificadores, copia la `version` de la vista previa en `revision` y añade una `clave` UUID única y un `motivo` de 20 a 400 caracteres. Comparte el enlace `revision` de la respuesta. La persona revisa ambos estados de cuenta y decide en Tesorería. Si cambia la evidencia, vuelve a consultar el par.
+4. Recupera la propuesta con `lc_estado` y su `id`. Si se pierde la respuesta, comprueba el estado antes de repetir cualquier acción. Con el identificador `traspaso` del acuse, usa `lc_detalle_traspaso` para verificar el folio, ambos movimientos y los dos pendientes en cero tras el registro. Si se revierte, vuelve a consultar el detalle.
+
 ## Compras y remesas de proveedores
 
 1. **Verifica el expediente.** En `lc_buscar_factura`, distingue el estado de la factura de su aprobación. Una cancelada tiene saldo exigible cero. Abre `lc_expediente_factura_proveedor` con el identificador de la factura. Los ajustes de liquidación se muestran por separado de los pagos bancarios. Confirma folio, proveedor, fecha, BL y contenedor con `lc_consultar_embarque` y `lc_buscar_duplicados_proveedor`. Pide la página siguiente si el listado llega al límite.
