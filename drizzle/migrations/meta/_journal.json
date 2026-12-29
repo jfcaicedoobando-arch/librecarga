@@ -1877,6 +1877,13 @@
       "when": 1798570801000,
       "tag": "0267_mcp_traspasos_historicos",
       "breakpoints": true
+    },
+    {
+      "idx": 268,
+      "version": "7",
+      "when": 1798574978604,
+      "tag": "0268_comprobacion_aplicacion_0267",
+      "breakpoints": true
     }
   ]
 }
