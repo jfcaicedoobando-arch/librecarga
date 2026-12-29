@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.151] - 2026-12-29
+
+- **Compras.** Antes de guardar una factura vinculada, se verifica el proveedor de cada costo seleccionado. Si un costo pertenece a otro proveedor o le falta asignación, aparece un aviso para corregirlo antes de guardar.
+
 ## [13.824.150] - 2026-12-29
 
 - **Tesorería.** La conciliación separa la lista y el detalle del depósito. Puedes volver al movimiento, identificar cobros por factura y REP, comprobar el aviso de una remesa y comparar un lote con el banco sin compensar ajustes ignorados.

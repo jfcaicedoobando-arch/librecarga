@@ -151,10 +151,12 @@ export async function runSubmit(p: RunSubmitParams): Promise<ResultadoSubmit> {
   if (Object.keys(p.vinculos).length > 0) {
     try {
       if (!p.organizationId) throw new Error("No se identificó la organización de la factura.");
-      await prevalidarVinculosCosto(p.organizationId, p.values.moneda, p.vinculos);
+      await prevalidarVinculosCosto(p.organizationId, {
+        proveedorId: p.values.provId, moneda: p.values.moneda,
+      }, p.vinculos);
     } catch (error: unknown) {
       notifyError(undefined, {
-        title: "No se pueden vincular esos importes",
+        title: "No se pueden vincular los costos",
         description: getErrorMessage(error),
         error, method: "CXP_PREVALIDAR_VINCULOS_COSTO",
       });
