@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -45,8 +47,9 @@ export function SolicitudesMcp({ cuenta }: { cuenta: string }) {
   const { organizationId: org } = useOrgActiva();
   const { user } = useAuth();
   const [id, abrir] = useTextoUrl("mcp");
+  const generacion = useSyncExternalStore(subscribeSessionCacheGeneration, getSessionCacheGeneration, getSessionCacheGeneration);
   if (!org || !user) return null;
-  return <PanelPropuestas sesion={{ org, cuenta, persona: user.id }} id={id} abrir={abrir} />;
+  return <PanelPropuestas key={generacion} sesion={{ org, cuenta, persona: user.id }} id={id} abrir={abrir} />;
 }
 
 function PanelPropuestas({ sesion, id, abrir }: { sesion: SesionMcp; id: string; abrir: (id: string) => void }) {
@@ -58,7 +61,7 @@ function PanelPropuestas({ sesion, id, abrir }: { sesion: SesionMcp; id: string;
     </Button>
   );
   return (
-    <section key={[sesion.org, sesion.cuenta, sesion.persona, id].join("/")} className="my-3 space-y-3 rounded-lg border p-4 text-body-sm">
+    <section key={[sesion.org, sesion.cuenta, sesion.persona, id].join("/")} className="lc-workspace my-3 space-y-3 text-body-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionHeading as="h2" variant="section">Propuestas de IA</SectionHeading>
         <Button type="button" size="sm" variant="outline" onClick={() => abrir(id === "bandeja" ? "" : "bandeja")}>

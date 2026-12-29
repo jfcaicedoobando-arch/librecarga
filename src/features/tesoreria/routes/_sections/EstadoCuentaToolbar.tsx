@@ -6,7 +6,6 @@ import { useCallback, useState } from "react";
 import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import SearchInput from "@/components/shared/SearchInput";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
 import {
@@ -44,8 +43,7 @@ export function EstadoCuentaToolbar({
   const handleDesdeChange = useCallback((iso: string) => onRangoChange({ ...rango, desde: iso }), [onRangoChange, rango]);
   const handleHastaChange = useCallback((iso: string) => onRangoChange({ ...rango, hasta: iso }), [onRangoChange, rango]);
   return (
-    <Card>
-      <CardContent density="compact" className="flex flex-wrap items-end gap-3">
+    <div className="lc-workspace flex flex-wrap items-end gap-3">
         <div className="w-full min-w-0 space-y-1 sm:w-72">
           <Label htmlFor="ec-cuenta" className="text-body-sm font-normal text-muted-foreground">Cuenta</Label>
           <Select value={cuentaId || undefined} onValueChange={onCuentaChange} disabled={cuentas.length === 0}>
@@ -123,7 +121,6 @@ export function EstadoCuentaToolbar({
             </SelectContent>
           </Select>
         </div>
-      </CardContent>
-    </Card>
+    </div>
   );
 }

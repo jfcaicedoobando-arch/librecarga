@@ -2,7 +2,6 @@ import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCu
 import { conciliacion2027 } from "@/lib/conciliacion2027";
 import { useState, type ChangeEvent, type RefObject } from "react";
 import { Upload, Sparkles, Plus } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
@@ -73,8 +72,7 @@ export function ConciliacionToolbar({
   fileRef, onFile, importando, permisos: { capturar: puedeCapturar, revisar: puedeRevisar, piloto = conciliacion2027, onRetryPiloto },
 }: Props) {
   return (
-    <Card>
-      <CardContent density="compact" className="flex flex-wrap gap-3 items-center">
+    <div className="lc-workspace flex flex-wrap gap-3 items-center">
         <Select value={sinVacio(cuentaId)} onValueChange={onCuentaChange} disabled={cuentasLoading || cuentasError || cuentas.length === 0}>
           <SelectTrigger aria-label="Cuenta bancaria" className="w-full sm:w-[260px]">
             <SelectValue placeholder={textoSelectorCuenta(cuentasLoading, cuentasError, cuentas.length)} />
@@ -117,8 +115,7 @@ export function ConciliacionToolbar({
             Sólo tesorería puede capturar o importar movimientos bancarios.
           </span>
         )}
-      </CardContent>
-    </Card>
+    </div>
   );
 }
 

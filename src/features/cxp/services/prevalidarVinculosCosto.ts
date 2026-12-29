@@ -1,4 +1,4 @@
-/** Prevalidación de lectura: replica el tope del trigger antes de crear la factura. */
+/** Verifica proveedor, moneda e importe de los costos antes de crear la factura. */
 import currency from "currency.js";
 import { supabase } from "@/integrations/supabase/client";
 import { formatNumber } from "@/lib/formatters";
@@ -38,14 +38,15 @@ export function detectarSobreasignacionCosto(
 
 export async function prevalidarVinculosCosto(
   organizationId: string,
-  monedaFactura: string,
+  factura: { proveedorId: string; moneda: string },
   vinculos: Record<string, VinculoPropuesto>,
 ): Promise<void> {
+  const { proveedorId, moneda: monedaFactura } = factura;
   const ids = Object.keys(vinculos);
   if (!ids.length) return;
   const [{ data: costos, error: errorCostos }, { data: existentes, error: errorVinculos }] = await Promise.all([
     supabase.from("conceptos_costo")
-      .select("id, concepto, monto, moneda")
+      .select("id, concepto, monto, moneda, proveedor_id")
       .eq("organization_id", organizationId).is("deleted_at", null).in("id", ids),
     supabase.from("proveedor_facturas_conceptos")
       .select("concepto_costo_id, monto, cantidad")
@@ -57,6 +58,12 @@ export async function prevalidarVinculosCosto(
     throw new ReglaNegocioError("No se pudieron verificar todos los costos seleccionados. Actualiza la lista antes de guardar la factura.");
   }
   for (const costo of costos ?? []) {
+    if (costo.proveedor_id !== proveedorId) {
+      const indicacion = costo.proveedor_id
+        ? "El costo pertenece a otro proveedor. Selecciona un costo del mismo proveedor de la factura."
+        : "El costo no tiene proveedor asignado. Asígnalo antes de vincularlo.";
+      throw new ReglaNegocioError(`${costo.concepto}: ${indicacion}`);
+    }
     const errorMoneda = avisoMonedasVinculo(costo.moneda, monedaFactura);
     if (errorMoneda) throw new ReglaNegocioError(`${costo.concepto}: ${errorMoneda}`);
   }

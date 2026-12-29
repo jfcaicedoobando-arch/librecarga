@@ -2,7 +2,6 @@ import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { cuentasActivasParaTraspaso } from "@/features/tesoreria/domain/cuentasTraspaso";
 import { useState } from "react";
 import { Landmark, Plus } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { KpiGridSkeleton } from "@/components/shared/skeletons";
@@ -43,7 +42,7 @@ export default function TesoreriaCuentas() {
     puedeAdministrar: canAdminCuentasBancarias, onAbrir: () => setOpenTraspaso(true) };
 
   return (
-    <PageContainer>
+    <PageContainer finance>
       <PageHeader
         title="Cuentas bancarias"
         description={
@@ -78,14 +77,14 @@ export default function TesoreriaCuentas() {
           {null}
         </AsyncBoundary>
       ) : cuentas.length === 0 ? (
-        <Card><CardContent className="p-6">
+        <section className="lc-workspace">
           <EmptyStateInline
             icon={Landmark}
             message={canAdminCuentasBancarias ? "Aún no hay cuentas." : "Aún no hay cuentas registradas."}
             hint={canAdminCuentasBancarias ? "Crea la primera cuenta bancaria para comenzar la conciliación." : "Solicita a un administrador o a Tesorería que registre una cuenta bancaria."}
             action={canAdminCuentasBancarias ? { label: "Nueva cuenta", onClick: () => setOpen(true) } : undefined}
           />
-        </CardContent></Card>
+        </section>
       ) : (
         <>
         {saldosQ.isError && (

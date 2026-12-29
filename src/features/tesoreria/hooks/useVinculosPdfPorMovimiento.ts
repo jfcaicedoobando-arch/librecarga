@@ -1,5 +1,5 @@
-import { skipToken, useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useSyncExternalStore } from "react";
 import { cargoDirecto } from "../domain/cargosDirectos";
 import type { Bandeja } from "../domain/evidencia";
 import type { MovimientoBBVA } from "../domain/conciliacionTypes";
@@ -36,7 +36,10 @@ function enlace({ cuenta, mes, linea }: z.infer<typeof vinculoPdf>) {
 
 interface PeriodoRevisado { cuenta: string; mes: string; movimientos: MovimientoBBVA[] }
 
+const sinSuscripcion = () => () => undefined;
+
 export function useVinculosPdfPorMovimiento(movimientoIds: readonly string[], periodo?: PeriodoRevisado) {
+  const cliente = useQueryClient();
   const { role } = usePermissions();
   const sesion = captureAuthDataScope();
   const ids = [...new Set(movimientoIds)].sort();
@@ -66,14 +69,19 @@ export function useVinculosPdfPorMovimiento(movimientoIds: readonly string[], pe
       return resultado;
     },
   });
-  // Observa la misma bandeja autorizada que el PDF. Nunca descarga meses adicionales.
-  const evidencia = useQuery<Bandeja>({
-    queryKey: consultaTesoreria(tesoreria.evidencias(periodo?.cuenta ?? "", periodo?.mes ?? ""), sesion),
-    queryFn: skipToken,
-    gcTime: 0,
-  });
+  // Solo useRevisionMes configura y recarga la bandeja. Otro useQuery con
+  // skipToken en esa clave puede sustituir su queryFn al invalidar Tesorería.
+  const clave = habilitada && periodo?.cuenta && periodo.mes
+    ? consultaTesoreria(tesoreria.evidencias(periodo.cuenta, periodo.mes), sesion)
+    : undefined;
+  const filas = useSyncExternalStore(
+    clave ? cliente.getQueryCache().subscribe : sinSuscripcion,
+    () => {
+      const estado = clave && cliente.getQueryState<Bandeja>(clave);
+      return estado?.status === "success" && estado.fetchStatus === "idle" ? estado.data?.filas : undefined;
+    },
+  );
   const pdf = habilitada && consulta.isSuccess && !consulta.isFetching ? consulta.data ?? undefined : undefined;
-  const filas = evidencia.isSuccess && !evidencia.isFetching ? evidencia.data.filas : undefined;
   const data = useMemo(() => marcarDirectos(pdf, periodo, filas), [pdf, periodo, filas]);
   return { ...consulta, data };
 }

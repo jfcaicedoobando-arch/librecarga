@@ -67,6 +67,8 @@ export interface Resumen {
   errores: number;
   /** P1-3b: documentos NO iniciados por corte de presupuesto de wall-time. */
   diferidos: number;
+  /** Sólo contadores, sin datos de clientes ni identificadores fiscales. */
+  sustituciones?: Partial<Record<"pending" | "verifying" | "inconclusa" | "accepted" | "rejected" | "expired" | "concurrente" | "error", number>>;
 }
 
 export function nuevoResumen(): Resumen {

@@ -41,11 +41,11 @@ export function CuentaBancariaCard({
   const cuentaParam = `?cuenta=${encodeURIComponent(c.id)}`;
 
   return (
-    <Card className={c.activa ? undefined : "opacity-60"}>
-      <CardContent className="p-4 space-y-1">
+    <Card className="shadow-none">
+      <CardContent className="lc-ledger space-y-1 p-4">
         <div className="flex items-start justify-between">
           <div>
-            <p className="font-semibold">{c.alias}</p>
+            <p className="break-words font-semibold">{c.alias}</p>
             <p className="text-body-sm text-muted-foreground">{c.banco} · {c.moneda}</p>
           </div>
           {canAdmin && (
@@ -72,7 +72,7 @@ export function CuentaBancariaCard({
         {c.numero_cuenta && <p className="text-body-sm">Cuenta: <span className="font-mono">{c.numero_cuenta}</span></p>}
         {c.clabe && <p className="text-body-sm">CLABE: <span className="font-mono">{c.clabe}</span></p>}
         {saldoActual !== undefined ? (
-          <p className="text-body pt-2">Saldo actual: <span className="tabular-nums font-medium">{formatCurrency(saldoActual, c.moneda)}</span></p>
+          <p className="border-t pt-2 text-body">Saldo actual: <span className="whitespace-nowrap font-semibold tabular-nums">{formatCurrency(saldoActual, c.moneda)}</span></p>
         ) : (
           <p className="text-body pt-2">Saldo actual: {cargandoSaldo ? "Consultando…" : "No disponible"}</p>
         )}

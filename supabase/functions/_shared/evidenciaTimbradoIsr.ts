@@ -12,7 +12,7 @@ export interface EvidenciaTimbradoIsr {
   facturapiOrgId: string;
   tipo: "I" | "E" | "P";
   carpeta: "emitidas" | "notas-credito" | "rep";
-  conciliar: (xml: string) => { uuid: string };
+  conciliar: (xml: string) => { uuid: string } | Promise<{ uuid: string }>;
 }
 
 async function leerXml(apiKey: string, id: string, request: typeof fetch): Promise<Uint8Array<ArrayBuffer> | null> {
@@ -63,7 +63,7 @@ export async function obtenerEvidenciaTimbradoIsr(
   if (!bytes) return { estado: "pendiente", datos: { ...referencias, motivo: "xml_pendiente" } };
   let xml;
   try {
-    xml = input.conciliar(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    xml = await input.conciliar(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   } catch {
     return { estado: "conciliacion", datos: { ...referencias, motivo: "descuadre_cfdi" } };
   }

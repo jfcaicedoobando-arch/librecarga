@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { FECHA_INICIO_TIMBRADO_SISTEMA } from "@/features/facturacion/domain/facturaFlags";
 import { warnIfTruncated } from "@/lib/supabase/assertNotTruncated";
 import { escapeIlike, orIlike } from "@/lib/search/ilike";
+import { folioRepExacto } from "../domain/busquedaRep";
 
 const LIMITE_POR_TIMBRAR = 500;
 
@@ -140,9 +141,13 @@ export async function fetchRepsHistorico(
 ): Promise<{ rows: FilaRepHistorico[]; count: number }> {
   let query = supabase.from("v_reps_historico")
     .select("id, factura_id, factura_numero, cliente_nombre, fecha_pago, monto, moneda, folio_rep, uuid_rep, timbrado_rep_en, rep_cancellation_status", { count: "exact" })
-    .eq("organization_id", orgId)
+    .eq("organization_id", orgId);
   const term = search.trim();
-  if (term) query = query.ilike("busqueda", `%${escapeIlike(term)}%`);
+  const folio = folioRepExacto(term);
+  if (folio) {
+    const alterno = term.includes("-") ? folio.compacto : folio.separado;
+    query = query.or([orIlike(["busqueda"], term), orIlike(["folio_rep"], alterno)].join(","));
+  } else if (term) query = query.ilike("busqueda", `%${escapeIlike(term)}%`);
   const sort = sortKey && Object.hasOwn(SORT_REP_HISTORICO, sortKey)
     ? SORT_REP_HISTORICO[sortKey as keyof typeof SORT_REP_HISTORICO]
     : SORT_REP_HISTORICO.timbrado;

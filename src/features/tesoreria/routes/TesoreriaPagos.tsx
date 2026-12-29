@@ -66,7 +66,7 @@ export default function TesoreriaPagos() {
   const cuentaActiva = cuentas.find((cuenta) => cuenta.id === filtros.cuentaId);
 
   return (
-    <PageContainer>
+    <PageContainer finance width="wide">
       <PageHeader
         title="Pagos"
         description="Cobros, pagos a proveedores, anticipos y sus devoluciones en un solo lugar"
@@ -105,10 +105,10 @@ export default function TesoreriaPagos() {
         onRangoChange={setRango}
       />
 
-      <LibroPagosKpis totales={totales} isLoading={isLoading} isError={isError} />
+      <LibroPagosKpis pagos={visibles} totales={totales} isLoading={isLoading} isError={isError} />
 
-      <div className="space-y-1">
-        {!isError && (
+      <div className="lc-ledger space-y-1">
+        {!isError && !isLoading && (
           <p className="px-1 text-body-sm tabular-nums text-muted-foreground">
             {visibles.length} de {pagos.length} pagos del periodo
           </p>

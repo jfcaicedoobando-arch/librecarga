@@ -4,7 +4,6 @@
  * buscador y descarga de PDF/XML; sin acciones de timbrado ni cancelación.
  */
 import { useCallback, useMemo, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { FileCheck2, FileDown, FileCode, SearchX } from "lucide-react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Button } from "@/components/ui/button";
@@ -21,17 +20,36 @@ import { Badge } from "@/components/ui/badge";
 import { formatCurrency, formatDate, toTitleCase } from "@/lib/formatters";
 import { AuthOperationChangedError, captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { mensajeDescargaCfdi } from "@/features/facturacion/domain/descargaCfdiError";
+import { terminoRep } from "../../domain/busquedaRep";
+import { ResultadosSustituto } from "./ResultadosSustituto";
 
 export function BandejaRepsHistorico() {
   const { organizationId } = useOrgFilter();
   return <BandejaRepsHistoricoContenido key={organizationId} organizationId={organizationId} />;
 }
 
+function presentacionHistorico(paged: ReturnType<typeof useRepsHistorico>, org: string | null) {
+  const conFiltros = paged.activeCount > 0;
+  const cargando = paged.isStaleView || paged.isLoading;
+  const termino = !cargando && org ? terminoRep(paged.search) : null;
+  const vacio = <EmptyStateInline
+    icon={conFiltros ? SearchX : FileCheck2}
+    message={conFiltros ? "Ningún REP coincide con los filtros." : "Aún no hay complementos de pago (REP) timbrados."}
+    action={conFiltros ? { label: "Limpiar filtros", onClick: paged.resetAll } : undefined}
+  />;
+  const mostrarTabla = !termino || paged.count > 0;
+  const contador = cargando ? "Consultando REPs…" : !mostrarTabla
+    ? "Búsqueda en el histórico y en sustituciones"
+    : <><strong className="text-foreground">{paged.count}</strong> REPs timbrados</>;
+  const sustituto = termino && org && <ResultadosSustituto org={org} termino={termino} vacio={mostrarTabla ? null : vacio} />;
+  return { mostrarTabla, contador, sustituto, vacio };
+}
+
 function BandejaRepsHistoricoContenido({ organizationId }: { organizationId: string | null }) {
   const paged = useRepsHistorico(organizationId);
   const consultar = useConsultarRep();
   const actualizando = consultar.isPending ? consultar.variables ?? null : null;
-  const conFiltros = paged.activeCount > 0;
+  const { mostrarTabla, contador, sustituto, vacio } = presentacionHistorico(paged, organizationId);
   const [descargando, setDescargando] = useState<string | null>(null);
 
 
@@ -75,23 +93,17 @@ function BandejaRepsHistoricoContenido({ organizationId }: { organizationId: str
       chips={paged.activeChips}
       activeCount={paged.activeCount}
       onClearAll={paged.resetAll}
-      counter={paged.isStaleView || paged.isLoading ? "Consultando REPs…" : <><strong className="text-foreground">{paged.count}</strong> REPs timbrados</>}
+      counter={contador}
     >
-      <Card>
-        <CardContent className="p-0">
+      {sustituto}
+      {mostrarTabla && <div className="lc-ledger">
           <ResponsiveDataTable
             columns={columns}
             data={paged.isStaleView ? [] : paged.rows}
             isLoading={paged.isLoading || paged.isStaleView}
-            emptyState={
-              <EmptyStateInline
-                icon={conFiltros ? SearchX : FileCheck2}
-                message={conFiltros ? "Ningún REP coincide con los filtros." : "Aún no hay complementos de pago (REP) timbrados."}
-                action={conFiltros ? { label: "Limpiar filtros", onClick: paged.resetAll } : undefined}
-              />
-            }
+            emptyState={vacio}
             rowKey={(r) => r.id}
-            getRowHref={(r) => `/facturacion/${r.factura_id}`}
+            getRowHref={(r) => `/facturacion/${r.factura_id}?tab=cobros#cobro-${r.id}`}
             getRowAriaLabel={(r) => `Abrir factura ${r.factura_numero}`}
             sortMode="server"
             controlledSort={paged.controlledSort}
@@ -137,8 +149,7 @@ function BandejaRepsHistoricoContenido({ organizationId }: { organizationId: str
               </div>
             )}
           />
-        </CardContent>
-      </Card>
+        </div>}
     </BandejaShell>
   );
 }

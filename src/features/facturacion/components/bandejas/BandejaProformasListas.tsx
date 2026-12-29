@@ -2,7 +2,6 @@
  * Bandeja "Proformas listas": proformas aprobadas sin factura asociada.
  * Estados unificados vía `<BandejaShell />`.
  */
-import { Card, CardContent } from "@/components/ui/card";
 import { FileCheck2 } from "lucide-react";
 import { defineColumns } from "@/components/shared/DataTable";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
@@ -89,8 +88,7 @@ export function BandejaProformasListas() {
       onClearAll={paged.resetAll}
       counter={<>Mostrando <strong className="text-foreground">{paged.filteredCount}</strong> de {totalCount} proformas listas</>}
     >
-      <Card>
-        <CardContent className="p-0">
+      <div className="lc-ledger">
           <ResponsiveDataTable
             columns={columns}
             data={paged.rows}
@@ -121,8 +119,7 @@ export function BandejaProformasListas() {
               </div>
             )}
           />
-        </CardContent>
-      </Card>
+        </div>
     </BandejaShell>
   );
 }

@@ -4,7 +4,6 @@
  */
 import { Download, PackageCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { FilteredListEmptyState } from "@/components/empty/FilteredListEmptyState";
 import { formatCurrency, formatDate, toTitleCase } from "@/lib/formatters";
@@ -72,8 +71,7 @@ export function BandejaPorFacturar() {
         onClearAll={paged.resetAll}
         counter={<>Mostrando <strong className="text-foreground">{paged.filteredCount}</strong> de {totalEmbarques} embarques</>}
       >
-        <Card>
-          <CardContent className="p-0">
+        <div className="lc-ledger">
             <ResponsiveDataTable
               columns={huecoFacturacionColumns}
               data={paged.rows}
@@ -121,8 +119,7 @@ export function BandejaPorFacturar() {
                 );
               }}
             />
-          </CardContent>
-        </Card>
+          </div>
       </BandejaShell>
     </div>
   );

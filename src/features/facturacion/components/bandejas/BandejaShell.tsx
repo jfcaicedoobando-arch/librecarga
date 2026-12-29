@@ -11,7 +11,6 @@
  * la tabla y NO se ocultan en estado de error para no confundir al usuario.
  */
 import type { ReactNode } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { UnifiedFiltersBar } from "@/components/shared/filters/UnifiedFiltersBar";
 import type { ChipItem } from "@/hooks/shared/useTableFilters";
@@ -35,7 +34,7 @@ export interface BandejaShellProps {
   /** Contador "Mostrando X de Y (…)". */
   counter: ReactNode;
 
-  /** Bloque de tabla (`<DataTable/>` envuelto en su Card). */
+  /** Listado de la bandeja activa. */
   children: ReactNode;
 }
 
@@ -67,16 +66,14 @@ export function BandejaShell({
       />
       <div className="text-body-sm text-muted-foreground">{counter}</div>
       {isError ? (
-        <Card>
-          <CardContent className="p-0">
+        <div className="lc-ledger">
             <ErrorStateInline
               className="m-4"
               title="No se pudo cargar la bandeja"
               message="Hubo un problema al consultar la base de datos. Intenta de nuevo en unos segundos."
               onRetry={onRetry}
             />
-          </CardContent>
-        </Card>
+          </div>
       ) : (
         children
       )}

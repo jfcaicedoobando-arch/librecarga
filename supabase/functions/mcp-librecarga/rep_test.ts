@@ -84,12 +84,22 @@ for (const oauth of [true, false]) {
     const cierre = await c.llamar(estado, { ...args, solicitud:id });
     assertEquals([cierre.acuseArchivado,cierre.conciliado,cierre.repActual,cierre.enlaceRevision], [true,true,nuevo,undefined]);
     assertEquals(cierre.requiereRevisionHumana, false);
+    assertEquals(cierre.fuenteRep, "Registro local · sin fecha de verificación");
+    assertEquals(cierre.verificadoRepEl, null);
     assertEquals(cierre.acuse.sha256.length,64);
     assertEquals(cierre.orgAcuse,undefined);
     assertEquals(c.llamadas, ["rep_fuente","xml","proponer_rep","rep_estado"]);
     assertEquals(c.propuestas.length,1);
   });
 }
+
+Deno.test("si ya coincide no propone otra emisión y enlaza al cobro", async () => {
+  const c = cliente(true, false, datos, fuente.replaceAll("23144.70", "23141.03"));
+  const r = await c.llamar(ver, args);
+  assertEquals([r.puedePreparar, r.bloqueo, r.diagnostico.codigo], [false, "MCP_REP_COINCIDE", "REP_COINCIDE"]);
+  assertEquals(r.cobro, base + "/facturacion/" + f.uuid_fiscal + "?tab=cobros#cobro-" + id);
+  assertEquals(c.propuestas, []);
+});
 
 Deno.test("un cambio de banco o XML invalida la revisión y los datos incompletos fallan cerrados", async () => {
   const { revision } = await cliente().llamar(ver, args);

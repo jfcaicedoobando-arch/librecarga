@@ -28,7 +28,7 @@ function Fila({ label, valor, fuerte, alerta }: { label: string; valor: string; 
 export function NotaCreditoResumen(props: Props) {
   const { totales, saldoFactura, saldoRestante, monedaFactura, excedeSaldo } = props;
   return (
-    <div className="rounded-md border p-3 space-y-1">
+    <div className="lc-section space-y-1 tabular-nums">
       <Fila label="Subtotal" valor={formatCurrency(totales.subtotal, monedaFactura)} />
       <Fila label="IVA trasladado" valor={formatCurrency(totales.iva, monedaFactura)} />
       {/* P1-IVA: la NC reversa las mismas retenciones que trajo la factura. */}

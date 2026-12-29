@@ -2,6 +2,8 @@ import type { FacturapiInvoiceLike } from "../_shared/facturapiSdk.ts";
 import type { DocumentoFacturapiIsr } from "../_shared/conciliarCfdiIsr.ts";
 import type { ResultadoSolicitudTimbrado } from "../_shared/solicitarTimbradoIsr.ts";
 import type { prepararSustitucion } from "../_shared/documentoSustituto.ts";
+import { diferenciaRep, publicarVistaRep } from "../_shared/fuenteFiscalRep.ts";
+import { estadoSustitucionRep } from "../_shared/estadoSustitucionRep.ts";
 
 export type Propuesta = ReturnType<typeof prepararSustitucion>;
 export type Fase = "emitiendo" | "sin_timbre" | "emitido" | "cancelando" | "rechazada" | "finalizada";
@@ -11,6 +13,7 @@ export interface Intento {
 }
 export interface Solicitud {
   propuestaMcp?: string;
+  soporte?: unknown;
   sustitucion?: string; original?: string; sustituto?: string; revision?: string; confirmar?: boolean;
 }
 
@@ -49,13 +52,9 @@ async function confirmarXml(p: Pasos, i: Intento, remoto: DocumentoFacturapiIsr 
 }
 
 async function verificarCancelacion(p: Pasos, i: Intento) {
-  const original = await p.original();
-  const cancelacion = original.cancellation;
-  const datos = cancelacion && typeof cancelacion === "object" ? cancelacion : {};
-  if (["rejected", "expired"].includes(original.cancellation_status ?? "")) return p.avanzar(i, "rechazada");
-  if (original.status !== "canceled" || original.cancellation_status !== "accepted"
-    || !("motive" in datos) || datos.motive !== "01" || !("substitutionUUID" in datos)
-    || String(datos.substitutionUUID).toUpperCase() !== i.sustituto?.toUpperCase()) return i;
+  const estado = estadoSustitucionRep(await p.original(), i.sustituto);
+  if (estado === "rejected" || estado === "expired") return p.avanzar(i, "rechazada");
+  if (estado !== "accepted") return i;
   if (!await p.vigente(i)) return i;
   const acuse = await p.acuse();
   return acuse ? p.avanzar(i, "finalizada", { acuse, cerrado: new Date().toISOString() }) : i;
@@ -84,7 +83,7 @@ function confirmar(s: Solicitud, p: Pasos) {
     return solicitarCancelacion(p, i);
   }
   const { vista } = p.propuesta;
-  if (p.intento || vista.anterior === vista.recibido) throw new Error("revision_obsoleta");
+  if (p.intento || !diferenciaRep(vista) || vista.fiscal?.conciliado === false) throw new Error("revision_obsoleta");
   return emitir(p);
 }
 
@@ -95,6 +94,7 @@ export async function pasoSustitucion(s: Solicitud, p: Pasos) {
   if (s.sustitucion === "timbrar" || s.sustitucion === "cancelar") i = await confirmar(s, p);
   else if (s.sustitucion === "consultar") i = await consultar(p, i);
   else if (s.sustitucion !== "vista") throw new Error("accion_desconocida");
-  return { ...vista, revision, fase: i?.fase ?? (vista.anterior === vista.recibido ? "coincide" : "preparada"),
+  const fase = !diferenciaRep(vista) ? "coincide" : vista.fiscal?.conciliado === false ? "bloqueada" : "preparada";
+  return { ...publicarVistaRep(vista), revision, fase: i?.fase ?? fase,
     sustituto: i?.sustituto ?? null };
 }

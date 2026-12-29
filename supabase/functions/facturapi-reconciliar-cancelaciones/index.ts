@@ -19,6 +19,7 @@ import { tomarCronLock, soltarCronLock } from "../_shared/cronLock.ts";
 import { validarRequest, cargarPendientes } from "./entrada.ts";
 import { marcarRevisado } from "./cursor.ts";
 import { reconcileOneRep } from "./reps.ts";
+import { reconciliarSustitucion } from "./sustituciones.ts";
 import { reconcileOneNc } from "./ncs.ts";
 import { planificarTareas } from "./plan.ts";
 import { crearPresupuesto } from "./presupuesto.ts";
@@ -129,6 +130,7 @@ async function resolverCliente(supabase: SupabaseClient, orgId: string, ambiente
     client: resolved.data.client as unknown as RetrieveClient,
     apiKey: resolved.data.apiKey,
     ambiente: resolved.data.ambiente,
+    facturapiOrgId: resolved.data.facturapiOrgId,
   };
 }
 
@@ -157,8 +159,12 @@ Deno.serve(withCronMonitor("facturapi-reconciliar-cancelaciones", "facturapi-rec
       supabase,
       presupuesto: crearPresupuesto(),
       resolverCliente: (orgId, ambiente) => resolverCliente(supabase, orgId, ambiente),
-      procesar: { factura: reconcileOne, nc: reconcileOneNc, rep: reconcileOneRep },
+      procesar: { factura: reconcileOne, nc: reconcileOneNc, rep: reconcileOneRep, sustitucion: reconciliarSustitucion },
     });
+    if (pendientes.errorSustituciones) {
+      resumen.errores++;
+      resumen.sustituciones = { error: 1 };
+    }
     if (resumen.errores > 0) return jsonResponse({ ok: false, resumen }, 502);
     return jsonResponse({ ok: true, resumen });
   } finally {

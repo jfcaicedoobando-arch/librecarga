@@ -2,6 +2,45 @@
 
 ## Sin publicar
 
+## [13.824.151] - 2026-12-29
+
+- **Compras.** Antes de guardar una factura vinculada, se verifica el proveedor de cada costo seleccionado. Si un costo pertenece a otro proveedor o le falta asignación, aparece un aviso para corregirlo antes de guardar.
+
+## [13.824.150] - 2026-12-29
+
+- **Tesorería.** La conciliación separa la lista y el detalle del depósito. Puedes volver al movimiento, identificar cobros por factura y REP, comprobar el aviso de una remesa y comparar un lote con el banco sin compensar ajustes ignorados.
+- **Asistentes y MCP.** Consulta coincidencias por renglón y revisa las partidas de una propuesta con sus documentos. Si se interrumpe una decisión, comprueba el acuse antes de continuar.
+- **Facturación.** Las bandejas y el detalle de Cobros comparten la presentación de Tesorería. La revisión del REP distingue los estados de la factura, el abono y el trámite fiscal e identifica fechas en conflicto.
+
+## [13.824.149] - 2026-12-28
+
+- **Tesorería.** La conciliación permite revisar el mes, los movimientos desde el saldo inicial o todo el histórico. El libro de pagos distingue cobros vigentes e históricos y separa los importes por moneda. Puedes abrir el lote exacto desde la consulta.
+- **Facturación y MCP.** Busca por folio del REP original o del sustituto. Revisa por separado el cobro, el trámite de cancelación y la fecha del estado fiscal. Las consultas de envíos filtran por fecha y UUID antes de paginar.
+
+## [13.824.148] - 2026-12-28
+
+- **Tesorería.** Al autorizar una propuesta en Conciliación, la lista de movimientos del mes se actualiza sin perder los vínculos al PDF ni mostrar un aviso de conexión por error.
+
+## [13.824.147] - 2026-12-28
+
+- **Facturación y MCP.** En el histórico de REP, busca el sustituto timbrado por folio o UUID y abre su cobro mientras se resuelve la cancelación. El MCP localiza la factura por ambos UUID en la cuenta del cobro. Las facturas pagadas con un remanente menor a medio centavo muestran saldo cero en la consulta.
+
+## [13.824.146] - 2026-12-28
+
+- **Facturación.** El historial de pagos distingue el importe recibido, el importe aplicado y el saldo de la factura. Si la sustitución de un REP sigue pendiente, puedes revisar su estado desde la tarjeta. Al timbrar, actualizar el estado o solicitar la cancelación, un aviso indica el resultado y el siguiente paso.
+
+## [13.824.145] - 2026-12-28
+
+- **Tesorería y Compras.** Busca la orden en todo el estado bancario y filtra los pagos por proveedor, folio, fecha o importe. El reparto muestra el saldo pendiente, los importes repetidos y las diferencias de fecha. Puedes revisar pagos y facturas antes de crear un movimiento manual. El pago en lote conserva el folio completo de cada factura.
+
+## [13.824.144] - 2026-12-28
+
+- **Facturación y MCP.** Al sustituir un REP de una factura en dólares cobrada en dólares puedes cotejar el tipo de cambio, el IVA por tasa y los totales en pesos en una sola revisión. El asistente muestra los vínculos bancarios pendientes. Contabilidad confirma cada paso desde el cobro existente y conserva el historial del comprobante.
+
+## [13.824.143] - 2026-12-28
+
+- **Tesorería y Facturación.** Revisa depósitos agrupados, compara saldos y conserva el aviso por versión del estado. Permite cotejar XML del ERP anterior, corregir un lote con autorización y documentar una bonificación por separado.
+
 ## [13.824.142] - 2026-12-28
 
 - **Tesorería.** Al filtrar la conciliación se cierra el detalle excluido y el subtotal identifica los movimientos visibles. Las asociaciones con discrepancias piden confirmación. Mejoran las fechas, los saldos y la consulta de evidencias en pantallas pequeñas.

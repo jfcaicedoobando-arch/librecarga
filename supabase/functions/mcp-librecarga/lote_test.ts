@@ -27,3 +27,17 @@ Deno.test("MCP lote: enlace sin token, estado y campos mínimos para OAuth", () 
   assertEquals(JSON.stringify(oauthToolOutput(revisar, resumen)).includes("privado"), false);
   assertEquals(Reflect.get(withLinks(salida, base), "revision"), base + "/tesoreria/conciliacion?cuenta=" + cuenta + "&mes=2026-08&mcp=" + id);
 });
+
+Deno.test("El enlace de consulta del lote conserva cuenta, fecha y mes, sin parámetros de preparación", () => {
+  const url = base + "/tesoreria/estado-cuenta?cuenta=" + cuenta + "&fecha=2026-08-31&lote=" + id + "&mes=2026-08";
+  const listado = { cuenta, fecha: datos.fecha, lotes: [{ lote: id, pendiente: true, token: "privado" }] };
+  assertEquals(withLinks(oauthToolOutput(revisar, listado), base), {
+    cuenta, fecha: datos.fecha, lotes: [{ lote: id, pendiente: true, url }],
+  });
+  const detalle = { ...datos, bloqueo: null, revision: propuesta.revision };
+  assertEquals(withLinks(oauthToolOutput(revisar, detalle), base), { ...detalle, url });
+  for (const extra of [{ fecha: "2026-02-31" }, { lote: "otro" }, { cuenta: "otro" }]) {
+    const ajeno = { ...datos, ...extra };
+    assertEquals(withLinks(ajeno, base), ajeno);
+  }
+});

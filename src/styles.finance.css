@@ -1,0 +1,59 @@
+/* Tablas y comparaciones comparten cifras tabulares. La anchura real del
+   expediente determina si hay sitio para conservar la bandeja al lado. */
+@layer components {
+  .lc-finance, .lc-workspace {
+    container: financial / inline-size;
+    min-width: 0;
+  }
+  .lc-workspace {
+    background: hsl(var(--card));
+    padding: 1rem;
+  }
+  .lc-section + .lc-section { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid hsl(var(--border)); }
+  .lc-section, .lc-editor, .lc-comparison, .lc-ledger, .lc-split > * { min-width: 0; }
+  .lc-ledger, .lc-comparison, .lc-facts { font-variant-numeric: tabular-nums; }
+  .lc-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9rem, 22%)), 1fr));
+    gap: .75rem 1rem;
+  }
+  .lc-ledger [aria-current="true"] {
+    background: hsl(var(--selection-surface));
+    border-left: 3px solid hsl(var(--accent));
+    padding-left: .75rem;
+  }
+  .lc-finance :focus { scroll-margin: 5rem 0; }
+  [data-lc-active="true"] > [data-lc-list] { display: none; }
+  @container financial (min-width: 64rem) {
+    [data-lc-active="true"] {
+      display: grid;
+      grid-template-columns: 32% 1fr;
+      align-items: start;
+    }
+    [data-lc-active="true"] > [data-lc-list] {
+      display: block;
+      position: sticky;
+      top: 4rem;
+      max-height: calc(100dvh - 5rem);
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      padding-right: 1rem;
+    }
+    [data-lc-detail] {
+      border-left: 1px solid hsl(var(--border));
+      padding-left: 1.5rem;
+    }
+  }
+  @media (width < 48rem) {
+    .lc-workspace { padding: 0; background: transparent; }
+    .lc-finance :where(input, textarea, select) { font-size: 1rem; max-width: 100%; }
+    .lc-finance :where(button:not([role="checkbox"], [role="switch"]), select, input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
+      min-height: 2.75rem;
+    }
+  }
+}
+@layer utilities {
+  @container financial (min-width: 64rem) {
+    .lc-split .lc-back { display: none; }
+  }
+}

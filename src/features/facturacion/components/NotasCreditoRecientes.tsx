@@ -5,7 +5,6 @@
  */
 import { useId, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Receipt } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -97,8 +96,7 @@ export function NotasCreditoRecientes() {
     return acc;
   }, [filtradas]);
   return (
-    <Card>
-      <CardContent className="p-0">
+    <div className="lc-ledger">
         <Button
           type="button"
           variant="ghost"
@@ -182,7 +180,6 @@ export function NotasCreditoRecientes() {
             )}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
   );
 }

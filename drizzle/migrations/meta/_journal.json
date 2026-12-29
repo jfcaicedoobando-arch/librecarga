@@ -1751,6 +1751,76 @@
       "when": 1798456222413,
       "tag": "0249_comprobacion_aplicacion_0248",
       "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1798456470000,
+      "tag": "0250_cobros_agrupados",
+      "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1798470611994,
+      "tag": "0251_comprobacion_aplicacion_0250",
+      "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1798470743000,
+      "tag": "0252_rep_fiscal",
+      "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1798473526676,
+      "tag": "0253_comprobacion_aplicacion_0252",
+      "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1798495300000,
+      "tag": "0254_mcp_documentos_rep",
+      "breakpoints": true
+    },
+    {
+      "idx": 255,
+      "version": "7",
+      "when": 1798496882276,
+      "tag": "0255_comprobacion_aplicacion_0254",
+      "breakpoints": true
+    },
+    {
+      "idx": 256,
+      "version": "7",
+      "when": 1798501398354,
+      "tag": "0256_mcp_consulta_erp",
+      "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1798507891023,
+      "tag": "0257_comprobacion_aplicacion_0256",
+      "breakpoints": true
+    },
+    {
+      "idx": 258,
+      "version": "7",
+      "when": 1798516685866,
+      "tag": "0258_conciliacion_repartos",
+      "breakpoints": true
+    },
+    {
+      "idx": 259,
+      "version": "7",
+      "when": 1798539503755,
+      "tag": "0259_comprobacion_aplicacion_0258",
+      "breakpoints": true
     }
   ]
 }

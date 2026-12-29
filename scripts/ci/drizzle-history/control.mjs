@@ -243,6 +243,16 @@ export const HISTORY = [
   { file: '0247_comprobacion_aplicacion_0246.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261228075510_replay_comprobacion_aplicacion_0246.sql' },
   { file: '0248_revision_lote_cobros.sql', sha256: '8fb81b80e1c13a8878cc4e1a9a9ed341f878a4494884df550f16d76424accf52', eligibleName: '20261228093000_replay_revision_lote_cobros.sql' },
   { file: '0249_comprobacion_aplicacion_0248.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261228111022_replay_comprobacion_aplicacion_0248.sql' },
+  { file: '0250_cobros_agrupados.sql', sha256: '8b7dfa6b102747c0dd66a58bf2ce9540abfe0c3f2eea02266f7d6a0f30869692', eligibleName: '20261228111430_replay_cobros_agrupados.sql' },
+  { file: '0251_comprobacion_aplicacion_0250.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261228150000_replay_comprobacion_aplicacion_0250.sql' },
+  { file: '0252_rep_fiscal.sql', sha256: 'a5edd3224630c783c596f25634e22c5d9b640b7e8ba91dfd3d9f3ef8fe9797c9', eligibleName: '20261228151223_replay_rep_fiscal.sql' },
+  { file: '0253_comprobacion_aplicacion_0252.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261228155900_replay_comprobacion_aplicacion_0252.sql' },
+  { file: '0254_mcp_documentos_rep.sql', sha256: '9592e9f77bdfc294a0c3b69ca2aa6486644ca3b55aa7498a372f9add7572ad93', eligibleName: '20261228220140_replay_mcp_documentos_rep.sql' },
+  { file: '0255_comprobacion_aplicacion_0254.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261228222802_replay_comprobacion_aplicacion_0254.sql' },
+  { file: '0256_mcp_consulta_erp.sql', sha256: 'ac00343b29847b2e6e27cfa2f9cab003af834d26103ac1db3920342c1679816a', eligibleName: '20261228234318_replay_mcp_consulta_erp.sql' },
+  { file: '0257_comprobacion_aplicacion_0256.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261229013131_replay_comprobacion_aplicacion_0256.sql' },
+  { file: '0258_conciliacion_repartos.sql', sha256: '1b40d8071b483a0150f92db465330e608575b0cadd8df64ad9861178ccafcb53', eligibleName: '20261229035805_replay_conciliacion_repartos.sql' },
+  { file: '0259_comprobacion_aplicacion_0258.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261229101823_replay_comprobacion_aplicacion_0258.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

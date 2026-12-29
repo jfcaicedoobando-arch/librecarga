@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Tabs } from "@/components/ui/tabs";
@@ -32,6 +32,14 @@ vi.mock("@/features/facturacion/hooks/useCobranza", () => ({
 }));
 
 describe("Ronda 7 · DashboardEjecutivoFacturacion y BandejaTabs", () => {
+  it("cada indicador operativo dirige a su bandeja", () => {
+    const onSelect = vi.fn();
+    render(<TooltipProvider><DashboardEjecutivoFacturacion onSelect={onSelect} /></TooltipProvider>);
+    for (const name of ["Listas para facturar", "Saldo por cobrar", "Vencido"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+    }
+    expect(onSelect.mock.calls).toEqual([["proformas-listas"], ["por-cobrar"], ["vencidas"]]);
+  });
   it("DashboardEjecutivoFacturacion aplica target móvil y focus ring al summary de tendencia", () => {
     render(<TooltipProvider><DashboardEjecutivoFacturacion /></TooltipProvider>);
     const summary = screen.getByText(/Tendencia · Últimos 6 meses/i);

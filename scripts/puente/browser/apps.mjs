@@ -100,7 +100,7 @@ export async function startRoles() {
     throw err;
   }
 }
-export async function serve(key, rolePort) {
+export async function serve(key, rolePort, repPort) {
   const folder = path.join(out, key);
   assert.equal(JSON.parse(fs.readFileSync(path.join(folder, "puente-local.json"), "utf8")).origin, url(key));
   const server = http.createServer((req, res) => {
@@ -115,9 +115,10 @@ export async function serve(key, rolePort) {
     }
     if (/^\/(auth|rest|storage|functions)\/v1(\/|$)/.test(route.pathname)) {
       const roles = key === "lp" && route.pathname === "/functions/v1/workspace-invites";
+      const rep = key === "lc" && repPort && route.pathname === "/functions/v1/facturapi-cancelar-rep";
       const target = http.request({
         host: "127.0.0.1",
-        port: roles ? rolePort : projects[key].gateway,
+        port: roles ? rolePort : rep ? repPort : projects[key].gateway,
         method: req.method,
         path: route.pathname + route.search,
         headers: req.headers,
@@ -125,7 +126,10 @@ export async function serve(key, rolePort) {
         res.writeHead(r.statusCode, r.headers);
         r.pipe(res);
       });
-      target.on("error", () => res.writeHead(502).end());
+      target.on("error", () => {
+        if (res.headersSent) res.destroy();
+        else res.writeHead(502).end();
+      });
       req.pipe(target);
       return;
     }

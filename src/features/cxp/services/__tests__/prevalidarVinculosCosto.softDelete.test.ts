@@ -14,8 +14,8 @@ const vivo = (index = 0) => {
 };
 
 describe("prevalidación de costos", () => {
-  const costo = { id: "c1", concepto: "Flete", monto: 100, moneda: "MXN" };
-  const run = () => prevalidarVinculosCosto("org-test", "MXN", { c1: { monto: 50 } });
+  const costo = { id: "c1", concepto: "Flete", monto: 100, moneda: "MXN", proveedor_id: "p1" };
+  const run = () => prevalidarVinculosCosto("org-test", { proveedorId: "p1", moneda: "MXN" }, { c1: { monto: 50 } });
   const queue = (rows: unknown[]) => {
     mock.queue("conceptos_costo", rows);
     mock.queue("proveedor_facturas_conceptos", []);
@@ -30,7 +30,11 @@ describe("prevalidación de costos", () => {
     queue(rows); await expect(run()).rejects.toThrow(/verificar todos los costos/); vivo();
   });
   it("sin selección no consulta tablas", async () => {
-    await prevalidarVinculosCosto("org-test", "MXN", {}); expect(mock.tableCalls).toEqual([]);
+    await prevalidarVinculosCosto("org-test", { proveedorId: "p1", moneda: "MXN" }, {}); expect(mock.tableCalls).toEqual([]);
+  });
+  it("rechaza un costo sin proveedor asignado", async () => {
+    queue([{ ...costo, proveedor_id: null }]);
+    await expect(run()).rejects.toMatchObject({ expected: true, message: expect.stringContaining("no tiene proveedor asignado") });
   });
 });
 
@@ -38,6 +42,6 @@ describe("errores de lectura en la prevalidación de costos CxP", () => {
   it("prevalidación propaga el error del costo antes de aprobar vínculos", async () => {
     const error = new Error("lectura-costos"); mock.queue("conceptos_costo", null, error);
     mock.queue("proveedor_facturas_conceptos", []);
-    await expect(prevalidarVinculosCosto("org-test", "MXN", { c1: { monto: 1 } })).rejects.toBe(error);
+    await expect(prevalidarVinculosCosto("org-test", { proveedorId: "p1", moneda: "MXN" }, { c1: { monto: 1 } })).rejects.toBe(error);
   });
 });

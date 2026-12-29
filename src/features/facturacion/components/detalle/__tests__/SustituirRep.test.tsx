@@ -29,6 +29,16 @@ describe("Sustituir REP", () => {
   beforeEach(() => { invoke.mockReset(); invalidar.mockReset(); });
   afterEach(() => { vi.unstubAllGlobals(); });
 
+  it("Escape cierra la revisión sin confirmar ni ejecutar el timbrado", async () => {
+    invoke.mockResolvedValueOnce(respuesta("preparada"));
+    await abrir();
+    fireEvent.click(await screen.findByRole("checkbox"));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "Más acciones del pago" })).toBeVisible();
+    expect(invoke).toHaveBeenCalledOnce();
+  });
+
   it("sin folio identifica el documento una sola vez", () => {
     expect(nombreRep("")).toBe("REP");
     expect(nombreRep("P21")).toBe("REP P21");
@@ -96,6 +106,13 @@ describe("Sustituir REP", () => {
       { ...base, sustitucion: "cancelar", confirmar: true, revision: "r1", sustituto: "NUEVO" },
       { ...base, sustitucion: "consultar" },
     ]);
+    invoke.mockResolvedValueOnce({ error: new Error("Acuse no verificable") });
+    fireEvent.click(screen.getByRole("button", { name: "Ver historial" }));
+    expect(await screen.findByText(/No se pudo verificar el historial/)).toBeVisible();
+    expect(invoke.mock.calls[4][1].body).toEqual({ pago_id: "cobro", uuid_actual: "NUEVO", sustitucion: "historial" });
+    fireEvent.click(screen.getByText("Cerrar", { selector: "button" }));
+    expect(await screen.findByText(/Sustitución completada/)).toBeVisible();
+    expect(invoke).toHaveBeenCalledTimes(5);
     fireEvent.click(screen.getByText("Cerrar", { selector: "button" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
@@ -119,8 +136,29 @@ describe("Sustituir REP", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
+  it("tras perder la respuesta de cancelación, una lectura anterior no autoriza repetirla", async () => {
+    invoke.mockResolvedValueOnce(respuesta("emitido", "NUEVO"))
+      .mockRejectedValueOnce(new Error("Sin respuesta"))
+      .mockResolvedValueOnce(respuesta("emitido", "NUEVO"))
+      .mockResolvedValueOnce(respuesta("cancelando", "NUEVO"));
+    await abrir();
+    fireEvent.click(await screen.findByRole("checkbox"));
+    fireEvent.click(screen.getByText("Solicitar cancelación del original"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sin respuesta");
+    expect(screen.getByText("ORIGINAL")).toBeVisible();
+    expect(screen.getByText("NUEVO")).toBeVisible();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    fireEvent.click(screen.getByText("Actualizar estado"));
+    expect(await screen.findByText(/No se confirmó el estado de la cancelación/)).toBeVisible();
+    expect(screen.queryByText("Solicitar cancelación del original")).toBeNull();
+    fireEvent.click(screen.getByText("Actualizar estado"));
+    expect(await screen.findByText(/Acuse pendiente/)).toBeVisible();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(invoke.mock.calls.map(([, v]) => v.body.sustitucion)).toEqual(["vista", "cancelar", "consultar", "consultar"]);
+  });
+
   it.each(["rechazada", "coincide", "sin_timbre"])("detiene acciones en %s", async fase => {
-    invoke.mockResolvedValueOnce(respuesta(fase));
+    invoke.mockResolvedValueOnce(respuesta(fase, fase === "rechazada" ? "NUEVO" : null));
     await abrir();
     expect(await screen.findByText("ORIGINAL")).toBeVisible();
     expect(screen.queryByRole("checkbox")).toBeNull();

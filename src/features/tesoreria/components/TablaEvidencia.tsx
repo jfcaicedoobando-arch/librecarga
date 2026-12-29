@@ -33,13 +33,19 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
 }) {
   const { medir, estrecho } = useContenedorEstrecho(1060);
   const mobile = useIsMobile();
-  const [paginaEstado, setPaginaEstado] = useState({ key: resetKey, page: 0 });
+  const posicion = filas.findIndex(f => f.linea.id === seleccion);
+  const destino = Math.max(0, Math.floor(posicion / PAGE_SIZE));
+  const [paginaEstado, setPaginaEstado] = useState({ key: resetKey, page: destino, seleccion, posicion });
+  if (paginaEstado.key !== resetKey || paginaEstado.seleccion !== seleccion || paginaEstado.posicion !== posicion) {
+    const page = posicion < 0 && resetKey === paginaEstado.key ? paginaEstado.page : destino;
+    setPaginaEstado({ key: resetKey, page, seleccion, posicion });
+  }
   const totalPages = Math.max(1, Math.ceil(filas.length / PAGE_SIZE));
   const page = paginaEstado.key === resetKey ? Math.min(paginaEstado.page, totalPages - 1) : 0;
   const paginaActual = filas.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const pagination = {
     page, totalPages, pageSize: PAGE_SIZE, total: filas.length, hideWhenSinglePage: true,
-    onPageChange: (next: number) => setPaginaEstado({ key: resetKey, page: next }),
+    onPageChange: (next: number) => setPaginaEstado({ key: resetKey, page: next, seleccion, posicion }),
   };
   const seleccionLote = (fila: FilaEvidencia) => {
     const { linea, exacto } = fila;
@@ -83,9 +89,9 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
       <EmptyStateInline message="Sin líneas en este periodo." />
     ) : (
     <>
-    <ul className="max-h-96 divide-y overflow-y-auto overscroll-contain rounded-md border text-body-sm" aria-label="Líneas del estado bancario">
+    <ul className="divide-y text-body-sm" aria-label="Líneas del estado bancario">
       {paginaActual.map((fila) => (
-        <li key={fila.linea.id} className="space-y-2 px-3 py-2.5">
+        <li key={fila.linea.id} aria-current={seleccion === fila.linea.id ? "true" : undefined} className="space-y-2 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="tabular-nums text-muted-foreground">{formatDate(fila.linea.fecha)}</p>
             {estado(fila)}
@@ -94,7 +100,7 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
             {fila.linea.referencia && <><span className="font-mono">{fila.linea.referencia}</span>{" "}</>}{fila.linea.concepto}
           </p>
           {fila.exacto && <p>Coincide con {fila.exacto.concepto}</p>}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="flex flex-wrap justify-between gap-2">
             <p>Importe <span className="block font-medium tabular-nums">{formatoImporteRevision(fila.linea.importe, moneda)}</span></p>
             <p>Pendiente <span className="block font-medium tabular-nums">{pendiente(fila)}</span></p>
           </div>

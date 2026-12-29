@@ -11,7 +11,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
 import { usePagoDetalle } from "@/features/tesoreria/hooks/usePagoDetalle";
-import type { RefPago } from "@/features/tesoreria/domain/pagoDetalle";
+import { correspondeDetalle, type DestinoLote } from "../domain/enlaceLote";
+import type { RefPago, PagoDetalle } from "@/features/tesoreria/domain/pagoDetalle";
 import { getErrorMessage } from "@/lib/errors";
 import {
   BloqueMovimiento,
@@ -27,16 +28,19 @@ interface Props {
   /** Pago a mostrar; `null` cierra el panel. */
   ref_pago: RefPago | null;
   desdeAuxiliar?: boolean;
+  enlace?: DestinoLote | null;
   onOpenChange: (open: boolean) => void;
 }
 
-export function DetallePagoSheet({ ref_pago, onOpenChange, desdeAuxiliar }: Props) {
+export function DetallePagoSheet({ ref_pago, onOpenChange, desdeAuxiliar, enlace }: Props) {
   if (ref_pago?.tipo === "traspaso") return <DetalleTraspasoSheet referencia={ref_pago} onOpenChange={onOpenChange} />;
-  return <DetallePagoConvencional desdeAuxiliar={desdeAuxiliar} ref_pago={ref_pago} onOpenChange={onOpenChange} />;
+  return <DetallePagoConvencional enlace={enlace} desdeAuxiliar={desdeAuxiliar} ref_pago={ref_pago} onOpenChange={onOpenChange} />;
 }
 
-function DetallePagoConvencional({ ref_pago, onOpenChange, desdeAuxiliar }: Props) {
-  const { data, isLoading, isError, error, refetch } = usePagoDetalle(ref_pago);
+function DetallePagoConvencional({ ref_pago, onOpenChange, desdeAuxiliar, enlace }: Props) {
+  const { data: detalle, isLoading, isError, error, refetch } = usePagoDetalle(ref_pago);
+  const invalido = enlace && detalle && !correspondeDetalle(enlace, detalle);
+  const data = invalido || isError ? null : detalle;
 
   return (
     <Sheet open={!!ref_pago} onOpenChange={onOpenChange}>
@@ -53,11 +57,12 @@ function DetallePagoConvencional({ ref_pago, onOpenChange, desdeAuxiliar }: Prop
         <div className="mt-4 space-y-5">
           {isLoading ? <CardSkeleton lines={5} /> : null}
 
+          {invalido && <p role="alert">No se pudo verificar el lote para esta cuenta y fecha.</p>}
           {isError ? (
             <Alert variant="destructive">
               <AlertCircle className="size-4" aria-hidden />
               <AlertDescription className="space-y-2">
-                <p>{getErrorMessage(error)}</p>
+                <p>{enlace ? "No se pudo comprobar el lote." : getErrorMessage(error)}</p>
                 <Button size="sm" variant="outline" className="min-h-11 focus-visible:ring-2 md:min-h-0" onClick={() => void refetch()}>
                   Reintentar
                 </Button>
@@ -66,32 +71,36 @@ function DetallePagoConvencional({ ref_pago, onOpenChange, desdeAuxiliar }: Prop
           ) : null}
 
           {data ? (
-            <>
-              <BloquePago pago={data.pago} />
-              <BloqueMovimiento
-                cerrar={() => onOpenChange(false)}
-                volverAlAuxiliar={desdeAuxiliar ? () => onOpenChange(false) : undefined}
-                movimiento={data.movimiento}
-                cobro={cobroDeDetalle(data)}
-                cuentaId={data.movimiento?.cuenta_bancaria_id ?? data.pago.cuenta_bancaria_id}
-                monedaCuentaPago={data.pago.moneda}
-                cuentaBancariaPagoId={data.pago.cuenta_bancaria_id}
-                metodoPago={data.pago.metodo_pago}
-                esAjuste={data.pago.es_ajuste}
-              />
-
-              {data.tipo === "lote_cobro" && <RevisionLote lote={data.pago.id} />}
-              {data.tipo === "cobro" && !data.pago.lote_id && !data.pago.es_ajuste && (
-                <CorregirCuentaCobro detalle={data} />
-              )}
-
-              {data.tipo === "devolucion_anticipo" ? (
-                <p className="text-body-sm text-muted-foreground">Devolución recibida del proveedor. La salida original del anticipo se conserva en su fecha.</p>
-              ) : <BloqueAplicaciones aplicaciones={data.aplicaciones} />}
-            </>
+            <DatosPago data={data} onOpenChange={onOpenChange} desdeAuxiliar={desdeAuxiliar} enlace={enlace} />
           ) : null}
         </div>
       </SheetContent>
     </Sheet>
   );
+}
+
+function DatosPago({ data, onOpenChange, desdeAuxiliar, enlace }: Omit<Props, "ref_pago"> & { data: PagoDetalle }) {
+  return <>
+    <BloquePago pago={data.pago} />
+    <BloqueMovimiento
+      cerrar={() => onOpenChange(false)}
+      volverAlAuxiliar={desdeAuxiliar ? () => onOpenChange(false) : undefined}
+      movimiento={data.movimiento}
+      cobro={cobroDeDetalle(data)}
+      cuentaId={data.movimiento?.cuenta_bancaria_id ?? data.pago.cuenta_bancaria_id}
+      monedaCuentaPago={data.pago.moneda}
+      cuentaBancariaPagoId={data.pago.cuenta_bancaria_id}
+      metodoPago={data.pago.metodo_pago}
+      esAjuste={data.pago.es_ajuste}
+    />
+
+    {data.tipo === "lote_cobro" && <RevisionLote lote={data.pago.id} soloConsulta={!!enlace} enlace={enlace} />}
+    {data.tipo === "cobro" && !data.pago.lote_id && !data.pago.es_ajuste && (
+      <CorregirCuentaCobro detalle={data} />
+    )}
+
+    {data.tipo === "devolucion_anticipo" ? (
+      <p className="text-body-sm text-muted-foreground">Devolución recibida del proveedor. La salida original del anticipo se conserva en su fecha.</p>
+    ) : <BloqueAplicaciones aplicaciones={data.aplicaciones} />}
+  </>;
 }

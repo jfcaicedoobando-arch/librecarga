@@ -814,6 +814,58 @@ export type Database = {
           },
         ]
       }
+      banco_correcciones_lote: {
+        Row: {
+          autor: string
+          creado: string
+          diferencia: number
+          factura_id: string
+          intento: NonNullable<Json>
+          linea: string
+          motivo: string
+          movimiento: string
+          organization_id: string
+          originales: NonNullable<Json>
+          resumen: NonNullable<Json>
+          solicitud: string
+          transaccion: unknown
+          tratamiento: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          creado?: string
+          diferencia: number
+          factura_id: string
+          intento: NonNullable<Json>
+          linea: string
+          motivo: string
+          movimiento: string
+          organization_id: string
+          originales: NonNullable<Json>
+          resumen: NonNullable<Json>
+          solicitud: string
+          transaccion?: unknown
+          tratamiento: string
+        }
+        Update: {
+          autor?: string
+          creado?: string
+          diferencia?: number
+          factura_id?: string
+          intento?: NonNullable<Json>
+          linea?: string
+          motivo?: string
+          movimiento?: string
+          organization_id?: string
+          originales?: NonNullable<Json>
+          resumen?: NonNullable<Json>
+          solicitud?: string
+          transaccion?: unknown
+          tratamiento?: string
+        }
+        Relationships: []
+      }
       banco_estados: {
         Row: {
           cuenta_id: string
@@ -958,6 +1010,80 @@ export type Database = {
           },
           {
             foreignKeyName: "banco_evidencias_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      banco_expedientes_cobro: {
+        Row: {
+          autor: string
+          contenido: string
+          creado: string
+          cuenta_id: string
+          desglose: NonNullable<Json>
+          estado_id: string
+          huella: string
+          id: string
+          linea: string
+          motivo: string
+          organization_id: string
+          partidas: NonNullable<Json>
+          referencia: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          contenido: string
+          creado?: string
+          cuenta_id: string
+          desglose: NonNullable<Json>
+          estado_id: string
+          huella: string
+          id?: string
+          linea: string
+          motivo: string
+          organization_id: string
+          partidas: NonNullable<Json>
+          referencia: string
+          version: number
+        }
+        Update: {
+          autor?: string
+          contenido?: string
+          creado?: string
+          cuenta_id?: string
+          desglose?: NonNullable<Json>
+          estado_id?: string
+          huella?: string
+          id?: string
+          linea?: string
+          motivo?: string
+          organization_id?: string
+          partidas?: NonNullable<Json>
+          referencia?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banco_expedientes_cobro_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas_bancarias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "banco_expedientes_cobro_estado_id_version_fkey"
+            columns: ["estado_id", "version"]
+            isOneToOne: false
+            referencedRelation: "banco_versiones"
+            referencedColumns: ["estado_id", "version"]
+          },
+          {
+            foreignKeyName: "banco_expedientes_cobro_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -6552,6 +6678,88 @@ export type Database = {
           },
         ]
       }
+      cxc_cfdi_externo: {
+        Row: {
+          autor: string
+          contenido: string
+          creado: string
+          factura_id: string
+          fuente: string
+          huella: string
+          id: string
+          organization_id: string
+          pago_id: string | null
+          resumen: NonNullable<Json>
+          tipo: string
+          uuid_cfdi: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          contenido: string
+          creado?: string
+          factura_id: string
+          fuente: string
+          huella: string
+          id?: string
+          organization_id: string
+          pago_id?: string | null
+          resumen: NonNullable<Json>
+          tipo: string
+          uuid_cfdi: string
+        }
+        Update: {
+          autor?: string
+          contenido?: string
+          creado?: string
+          factura_id?: string
+          fuente?: string
+          huella?: string
+          id?: string
+          organization_id?: string
+          pago_id?: string | null
+          resumen?: NonNullable<Json>
+          tipo?: string
+          uuid_cfdi?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cxc_cfdi_externo_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: false
+            referencedRelation: "facturas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cxc_cfdi_externo_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cxc_cfdi_externo_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "pagos_factura"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cxc_cfdi_externo_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "v_pagos_rep_pendientes"
+            referencedColumns: ["pago_id"]
+          },
+          {
+            foreignKeyName: "cxc_cfdi_externo_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "v_reps_historico"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cxc_cortes: {
         Row: {
           conciliado_en: string
@@ -6597,6 +6805,74 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cxc_aperturas"
             referencedColumns: ["organization_id"]
+          },
+        ]
+      }
+      cxc_cotejo_externo: {
+        Row: {
+          autor: string
+          completo: boolean
+          corte: string
+          creado: string
+          desde: string
+          documento: string
+          id: string
+          nota: string | null
+          organization_id: string
+          pendientes: boolean
+          revision: string
+          soporte: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          completo: boolean
+          corte: string
+          creado?: string
+          desde: string
+          documento: string
+          id?: string
+          nota?: string | null
+          organization_id: string
+          pendientes: boolean
+          revision: string
+          soporte: string
+        }
+        Update: {
+          autor?: string
+          completo?: boolean
+          corte?: string
+          creado?: string
+          desde?: string
+          documento?: string
+          id?: string
+          nota?: string | null
+          organization_id?: string
+          pendientes?: boolean
+          revision?: string
+          soporte?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cxc_cotejo_externo_nota_fkey"
+            columns: ["nota"]
+            isOneToOne: true
+            referencedRelation: "factura_notas_credito"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cxc_cotejo_externo_organization_id_documento_fkey"
+            columns: ["organization_id", "documento"]
+            isOneToOne: false
+            referencedRelation: "cxc_cfdi_externo"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "cxc_cotejo_externo_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -9627,6 +9903,7 @@ export type Database = {
           clave: string
           creado: string
           cuenta: string
+          fiscal: Json | null
           id: string
           organization_id: string
           original: string
@@ -9642,6 +9919,7 @@ export type Database = {
           clave: string
           creado?: string
           cuenta: string
+          fiscal?: Json | null
           id?: string
           organization_id: string
           original: string
@@ -9656,6 +9934,7 @@ export type Database = {
           clave?: string
           creado?: string
           cuenta?: string
+          fiscal?: Json | null
           id?: string
           organization_id?: string
           original?: string
@@ -12299,7 +12578,9 @@ export type Database = {
           cerrado: string | null
           creado: string
           fase: string
+          fiscal: Json | null
           folio: number | null
+          folio_original: string | null
           id: string
           organization_id: string
           original: string
@@ -12324,7 +12605,9 @@ export type Database = {
           cerrado?: string | null
           creado?: string
           fase?: string
+          fiscal?: Json | null
           folio?: number | null
+          folio_original?: string | null
           id?: string
           organization_id: string
           original: string
@@ -12348,7 +12631,9 @@ export type Database = {
           cerrado?: string | null
           creado?: string
           fase?: string
+          fiscal?: Json | null
           folio?: number | null
+          folio_original?: string | null
           id?: string
           organization_id?: string
           original?: string
@@ -13188,6 +13473,130 @@ export type Database = {
       }
     }
     Functions: {
+      _ag09_aplicar_nc: {
+        Args: {
+          d: Omit<
+            Database["public"]["Tables"]["cxc_cfdi_externo"]["Row"],
+            Database["public"]["Tables"]["cxc_cfdi_externo"]["ComputedFields"]
+          >
+          f: Omit<
+            Database["public"]["Tables"]["facturas"]["Row"],
+            Database["public"]["Tables"]["facturas"]["ComputedFields"]
+          >
+          ingreso: Omit<
+            Database["public"]["Tables"]["cxc_cfdi_externo"]["Row"],
+            Database["public"]["Tables"]["cxc_cfdi_externo"]["ComputedFields"]
+          >
+          linea: number
+          soporte: string
+        }
+        Returns: string
+      }
+      _ag09_apunte: {
+        Args: {
+          aplicado: number
+          m: Omit<
+            Database["public"]["Tables"]["bbva_movimientos"]["Row"],
+            Database["public"]["Tables"]["bbva_movimientos"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _ag09_aviso: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_evidencias"]["Row"],
+            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
+          >
+          seleccion: Json
+        }
+        Returns: Json
+      }
+      _ag09_comparar_lote: {
+        Args: { args: Json; empresa: string; lote: Json }
+        Returns: Json
+      }
+      _ag09_desglose: {
+        Args: { p_cuenta: string; p_movimientos: string[]; p_org: string }
+        Returns: Json
+      }
+      _ag09_emisor: {
+        Args: {
+          f: Omit<
+            Database["public"]["Tables"]["facturas"]["Row"],
+            Database["public"]["Tables"]["facturas"]["ComputedFields"]
+          >
+          organizacion: string
+        }
+        Returns: string
+      }
+      _ag09_factura_cotejada: { Args: { p_factura: string }; Returns: boolean }
+      _ag09_historial_lote: { Args: { p_linea: string }; Returns: Json }
+      _ag09_linea: {
+        Args: { args: Json; empresa: string }
+        Returns: {
+          archivo: string
+          autor: string
+          concepto: string
+          creado: string
+          cuenta_id: string
+          fecha: string
+          huella: string
+          id: string
+          importe: number
+          moneda: string
+          ocurrencia: number
+          organization_id: string
+          origen: string
+          referencia: string
+          saldo: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "banco_evidencias"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _ag09_partidas: {
+        Args: { cuenta: string; empresa: string; partidas: Json }
+        Returns: Json
+      }
+      _ag09_posibilidades: {
+        Args: {
+          args: Json
+          e: Omit<
+            Database["public"]["Tables"]["banco_evidencias"]["Row"],
+            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _ag09_propuesta_nc: { Args: { p_factura: string }; Returns: Json }
+      _ag09_reparto: {
+        Args: {
+          cuenta: string
+          datos: Json
+          empresa: string
+          preparar: boolean
+        }
+        Returns: Json
+      }
+      _ag09_soporte: {
+        Args: { p_linea: string; p_movimientos: string[] }
+        Returns: boolean
+      }
+      _ag09_xml: {
+        Args: {
+          contenido: string
+          f: Omit<
+            Database["public"]["Tables"]["facturas"]["Row"],
+            Database["public"]["Tables"]["facturas"]["ComputedFields"]
+          >
+          original: string
+        }
+        Returns: Json
+      }
       _almacenaje_assert_operacion: {
         Args: { p_org: string }
         Returns: undefined
@@ -13866,6 +14275,10 @@ export type Database = {
         Args: { cuenta_: string; org_: string; original_: string }
         Returns: Json
       }
+      _mcp_rep_fuente_v2: {
+        Args: { cuenta_: string; org_: string; original_: string }
+        Returns: Json
+      }
       _mcp_rep_preparar: {
         Args: {
           a: Omit<
@@ -13947,6 +14360,10 @@ export type Database = {
             Database["public"]["Tables"]["pagos_factura"]["ComputedFields"]
           >
         }
+        Returns: undefined
+      }
+      _rep_validar_fiscal: {
+        Args: { d: Json; fiscal: Json; manual: boolean }
         Returns: undefined
       }
       _reprocesar_comisiones_org: {
@@ -14186,6 +14603,10 @@ export type Database = {
           p_xml_path: string
         }
         Returns: undefined
+      }
+      ag09_fiscal: {
+        Args: { p_accion: string; p_datos: Json; p_factura: string }
+        Returns: Json
       }
       agente_aprobar_tarifa: {
         Args: { _estado: string; _motivo?: string; _tarifa_id: string }
@@ -14530,6 +14951,10 @@ export type Database = {
         }
         Returns: Json
       }
+      banco_corregir_lote: {
+        Args: { p_datos: Json; p_linea: string; p_movimiento: string }
+        Returns: Json
+      }
       banco_corregir_pago_proveedor: {
         Args: {
           p_cuenta: string
@@ -14546,6 +14971,10 @@ export type Database = {
       }
       banco_estado_pdf_0230: {
         Args: { p_accion: string; p_cuenta: string; p_datos: Json }
+        Returns: Json
+      }
+      banco_expediente_cobro: {
+        Args: { p_accion: string; p_datos: Json; p_linea: string }
         Returns: Json
       }
       banco_operar: {
@@ -18199,6 +18628,10 @@ export type Database = {
           p_tipo_cambio?: number
         }
         Returns: string
+      }
+      rep_fuente_fiscal: {
+        Args: { p_org: string; p_original: string; p_pago: string }
+        Returns: Json
       }
       reportes_resumen: {
         Args: {

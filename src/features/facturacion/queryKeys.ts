@@ -23,6 +23,7 @@ export const facturacion = {
   
   bandejaRepPendientes: (organizationId?: string | null) => ['facturacion', 'bandeja', 'rep-pendientes', organizationId] as const,
   bandejaRepsHistorico: (organizationId?: string | null) => ['facturacion', 'bandeja', 'reps-historico', organizationId] as const,
+  sustitutoRep: (org: string, termino: string) => ['facturacion', 'bandeja', 'sustituto-rep', org, termino] as const,
   bandejaConteos: (organizationId?: string | null) => ['facturacion', 'bandeja', 'conteos', organizationId] as const,
   bandejaProformasListas: (organizationId?: string | null) => ['facturacion', 'bandeja', 'proformas-listas', organizationId] as const,
   bandejaProformasListasCount: (organizationId?: string | null) =>
@@ -75,6 +76,8 @@ export const facturas = {
   byOrg: (organizationId?: string | null) => ['facturas', organizationId] as const,
   detail: (id?: string | null) => ['facturas', 'detail', id] as const,
   pagos: (facturaId: string) => ['pagos_factura', facturaId] as const,
+  estadosRep: (facturaId: string, organizacion?: string) =>
+    ['pagos_factura', facturaId, 'sustituciones', ...(organizacion ? [organizacion] : [])] as const,
   pagosAll: ['pagos_factura'] as const,
   cobranza: (filtros?: unknown) => ['facturas', 'cobranza', filtros ?? null] as const,
   series: ['factura_series'] as const,

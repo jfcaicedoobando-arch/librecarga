@@ -4,3 +4,7 @@ export function nombreRep(folio: string): string {
   if (!valor) return "REP";
   return /^REP/i.test(valor) ? valor : "REP " + valor;
 }
+
+export function foliosRep(original: string, sustituto?: string | null): string {
+  return nombreRep(original) + (sustituto ? " → " + sustituto : "");
+}

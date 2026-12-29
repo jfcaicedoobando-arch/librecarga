@@ -4,6 +4,8 @@ GRANT SELECT,INSERT,UPDATE ON public.sustituciones_rep TO service_role;
 REVOKE ALL ON FUNCTION public._sustitucion_rep_paso(), public._sustitucion_rep_guard(), public._sustitucion_rep_cerrar()
   FROM PUBLIC,anon,authenticated;
 
+REVOKE ALL ON FUNCTION public._sustitucion_rep_folio() FROM PUBLIC,anon,authenticated,service_role;
+
 -- El conector deriva el ámbito por la RPC de servicio.
 REVOKE ALL ON public.mcp_propuestas_rep FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION public._mcp_rep_banco(public.pagos_factura),public._mcp_rep_fuente(uuid,uuid,uuid),
@@ -17,3 +19,9 @@ REVOKE ALL ON FUNCTION public._lote_pendiente(uuid,uuid,uuid),public._guardar_vi
  public._lote_revision(uuid,uuid),public._lote_consultar(uuid,jsonb),public.banco_revisar_lote(uuid,text,text)
  FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.banco_revisar_lote(uuid,text,text) TO authenticated;
+
+-- Diagnóstico fiscal privado y validación dentro de la transacción.
+REVOKE ALL ON FUNCTION public._rep_validar_fiscal(jsonb,jsonb,boolean),public._sustitucion_rep_fiscal(),
+ public._mcp_rep_fuente_v2(uuid,uuid,uuid),public.rep_fuente_fiscal(uuid,uuid,uuid)
+ FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.rep_fuente_fiscal(uuid,uuid,uuid) TO service_role;

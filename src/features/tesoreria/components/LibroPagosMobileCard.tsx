@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { MoneyCell } from "@/components/shared/MoneyCell";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import { etiquetaTipoPagoLibro, esEntrada, estadoRepCanonico, type PagoLibro } from "@/features/tesoreria/domain/libroPagos";
+import { etiquetaTipoPagoLibro, esEntrada, estadoRepCanonico, tratamientoLibro, type PagoLibro } from "@/features/tesoreria/domain/libroPagos";
 import { estadoPagoVisible } from "@/features/tesoreria/domain/conciliacionPago";
 
 export function LibroPagosMobileCard({ row }: { row: PagoLibro }) {
@@ -33,6 +33,10 @@ export function LibroPagosMobileCard({ row }: { row: PagoLibro }) {
         <div className="text-label text-muted-foreground">
           {formatDate(row.fecha)}
         </div>
+        <p className="text-body-sm">{tratamientoLibro(row)}
+          {row.tipo === "cobro" && (row.lote_id ? " · En lote" : " · Individual")}
+          {row.folio_rep && " · " + row.folio_rep}
+        </p>
         <div className="flex flex-wrap gap-1">
           <StatusBadge domain="conciliacion" status={conciliacion} label={`Conciliación · ${conciliacion}`} className="whitespace-normal" />
           {rep && <StatusBadge domain="rep" status={rep} label={`REP · ${rep}`} className="whitespace-normal" />}
@@ -41,9 +45,12 @@ export function LibroPagosMobileCard({ row }: { row: PagoLibro }) {
       <MoneyCell
         label={row.es_ajuste ? "Importe ajustado" : "Monto"}
         value={formatCurrency(row.monto, row.moneda)}
-        highlight={!row.es_ajuste && esEntrada(row)}
+        highlight={tratamientoLibro(row) === "Vigente" && esEntrada(row)}
         valueClassName="whitespace-normal wrap-anywhere"
       />
+      {row.moneda !== "MXN" && <p className="text-label tabular-nums text-muted-foreground wrap-anywhere">
+        Equivalente en MXN · {row.monto_mxn == null ? "Sin T/C" : formatCurrency(row.monto_mxn, "MXN")}
+      </p>}
     </div>
   );
 }

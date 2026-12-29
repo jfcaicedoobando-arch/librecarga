@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { FileSpreadsheet } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { useNavegacionBancaria } from "../../hooks/useNavegacionBancaria";
 import { Button } from "@/components/ui/button";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { usePilotoBancario } from "@/hooks/shared/usePilotoBancario";
@@ -9,7 +9,7 @@ import { EvidenciaCuenta } from "../../components/BandejaEvidencia";
 import type { CierrePdf } from "../../hooks/useCierrePdf";
 import { SolicitudesMcp } from "../../components/mcp/SolicitudesMcp";
 import { EncabezadoConciliacion } from "./EncabezadoConciliacion";
-import { useCuentasBancarias, useMovimientos, useConciliarPago, useConciliacionResumen, useSaldosCuentas } from "@/features/tesoreria/hooks";
+import { useCuentasBancarias, useConciliarPago, useSaldosCuentas } from "@/features/tesoreria/hooks";
 import { useAutoConciliarExactos } from "@/features/tesoreria/hooks/useAutoConciliarExactos";
 import { CargosDirectosLista, ResumenConciliacionCards } from "@/features/tesoreria/components/ResumenConciliacionCards";
 import { PanelConciliacionMovimiento } from "@/features/tesoreria/components/PanelConciliacionMovimiento";
@@ -24,16 +24,15 @@ import { useVinculosPdfPorMovimiento } from "../../hooks/useVinculosPdfPorMovimi
 import { ConciliacionToolbar, FiltroEstadoAuxiliar } from "./ConciliacionToolbar";
 import { auxiliarVacio } from "@/features/tesoreria/domain/conciliacionPago";
 import { usePermissions } from "@/hooks/shared/usePermissions";
-import { useFiltroUrl } from "@/hooks/shared/useFiltroUrl";
+import { useAlcanceAuxiliar } from "../../hooks/useAlcanceAuxiliar";
+import { AlcanceAuxiliar } from "./AlcanceAuxiliar";
 import { useImportarEstadoCuenta } from "@/features/tesoreria/hooks/useImportarEstadoCuenta";
 import { ImportacionRevisionDialog } from "@/features/tesoreria/components/ImportacionRevisionDialog";
 import { resolverCuenta, useCuentaConciliacion } from "@/features/tesoreria/hooks/useCuentaConciliacion";
 import { useIsMobile } from "@/hooks/shared/useIsMobile";
 import { ConciliacionMovimientosMobile } from "./ConciliacionMovimientosMobile";
 
-const ESTADOS_MOVIMIENTO = ["Pendiente", "Conciliado", "Ignorado", "todos"] as const;
 const puedeCapturar = <T,>(cuenta: T, permiso: boolean) => permiso ? cuenta : undefined;
-const filtroMovs = (id: string, estado: typeof ESTADOS_MOVIMIENTO[number]) => id ? { cuenta_bancaria_id: id, estado } : null;
 const permitePdf = (piloto: boolean | null, role: Parameters<typeof revisaBanco>[0]) => piloto === true && revisaBanco(role);
 const idsParaEvidencia = (puede: boolean, movs: { id: string }[]) => puede ? movs.map(m => m.id) : [];
 const cantidad = (n: number) => n === 1 ? "1 movimiento" : `${n} movimientos`;
@@ -45,28 +44,30 @@ function ErrorEvidencia({ pdf }: { pdf: ReturnType<typeof useVinculosPdfPorMovim
     </p>
   );
 }
+const opcionesPeriodo = (apertura?: string | null, conPdf?: boolean, cambiar?: (mes: string) => void) => ({
+  apertura: apertura ?? undefined, cambiarMes: conPdf ? undefined : cambiar,
+});
 const vinculoSeleccionado = (pdf: ReturnType<typeof useVinculosPdfPorMovimiento>, m: { id: string } | null) =>
   m ? pdf.data?.get(m.id) : undefined;
 
-export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, periodo, cambiarPeriodo, linea }: {
+export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, periodo, cambiarPeriodo, linea, cambiarLinea }: {
   cuentaId: string; cambiarCuenta: (id: string) => void;
-  periodo?: string; cambiarPeriodo?: (mes: string) => void; linea?: string;
+  periodo: string; cambiarPeriodo?: (mes: string) => void; linea?: string;
+  cambiarLinea?: (id: string) => void;
 }) {
   const mobile = useIsMobile();
   const consultaCuentas = useCuentasBancarias();
   const { cuentas, cuentaId, moneda, alias, mensajeSinCuenta, cuentasOcupadas } = resolverCuenta(consultaCuentas, cuentaSolicitada);
   const { canCapturarMovimientoBancario, role } = usePermissions();
-  const [estado, setEstado] = useFiltroUrl<"Pendiente" | "Conciliado" | "Ignorado" | "todos">(
-    "estado",
-    ESTADOS_MOVIMIENTO,
-    "Pendiente",
-  );
+  const navegacion = useNavegacionBancaria(cuentaId, periodo, linea, cambiarLinea);
   const [manualOpen, setManualOpen] = useState(false);
   const [cierrePdf, setCierrePdf] = useState<CierrePdf>();
   const actual = cuentas.find((c) => c.id === cuentaId);
 
-  const { data: movs = [], isLoading, isError: movsError, refetch: refetchMovs } = useMovimientos(filtroMovs(cuentaId, estado));
-  const resumen = useConciliacionResumen(cuentaId || null);
+  const apertura = actual?.fecha_saldo_inicial;
+  const vista = useAlcanceAuxiliar(cuentaId, periodo, apertura);
+  const { estado, filtrar: setEstado, resumen } = vista;
+  const { data: movs = [], isLoading, isError: movsError, refetch: refetchMovs } = vista.filas;
   const { data: saldos = [] } = useSaldosCuentas();
   const conciliarPago = useConciliarPago();
   const [intentoPiloto, verificarPiloto] = useState(0);
@@ -77,7 +78,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
   const pdf = useVinculosPdfPorMovimiento(idsParaEvidencia(puedeRevisarPdf, movs), revision);
   const vinculos = pdf.data;
   const { movimientoSeleccionado, panelKey, seleccionarMovimiento, cerrarMovimiento, refPago, setRefPago } =
-    useCuentaConciliacion(cuentaId, movs, JSON.stringify([estado, periodo]), movsError, vinculos);
+    useCuentaConciliacion(cuentaId, movs, JSON.stringify([estado, periodo, vista.alcance, vista.sentido]), movsError, vinculos);
   const columns = useMemo(() => crearMovimientoColumns(setRefPago, moneda, vinculos), [setRefPago, moneda, vinculos]);
   const directos = movs.filter(m => vinculos?.get(m.id)?.directo);
   const { isAutoConciliando, handleConciliarExactos } = useAutoConciliarExactos(movs, conciliarPago.mutateAsync, vinculos);
@@ -85,7 +86,8 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
   const pendientesCount = movs.filter((m) => m.estado_conciliacion === "Pendiente").length - directos.length;
 
   return (
-    <PageContainer width="wide">
+    <PageContainer finance width="wide">
+      {navegacion.guardDialog}
       <EncabezadoConciliacion cuentaId={cuentaId} mes={periodo} />
       <ConciliacionToolbar
         cuentas={cuentas}
@@ -94,7 +96,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
         cuentasError={consultaCuentas.isError}
         reintentandoCuentas={consultaCuentas.isFetching}
         onRetryCuentas={() => void consultaCuentas.refetch()}
-        onCuentaChange={cambiarCuenta}
+        onCuentaChange={id => navegacion.salir(() => cambiarCuenta(id))}
         filtro={{ estado, onEstadoChange: setEstado, enAuxiliar: puedeRevisarPdf && !!cuentaId }}
         pendientesCount={pendientesCount}
         pendientesCuenta={resumen.isError ? undefined : resumen.data?.pendientes}
@@ -110,11 +112,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
 
       {puedeRevisarPdf && <SolicitudesMcp cuenta={cuentaId} />}
       {cuentasOcupadas ? null : !cuentaId ? (
-        <Card>
-          <CardContent density="compact">
-            <EmptyStateInline icon={FileSpreadsheet} message={mensajeSinCuenta} />
-          </CardContent>
-        </Card>
+        <EmptyStateInline icon={FileSpreadsheet} message={mensajeSinCuenta} />
       ) : (
         <>
         <EvidenciaCuenta
@@ -125,11 +123,14 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
             linea={fila} bloqueado={bloqueado} />}
           permiso={puedeRevisarPdf}
           recibido={importacion.recibido} periodo={periodo} cambiarPeriodo={cambiarPeriodo} linea={linea}
+          navegacion={navegacion}
         />
-        <SectionHeading description="Todos los periodos de esta cuenta. El vínculo al PDF se revisa por separado.">Asociación a pagos</SectionHeading>
+        <SectionHeading description="Selecciona una cifra para ver los movimientos que incluye. El vínculo al PDF se revisa por separado.">Asociación a pagos</SectionHeading>
+        <AlcanceAuxiliar vista={vista} moneda={moneda} mes={periodo} {...opcionesPeriodo(apertura, puedeRevisarPdf, cambiarPeriodo)} />
         <ErrorEvidencia pdf={pdf} />
         <ResumenConciliacionCards
-          resumen={resumen.data}
+          resumen={resumen.data} cuentaId={cuentaId}
+          seleccion={vista}
           cierrePdf={cierrePdf}
           moneda={moneda}
           saldo={saldos.find((s) => s.id === cuentaId)?.saldo}

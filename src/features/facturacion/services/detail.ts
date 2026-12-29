@@ -6,6 +6,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 
+import { posibleSerieExterna, consultarExterno } from "./cfdiExterno";
 import type { FacturaDetalle } from "../types/detalle";
 export type { FacturaDetalle } from "../types/detalle";
 // Consultar la proforma por separado. El embed puede fallar si la caché de PostgREST no tiene la FK.
@@ -14,7 +15,7 @@ const COLUMNS = `
   fecha_emision, fecha_vencimiento, subtotal, ret_isr, ret_iva, iva, total,
   moneda, tipo_cambio, estado, deleted_at, referencia_bl, notas, factura_pdf_url,
   factura_xml_url, snapshot_emision, evaluacion_fiscal, organization_id, rfc_cliente, uso_cfdi, forma_pago,
-  metodo_pago, uuid_fiscal, folio_fiscal, serie, facturapi_id, facturapi_claim_at, dias_credito,
+  metodo_pago, uuid_fiscal, uuid_estatus_sat, uuid_verificado_fecha, folio_fiscal, serie, facturapi_id, facturapi_claim_at, dias_credito,
   ambiente, acuse_cancelacion_xml, acuse_cancelacion_fecha, acuse_cancelacion_status, cancelacion_motivo, cancelado_en, cancellation_status,
   cancelacion_solicitada_en, cancelacion_vence_en, sustituye_a, sustituida_por
 `;
@@ -51,5 +52,6 @@ export async function fetchFacturaById(id: string): Promise<FacturaDetalle | nul
     if (pfError) throw pfError;
     proformas = pf ? { numero: pf.numero } : null;
   }
-  return { ...data, sustituida_por_ref, proformas };
+  const externo = posibleSerieExterna(data) ? await consultarExterno(id) : null;
+  return { ...data, ...(externo ? { externo } : {}), sustituida_por_ref, proformas };
 }

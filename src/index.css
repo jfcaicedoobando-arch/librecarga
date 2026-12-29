@@ -2,3 +2,8 @@
 @import "./styles.css";
 @import "./tailwind-compat.css";
 @config "../tailwind.config.ts";
+
+/* Los casos sintéticos de las pruebas no son estilos de la aplicación. */
+@source not "./**/__tests__";
+@source not "./**/*.test.{ts,tsx}";
+@source not "./test";

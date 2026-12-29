@@ -13,7 +13,7 @@ import { formatCurrency, formatDate } from "@/lib/formatters";
 import { FORMAS_PAGO_SAT, labelDeCatalogo } from "@/constants/catalogosSAT";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import {
-  etiquetaTipoPagoLibro, esEntrada, estadoRepCanonico,
+  etiquetaTipoPagoLibro, esEntrada, estadoRepCanonico, tratamientoLibro,
   type PagoLibro,
 } from "@/features/tesoreria/domain/libroPagos";
 
@@ -76,6 +76,8 @@ export function libroPagosColumns(): ColumnDef<PagoLibro, unknown>[] {
         return (
           <div className="space-y-0.5">
             <span className={`block text-body-sm font-medium${row.original.documento_folio ? " font-mono" : ""}`}>{folio}</span>
+            <span className="block text-label text-muted-foreground">{tratamientoLibro(row.original)}</span>
+            {row.original.folio_rep && <span className="block text-label font-mono">{row.original.folio_rep}</span>}
             {enLote ? (
               <span className="block text-label text-muted-foreground">{etiquetaLote}</span>
             ) : null}
@@ -122,7 +124,7 @@ export function libroPagosColumns(): ColumnDef<PagoLibro, unknown>[] {
       meta: { align: "right", width: "w-32 min-w-[8rem]" },
       cell: ({ row }) => (
         <span
-          className={`whitespace-nowrap tabular-nums ${row.original.es_ajuste ? "text-foreground" : esEntrada(row.original) ? "text-success" : "text-destructive"}`}
+          className={`whitespace-nowrap tabular-nums ${tratamientoLibro(row.original) !== "Vigente" ? "text-foreground" : esEntrada(row.original) ? "text-success" : "text-destructive"}`}
         >
           {formatCurrency(row.original.monto, row.original.moneda)}
         </span>

@@ -41,12 +41,25 @@ it("un perfil operativo no inicia siquiera la consulta", () => {
   expect(h.rpc).not.toHaveBeenCalled();
 });
 
+it("descarta un lote que ya no coincide con el movimiento del enlace", async () => {
+  h.rpc.mockResolvedValue({ data: vista });
+  render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>
+    <RevisionLote lote={id} enlace={{ cuenta: id, fecha: vista.fecha, lote: id, movimiento: "otra-fila" }} />
+  </QueryClientProvider></MemoryRouter>);
+  expect(await screen.findByRole("alert")).toHaveTextContent("El lote dejó de coincidir");
+  expect(screen.queryByText("Importe original del lote")).toBeNull();
+  expect(h.rpc).toHaveBeenCalledOnce();
+});
+
 it("un reemplazo ambiguo bloquea la acción y mantiene la evidencia", async () => {
   h.rpc.mockResolvedValue({ data: { ...vista, bloqueo: "reemplazo" } });
   abrir();
   await screen.findByText(/Falta una coincidencia/);
   expect(screen.queryByRole("button", { name: /Revisar corrección/ })).toBeNull();
   expect(screen.getByText(/Bajas y reemplazos/)).toBeVisible();
+  fireEvent.click(screen.getByText(/Bajas y reemplazos/));
+  expect(screen.queryByRole("link", { name: /Ver reemplazo/ })).toBeNull();
+  expect(screen.getByRole("link", { name: /Revisar factura/ })).toHaveAttribute("href", "/facturacion/" + id + "?tab=cobros");
 });
 
 it("solo manda la revisión del servidor con confirmación y motivo, y comprueba su acuse", async () => {
@@ -77,7 +90,7 @@ it("reconoce los lotes del auxiliar y avisa cuando sus cobros quedan fuera de la
   const linea = { id, fecha, concepto: "Entrada", referencia: "", importe: 100, archivo: "prueba",
     ocurrencia: 1, saldo: null, revision: null, vinculos: [] };
   const datos = { moneda: "USD", cierre: null, movimientos: [], filas: [linea], fechasLotePendiente: [fecha] };
-  render(<DistribuirEvidencia linea={linea} datos={datos} enviar={vi.fn()} detalle="" aclaracion={false} />);
+  render(<DistribuirEvidencia linea={linea} datos={datos} enviar={vi.fn()} detalle="" aclaracion={false} irANota={vi.fn()} />);
   expect(screen.getByText(/Hay un lote de esta fecha/)).toBeVisible();
 });
 
@@ -125,4 +138,69 @@ it("si se pierde el acuse, actualiza el auxiliar y no repite el ajuste", async (
   fireEvent.click(screen.getByText("Actualizar lote"));
   expect(await screen.findByText(/coincide con las aplicaciones/)).toBeVisible();
   expect(h.rpc.mock.calls.filter(([, args]) => args.p_version)).toHaveLength(1);
+});
+
+it("AG05 compara las remesas elegidas con reemplazos únicos sin preparar ni aplicar ajustes", async () => {
+  const app = vista.aplicaciones[0];
+  const lote = { ...vista, auxiliar: 249755.79, vigente: 169499.74, diferencia: 80256.05, original: 249755.79,
+    aplicaciones: [{ ...app, monto: 80256.05, folio: "F_TEST" },
+      { ...app, monto: 169499.74, folio: "F_VIGENTE", baja: false, reemplazo: null, individual: null, folioRep: null, rep: "Pendiente" }] };
+  const filas = [106128.14, 144943.41, -300].map((importe, i) => ({ id: "m" + i, importe, fecha: vista.fecha,
+    concepto: "Depósito " + i, referencia: "", archivo: "banco", ocurrencia: 1, saldo: null, revision: null, vinculos: [] }));
+  h.rpc.mockResolvedValueOnce({ data: lote }).mockResolvedValueOnce({ data: { moneda: "USD", cierre: null, filas, movimientos: [] } });
+  render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>
+    <DetallePagoSheet ref_pago={{ tipo: "lote_cobro", id }} onOpenChange={vi.fn()}
+      enlace={{ cuenta: id, fecha: vista.fecha, lote: id, movimiento: id }} />
+  </QueryClientProvider></MemoryRouter>);
+  expect(await screen.findByText("Exceso del auxiliar")).toBeVisible();
+  expect(screen.getByText("USD 80,256.05", { selector: "dd" })).toBeVisible();
+  expect(h.rpc).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("Revisar corrección del lote")).toBeNull();
+  fireEvent.click(screen.getByText(/Bajas y reemplazos/));
+  expect(screen.getByRole("link", { name: /Ver reemplazo/ })).toHaveAttribute("href", "/facturacion/" + id + "?tab=cobros#cobro-" + id);
+  fireEvent.click(screen.getByText("Aplicaciones vigentes (1)"));
+  expect(screen.getByRole("link", { name: /F_VIGENTE/ })).toHaveAttribute("href", "/facturacion/" + id + "?tab=cobros#cobro-" + id);
+  fireEvent.click(screen.getByRole("button", { name: "Comparar depósitos del día" }));
+  const cajas = await screen.findAllByRole("checkbox");
+  expect(cajas).toHaveLength(2);
+  for (const caja of cajas) fireEvent.click(caja);
+  expect(screen.getByText(/Depósitos menos cobros/)).toHaveTextContent("USD 1,315.76");
+  expect(h.rpc).toHaveBeenCalledTimes(2);
+  expect(h.rpc.mock.calls[1]).toEqual(["banco_operar", { p_cuenta: id, p_accion: "revisar",
+    p_datos: { inicio: "2026-08-01", fin: "2026-08-31" } }]);
+});
+
+it("oculta un detalle desactualizado antes de consultar sus aplicaciones", () => {
+  render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>
+    <DetallePagoSheet ref_pago={{ tipo: "lote_cobro", id }} onOpenChange={vi.fn()}
+      enlace={{ cuenta: id, fecha: vista.fecha, lote: id, movimiento: "otro" }} />
+  </QueryClientProvider></MemoryRouter>);
+  expect(screen.getByRole("alert")).toHaveTextContent("No se pudo verificar el lote");
+  expect(screen.queryByText("Importe original del lote")).toBeNull();
+  expect(h.rpc).not.toHaveBeenCalled();
+});
+
+it.each([2, 3])("coteja el lote equilibrado sólo contra el depósito y la versión solicitada (%s)", async version => {
+  const linea = { id, fecha: vista.fecha, concepto: "Abono", referencia: "", importe: 349.5, archivo: "prueba",
+    ocurrencia: 1, saldo: null, revision: null, vinculos: [], statementId: id, version };
+  const movimiento = { id, fecha: vista.fecha, concepto: "Cargo", referencia: "", importe: -0.50, aplicado: 0,
+    version: "v1", estadoConciliacion: "Ignorado" };
+  h.rpc.mockResolvedValueOnce({ data: { ...vista, bajas: 0, diferencia: 0, vigente: 350, bloqueo: "equilibrado" } })
+    .mockRejectedValueOnce(new Error("sin red"))
+    .mockResolvedValue({ data: { moneda: "USD", cierre: null, filas: [linea], movimientos: [movimiento] } });
+  render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>
+    <RevisionLote lote={id} soloConsulta enlace={{ cuenta: id, fecha: vista.fecha, lote: id, movimiento: id,
+      deposito: { linea: id, version: 2, statementId: id } }} />
+  </QueryClientProvider></MemoryRouter>);
+  fireEvent.click(await screen.findByRole("button", { name: "Reintentar cotejo" }));
+  if (version === 2) {
+    expect(await screen.findByText(/El lote excede al banco/)).toHaveTextContent("+USD 0.50");
+    expect(screen.getByText(/Sin compensación automática/)).toHaveTextContent("Ignorado");
+    expect(screen.getByRole("link", { name: /Revisar depósito/ })).toHaveAttribute("href",
+      "/tesoreria/conciliacion?cuenta=" + id + "&mes=2026-08&linea=" + id);
+  } else {
+    expect(await screen.findByText(/versión del documento ya no coincide/)).toBeVisible();
+    expect(screen.queryByText(/El lote excede/)).toBeNull();
+  }
+  expect(screen.queryByRole("button", { name: /Revisar corrección/ })).toBeNull();
 });

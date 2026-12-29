@@ -9,6 +9,7 @@ import { diagnosticoResumenRep } from "./repResumenDiagnostico";
 export interface ValidationIssue { field: string; message: string }
 
 export interface EdgeErrorBody {
+  diagnostico?: unknown;
   pg_code?: unknown;
   error?: string;
   message?: string;

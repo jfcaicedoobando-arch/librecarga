@@ -71,7 +71,7 @@ export function NotaCreditoCamposFiscales(props: Props) {
               {MOTIVOS.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
             </SelectContent>
           </Select>
-          <p className="text-label text-muted-foreground">Uso interno; no viaja al CFDI.</p>
+          <p className="text-label text-muted-foreground">El motivo es de uso interno y se omite en el CFDI.</p>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="nc-forma-pago">Forma de pago *</Label>
@@ -85,10 +85,10 @@ export function NotaCreditoCamposFiscales(props: Props) {
         </div>
         <div className="space-y-1.5">
           <Label>Datos fiscales fijos</Label>
-          <div className="rounded-md border bg-muted/40 px-3 py-2 text-label text-muted-foreground space-y-0.5">
+          <div className="text-body-sm text-muted-foreground space-y-1">
             <p>Uso del CFDI: <strong className="text-foreground">G02</strong> · Devoluciones, descuentos o bonificaciones</p>
             <p>Método de pago: <strong className="text-foreground">PUE</strong> (los egresos no admiten parcialidades)</p>
-            <p className="truncate">
+            <p className="wrap-anywhere">
               Relacionada con: <strong className="text-foreground">{facturaNumero}</strong>
               {uuidFacturaOriginal ? ` · ${uuidFacturaOriginal}` : " · sin folio fiscal aún"}
             </p>

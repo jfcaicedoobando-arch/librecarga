@@ -53,6 +53,26 @@ describe("Revisión del enlace de sustitución", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
+  it("el refresco final deja el acuse en pantalla y no vuelve a ofrecer el canje", async () => {
+    invoke.mockResolvedValueOnce({ data: { ...vista, fase: "cancelando", sustituto: "OTRO" } })
+      .mockResolvedValueOnce({ data: { ...vista, fase: "finalizada", sustituto: "OTRO" } });
+    const client = new QueryClient();
+    const panel = (uuid_rep: string) => <MemoryRouter initialEntries={["/?pago=cobro&mcpRep=" + solicitud]}>
+      <QueryClientProvider client={client}>
+        <PropuestaRepMcp pagos={[{ ...pago, uuid_rep }]} factura="factura" editable organizacion="empresa" />
+      </QueryClientProvider>
+    </MemoryRouter>;
+    const { rerender } = render(panel("original"));
+    fireEvent.click(screen.getByText("Revisar sustitución"));
+    fireEvent.click(await screen.findByText("Actualizar estado"));
+    expect(await screen.findByText(/Sustitución completada/)).toBeVisible();
+    rerender(panel("OTRO"));
+    expect(screen.getByText(/Sustitución completada/)).toBeVisible();
+    fireEvent.click(screen.getByText("Cerrar", { selector: "button" }));
+    expect(screen.queryByText("Revisar sustitución")).toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
   it("una propuesta vencida no habilita el timbrado", async () => {
     invoke.mockRejectedValueOnce(new Error("Propuesta vencida"));
     mostrar("&mcpRep=" + solicitud);

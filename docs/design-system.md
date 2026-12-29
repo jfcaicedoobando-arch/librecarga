@@ -1,5 +1,9 @@
 # Guía del Sistema de Diseño — Libre Carga
 
+## 2.0 · Flujos financieros
+
+La [guía de Tesorería y Facturación](finanzas-2.md) define los cuatro patrones, sus estados, tamaños, ejemplos y pruebas. La variante `finance` de `PageContainer` se activa por pantalla y conserva las convenciones globales de tipografía, tema y permisos.
+
 Fuente única de verdad para construir pantallas nuevas sin romper la coherencia
 visual del ERP. Si algo no está aquí, **no se inventa**: se agrega a esta guía y
 al token correspondiente.
@@ -108,11 +112,11 @@ Un escalón por rol — no se mezclan `text-lg`/`text-xl` ad-hoc en encabezados.
 | `text-section` | H2, título de bloque (`SectionHeading`) | 16 px / 600 |
 | `text-subsection` | H3 anidado dentro de una sección | 14 px / 600 |
 | `text-card-title` | Título de tarjeta (`CardTitle`) | 16 px / 600 |
-| `text-table-head` | Encabezado de columna | 11 px / 600 |
+| `text-table-head` | Encabezado de columna | 12 px / 600 |
 | `text-body` | Cuerpo por defecto | 14 px |
 | `text-body-sm` | Cuerpo denso (celdas, listas compactas) | 13 px |
-| `text-label` | Micro-copy, chips, footnotes | 11 px |
-| `text-overline` | Micro-etiqueta en mayúsculas (eyebrow/overline) | 11 px uppercase |
+| `text-label` | Metadatos, chips y notas | 12 px |
+| `text-overline` | Etiqueta de agrupación | 12 px mayúsculas |
 | `text-2xs` / `text-3xs` | Badges y chips mínimos | 10 px / 9 px |
 | `text-kpi` | Cifra grande de KPI | clamp 18 → 24 px |
 

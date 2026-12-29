@@ -47,7 +47,8 @@ export type FacturaDetalle = Pick<
   | "cancelacion_vence_en"
   | "sustituye_a"
   | "sustituida_por"
-> & Partial<Pick<Tables<"facturas">, "ret_isr" | "ret_iva" | "evaluacion_fiscal">> & {
+> & Partial<Pick<Tables<"facturas">, "ret_isr" | "ret_iva" | "evaluacion_fiscal" | "uuid_estatus_sat" | "uuid_verificado_fecha">> & {
+  externo?: import("../services/cfdiExterno").ExpedienteExterno;
   proformas: { numero: string } | null;
   sustituida_por_ref: { id: string; numero: string | null; estado: string | null } | null;
 };

@@ -1,21 +1,29 @@
 import type { PropsWithChildren } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { consultaTesoreria, tesoreria } from "../../queryKeys";
 import type { MovimientoBBVA } from "../../domain/conciliacionTypes";
 import { useVinculosPdfPorMovimiento } from "@/features/tesoreria";
+import { useRevisionMes } from "../useRevisionMes";
+import { useDetalleMcp } from "../useSolicitudesMcp";
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   piloto: vi.fn(),
   role: "contador",
   assertCurrent: vi.fn(),
+  aprobar: vi.fn(),
+}));
+
+vi.mock("../../services/mcp", () => ({
+  leerPropuesta: async () => ({ id: "propuesta" }),
+  decidirPropuesta: mocks.aprobar,
 }));
 
 vi.mock("@/lib/auth/authOperationScope", () => ({
   captureAuthDataScope: () => ({
-    userId: "actor", organizationId: "org", generation: 1, role: mocks.role, assertCurrent: mocks.assertCurrent,
+    userId: "actor", organizationId: "org", generation: 1, role: mocks.role, assertCurrent: mocks.assertCurrent, isCurrent: () => true,
   }),
 }));
 vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: () => ({ role: mocks.role }) }));
@@ -41,6 +49,36 @@ beforeEach(() => {
 });
 
 describe("vínculos al PDF por movimiento", () => {
+  it("al aprobar una propuesta vuelve a leer el mes sin repetir la decisión ni perder su consulta", async () => {
+    const { cuenta, mes } = fila;
+    const onError = vi.fn();
+    const client = new QueryClient({ queryCache: new QueryCache({ onError }), defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const sesion = { org: "org", persona: "actor", cuenta };
+    const revisar = vi.fn().mockReturnValueOnce(["2026-08-31"]).mockReturnValue([]);
+    mocks.rpc.mockImplementation(async (rpc: string) => rpc === "banco_operar"
+      ? { data: { moneda: "USD", cierre: null, filas: [], movimientos: [], fechasLotePendiente: revisar() } }
+      : { data: [fila] });
+    mocks.aprobar.mockResolvedValue({ id: "propuesta", acuse: { estado: "registrada", solicitud: "propuesta" } });
+    const mesActivo = renderHook(() => useRevisionMes(cuenta, mes), { wrapper });
+    const propuesta = renderHook(() => useDetalleMcp(sesion, "propuesta"), { wrapper });
+    await waitFor(() => expect(mesActivo.result.current.q.data?.fechasLotePendiente).toEqual(["2026-08-31"]));
+    const lector = renderHook(() => useVinculosPdfPorMovimiento([fila.movimiento], { cuenta, mes, movimientos: [] }), { wrapper });
+    await waitFor(() => expect(lector.result.current.isSuccess).toBe(true));
+    expect(revisar).toHaveBeenCalledOnce();
+
+    await act(async () => {
+      await propuesta.result.current.decidir.mutateAsync({ accion: "aprobar", id: "propuesta", version: "v1", motivo: "Revisar lote" });
+    });
+    await waitFor(() => expect(mesActivo.result.current.q.data?.fechasLotePendiente).toEqual([]));
+    expect(mocks.aprobar).toHaveBeenCalledOnce();
+    expect(revisar).toHaveBeenCalledTimes(2);
+    expect(onError).not.toHaveBeenCalled();
+    mesActivo.unmount();
+    await act(async () => { await client.invalidateQueries({ queryKey: tesoreria.evidencias(cuenta, mes) }); });
+    expect(revisar).toHaveBeenCalledTimes(2);
+  });
+
   it("exige el estado vigente, la misma línea, clasificación y aplicación íntegra", async () => {
     mocks.rpc.mockResolvedValue({ data: [fila], error: null });
     const { cuenta, mes } = fila;

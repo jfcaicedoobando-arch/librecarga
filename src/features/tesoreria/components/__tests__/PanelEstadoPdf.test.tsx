@@ -52,7 +52,7 @@ it("comparte solo el cierre comprobado sin otra descarga y lo descarta si falla 
   render(<QueryClientProvider client={client}>
     <PanelEstadoPdf cuenta={cuenta} mes="2026-03" onCierre={onCierre} />
   </QueryClientProvider>);
-  await waitFor(() => expect(onCierre).toHaveBeenLastCalledWith({ fecha: "2026-03-31", saldo: 20 }));
+  await waitFor(() => expect(onCierre).toHaveBeenLastCalledWith({ fecha: "2026-03-31", saldo: 20, lineas: 1 }));
   expect(api.listarEstadosPdf).toHaveBeenCalledTimes(1);
   api.listarEstadosPdf.mockRejectedValueOnce(new Error("Sin acceso"));
   click("Actualizar lista");

@@ -2,12 +2,13 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
+  permisos: { canEdit: true, canRegistrarCobro: true, canEmitirFactura: true, role: "contador" },
   deletedAt: null as string | null | undefined,
   pagos: [] as Array<{ monto_aplicado_factura: number; estado_rep: string }>,
   saldo: { data: 95, isError: false, isLoading: false, refetch: vi.fn() },
   notas: { data: [{ monto: 58 }], isError: false, isLoading: false, refetch: vi.fn() },
 }));
-vi.mock("@/hooks/shared", () => ({ usePermissions: () => ({ canEdit: true, canRegistrarCobro: true, canEmitirFactura: true }) }));
+vi.mock("@/hooks/shared", () => ({ usePermissions: () => mocks.permisos }));
 vi.mock("../index", () => ({
   useFactura: () => ({ data: { deleted_at: mocks.deletedAt, id: "f1", total: 116, estado: "Emitida", uuid_fiscal: "uuid", fecha_emision: "2026-10-03" }, isLoading: false, refetch: vi.fn() }),
   usePagosFactura: () => ({ data: mocks.pagos, isError: false, isLoading: false, refetch: vi.fn() }),
@@ -25,10 +26,21 @@ import { useFacturaDetalleController } from "../useFacturaDetalleController";
 
 describe("detalle de factura: saldo del servidor y cobros vigentes", () => {
   beforeEach(() => {
+    mocks.permisos.canEmitirFactura = true;
+    mocks.permisos.role = "contador";
     mocks.deletedAt = null;
     mocks.saldo.data = 95; mocks.saldo.isError = false; mocks.saldo.isLoading = false;
     mocks.pagos = []; vi.clearAllMocks();
   });
+  it.each([["tesorero", false, false], ["ejecutivo_cobranza", false, true], ["contador", true, true]] as const)(
+    "aplica la misma autorización de revisión del REP para el enlace y el historial de %s", (rol, emite, revisa) => {
+      mocks.permisos.role = rol;
+      mocks.permisos.canEmitirFactura = emite;
+      const { result } = renderHook(() => useFacturaDetalleController("f1"));
+      expect(result.current.puedeRevisarRep).toBe(revisa);
+      expect(result.current.puedeEmitir).toBe(emite);
+    },
+  );
   it.each(["2026-10-10T10:00:00Z", undefined])("baja/vigencia desconocida %s bloquea operaciones sin alterar permisos ni lectura", (deletedAt) => {
     mocks.deletedAt = deletedAt;
     const { result } = renderHook(() => useFacturaDetalleController("f1"));

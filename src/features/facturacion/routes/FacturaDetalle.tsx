@@ -50,7 +50,7 @@ export default function FacturaDetalle() {
   const { puedeTimbrarDesdeSistema } = flags;
   useAutoAbrirTimbrar(puedeTimbrarDesdeSistema, puedeEmitir, () => dialogs.setTimbrarOpen(true));
   const sustituyeA = (factura as { sustituye_a?: string | null } | null | undefined)?.sustituye_a ?? null;
-  const { href: volverHref, label: volverLabel } = useVolverAFacturaOriginal(id, sustituyeA);
+  const volver = useVolverAFacturaOriginal(id, sustituyeA);
 
   // Segmento de URL que no es un UUID (p. ej. `/facturacion/estado-cuenta`):
   // evitamos el 400 de la base y el esqueleto infinito.
@@ -81,8 +81,7 @@ export default function FacturaDetalle() {
   return (
     <FacturaDetalleView
       factura={factura}
-      canEdit={canEdit}
-      puedeEmitir={puedeEmitir}
+      permisos={{ canEdit, puedeEmitir, puedeRevisarRep: controller.puedeRevisarRep }}
       flags={flags}
       acuse={controller.acuse}
       eliminando={controller.eliminando}
@@ -91,8 +90,7 @@ export default function FacturaDetalle() {
       timbrarRep={controller.timbrarRep}
       handleDownload={controller.handleDownload}
       onEliminar={() => controller.eliminar(factura.id)}
-      volverHref={volverHref}
-      volverLabel={volverLabel}
+      volver={volver}
       dialogs={dialogs}
       saldo={controller.saldo}
       totalPagado={controller.totalPagado}

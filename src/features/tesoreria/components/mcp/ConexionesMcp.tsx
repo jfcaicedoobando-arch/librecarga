@@ -118,7 +118,7 @@ export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
         emitir={(nombre, preparar) => void ejecutar(async () => { mostrar(await crearAcceso(sesion, nombre, preparar)); })}
         ocultar={() => mostrar(undefined)} />
 
-      <section className="space-y-3 rounded-md border p-4" aria-labelledby="conexiones-activas-mcp">
+      <section className="lc-section lc-ledger space-y-3" aria-labelledby="conexiones-activas-mcp">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SectionHeading id="conexiones-activas-mcp" as="h2" variant="section">Conexiones activas ({activos.length} de 5)</SectionHeading>
           <Button variant="outline" disabled={q.isFetching} onClick={() => void q.refetch()}>Actualizar conexiones</Button>
@@ -156,7 +156,7 @@ export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
           {aviso}
         </p>
       )}
-      <section className="space-y-3 rounded-md border p-4" aria-labelledby="historial-mcp">
+      <section className="lc-section lc-ledger space-y-3" aria-labelledby="historial-mcp">
         <SectionHeading id="historial-mcp" as="h2" variant="section">Historial de conexiones</SectionHeading>
         {!historial.length && <p>Las conexiones expiradas y revocadas aparecerán aquí.</p>}
         <ul className="divide-y">{historial.slice(0, 50).map(a => (

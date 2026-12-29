@@ -2,28 +2,30 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
-
 import { resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
 import { exigirInvoices } from "../_shared/facturapiSdk.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_COBRANZA_FISCAL } from "../_shared/auth.ts";
 import { describeFacturapiError, getFacturapiClient, withFacturapiTimeout, FacturapiTimeoutError, FACTURAPI_CANCEL_TIMEOUT_MS, type FacturapiClient } from "../_shared/facturapiClient.ts";
 import { MOTIVOS_CANCELACION_SAT, manejarFalloCancelacionFacturapi } from "../_shared/facturapiCancelacion.ts";
 import { sustituirRep } from "./sustitucion.ts";
+import { historialRep } from "./historial.ts";
+import { estadosRep } from "./estados.ts";
+import { buscarSustituto } from "./buscarSustituto.ts";
 import type { Solicitud } from "./pasosSustitucion.ts";
 import { makeJson, withCors } from "../_shared/response.ts";
 import { marcarTimeoutCancelacionRep } from "./timeoutCancelacionRep.ts";
 import { resolverResultadoCancelacionRep, type FapiCancelResponse } from "./resultadoCancelacion.ts";
 
-// La resolución de la API key es por organización vía SDK (v13.136.4).
-// Paso 15: no existe key global; sin credencial propia la org falla con 412.
-void resolveFacturapiKey;
+void resolveFacturapiKey; // El SDK resuelve la clave por organización y responde 412 si falta su credencial.
 
 interface ReqBody extends Solicitud { uuid_actual?: string; pago_id?: string; motivo?: string; sustituye_uuid?: string }
 type JsonFn = (body: unknown, status?: number) => Response;
+const ambientePago = (valor: string | null) => valor === "sandbox" || valor === "live" ? valor : undefined;
 interface PagoRow {
   id: string;
   updated_at: string;
   rep_cancelado_uuid: string | null;
+  rep_cancelado_en: string | null;
   organization_id: string;
   facturapi_rep_id: string | null;
   estado_rep: string | null;
@@ -51,7 +53,7 @@ async function cargarPagoYAutorizar(
 ): Promise<{ ok: true; pago: PagoRow & { facturapi_rep_id: string } } | { ok: false; response: Response }> {
   const { data: pago, error: pErr } = await supabase
     .from("pagos_factura")
-    .select("id, updated_at, rep_cancelado_uuid, organization_id, facturapi_rep_id, estado_rep, uuid_rep, rep_cancellation_status, ambiente")
+    .select("id, updated_at, rep_cancelado_uuid, rep_cancelado_en, organization_id, facturapi_rep_id, estado_rep, uuid_rep, rep_cancellation_status, ambiente")
     .eq("id", pagoId)
     .is("deleted_at", null)
     .maybeSingle();
@@ -87,7 +89,6 @@ async function ejecutarCancelacionRep(params: {
   userId: string;
   userEmail?: string;
   body: ReqBody;
-
 }): Promise<Response> {
   const { supabase, json, facturapi, pago, userId, userEmail, body } = params;
   const objetivoFacturapiId = pago.facturapi_rep_id;
@@ -153,6 +154,7 @@ async function ejecutarCancelacionRep(params: {
   }
 }
 
+const leerBody = async (req: Request): Promise<ReqBody> => (await req.json().catch(() => null)) ?? {};
 Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
   const preflight = handlePreflightStrict(req);
@@ -164,16 +166,16 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   const auth = await authenticateOrRespond(req, json);
   if (auth instanceof Response) return auth;
   const supabase = auth.adminClient;
-
-  const body = (await req.json().catch(() => ({}))) as ReqBody;
+  const body = await leerBody(req);
+  if (body.sustitucion === "estados") return estadosRep(auth, body, json);
+  if (body.sustitucion === "buscar_sustituto") return buscarSustituto(auth, body, json);
   const invalid = validarBodyRep(body, json);
   if (invalid) return invalid;
-
   const loaded = await cargarPagoYAutorizar(supabase, auth.userId, body.pago_id!, json);
   if (!loaded.ok) return loaded.response;
   const { pago } = loaded;
-  const ambiente = pago.ambiente === "sandbox" || pago.ambiente === "live" ? pago.ambiente : undefined;
-  const resolved = await getFacturapiClient(supabase, pago.organization_id, ambiente);
+  if (body.sustitucion === "historial") return historialRep(supabase, pago, body, json);
+  const resolved = await getFacturapiClient(supabase, pago.organization_id, ambientePago(pago.ambiente));
   if (!resolved.ok) return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);
 
   if (body.sustitucion !== undefined) {
@@ -192,8 +194,6 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
 
   return withCors(await ejecutarCancelacionRep({
     supabase, json, facturapi: resolved.data.client, pago,
-    userId: auth.userId,
-    userEmail: auth.email,
-    body,
+    userId: auth.userId, userEmail: auth.email, body,
   }), cors);
 }));

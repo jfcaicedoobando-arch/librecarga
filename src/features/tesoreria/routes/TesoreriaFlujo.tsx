@@ -32,7 +32,7 @@ export default function TesoreriaFlujo() {
   const volver = useVolver("/tesoreria");
 
   return (
-    <PageContainer>
+    <PageContainer finance>
       <DetailHeader
         backTo={volver}
         backLabel="Volver a Tesorería"
@@ -105,14 +105,12 @@ export default function TesoreriaFlujo() {
             </Card>
           )}
 
-          <Card>
-            <CardContent density="compact">
+          <section className="lc-workspace lc-ledger">
               <SectionHeading className="mb-3">Flujo semanal (MXN)</SectionHeading>
               <Suspense fallback={<ChartSkeleton height={288} />}>
                 <GraficoFlujoProyectado semanas={data.semanas} saldoDisponible={data.saldo_inicial_disponible} />
               </Suspense>
-            </CardContent>
-          </Card>
+          </section>
 
           <Suspense fallback={<ChartSkeleton height={256} detailed={false} />}>
             <TablaFlujoSemanal semanas={data.semanas} saldoDisponible={data.saldo_inicial_disponible} />

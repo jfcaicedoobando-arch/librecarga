@@ -14,6 +14,7 @@ export interface FacturaFlagsInput {
   metodo_pago?: string | null;
   facturapi_id?: string | null;
   evaluacion_fiscal?: unknown;
+  externo?: { documentos: { resumen: { tipo: string; metodo: string | null } }[] };
   uuid_fiscal?: string | null;
   fecha_emision?: string | null;
   sustituida_por?: string | null;
@@ -130,6 +131,10 @@ function deriveFiscalFlags(
   };
 }
 
+function metodoDocumentado(f: FacturaFlagsInput) {
+  return f.externo?.documentos.find(d => d.resumen.tipo === "I")?.resumen.metodo ?? f.metodo_pago;
+}
+
 function puedeCobrarse(
   f: FacturaFlagsInput,
   ctx: FacturaFlagsContext,
@@ -143,7 +148,7 @@ function puedeCobrarse(
   // P1: si la lectura de pagos/NC falló, el saldo no es confiable — fail-closed.
   if (ctx.saldoError || isSustitutaViva(f)) return false;
   // Un PUE previo se revisa, nunca se completa con una segunda exhibición.
-  if (f.metodo_pago === "PUE" && (ctx.pagosActivos ?? 0) > 0) return false;
+  if (metodoDocumentado(f) === "PUE" && (ctx.pagosActivos ?? 0) > 0) return false;
   // No reabrir Pagada histórica sin pagos documentados.
   const estadoCobrable = ESTADOS_COBRABLES.has(f.estado ?? "") ||
     (f.estado === "Pagada" && (ctx.pagosActivos ?? 0) > 0);
@@ -169,11 +174,11 @@ function deriveActionFlags(
     esBorrador,
     puedeEditarBorrador,
     puedeEliminarBorrador: esBorrador && canEdit,
-    puedeTimbrarDesdeSistema: (!fiscalConfirmada || esBorrador) && esFacturaVigenteParaOperar(f)
+    puedeTimbrarDesdeSistema: !f.externo && (!fiscalConfirmada || esBorrador) && esFacturaVigenteParaOperar(f)
       && !f.facturapi_id?.startsWith("PENDING:") && sinTimbrar && esCreadaConCapacidadTimbrado(f.fecha_emision),
     ...deriveFiscalFlags(f, canEdit, sinTimbrar, estaCancelada, ctx),
     puedeRegistrarPago: puedeCobrarse(f, ctx, canRegistrarCobro, estaCancelada),
-    repPendiente: (ctx.pagosRepPendientes ?? 0) > 0,
+    repPendiente: !f.externo && (ctx.pagosRepPendientes ?? 0) > 0,
     estaCancelada,
   };
 }

@@ -25,6 +25,7 @@ import type { useDescargarCfdi } from "@/features/facturacion/hooks/useDescargar
 import type { useConceptosFactura } from "@/features/facturacion/hooks/useConceptosFactura";
 import type { useFacturaDetalleDialogs } from "@/features/facturacion/hooks/useFacturaDetalleDialogs";
 import type { usePagosFactura } from "@/features/facturacion/hooks/usePagosFactura";
+import type { useVolverAFacturaOriginal } from "../../hooks/useVolverAFacturaOriginal";
 
 type ConceptosVivos = NonNullable<ReturnType<typeof useConceptosFactura>["data"]>;
 type PagoRep = NonNullable<ReturnType<typeof usePagosFactura>["data"]>[number];
@@ -40,8 +41,7 @@ function expedienteCabecera(factura: FacturaDetalle, conceptos: ConceptosVivos) 
 
 interface FacturaDetalleViewProps {
   factura: FacturaDetalle;
-  canEdit: boolean;
-  puedeEmitir: boolean;
+  permisos: { canEdit: boolean; puedeEmitir: boolean; puedeRevisarRep: boolean };
   flags: FacturaFlags;
   acuse: ReturnType<typeof useAcuseCancelacion>;
   eliminando: boolean;
@@ -50,8 +50,7 @@ interface FacturaDetalleViewProps {
   timbrarRep: ReturnType<typeof useTimbrarRep>;
   handleDownload: ReturnType<typeof useDescargarCfdi>;
   onEliminar: () => void;
-  volverHref: string | (() => void);
-  volverLabel: string;
+  volver: ReturnType<typeof useVolverAFacturaOriginal>;
   dialogs: DialogsBundle;
   saldo?: number;
   totalPagado?: number;
@@ -71,9 +70,9 @@ function dialogosHabilitados(dialogs: DialogsBundle, flags: FacturaFlags) {
 
 export function FacturaDetalleView(props: FacturaDetalleViewProps) {
   const {
-    factura, canEdit, puedeEmitir, flags, acuse, eliminando, conceptosVivos,
+    factura, permisos: { canEdit, puedeEmitir, puedeRevisarRep }, flags, acuse, eliminando, conceptosVivos,
     pagoRepPendiente, timbrarRep, handleDownload, onEliminar,
-    volverHref, volverLabel, dialogs,
+    volver, dialogs,
   } = props;
   const { sinTimbrar, puedeEditarBorrador, puedeEliminarBorrador } = flags;
   const {
@@ -87,25 +86,24 @@ export function FacturaDetalleView(props: FacturaDetalleViewProps) {
   const saldoFactura = Number(props.saldo ?? 0);
   const vigente = esFacturaVigenteParaOperar(factura);
 
-  const acuseCancelacionStatus = factura.acuse_cancelacion_status ?? null;
-  const cancellationStatus = factura.cancellation_status ?? null;
   const repConfirm = useTimbrarRepConfirm(vigente, canEdit, pagoRepPendiente, timbrarRep);
   const abrirSiVigente = (setter: (v: boolean) => void) => () => { if (vigente) setter(true); };
 
   return (
-    <PageContainer>
+    <PageContainer finance>
       <InvoiceStatus id={factura.id} kind="sale" />
       <DocumentoDetalleShell
         kpis={buildKpisFactura(factura, props.saldo, props.totalPagado)}
         header={
           <FacturaDetalleHeader
-            volverHref={volverHref}
-            volverLabel={volverLabel}
+            volverHref={volver.href}
+            volverLabel={volver.label}
             numero={factura.numero}
             estado={factura.estado}
-            acuseCancelacionStatus={acuseCancelacionStatus}
-            cancellationStatus={cancellationStatus}
+            acuseCancelacionStatus={factura.acuse_cancelacion_status ?? null}
+            cancellationStatus={factura.cancellation_status ?? null}
             sinTimbrar={sinTimbrar}
+            externo={factura.externo}
             expediente={expedienteCabecera(factura, conceptosVivos)}
             embarqueId={factura.embarque_id}
             proformaId={factura.proforma_id}
@@ -150,6 +148,7 @@ export function FacturaDetalleView(props: FacturaDetalleViewProps) {
       >
         <FacturaDetalleBody
           factura={factura}
+          puedeRevisarRep={puedeRevisarRep}
           canEdit={canEdit && vigente}
           puedeEditarBorrador={puedeEditarBorrador}
           conceptosVivos={conceptosVivos}

@@ -332,9 +332,15 @@ supabase/tests/librepaq_cotejo_pdf.sql
 supabase/tests/librepaq_mcp_solicitudes.sql
 supabase/tests/librepaq_mcp_consulta_bancaria.sql
 supabase/tests/librepaq_mcp_expediente.sql
+supabase/tests/librepaq_mcp_envios.sql
 supabase/tests/librepaq_conciliacion_operativa.sql
 supabase/tests/librepaq_invoice_cobertura.sql
 supabase/tests/librepaq_terminacion_servicio.sql
 supabase/tests/librepaq_banco_cuenta_cobro.sql
+supabase/tests/librepaq_rep_fiscal.sql
 supabase/tests/librepaq_banco_correccion_pago_proveedor.sql
 supabase/tests/librepaq_banco_vinculos_pdf_movimiento.sql
+supabase/tests/ag09_expediente_cobro.sql
+supabase/tests/ag09_repartos_mcp.sql
+supabase/tests/ag09_lote_cobro.sql
+supabase/tests/librepaq_cfdi_externo.sql
