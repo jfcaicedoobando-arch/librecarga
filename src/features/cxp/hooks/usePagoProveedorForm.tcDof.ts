@@ -17,6 +17,8 @@ export interface TcDofSugerido {
   /** MNY-NEW-09: paridad aplicable al par de la operación (USD o EUR contra MXN). */
   aplicable: number | null;
   monedaAplicable: string;
+  publicacionUsd?: string;
+  fuente?: string;
   fecha: string;
   exacto: boolean;
 }
@@ -40,7 +42,7 @@ interface Args {
 
 export function usePagoTcDof(a: Args) {
   const { open, fecha, showTc, setTc, setDiffMxn } = a;
-  const consulta = useTcDofPorFecha(open && showTc ? fecha : null, open && showTc);
+  const consulta = useTcDofPorFecha(open && showTc ? fecha : null, open && showTc, "fiscal");
   const bruto = consulta.data ?? null;
   // MNY-NEW-09: antes se precargaba SIEMPRE `usdMxn`, incluso en pagos EUR.
   const monedaAplicable = (a.monedaDelPar ?? "USD").toUpperCase();
@@ -53,12 +55,15 @@ export function usePagoTcDof(a: Args) {
     : null;
 
   const tcTocado = useRef(false);
+  const sugeridoAntes = useRef(false);
   const diffTocado = useRef(false);
 
   // Al abrir/cerrar o al cambiar el pago editado se reinician las banderas.
   useEffect(() => {
-    tcTocado.current = false;
-    diffTocado.current = false;
+    // La tasa de un pago existente forma parte de su historial.
+    sugeridoAntes.current = false;
+    tcTocado.current = Boolean(a.pagoEditarId);
+    diffTocado.current = Boolean(a.pagoEditarId);
   }, [open, a.pagoEditarId]);
 
   // MNY P1.2: un T/C capturado a mano pertenece a UN par de monedas. Al cambiar
@@ -99,15 +104,23 @@ export function usePagoTcDof(a: Args) {
   const tcAplicable = dof?.aplicable ?? null;
   const aplicarTcDof = useCallback(() => {
     if (tcAplicable == null) return;
-    tcTocado.current = true;
+    tcTocado.current = false;
+    sugeridoAntes.current = true;
     setTc(String(tcAplicable));
   }, [tcAplicable, setTc]);
 
   // Precarga del TC con el DOF de la fecha de pago (sólo si no se editó a mano).
   useEffect(() => {
-    if (!open || !showTc || tcTocado.current || tcAplicable == null) return;
-    setTc(String(tcAplicable));
-  }, [open, showTc, tcAplicable, setTc]);
+    if (!open || !showTc || tcTocado.current) return;
+    // Conservar la referencia inicial de la factura. Nunca dejar una
+    // sugerencia del día anterior al cambiar la fecha de pago.
+    if (tcAplicable !== null) {
+      sugeridoAntes.current = true;
+      setTc(String(tcAplicable));
+    } else if (sugeridoAntes.current) {
+      setTc("");
+    }
+  }, [open, showTc, tcAplicable, setTc, fecha]);
 
   // Sugerencia de diferencia cambiaria (factura extranjera pagada en MXN).
   useEffect(() => {

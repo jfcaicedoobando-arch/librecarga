@@ -50,9 +50,10 @@ export interface TipoContenedor {
 export interface ExchangeRates {
   usdMxn: number;
   eurMxn: number;
-  /** Fecha (ISO YYYY-MM-DD) del FIX efectivamente aplicado por Banxico. Sólo
-   *  la edge la devuelve; puede quedar undefined si viene del fallback. */
+  /** Publicación DOF del USD (YYYY-MM-DD), anterior al día de aplicación.
+   *  Sin fecha para capturas manuales o estimaciones. */
   fechaAplicada?: string;
+  fuente?: string;
   /** FIX-10: `true` si los valores vienen del fallback (Banxico caído, sin token,
    *  error de red). Los flujos fiscales DEBEN rechazar rates con este flag. */
   esFallback?: boolean;

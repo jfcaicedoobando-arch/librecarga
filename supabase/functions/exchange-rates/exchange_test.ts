@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
+  interpretarFila,
   extraerUltimoTC,
   extraerPublicacionDof,
   formatFechaBanxico,
@@ -75,11 +76,22 @@ Deno.test("extraerUltimoTC: redondea a 4 decimales", () => {
   assertEquals(extraerUltimoTC(data), 18.4123);
 });
 
-// ── extraerPublicacionDof — corazón del fix v13.205.5 ────────
+Deno.test("el catálogo distingue la publicación aplicable de la captura manual y del FIX", () => {
+  const fecha = "2026-08-20";
+  const fila = { fecha, usd_mxn: 17.0638, eur_mxn: null, fecha_publicacion_usd: "2026-08-19",
+    origen: "cron", fuente: "sidof_158" };
+  assertEquals(interpretarFila(fila, fecha), {
+    usdMxn: 17.0638, eurMxn: null, eur_es_fallback: true, fechaAplicada: "2026-08-19",
+    origen: "tabla", fuente: "sidof_158", es_fallback: false,
+  });
+  const manual = interpretarFila({ ...fila, origen: "manual" }, fecha);
+  assertEquals([manual?.fuente, manual?.fechaAplicada], ["manual", undefined]);
+  assertEquals(interpretarFila(fila, "2026-08-21"), null);
+  assertEquals(interpretarFila({ ...fila, fuente: "banxico_sie" }, fecha), null);
+  assertEquals(interpretarFila({ ...fila, fecha_publicacion_usd: fecha }, fecha), null);
+});
 
-Deno.test("extraerPublicacionDof: con FIX de hoy publicado, devuelve el FIX de AYER (= DOF de hoy)", () => {
-  // Escenario: hoy es 06/07/2026. Banxico ya publicó el FIX de hoy (17.55).
-  // El DOF vigente HOY es el FIX de ayer (17.43), no el de hoy.
+Deno.test("extraerPublicacionDof: rechaza la serie de determinación SF43718", () => {
   const data = {
     bmx: {
       series: [{
@@ -93,8 +105,7 @@ Deno.test("extraerPublicacionDof: con FIX de hoy publicado, devuelve el FIX de A
       }],
     },
   };
-  // Hoy = 07/07/2026 → debe seleccionar el 06/07 = 17.43
-  assertEquals(extraerPublicacionDof(data, "2026-07-07"), 17.43);
+  assertEquals(extraerPublicacionDof(data, "2026-07-07"), null);
 });
 
 Deno.test("extraerPublicacionDof: descarta la fila de HOY aunque tenga valor", () => {
@@ -112,7 +123,7 @@ Deno.test("extraerPublicacionDof: descarta la fila de HOY aunque tenga valor", (
   assertEquals(extraerPublicacionDof(data, "2026-07-07"), 17.4342);
 });
 
-Deno.test("extraerPublicacionDof: sin FIX de hoy publicado, sigue devolviendo el de ayer", () => {
+Deno.test("extraerPublicacionDof: sin publicación de hoy, sigue devolviendo el de ayer", () => {
   const data = {
     bmx: {
       series: [{

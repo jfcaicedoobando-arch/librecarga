@@ -60,7 +60,7 @@ export const GLOSARIO: GlossaryTerm[] = [
   { termino: "Factura", definicion: "Comprobante fiscal con valor legal (en México requiere timbrado SAT con CFDI 4.0). Aquí se genera, timbra y conserva en PDF/XML." },
   { termino: "Liquidación", definicion: "Pago a proveedores (navieras, aduanas, fletes locales). En el ERP se marca cada costo directo como Pagado/Pendiente." },
   { termino: "Tratamiento de IVA", definicion: `Se define por producto o servicio en Configuración → Catálogo de productos y servicios. Opciones: ${TIPO_IVA_OPCIONES.map((o) => o.label).join(", ")}. ${TIPO_IVA_AYUDA_GENERAL} El 8% requiere habilitación de la organización. Revisa el tratamiento de cada concepto antes de timbrar.` },
-  { termino: "Tipo de cambio", definicion: "Conversión USD→MXN o EUR→MXN. Se obtiene del DOF vía API SIE de Banxico (series SF43718 y SF46410) con caché de 12 h. La Publicación DOF de hoy = FIX del día hábil anterior; esa es la fuente legal para CFDI (Art. 20 CFF) y se puede sobrescribir manualmente." },
+  { termino: "Tipo de cambio", definicion: "Conversión de dólares o euros a pesos. Para USD se toma la publicación del DOF más reciente anterior a la fecha de la operación. Puede aplicar varios días seguidos. Para EUR se consulta la referencia de Banxico. El catálogo distingue las capturas manuales." },
 
   // Plataforma
   { termino: "Tenant / Organización", definicion: "Cada empresa que usa el ERP. Los datos están aislados entre organizaciones por RLS." },

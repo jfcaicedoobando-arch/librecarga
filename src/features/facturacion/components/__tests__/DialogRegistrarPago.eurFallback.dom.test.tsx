@@ -23,9 +23,12 @@ vi.mock("@/features/facturacion/hooks/useSaldoFactura", () => ({
 vi.mock("@/features/facturacion/services/repFacturapi", () => ({ emitirRep: mocks.emitirRep, esRepYaTimbrado: () => false }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: vi.fn(), notifyError: vi.fn(), notifyWarning: vi.fn(), notifyInfo: vi.fn() }));
 vi.mock("@/lib/observability/reportCaughtError", () => ({ reportCaughtError: vi.fn() }));
-vi.mock("@/lib/date/today", () => ({ todayLocalISO: () => "2026-10-12" }));
+vi.mock("@/lib/date/today", () => ({ todayLocalISO: () => "2026-10-13" }));
 
-const missingEur = { usdMxn: 18.4163, eurMxn: null, es_fallback: false, eur_es_fallback: true };
+const missingEur = {
+  fuente: "sidof_158", fechaAplicada: "2026-10-12", fechaSolicitada: "2026-10-13",
+  usdMxn: 18.4163, eurMxn: null, es_fallback: false, eur_es_fallback: true,
+};
 // Synthetic IDs. Values reproduce only the read-only fixture's sandbox EUR invoice shape.
 const factura = { id: "qa-eur-fixture", numero: "QA-EUR", total: 1, moneda: "EUR", metodoPago: "PPD", estado: "Vencida", fechaEmision: "2026-10-05", uuidFiscal: "qa-mocked-uuid" };
 const guardar = () => screen.getByRole("button", { name: "Registrar pago e intentar timbrar REP" });

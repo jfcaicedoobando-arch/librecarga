@@ -78,7 +78,7 @@ describe("Preview y payload de la NC usan el mismo TC", () => {
     consultar.mockResolvedValue({ usdMxn: 18.1903, eurMxn: null, fecha: "2026-10-02", exacto: false });
     abrir();
     await elegirMxn();
-    await waitFor(() => expect(screen.getByText(/Equivale a/)).toHaveTextContent("TC 18.1903 MXN por 1 USD (DOF publicado el 2026-10-02)"));
+    await waitFor(() => expect(screen.getByText(/Equivale a/)).toHaveTextContent("TC 18.1903 MXN por 1 USD (TC del catálogo para 2026-10-02)"));
     expect(screen.getByText(/Equivale a/)).toHaveTextContent("0.06");
     fireEvent.click(screen.getByRole("button", { name: "Registrar" }));
     await waitFor(() => expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ tipo_cambio: 18.1903, monto: 1, moneda: "MXN" })));
@@ -95,7 +95,7 @@ describe("Preview y payload de la NC usan el mismo TC", () => {
     fireEvent.change(campo, { target: { value: "" } });
     fireEvent.blur(campo);
     expect(campo).toHaveDisplayValue("");
-    await waitFor(() => expect(screen.getByText(/Equivale a/)).toHaveTextContent("TC 18.1903 MXN por 1 USD (DOF publicado el 2026-10-02)"));
+    await waitFor(() => expect(screen.getByText(/Equivale a/)).toHaveTextContent("TC 18.1903 MXN por 1 USD (TC del catálogo para 2026-10-02)"));
     expect(screen.getByText(/Equivale a/)).toHaveTextContent("0.06");
     expect(screen.getByRole("button", { name: "Registrar" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Registrar" }));

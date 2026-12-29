@@ -51,6 +51,13 @@ function useVistaFiscalManual(open: boolean, captura: CapturaFiscalManual) {
   });
 }
 
+function fiscalDelDia(captura: DatosFiscalesValue, hoy: string): DatosFiscalesValue {
+  return {
+    ...captura, fechaEmision: hoy,
+    tipoCambio: captura.moneda !== "MXN" && captura.fechaEmision !== hoy ? 0 : captura.tipoCambio,
+  };
+}
+
 export function useFacturaManualForm(open: boolean, onClose?: () => void) {
   const { organizationId } = useOrgActiva();
   const tasaIva = useTasaIVA();
@@ -58,7 +65,11 @@ export function useFacturaManualForm(open: boolean, onClose?: () => void) {
   const { data: clientes = [] } = consultaClientes;
 
   const [clienteId, setClienteId] = useState<string>("");
-  const [fiscal, setFiscal] = useState<DatosFiscalesValue>(INITIAL_FISCAL);
+  const [captura, setFiscal] = useState<DatosFiscalesValue>(INITIAL_FISCAL);
+  // La app puede seguir abierta después de medianoche. La emisión y el TC
+  // deben usar el mismo día de México, incluso al reabrir el formulario.
+  const hoy = todayLocalISO();
+  const fiscal = fiscalDelDia(captura, hoy);
   const [conceptos, setConceptos] = useState<ConceptoManualInput[]>(INITIAL_CONCEPTOS);
   const [notas, setNotas] = useState<string>("");
 
@@ -77,9 +88,11 @@ export function useFacturaManualForm(open: boolean, onClose?: () => void) {
   const updateFiscal = (patch: Partial<DatosFiscalesValue>) =>
     setFiscal((prev) => {
       const next = { ...prev, ...patch };
+      if (patch.tipoCambio !== undefined) next.fechaEmision = hoy;
       // Serie es derivada de la moneda: si cambió moneda, recalculamos serie.
       if (patch.moneda && patch.moneda !== prev.moneda) {
         next.serie = serieForMoneda(patch.moneda);
+        next.tipoCambio = patch.moneda === "MXN" ? 1 : patch.tipoCambio ?? 0;
       }
       if (patch.metodoPago && patch.metodoPago !== prev.metodoPago) {
         next.formaPago = formaPagoParaMetodo(patch.metodoPago, next.formaPago);
@@ -120,7 +133,8 @@ export function useFacturaManualForm(open: boolean, onClose?: () => void) {
         serie, usoCfdi: fiscal.usoCfdi,
         formaPago: fiscal.formaPago, metodoPago: fiscal.metodoPago,
         diasCredito: fiscal.diasCredito, fechaEmision,
-        moneda: fiscal.moneda, tipoCambio: fiscal.tipoCambio,
+        moneda: fiscal.moneda,
+        tipoCambio: fiscalDelDia(fiscal, fechaEmision).tipoCambio,
         notas, conceptos, tasaIva,
       },
     };
@@ -143,7 +157,7 @@ export function useFacturaManualForm(open: boolean, onClose?: () => void) {
     setConceptos,
     notas,
     setNotas,
-    isDirty: facturaManualIsDirty(clienteId, fiscal, conceptos, notas),
+    isDirty: facturaManualIsDirty(clienteId, captura, conceptos, notas),
     reset: () => { reset(); submit.resetCaptura(); },
     clienteIncompleto,
     puedeGuardar,

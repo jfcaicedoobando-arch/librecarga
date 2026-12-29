@@ -56,13 +56,14 @@ export function useNuevaFacturaProveedorForm(
   });
 
   const handleChange = <K extends keyof FacturaFormValues>(k: K, v: FacturaFormValues[K]) => {
+    const otraFecha = k === "emision" && v !== values.emision && tcOrigen === "dof";
     setValues((prev) => {
       const next = { ...prev, [k]: v };
       if (k === "emision" || k === "diasCredito") {
         next.vencimiento = addDays(next.emision, Number(next.diasCredito) || 0);
       }
-      // El T/C pertenece al par anterior. Vaciarlo impide guardar con la tasa equivocada.
-      if (k === "moneda") next.tc = "";
+      // La tasa sugerida sólo vale para el par y la fecha elegidos.
+      if (k === "moneda" || otraFecha) next.tc = "";
       return next;
     });
     if (k === "tc") {
@@ -70,11 +71,12 @@ export function useNuevaFacturaProveedorForm(
       setTcOrigen(v ? "manual" : "vacio");
       setTcFechaAplicada(undefined);
     }
-    if (k === "moneda") {
-      // Al cambiar moneda reseteamos el origen para permitir auto-fetch nuevo.
+    if (k === "moneda" || otraFecha) {
       manualTcRef.current = false;
       setTcOrigen("vacio");
       setTcFechaAplicada(undefined);
+    }
+    if (k === "moneda") {
       // Los montos vinculados están SIEMPRE en la moneda de la factura: si la
       // moneda cambia, lo pre-marcado antes ya no significa lo mismo (bug de
       // los "montos que sobran"). Se limpia y la precarga del buzón vuelve a

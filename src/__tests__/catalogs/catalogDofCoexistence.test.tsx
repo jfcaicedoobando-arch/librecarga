@@ -23,7 +23,8 @@ import { tcDofKeys } from "@/features/catalogos/hooks/useTipoCambioDof";
 import { useTcDofPorFecha, tcDofPorFechaKey } from "@/features/catalogos/hooks/useTcDofPorFecha";
 // eslint-disable-next-line no-restricted-imports -- Regression intentionally exercises the private scope wrapper with real DOF consumers.
 import { useCatalogQuery } from "@/hooks/shared/useCatalogQuery";
-import { navieras } from "@/features/catalogos/queryKeys";
+import { todayLocalISO } from "@/lib/date/today";
+import { exchangeRates, navieras } from "@/features/catalogos/queryKeys";
 import { setAuthSnapshot } from "@/lib/auth/authSnapshot";
 import { getSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { removeStaleCatalogQueries } from "@/lib/query/catalogScope";
@@ -40,7 +41,7 @@ function useConsumers() {
 function useOtherCatalog() {
   return useCatalogQuery({ queryKey: navieras.all, queryFn: async () => [], staleTime: 60_000 });
 }
-const dofQuery = () => client.getQueryCache().find({ queryKey: tcDofKeys.historial(1), exact: true });
+const dofQuery = () => client.getQueryCache().find({ queryKey: exchangeRates.inicial(todayLocalISO()), exact: true });
 
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
@@ -59,6 +60,7 @@ describe("real DOF consumers coexist with scoped catalogs", () => {
     const consumers = renderHook(useConsumers, { wrapper: Wrapper });
     await act(async () => consumers.result.current.recovery.activar());
     await waitFor(() => expect(io.history).toHaveBeenCalledOnce());
+    expect(io.history).toHaveBeenCalledWith(1, todayLocalISO());
     const original = dofQuery();
     expect(original?.getObserversCount()).toBe(2);
     const catalog = renderHook(useOtherCatalog, { wrapper: Wrapper });

@@ -59,7 +59,7 @@ export function useRegistrarAnticipoDefaults({
   // MNY P2.7: para un anticipo retroactivo se sugiere el DOF de ESA fecha, no
   // el más reciente (antes se persistía un T/C de otro día).
   const pedirTc = open && moneda !== "MXN" && Boolean(fechaAnticipo);
-  const { data: tcDof } = useTcDofPorFecha(pedirTc ? fechaAnticipo ?? null : null, pedirTc);
+  const { data: tcDof } = useTcDofPorFecha(pedirTc ? fechaAnticipo ?? null : null, pedirTc, "fiscal");
   const tc = useMemo(
     () =>
       tcDof
@@ -114,8 +114,11 @@ export function useRegistrarAnticipoDefaults({
       return;
     }
     const sugerido = tcSugeridoParaMoneda(moneda, tc);
-    if (sugerido === null) return;
     const eraAutomatico = Number(tipoCambioUsd) === ultimoSugeridoRef.current;
+    if (sugerido === null) {
+      if (eraAutomatico) setValue("tipoCambioUsd", undefined, SET_OPTS);
+      return;
+    }
     if (debeSugerirTc(tipoCambioUsd, sugerido) || eraAutomatico) {
       ultimoSugeridoRef.current = sugerido;
       if (Number(tipoCambioUsd) !== sugerido) setValue("tipoCambioUsd", sugerido, SET_OPTS);
@@ -133,11 +136,11 @@ export function useRegistrarAnticipoDefaults({
     Number(tipoCambioUsd) > 0 && Number(tipoCambioUsd) !== ultimoSugeridoRef.current;
   const tcHint = !tcDof
     ? moneda !== "MXN" && fechaAnticipo
-      ? `Sin tipo de cambio DOF publicado para el ${fechaAnticipo}: captúralo a mano.`
+      ? `Sin tipo de cambio para el ${fechaAnticipo}. Captúralo a mano.`
       : undefined
     : tcManual
-      ? `Tipo de cambio capturado por ti. El DOF del ${tcDof.fecha} es ${moneda === "EUR" ? tcDof.eurMxn ?? "—" : tcDof.usdMxn}.`
-      : `Sugerido por el DOF del ${tcDof.fecha}${tcDof.exacto ? "" : " (última publicación antes de la fecha del anticipo)"}. Puedes editarlo.`;
+      ? `Tipo de cambio capturado por ti. La referencia del ${tcDof.fecha} es ${moneda === "EUR" ? tcDof.eurMxn ?? "—" : tcDof.usdMxn}.`
+      : `Sugerido por el catálogo para el ${tcDof.fecha}. Puedes editarlo.`;
 
   return { cuentasDeMoneda: cuentasCompatibles, tcHint };
 }

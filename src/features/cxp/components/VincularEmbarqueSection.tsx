@@ -68,7 +68,7 @@ export function VincularEmbarqueSection({
   const { data, isLoading, isError, isFetching, refetch } = useConceptosCostoAbiertos(proveedorId, organizationId);
   // Conciliación multi-moneda: el T/C DOF de la fecha de emisión convierte los
   // costos cotizados en otra moneda a la moneda de la factura.
-  const { data: tcDof } = useTcDofPorFecha(fechaEmision ?? null, !!fechaEmision);
+  const { data: tcDof } = useTcDofPorFecha(fechaEmision ?? null, !!fechaEmision, "fiscal");
   const tc: TcPivote | null = tcDof
     ? { usdMxn: tcDof.usdMxn, eurMxn: tcDof.eurMxn }
     : null;

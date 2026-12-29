@@ -62,7 +62,7 @@ it("recorre las monedas por teclado y conserva la selección y el flujo del tipo
   expect(usd).toBeChecked();
   expect(screen.getByRole("spinbutton", { name: "Tipo de cambio (MXN por 1 USD)" })).toBeEnabled();
   expect(useBanxico).toHaveBeenLastCalledWith("USD", expect.any(Function), INITIAL_FISCAL.fechaEmision);
-  fireEvent.click(screen.getByRole("button", { name: "Traer TC DOF Banxico (USD/MXN)" }));
+  fireEvent.click(screen.getByRole("button", { name: "Consultar tipo de cambio (USD/MXN)" }));
   expect(onChange).toHaveBeenLastCalledWith({ tipoCambio: 20.45 });
 
   const eur = within(monedas).getByRole("radio", { name: "EUR" });
@@ -71,7 +71,7 @@ it("recorre las monedas por teclado y conserva la selección y el flujo del tipo
   rerender(<FacturaManualDatosFiscales value={{ ...INITIAL_FISCAL, moneda: "EUR", tipoCambio: 20.45 }} onChange={onChange} />);
   expect(eur).toBeChecked();
   expect(screen.getByRole("spinbutton", { name: "Tipo de cambio (MXN por 1 EUR)" })).toHaveValue(20.45);
-  expect(screen.getByRole("button", { name: "Traer TC DOF Banxico (EUR/MXN)" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Consultar tipo de cambio (EUR/MXN)" })).toBeEnabled();
 });
 
 it("FacturaManualDatosFiscales actualiza días de crédito sin valores negativos", () => {

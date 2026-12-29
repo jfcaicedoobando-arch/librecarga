@@ -17,6 +17,11 @@ export interface TcDofMxn {
   eurMxn?: number | null;
 }
 
+/** El servidor convierte con el catálogo. Una tasa consultada sólo en vivo daría otro tope. */
+export function tasaAplicacion<T extends { exacto: boolean }>(fila?: T | null): T | null {
+  return fila?.exacto ? fila : null;
+}
+
 const redondear4 = (n: number) => new Decimal(n).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toNumber();
 const truncar2 = (n: number) => new Decimal(n).toDecimalPlaces(2, Decimal.ROUND_DOWN).toNumber();
 

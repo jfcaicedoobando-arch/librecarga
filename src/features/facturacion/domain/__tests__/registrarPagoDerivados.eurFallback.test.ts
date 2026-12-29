@@ -26,7 +26,7 @@ const paresSinEur = [
 
 beforeEach(() => {
   invoke.mockResolvedValue({ data: {
-    usdMxn: 18.4163, eurMxn: null, es_fallback: false, eur_es_fallback: true,
+    fuente: "manual", usdMxn: 18.4163, eurMxn: null, es_fallback: false, eur_es_fallback: true,
   }, error: null });
 });
 
@@ -41,7 +41,7 @@ describe("respaldo EUR en Registrar pago", () => {
   });
 
   it.each(paresEur)("respeta la marca EUR explícita con valor presente en $monedaPago → $monedaFactura", async (par) => {
-    invoke.mockResolvedValue({ data: { usdMxn: 18.4163, eurMxn: 20, eur_es_fallback: true }, error: null });
+    invoke.mockResolvedValue({ data: { fuente: "manual", usdMxn: 18.4163, eurMxn: 20, eur_es_fallback: true }, error: null });
     expect(derivarEstadoPago({ ...base, ...par, rates: await fetchExchangeRates() }).tcBloqueado).toBe(true);
   });
 
@@ -63,7 +63,7 @@ describe("respaldo EUR en Registrar pago", () => {
   });
 
   it.each(paresEur)("admite EUR fiable en $monedaPago → $monedaFactura", async (par) => {
-    invoke.mockResolvedValue({ data: { usdMxn: 18.4163, eurMxn: 21, eur_es_fallback: false }, error: null });
+    invoke.mockResolvedValue({ data: { fuente: "manual", usdMxn: 18.4163, eurMxn: 21, eur_es_fallback: false }, error: null });
     expect(derivarEstadoPago({ ...base, ...par, rates: await fetchExchangeRates() }))
       .toMatchObject({ tipoCambio: 21, tcRespaldo: false, tcBloqueado: false, invalido: false });
   });

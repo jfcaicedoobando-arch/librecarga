@@ -98,6 +98,17 @@ describe("usePagoProveedorForm — monto capturado", () => {
     expect(result.current.monto).toBe("100");
   });
 
+  it("retira la sugerencia de otra fecha si aún no hay tasa para el pago", () => {
+    consultaTc.data = { usdMxn: 21, eurMxn: null, fecha: "2026-10-02", exacto: true };
+    const { result } = renderHook(() => usePagoProveedorForm(factura, true), { wrapper: createWrapper() });
+    act(() => result.current.setMoneda("MXN"));
+    expect(result.current.tc).toBe("21");
+    consultaTc.data = null;
+    act(() => result.current.setFecha("2026-10-03"));
+    expect(result.current.tc).toBe("");
+    expect(result.current.bloqueadoPorTc).toBe(true);
+  });
+
   it("un refetch preserva captura y reabrir reinicia la sugerencia", () => {
     const { result, rerender } = renderHook(
       ({ actual, open }) => usePagoProveedorForm(actual, open),
@@ -115,6 +126,33 @@ describe("usePagoProveedorForm — monto capturado", () => {
     expect(result.current.monto).toBe("90.00");
     act(() => result.current.setMoneda("MXN"));
     expect(result.current.monto).toBe("1800.00");
+  });
+
+  it("editar sólo notas en un pago USD sobre factura MXN conserva la tasa pese al catálogo tardío", () => {
+    const mxn: FacturaCxP = { ...factura, moneda: "MXN", tipo_cambio_usd: 1, pagado: 20, saldo: 80 };
+    const pago: PagoEditable = {
+      id: "pago-usd", fecha_pago: "2026-10-02", monto: 1, moneda: "USD",
+      tipo_cambio_usd: 20, metodo_pago: "Efectivo", referencia: null, notas: null,
+      cuenta_bancaria_id: null, diferencia_cambiaria_mxn: 1,
+    };
+    const { result, rerender } = renderHook(
+      (actual: PagoEditable) => usePagoProveedorForm(mxn, true, actual),
+      { initialProps: pago, wrapper: createWrapper() },
+    );
+    expect(result.current.tc).toBe("20");
+    act(() => result.current.setNotas("Revisión de soporte"));
+    consultaTc.data = { usdMxn: 21, eurMxn: 23, fecha: pago.fecha_pago, exacto: true };
+    rerender(pago);
+    expect(result.current.tc).toBe("20");
+    expect(result.current.montoEnMonedaFactura).toBe(20);
+    expect(result.current.diferenciaCambiariaEnvio).toBe(1);
+    expect(result.current.notas).toBe("Revisión de soporte");
+
+    // Otra edición con el catálogo ya presente tampoco implica cambiar de moneda a mano.
+    rerender({ ...pago, id: "pago-eur", moneda: "EUR", tipo_cambio_usd: 22 });
+    expect(result.current.tc).toBe("22");
+    act(() => result.current.setMoneda("USD"));
+    expect(result.current.tc).toBe("21");
   });
 
   it("cambiar de factura reinicia captura; editar un pago preserva su monto", () => {

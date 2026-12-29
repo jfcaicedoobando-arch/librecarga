@@ -10,7 +10,8 @@ import { FormField } from "@/components/shared/FormField";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
-import { formatCurrency, formatDate, formatTipoCambio } from "@/lib/formatters";
+import { referenciaTcLote } from "@/lib/financial/tcPar";
+import { formatCurrency, formatTipoCambio } from "@/lib/formatters";
 import { hoyMx } from "@/lib/date/mx";
 import { metodosFor, referenciaHint, type OrigenProveedor } from "./pagoProveedorHelpers";
 import { round2 } from "@/features/cxp/services/pagoProveedorLote";
@@ -30,7 +31,7 @@ interface Props {
   total: string;
   onTotal: (v: number) => void;
   saldoTotal: number;
-  tcDof: { usdMxn: number; eurMxn?: number | null; fecha: string } | null;
+  tcDof: { usdMxn: number; eurMxn?: number | null; fecha: string; publicacionUsd?: string; fuente?: string } | null;
   /** T/C DOF de la moneda del lote (null si no hay publicación) y bloqueo. */
   tcEstado?: { aplicable?: number | null; bloqueado?: boolean };
   /** Control de deshabilitado e invalidez de la fecha de pago. */
@@ -70,9 +71,9 @@ export function DialogPagoLoteDatos(p: Props) {
             currency={p.moneda}
             onChange={(n: number) => p.onTotal(round2(n))}
           />
-          <p className="truncate text-body-sm text-muted-foreground tabular-nums">
+          <p className="text-body-sm text-muted-foreground tabular-nums">
             Saldo {formatCurrency(p.saldoTotal, p.moneda)}
-            {p.tcDof && tcValor ? ` · TC DOF ${p.moneda} ${formatTipoCambio(tcValor)} (${formatDate(p.tcDof.fecha)})` : ""}
+            {p.tcDof && tcValor ? ` · ${referenciaTcLote(p.moneda, formatTipoCambio(tcValor), p.tcDof)}` : ""}
           </p>
           {tcBloqueado && (
             <p className="text-body-sm font-medium text-warning">

@@ -42,7 +42,7 @@ describe("Etiquetas de captura financiera", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reintentar tipo de cambio" }));
     expect(refetch).toHaveBeenCalledOnce();
     view.rerender(<DialogCobroLoteDatos {...props} tcDof={{ ...props.tcDof, eurMxn: 22 }} />);
-    expect(screen.getByText(/TC DOF EUR 22 .*30\/10\/2026/)).toBeVisible();
+    expect(screen.getByText(/TC Banxico EUR 22 .*30\/10\/2026/)).toBeVisible();
     expect(screen.getByLabelText("Referencia bancaria")).toHaveValue("EUR-100");
   });
 

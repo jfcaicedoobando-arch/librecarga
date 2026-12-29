@@ -41,7 +41,7 @@ export function useIdsConRep(open: boolean, facturas: FacturaCobroCandidata[]): 
 export function useTcLote(open: boolean, moneda: string, fecha: string) {
   const esExtranjera = moneda !== "MXN";
   const pedirTc = open && esExtranjera;
-  const consulta = useTcDofPorFecha(pedirTc ? fecha : null, pedirTc);
+  const consulta = useTcDofPorFecha(pedirTc ? fecha : null, pedirTc, "fiscal");
   const tcDof = esExtranjera ? consulta.data ?? null : null;
   const porMoneda = moneda === "EUR" ? tcDof?.eurMxn : tcDof?.usdMxn;
   const tcAplicable = esExtranjera ? porMoneda ?? null : null;

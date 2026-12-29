@@ -57,14 +57,14 @@ export default function TesoreriaFlujo() {
           {data.tipo_cambio_usd ? (
             <div className="flex flex-col gap-1 sm:items-end">
               <Badge variant="info" className="tabular-nums">
-                TC DOF saldo inicial USD/MXN {formatTipoCambio(data.tipo_cambio_usd)}
-                {data.tipo_cambio_fecha ? ` · ${formatFechaDia(data.tipo_cambio_fecha)}` : ""}
+                TC saldo inicial USD/MXN {formatTipoCambio(data.tipo_cambio_usd)}
+                {data.tipo_cambio_fecha ? ` · Publicación DOF del ${formatFechaDia(data.tipo_cambio_fecha)}` : ""}
               </Badge>
             </div>
           ) : null}
           <p className="text-body-sm text-muted-foreground">
-            El TC DOF convierte los saldos bancarios iniciales en moneda extranjera.
-            Cada entrada y salida usa el tipo de cambio de su documento; el detalle muestra esa conversión.
+            El tipo de cambio del catálogo convierte los saldos bancarios iniciales en moneda extranjera.
+            Cada entrada y salida usa el tipo de cambio de su documento. El detalle muestra esa conversión.
           </p>
 
           {!data.saldo_inicial_disponible && (

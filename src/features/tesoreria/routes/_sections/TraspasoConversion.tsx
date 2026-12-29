@@ -74,7 +74,7 @@ export function TraspasoConversion({
             </p>
           ) : fechaTcDof ? (
             <p className="text-body-sm text-muted-foreground">
-              Sugerido con el TC DOF publicado el {fechaTcDof}. Puedes editarlo si tu banco usó otro.
+              Sugerido con la tasa del catálogo para {fechaTcDof}. Puedes editarlo si tu banco usó otro.
             </p>
           ) : null
         ) : (

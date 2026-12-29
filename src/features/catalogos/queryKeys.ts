@@ -1,3 +1,5 @@
+import { todayLocalISO } from "@/lib/date/today";
+
 export const configuracion = {
   all: ['configuracion'] as const,
   catalogoClavesSat: (organizationId?: string | null) =>
@@ -12,9 +14,10 @@ export const puertos = {
 
 export const exchangeRates = {
   all: ['exchange-rates'] as const,
-  byFecha: (fecha?: string) =>
-    fecha ? (['exchange-rates', fecha] as const) : (['exchange-rates'] as const),
-  dofFecha: (fecha: string) => ['exchange-rates', 'dof-fecha', fecha] as const,
+  // El catálogo anterior guardaba fechas FIX. No rehidratar esas tasas como publicaciones DOF.
+  byFecha: (fecha = todayLocalISO()) => ['exchange-rates', 'sidof', fecha] as const,
+  dofFecha: (fecha: string) => ['exchange-rates', 'sidof', 'dof-fecha', fecha] as const,
+  inicial: (hoy: string) => ['tipos_cambio_dof', 'inicial', hoy] as const,
   tcDofPorFecha: (fecha: string) => ['tipos_cambio_dof', 'porFecha', fecha] as const,
 } as const;
 

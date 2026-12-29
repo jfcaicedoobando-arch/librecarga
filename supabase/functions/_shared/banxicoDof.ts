@@ -1,19 +1,7 @@
-/**
- * banxicoDof — lógica compartida para obtener el TC de Publicación DOF
- * (USD/EUR → MXN) desde la API SIE de Banxico.
- *
- * Extraído de `exchange-rates/index.ts` (v13.335.0) para reutilizarlo en el
- * cron diario `tc-dof-diario` sin duplicar reglas fiscales.
- *
- * Series:
- *   - SF43718 → USD/MXN FIX. La Publicación DOF vigente HOY es el FIX del
- *     último día hábil ANTERIOR (Art. 20 CFF).
- *   - SF46410 → EUR/MXN determinado por Banxico.
- */
+import { consultarSidof, cotejarLiquidacion, RANGO_DIAS, SERIE_USD } from "./banxicoDofUsd.ts";
 
-export const SERIE_USD = "SF43718";
+export { RANGO_DIAS, SERIE_USD };
 export const SERIE_EUR = "SF46410";
-export const RANGO_DIAS = 10; // cubre fines de semana y feriados
 
 export interface BanxicoDato { fecha: string; dato: string }
 export interface BanxicoResponse {
@@ -33,32 +21,33 @@ export function extraerUltimoTC(data: BanxicoResponse): number | null {
   return null;
 }
 
-/** Convierte `DD/MM/YYYY` de Banxico a `YYYY-MM-DD`; `null` si no aplica. */
+/** Convierte DD/MM/YYYY en una fecha civil ISO. */
 export function filaFechaIso(fecha: string | undefined): string | null {
-  const partes = (fecha ?? "").split("/");
-  if (partes.length !== 3) return null;
-  const [dd, mm, yyyy] = partes;
-  return `${yyyy}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`;
+  if (typeof fecha !== "string" || !/^\d{2}\/\d{2}\/\d{4}$/.test(fecha)) return null;
+  const iso = fecha.split("/").reverse().join("-");
+  const d = new Date(iso + "T00:00:00Z");
+  return Number.isFinite(d.valueOf()) && formatFechaBanxico(d) === iso ? iso : null;
 }
 
-/**
- * Publicación DOF vigente para `hoyIso`: la última fila con fecha ESTRICTAMENTE
- * anterior a `hoyIso` y valor numérico positivo.
- */
+/** Sólo para filas ya fechadas por publicación. Una observación SIE tiene otra fecha. */
 export function extraerPublicacionDof(
   data: BanxicoResponse,
   hoyIso: string,
 ): { tc: number | null; fechaAplicada?: string } {
-  const datos = data?.bmx?.series?.[0]?.datos ?? [];
-  for (let i = datos.length - 1; i >= 0; i--) {
-    const filaIso = filaFechaIso(datos[i]?.fecha);
-    if (!filaIso || filaIso >= hoyIso) continue;
-    const num = Number(datos[i].dato);
-    if (Number.isFinite(num) && num > 0) {
-      return { tc: +num.toFixed(4), fechaAplicada: filaIso };
-    }
+  const series = data?.bmx?.series;
+  if (series?.length !== 1 || series[0]?.idSerie != null) return { tc: null };
+  return datoPrevio(series[0]?.datos, hoyIso);
+}
+
+function datoPrevio(datos: BanxicoDato[] | undefined, fecha: string): { tc: number | null; fechaAplicada?: string } {
+  let previo: { tc: number; fechaAplicada: string } | undefined;
+  for (const fila of datos ?? []) {
+    const iso = filaFechaIso(fila?.fecha);
+    if (!iso || iso >= fecha || (previo && iso <= previo.fechaAplicada)) continue;
+    const num = Number(fila.dato);
+    if (Number.isFinite(num) && num > 0) previo = { tc: +num.toFixed(4), fechaAplicada: iso };
   }
-  return { tc: null };
+  return previo ?? { tc: null };
 }
 
 /** Formatea `Date` como `YYYY-MM-DD` usando componentes UTC. */
@@ -73,9 +62,7 @@ export function formatFechaBanxico(d: Date): string {
  * N14 (Ola 4): día civil en America/Mexico_City. La fecha fiscal mexicana
  * (Art. 20 CFF) es la del horario local: entre 18:00 y 23:59 CST el día UTC
  * ya es "mañana" y cualquier corte/llave calculado en UTC queda desfasado.
- * Usar SIEMPRE esta función como corte de `extraerPublicacionDof` y como
- * llave de `tipos_cambio_dof`; `formatFechaBanxico` (UTC) queda sólo para
- * acotar rangos de consulta a la API SIE, donde ±1 día es inocuo.
+ * Es la fecha de pago que se coteja con la liquidación en SIE y delimita SIDOF.
  */
 export function isoDiaMexico(d: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(d);
@@ -97,28 +84,36 @@ async function pedirSerie(
   token: string,
   signal?: AbortSignal,
 ): Promise<BanxicoResponse> {
+  // Ni el cotejo SIE ni el EUR opcional deben agotar el plazo del USD oficial.
+  const limite = AbortSignal.timeout(2_500);
   const url = `https://www.banxico.org.mx/SieAPIRest/service/v1/series/${serie}/datos/${ruta}`;
   const res = await fetch(url, {
     headers: { "Bmx-Token": token, "Accept": "application/json" },
-    signal,
+    signal: signal ? AbortSignal.any([limite, signal]) : limite,
+    redirect: "error",
   });
   if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`banxico ${serie} ${res.status}: ${body.slice(0, 200)}`);
+    await res.body?.cancel();
+    throw new Error(`banxico ${serie} ${res.status}`);
   }
   return (await res.json()) as BanxicoResponse;
 }
 
-/** USD DOF vigente para `fechaObjetivo` (rango de 10 días + filtro `< fecha`). */
+/** USD según publicación anterior (art. 20 CFF), contrastado con la liquidación SIE del día del pago. */
 export async function fetchUsdDof(
-  token: string,
+  token: string | undefined,
   signal: AbortSignal | undefined,
   fechaObjetivo: Date,
 ): Promise<{ tc: number | null; fechaAplicada?: string }> {
-  const { inicio, fin } = rangoUltimosDias(fechaObjetivo);
-  const json = await pedirSerie(SERIE_USD, `${inicio}/${fin}`, token, signal);
-  // N14 (Ola 4): el corte es el día civil MX, no el UTC (ver isoDiaMexico).
-  return extraerPublicacionDof(json, isoDiaMexico(fechaObjetivo));
+  signal?.throwIfAborted();
+  const pago = isoDiaMexico(fechaObjetivo);
+  const [publicacion, liquidacion] = await Promise.all([
+    consultarSidof(pago, signal),
+    token ? pedirSerie(SERIE_USD, `${pago}/${pago}`, token, signal).catch(() => undefined) : undefined,
+  ]);
+  signal?.throwIfAborted();
+  if (!publicacion || !cotejarLiquidacion(liquidacion, pago, publicacion.tc)) return { tc: null };
+  return publicacion;
 }
 
 /**
@@ -126,15 +121,16 @@ export async function fetchUsdDof(
  * Para fecha histórica intenta rango y devuelve `null` si no hay dato.
  */
 export async function fetchEurBanxico(
-  token: string,
+  token: string | undefined,
   signal: AbortSignal | undefined,
   fechaObjetivo: Date,
   esHoy: boolean,
 ): Promise<number | null> {
+  if (!token) return null;
   if (esHoy) {
     try {
       const json = await pedirSerie(SERIE_EUR, "oportuno", token, signal);
-      return extraerUltimoTC(json);
+      return json.bmx?.series?.[0]?.idSerie === SERIE_EUR ? extraerUltimoTC(json) : null;
     } catch (err) {
       if (signal?.aborted) throw err;
       return null;
@@ -144,7 +140,8 @@ export async function fetchEurBanxico(
     const { inicio, fin } = rangoUltimosDias(fechaObjetivo);
     const json = await pedirSerie(SERIE_EUR, `${inicio}/${fin}`, token, signal);
     // N14 (Ola 4): el corte es el día civil MX, no el UTC (ver isoDiaMexico).
-    return extraerPublicacionDof(json, isoDiaMexico(fechaObjetivo)).tc;
+    const serie = json.bmx?.series?.[0];
+    return serie?.idSerie === SERIE_EUR ? datoPrevio(serie.datos, isoDiaMexico(fechaObjetivo)).tc : null;
   } catch {
     return null;
   }

@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { formatDate } from "@/lib/formatters/dates";
 import TabTipoCambioDof from "../TabTipoCambioDof";
 
 const mutate = vi.fn();
@@ -9,7 +10,8 @@ const historial = [
     fecha: "2026-07-28",
     usd_mxn: 17.4312,
     eur_mxn: 19.9389,
-    fuente: "banxico",
+    fuente: "sidof_158",
+    fecha_publicacion_usd: "2026-07-24",
     origen: "automatico",
     updated_at: "2026-07-28T13:05:00Z",
   },
@@ -18,6 +20,7 @@ const historial = [
     usd_mxn: 17.5,
     eur_mxn: null,
     fuente: "manual",
+    fecha_publicacion_usd: "2026-07-23",
     origen: "manual",
     updated_at: "2026-07-27T13:05:00Z",
   },
@@ -43,6 +46,15 @@ describe("TabTipoCambioDof", () => {
     expect(screen.getAllByText("17.4312").length).toBeGreaterThan(0);
     // El día sin EUR muestra guion largo.
     expect(screen.getByText("—")).toBeInTheDocument();
+  });
+
+  it("distingue la fecha de aplicación y no atribuye una publicación al TC manual", () => {
+    render(<TabTipoCambioDof />);
+    expect(screen.getByText("Aplica el")).toBeVisible();
+    expect(screen.getByText("Publicación DOF · USD")).toBeVisible();
+    expect(screen.getByText(formatDate("2026-07-24"))).toBeVisible();
+    expect(screen.getByText("No corresponde")).toBeVisible();
+    expect(screen.queryByText(formatDate("2026-07-23"))).not.toBeInTheDocument();
   });
 
   it("no guarda si el USD capturado es inválido", () => {

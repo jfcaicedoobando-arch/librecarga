@@ -64,7 +64,7 @@ export function useModoBuzonWiring({ ctl, categorias, entrante, abierto }: Args)
   // convertido con el T/C DOF de la emisión (igual que la marca manual).
   const { data: tcDof } = useTcDofPorFecha(
     ctl.values.emision || null,
-    Boolean(abierto && ctl.values.emision),
+    Boolean(abierto && ctl.values.emision), "fiscal",
   );
 
   const herencia = usePrefillVinculosEntrante({

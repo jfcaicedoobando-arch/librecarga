@@ -1,3 +1,4 @@
+import { publicacionUsdFiscal } from "./publicacionUsdFiscal.ts";
 import { z } from "npm:zod@4.6.7";
 import { prepararSustitucion, revisionSustitucion, type Cobro } from "./documentoSustituto.ts";
 
@@ -13,7 +14,7 @@ const fuente = z.object({
   ...sumas.shape, factura: z.object({ factura_xml_backup_path: z.string().nullable(),
     // Un dato ausente llega como null al cotejo y bloquea la operación con el resto de las fechas verificadas.
     total: z.number().positive(), fecha_emision: z.string().transform(v => v.slice(0, 10)).pipe(fecha).nullable().catch(null) }),
-  dof: z.object({ fecha, fecha_publicacion_usd: fecha.nullish(), usd_mxn: z.number() }).nullable(),
+  dof: z.object({ fecha, origen: z.string().nullish(), fuente: z.string().nullish(), fecha_publicacion_usd: fecha.nullish(), usd_mxn: z.number() }).nullable(),
 });
 const guardada = z.object({
   version: z.literal(2), versionBanco: huella, versionFuente: huella,
@@ -35,9 +36,8 @@ function tasa(d: z.infer<typeof fuente>, pago: string, manual: unknown) {
     if (!r.success) throw new Error("REP_TASA");
     return { tipoCambio: r.data.tipoCambio, fuente: "Soporte · " + r.data.referencia };
   }
-  const publicacion = d.dof?.fecha_publicacion_usd ?? d.dof?.fecha;
-  if (!d.dof || !publicacion || publicacion >= pago || d.dof.fecha > pago ||
-    Date.parse(pago) - Date.parse(publicacion) > 7 * 86_400_000) throw new Error("REP_TASA");
+  const publicacion = publicacionUsdFiscal(d.dof, pago);
+  if (!d.dof || !publicacion) throw new Error("REP_TASA");
   return { tipoCambio: d.dof.usd_mxn, fuente: "DOF · " + publicacion };
 }
 

@@ -57,7 +57,7 @@ export function useEditarFacturaProveedorForm({ factura, onDone }: UseEditarPara
     setTcOrigen("dof");
     setTcFechaAplicada(r.fechaAplicada);
     if (errors.tc) setErrors((e) => ({ ...e, tc: undefined }));
-  });
+  }, values, factura?.id);
 
   useEffect(() => {
     if (row) {
@@ -88,6 +88,7 @@ export function useEditarFacturaProveedorForm({ factura, onDone }: UseEditarPara
   const total = useMemo(() => (values ? calcularTotal(values) : 0), [values]);
 
   const handleChange = <K extends keyof FacturaFormValues>(k: K, v: FacturaFormValues[K]) => {
+    const otraFecha = k === "emision" && v !== values?.emision && tcOrigen === "dof";
     setValues((prev) => {
       if (!prev) return prev;
       const next = { ...prev, [k]: v };
@@ -97,7 +98,7 @@ export function useEditarFacturaProveedorForm({ factura, onDone }: UseEditarPara
       // MNY P1.1 (espejo de la captura): al cambiar la moneda el T/C del par
       // anterior queda inválido y el campo se vacía; la validación impide
       // guardar hasta tener la tasa del nuevo par o una captura manual.
-      if (k === "moneda") next.tc = "";
+      if (k === "moneda" || otraFecha) next.tc = "";
       return next;
     });
     if (k === "tc") {
@@ -105,7 +106,7 @@ export function useEditarFacturaProveedorForm({ factura, onDone }: UseEditarPara
       setTcOrigen(v ? "manual" : "vacio");
       setTcFechaAplicada(undefined);
     }
-    if (k === "moneda") {
+    if (k === "moneda" || otraFecha) {
       manualTcRef.current = false;
       setTcOrigen("vacio");
       setTcFechaAplicada(undefined);

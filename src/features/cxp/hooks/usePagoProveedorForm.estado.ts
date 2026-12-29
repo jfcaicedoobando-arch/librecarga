@@ -86,22 +86,21 @@ export function usePagoProveedorCampos(
   // nuevo (saldo actualizado por otro usuario), el efecto de precarga se
   // re-ejecutaba y PISABA lo que el usuario ya había capturado. Se inicializa
   // una sola vez por apertura (llave = open + factura.id + pagoEditarId).
-  const initializedForRef = useRef<string | null>(null);
   const initKey = factura ? `${factura.id}:${pagoEditarId ?? "nuevo"}` : null;
 
   // MNY: baseline "sin cambios" con el que abrió el formulario. Antes el
   // diálogo marcaba cambios sólo porque el monto viene prellenado con el saldo,
   // y abrir/cerrar ya pedía confirmar "descartar cambios".
-  const [valoresIniciales, setValoresIniciales] = useState<Record<string, string> | null>(null);
+  const [precarga, setPrecarga] = useState<{ clave: string; valores: Record<string, string> } | null>(null);
+  const valoresIniciales = precarga?.clave === initKey ? precarga.valores : null;
 
   useEffect(() => {
     if (!factura || !open || !initKey) {
-      initializedForRef.current = null;
+      setPrecarga(null);
       setMontoCapturado(false);
       return;
     }
-    if (initializedForRef.current === initKey) return;
-    initializedForRef.current = initKey;
+    if (valoresIniciales) return;
     setMontoCapturado(false);
     const pago = pagoEditarRef.current;
     const v = pago
@@ -116,13 +115,14 @@ export function usePagoProveedorCampos(
     setNotas(v.notas);
     setDiffMxn(v.diffMxn);
     if (pago) setCuentaId(v.cuentaId);
-    setValoresIniciales({ ...v });
-  }, [factura, open, hoy, pagoEditarId, initKey]);
+    setPrecarga({ clave: initKey, valores: { ...v } });
+  }, [factura, open, hoy, pagoEditarId, initKey, valoresIniciales]);
 
   return {
     fecha, setFecha, monto, setMonto, setMontoManual, montoCapturado, moneda, setMoneda, tc, setTc,
     metodo, setMetodo, referencia, setReferencia, notas, setNotas,
     diffMxn, setDiffMxn, cuentaId, setCuentaId, pagoEditarId, valoresIniciales,
+    camposListos: open && valoresIniciales !== null,
   };
 }
 

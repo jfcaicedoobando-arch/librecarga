@@ -10,7 +10,7 @@ export function TcOrigenHint({ origen, fechaAplicada }: { origen: TcOrigen; fech
   const fecha = formatFechaIsoEstricta(fechaAplicada);
   const text =
     origen === "dof"
-      ? `DOF ${fecha || "—"} · Banxico SF43718`
+      ? fecha ? `Publicación DOF del ${fecha}` : "Referencia del catálogo de tipos de cambio"
       : origen === "cfdi"
         ? "Del CFDI del proveedor"
         : "Capturado manualmente";

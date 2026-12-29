@@ -2,6 +2,8 @@
  * Tipo de cambio DOF vía edge `exchange-rates` (extraído de `./index.ts` para
  * cumplir el límite de 200 líneas).
  */
+import { todayLocalISO } from "@/lib/date/today";
+import { addDaysIso } from "@/lib/date/dateOnly";
 import { supabase } from "@/integrations/supabase/client";
 import { reportCaughtError } from "@/lib/observability/reportCaughtError";
 import type { ExchangeRates } from "./catalogosTypes";
@@ -19,14 +21,14 @@ export const EXCHANGE_RATES_FALLBACK: ExchangeRates = {
 };
 
 /**
- * @param fecha ISO `YYYY-MM-DD` opcional. Si se provee y es anterior a hoy,
- *   la edge devuelve la Publicación DOF vigente **ese** día (útil para
- *   valuar facturas de proveedor emitidas en el pasado). Sin fecha, o con
- *   fecha ≥ hoy, se comporta como antes (DOF de hoy).
+ * @param fecha Día de aplicación en México, ISO `YYYY-MM-DD`. Sólo se omite
+ *   para consultar hoy. La edge resuelve la publicación anterior del USD.
  */
-export async function fetchExchangeRates(fecha?: string): Promise<ExchangeRates> {
-  const body = fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? { fecha } : undefined;
-  const { data, error } = await supabase.functions.invoke("exchange-rates", body ? { body } : {});
+export async function fetchExchangeRates(fecha = todayLocalISO()): Promise<ExchangeRates> {
+  if (addDaysIso(fecha, 0) !== fecha || fecha > todayLocalISO()) {
+    throw new Error("Fecha de aplicación del tipo de cambio inválida.");
+  }
+  const { data, error } = await supabase.functions.invoke("exchange-rates", { body: { fecha } });
   if (error) {
     // `FunctionsFetchError` = el navegador no logró siquiera contactar la edge
     // (cold start, micro-corte de red, AdBlock). Es transitorio y la app tiene
@@ -51,7 +53,18 @@ export async function fetchExchangeRates(fecha?: string): Promise<ExchangeRates>
     reportCaughtError(error, { feature: "exchange_rates", op: "edge_invoke" });
     throw error;
   }
-  return mapExchangeRates(data);
+  return mapExchangeRates(data, fecha);
+}
+
+function publicacionUsd(fuente: unknown, fecha: unknown, aplicacion: string): string | undefined {
+  const desde = addDaysIso(aplicacion, -7);
+  if (fuente !== "sidof_158" || typeof fecha !== "string" || !desde) return undefined;
+  return fecha >= desde && fecha < aplicacion && addDaysIso(fecha, 0) === fecha ? fecha : undefined;
+}
+
+function tasaUsdValida(usd: unknown, fuente: unknown, publicacion?: string): usd is number {
+  if (typeof usd !== "number" || !Number.isFinite(usd) || usd <= 0) return false;
+  return fuente === "manual" || (publicacion != null && usd >= 5 && usd <= 40);
 }
 
 /**
@@ -62,15 +75,21 @@ export async function fetchExchangeRates(fecha?: string): Promise<ExchangeRates>
  * EF-04: igual para el EUR (`eur_es_fallback` o `eurMxn: null`) — en ambos casos
  * el valor mostrado (18.5) es estimado, no un TC real.
  */
-function mapExchangeRates(data: Record<string, unknown> | null | undefined): ExchangeRates {
-  const usd = (data?.usdMxn ?? null) as number | null;
-  const eur = (data?.eurMxn ?? null) as number | null;
+function mapExchangeRates(data: Record<string, unknown> | null | undefined, aplicacion: string): ExchangeRates {
+  if (!data || data.es_fallback === true) return EXCHANGE_RATES_FALLBACK;
+  const { usdMxn: usd, eurMxn: eur, fuente } = data;
+  const fechaAplicada = publicacionUsd(fuente, data.fechaAplicada, aplicacion);
+  // Una respuesta antigua puede traer un FIX plausible sin procedencia comprobable.
+  if (!tasaUsdValida(usd, fuente, fechaAplicada) ||
+      (data.fechaSolicitada != null && data.fechaSolicitada !== aplicacion)) return EXCHANGE_RATES_FALLBACK;
+  const eurValido = typeof eur === "number" && Number.isFinite(eur) && eur > 0;
   return {
-    usdMxn: usd ?? EXCHANGE_RATES_FALLBACK.usdMxn,
-    eurMxn: eur ?? EXCHANGE_RATES_FALLBACK.eurMxn,
-    fechaAplicada: data?.fechaAplicada as string | undefined,
-    esFallback: data?.es_fallback === true || usd == null,
-    eurEsFallback: data?.eur_es_fallback === true || eur == null,
+    usdMxn: usd,
+    eurMxn: eurValido ? eur : EXCHANGE_RATES_FALLBACK.eurMxn,
+    fuente: fuente === "manual" ? "manual" : "sidof_158",
+    fechaAplicada,
+    esFallback: false,
+    eurEsFallback: data.eur_es_fallback === true || !eurValido,
   };
 }
 

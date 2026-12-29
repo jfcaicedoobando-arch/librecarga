@@ -51,10 +51,11 @@ export function useTraspasoForm(open: boolean, cuentas: Cuenta[]) {
     if (key === "tcQuote") setTcEsManual(true);
     const cambiaCuenta = key === "origenId" || key === "destinoId";
     if (cambiaCuenta) setTcEsManual(false);
+    const renovarTc = cambiaCuenta || (key === "fecha" && !tcEsManual);
     setState((prev) => ({
       ...prev,
       [key]: value,
-      ...(cambiaCuenta && prev[key] !== value ? { tcQuote: 0 } : {}),
+      ...(renovarTc && prev[key] !== value ? { tcQuote: 0 } : {}),
     }));
   };
 
@@ -77,7 +78,7 @@ export function useTraspasoForm(open: boolean, cuentas: Cuenta[]) {
     // La sugerencia se re-aplica al cambiar fecha o par mientras el valor
     // siga siendo automático.
     setState((prev) => (prev.tcQuote === tcSugerido ? prev : { ...prev, tcQuote: tcSugerido }));
-  }, [requiereTc, tcSugerido, tcEsManual]);
+  }, [requiereTc, tcSugerido, tcEsManual, state.fecha, state.origenId, state.destinoId]);
 
   // Multiplicador que consume la RPC: monto_destino = monto_origen * factor.
   const factorOrigenDestino = useMemo(() => {

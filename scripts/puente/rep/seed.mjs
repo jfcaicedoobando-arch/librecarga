@@ -27,7 +27,7 @@ export async function iniciar() {
     INSERT INTO public.facturapi_credenciales(organization_id,ambiente,facturapi_org_id,api_key_sandbox_secret_name)
       VALUES('${org}','sandbox','org-qa','FACTURAPI_KEY_REP_TEST') ON CONFLICT DO NOTHING;
     INSERT INTO public.tipos_cambio_dof(fecha,usd_mxn,fecha_publicacion_usd,origen,fuente)
-      VALUES(fecha_negocio_mx()-1,17,fecha_negocio_mx()-2,'cron','banxico_sie') ON CONFLICT DO NOTHING;
+      VALUES(fecha_negocio_mx()-1,17,fecha_negocio_mx()-2,'cron','sidof_158') ON CONFLICT DO NOTHING;
     COMMIT;`);
   sql("lp",`BEGIN;
     SELECT set_config('request.jwt.claims','{"sub":"${owner}","role":"authenticated"}',true);

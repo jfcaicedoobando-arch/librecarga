@@ -34,7 +34,7 @@ interface Args {
 function useTcLotePago(open: boolean, moneda: string, fecha: string) {
   const esExtranjera = moneda !== "MXN";
   const pedirTc = open && esExtranjera;
-  const { data: tcDofRaw } = useTcDofPorFecha(pedirTc ? fecha : null, pedirTc);
+  const { data: tcDofRaw } = useTcDofPorFecha(pedirTc ? fecha : null, pedirTc, "fiscal");
   const tcDof = esExtranjera ? tcDofRaw ?? null : null;
   const tcAplicable = esExtranjera
     ? (moneda === "EUR" ? tcDof?.eurMxn : tcDof?.usdMxn) ?? null

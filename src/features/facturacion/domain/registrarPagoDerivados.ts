@@ -10,6 +10,8 @@ import { validarFechaPago } from "@/lib/financial/validarFechaPago";
 export interface RatesTc {
   usdMxn: number;
   eurMxn: number;
+  fechaAplicada?: string;
+  fuente?: string;
   /** EC-10: true cuando el TC viene del respaldo operativo (no fiscal). */
   esFallback?: boolean;
   /** Respaldo exclusivo de EUR aunque el USD sea fiable. */
@@ -161,7 +163,7 @@ export function tcCuadreExacto(montoMxn: number, saldo: number): number | null {
   return new Decimal(montoMxn).div(saldo).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toNumber();
 }
 
-function esRespaldo(r: RatesTc | undefined, mp: string, mf: string): boolean {
+export function esRespaldo(r: RatesTc | undefined, mp: string, mf: string): boolean {
   return r?.esFallback === true ||
     ((mp === "EUR" || mf === "EUR") && r?.eurEsFallback === true);
 }

@@ -2080,5 +2080,13 @@
       "0261_comprobacion_aplicacion_0260.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0262_publicacion_dof_usd.sql",
+    "sha256": "0761a740fc51f512f7c6c670f3ccbb12f0efd09529853576b126785bd42c6148",
+    "replays": [
+      "0262_publicacion_dof_usd.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

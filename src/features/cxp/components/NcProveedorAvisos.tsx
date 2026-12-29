@@ -48,7 +48,7 @@ export function NcProveedorAvisos({
       {otraMoneda && montoEnFactura !== null && (
         <div className="rounded-md border bg-muted/30 px-3 py-2 text-body-sm text-muted-foreground">
           TC {conversion.tipoCambio} MXN por 1 {moneda === "MXN" ? monedaFactura : moneda}{" "}
-          ({conversion.fuente === "dof" ? `DOF publicado el ${conversion.fechaDof}` : "capturado"}).{" "}
+          ({conversion.fuente === "dof" ? `TC del catálogo para ${conversion.fechaDof}` : "capturado"}).{" "}
           Equivale a {formatCurrency(montoEnFactura, monedaFactura)} contra el saldo de la factura.
         </div>
       )}
@@ -56,7 +56,7 @@ export function NcProveedorAvisos({
       {!otraMoneda && moneda !== "MXN" && conversion.disponible && (
         <div className="rounded-md border bg-muted/30 px-3 py-2 text-body-sm text-muted-foreground">
           Valuación: {conversion.tipoCambio} MXN por 1 {moneda}{" "}
-          ({conversion.fuente === "dof" ? `DOF publicado el ${conversion.fechaDof}` : "capturado"}).
+          ({conversion.fuente === "dof" ? `TC del catálogo para ${conversion.fechaDof}` : "capturado"}).
           La deuda se reduce en la misma moneda, sin conversión.
         </div>
       )}

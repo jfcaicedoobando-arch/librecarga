@@ -75,6 +75,13 @@ describe("useAplicarAnticipoDesdeFactura · monto capturado", () => {
     expect(result.current.excedeTope).toBe(true);
   });
 
+  it("no valúa con un día anterior si falta la fila que usará el servidor", () => {
+    tcMock.mockReturnValue({ data: { usdMxn: 18, eurMxn: 20, fecha: "2026-09-15", exacto: false } });
+    const { result } = montar();
+    expect(result.current.tope.tope).toBeNull();
+    expect(result.current.monto).toBe("0");
+  });
+
   it("sin paridad DOF no sugiere monto ni inventa tope", () => {
     tcMock.mockReturnValue({ data: null });
     const { result } = montar();

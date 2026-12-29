@@ -22,6 +22,7 @@ export function useAutoTcEffect(
     const origen = tcOrigenRef.current;
     if (origen === "manual" || origen === "cfdi") return;
     const t = setTimeout(() => {
+      if (tcOrigenRef.current === "manual" || tcOrigenRef.current === "cfdi") return;
       tcDofRef.current.mutate({ moneda: moneda as MonedaTc, fecha: emision, silent: true });
     }, 250);
     return () => clearTimeout(t);

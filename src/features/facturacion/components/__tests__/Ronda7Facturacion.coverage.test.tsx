@@ -71,6 +71,17 @@ describe("Ronda 7 · Facturación cobertura de componentes actualizados", () => 
     expect(document.querySelectorAll("span[tabindex='0']")).toHaveLength(0);
   });
 
+  it("muestra la publicación real en un cobro USD y distingue la tasa manual del catálogo", () => {
+    const values = { fecha: "2026-11-02", monto: "100", moneda: "USD", formaPago: "03", referencia: "", notas: "", cuentaBancariaId: "" };
+    const props = { values, onChange: vi.fn(), monedaFactura: "USD", saldo: 100 };
+    const rates = { usdMxn: 19.25, eurMxn: 21 };
+    const { rerender } = render(<CampoTipoCambio {...props} rates={{ ...rates, fechaAplicada: "2026-10-30" }} />);
+    expect(screen.getByText(/Publicación DOF del 30\/10\/2026/)).toBeVisible();
+    rerender(<CampoTipoCambio {...props} rates={{ ...rates, fuente: "manual" }} />);
+    expect(screen.getByText(/Captura manual del catálogo/)).toBeVisible();
+    expect(screen.queryByText(/Publicación DOF/)).not.toBeInTheDocument();
+  });
+
   it("CampoTipoCambio formatea cuadre y DOF con formatTipoCambio y maneja sugerido nulo", () => {
     const onChange = vi.fn();
     const values = { fecha: "2026-11-01", monto: "1950", moneda: "MXN", formaPago: "03", referencia: "", notas: "", cuentaBancariaId: "", tipoCambioManual: "20" };
@@ -81,9 +92,9 @@ describe("Ronda 7 · Facturación cobertura de componentes actualizados", () => 
     expect(btnCuadre).toBeInTheDocument();
     fireEvent.click(btnCuadre);
     expect(onChange).toHaveBeenCalledWith("tipoCambioManual", "19.5");
-    expect(screen.getByText(/DOF de la fecha: 19\.2500\./)).toBeInTheDocument();
+    expect(screen.getByText(/Referencia del día: 19\.2500\./)).toBeInTheDocument();
     rerender(<CampoTipoCambio values={values} onChange={onChange} monedaFactura="USD" saldo={100} rates={undefined} />);
-    expect(screen.getByText(/DOF de la fecha: no disponible\./)).toBeInTheDocument();
+    expect(screen.getByText(/Referencia del día: no disponible\./)).toBeInTheDocument();
   });
 
   it("NotasPago muestra TC con formatTipoCambio de 4 decimales", () => {

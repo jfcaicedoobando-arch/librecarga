@@ -53,7 +53,7 @@ export function StepCostosTcAviso({ tcInicial, tcUsdCapturado }: Props) {
     <Alert variant="warning" className="flex flex-wrap items-center gap-2">
       <AlertTriangle className="h-4 w-4" aria-hidden />
       <AlertDescription className="text-body-sm">
-        Capturaste {formatTipoCambio(tcUsdCapturado)}; el DOF del {formatFechaEs(tcInicial.fecha)} publicó{" "}
+        Capturaste {formatTipoCambio(tcUsdCapturado)}. La tasa del catálogo para {formatFechaEs(tcInicial.fecha)} es{" "}
         {formatTipoCambio(tcInicial.usdMxn)} ({pct > 0 ? "+" : ""}
         {formatPercent(pct, 2)}). Puedes continuar, pero el P&L usará tu número.
       </AlertDescription>

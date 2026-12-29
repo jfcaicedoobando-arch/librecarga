@@ -23,6 +23,8 @@ interface Props {
     monedaAplicable?: string;
     fecha: string;
     exacto: boolean;
+    publicacionUsd?: string;
+    fuente?: string;
   } | null;
   cargandoTcDof?: boolean;
   aplicarTcDof?: () => void;
@@ -30,9 +32,20 @@ interface Props {
   moneda?: string | null;
 }
 
+function origenTc(tc: NonNullable<Props["tcDof"]>) {
+  if (tc.fuente === "manual") return "Captura manual del catálogo";
+  if (tc.monedaAplicable === "USD" && tc.publicacionUsd) return `Publicación DOF del ${formatDate(tc.publicacionUsd)}`;
+  return "TC del catálogo";
+}
+
+function tasaSugerida(tc: Props["tcDof"], moneda: Props["moneda"]) {
+  if (!tc || tc.aplicable !== undefined) return tc?.aplicable ?? null;
+  return (tc.monedaAplicable ?? moneda) === "EUR" ? null : tc.usdMxn;
+}
+
 export function TcPagoField({ tc, setTc, tcDof, cargandoTcDof, aplicarTcDof, moneda }: Props) {
   // MNY-NEW-09: se muestra y compara la paridad del par real, no siempre USD.
-  const tcSugerido = tcDof ? tcDof.aplicable ?? tcDof.usdMxn : null;
+  const tcSugerido = tasaSugerida(tcDof, moneda);
   const coincide = tcSugerido != null && Number(tc) === tcSugerido;
   const etiqueta = etiquetaTcContraMxn(moneda);
   const ayuda = ayudaTcContraMxn(moneda);
@@ -59,21 +72,21 @@ export function TcPagoField({ tc, setTc, tcDof, cargandoTcDof, aplicarTcDof, mon
       {tcDof && (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-label text-muted-foreground">
-            DOF del {formatDate(tcDof.fecha)}
+            {origenTc(tcDof)} para {formatDate(tcDof.fecha)}
             {tcDof.monedaAplicable ? ` (${tcDof.monedaAplicable}/MXN)` : ""}:{" "}
             {tcSugerido ?? "sin publicar"}
-            {tcDof.exacto ? "" : " (último publicado)"}
+            {tcDof.exacto ? "" : " (último registro disponible)"}
           </p>
           {!coincide && tcSugerido != null && aplicarTcDof && (
             <Button type="button" variant="link" size="sm" className="h-auto p-0 text-label" onClick={aplicarTcDof}>
-              Usar DOF
+              Usar tasa del catálogo
             </Button>
           )}
         </div>
       )}
       {!tcDof && !cargandoTcDof && (
         <p className="text-label text-muted-foreground">
-          Sin publicación DOF disponible: se usa el tipo de cambio de la factura.
+          Sin tasa disponible para la fecha del pago. Verifica el valor precargado o captura el acordado.
         </p>
       )}
     </div>

@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertNotEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { pagoUsd, facturaUsd, facturaXml, repXml } from "../_shared/repFiscal.fixture.ts";
 import { original } from "../_shared/repSustitucion.fixture.ts";
-import { calcularFiscalRep } from "../_shared/fuenteFiscalRep.ts";
+import { calcularFiscalRep, publicarVistaRep } from "../_shared/fuenteFiscalRep.ts";
 import { base as dominio, cuenta, id, request } from "./handler.fixture.ts";
 import { mcp } from "./handler.ts";
 import { conRep } from "./rep.ts";
@@ -11,7 +11,8 @@ const pago = { ...pagoUsd, id, organization_id: cuenta, factura_id: facturaUsd.u
 const factura = { ...facturaUsd, cliente_id: id, fecha_emision: "2026-08-01", total: 116,
   factura_xml_backup_path: cuenta + "/emitidas/" + facturaUsd.uuid_fiscal + ".xml" };
 const datos = { pago, factura, emisor: "pac", conciliado: true, fechaDisputada: false, versionBanco: "a".repeat(64),
-  versionFuente: "b".repeat(64), movimiento: id, abono: 116, dof: { fecha: "2026-08-13", usd_mxn: 17 },
+  versionFuente: "b".repeat(64), movimiento: id, abono: 116, dof: { fecha: pago.fecha_pago,
+    fecha_publicacion_usd: "2026-08-13", usd_mxn: 17, origen: "cron", fuente: "sidof_158" },
   pagosPrevios: 0, numeroPagosPrevios: 0, notasCredito: 0 };
 const leer = async (ruta: string) => ruta === factura.factura_xml_backup_path ? new Blob([facturaXml])
   : ruta === pago.rep_xml_backup_path ? new Blob([repXml]) : null;
@@ -95,7 +96,7 @@ Deno.test("respaldo manual con precisión y fuente obligatorias queda congelado 
 
 async function cotejarFechas(registro: string | null, oauth: boolean, xml: string, acceso = true) {
   const fuente = { ...datos, pago: { ...pago, fecha_pago: "2026-08-26" },
-    factura: { ...factura, fecha_emision: registro }, dof: { fecha: "2026-08-25", usd_mxn: 17 } };
+    factura: { ...factura, fecha_emision: registro }, dof: { ...datos.dof, fecha: "2026-08-26", fecha_publicacion_usd: "2026-08-25" } };
   const invoke = conRep(async (_h, operacion, args) => {
     if (operacion === "contexto") return { data: { preparar: false } };
     assertEquals([operacion, args.vista], ["consultar", "rep_fuente"]);
@@ -131,3 +132,31 @@ for (const oauth of [true, false]) {
     assertEquals([p3.cobro, p3.pago, p3.movimiento, p3.documento], [undefined, undefined, undefined, undefined]);
   });
 }
+
+Deno.test("el navegador y MCP rechazan registros anteriores, manuales o sin publicación comprobada", async () => {
+  const t = prueba();
+  for (const cambio of [{ fuente: "banxico_sie" }, { origen: "manual" }, { fecha: "2026-08-13" },
+    { fecha_publicacion_usd: pago.fecha_pago }, { fecha_publicacion_usd: null },
+    { fecha_publicacion_usd: "2026-08-06" }, { usd_mxn: 1 }]) {
+    t.raw.dof = { ...datos.dof, ...cambio };
+    assertEquals((await t.vista()).error, "MCP_REP_TASA");
+    await assertRejects(() => calcularFiscalRep(pago, factura, "pac", t.raw, { descargar: leer }), Error, "REP_TASA");
+  }
+  assertEquals(t.solicitudes, []);
+});
+
+Deno.test("pago del 20 de agosto usa la publicación del 19 y cambia la revisión si cambia la tasa", async () => {
+  const dia = "2026-08-20";
+  const p = { ...pago, fecha_pago: dia };
+  const dof = { ...datos.dof, fecha: dia, fecha_publicacion_usd: "2026-08-19", usd_mxn: 17.0638 };
+  const raw = { ...datos, pago: p, dof };
+  const descargar = (ruta: string) => ruta === pago.rep_xml_backup_path
+    ? Promise.resolve(new Blob([repXml.replaceAll(pago.fecha_pago, dia)])) : leer(ruta);
+  const verMcp = conRep(() => Promise.resolve({ data: raw }), descargar);
+  const web = await calcularFiscalRep(p, factura, "pac", raw, { descargar });
+  const mcp = (await verMcp("hash", "consultar", ver)).data;
+  assertEquals([web.fiscal.calculo.tipoCambio, web.fiscal.calculo.fuente], [17.0638, "DOF · 2026-08-19"]);
+  assertEquals(mcp?.fiscal, publicarVistaRep(web.propuesta.vista).fiscal);
+  raw.dof.usd_mxn = 17.1234;
+  assertNotEquals((await verMcp("hash", "consultar", ver)).data?.revision, mcp?.revision);
+});

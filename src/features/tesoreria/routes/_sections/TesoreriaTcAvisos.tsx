@@ -30,8 +30,8 @@ interface Props {
 function etiquetaTc(tipoCambioUsd: number | null, tipoCambioFecha: string | null, tcEstimado: boolean) {
   if (tcEstimado) return `T/C estimado ${formatTipoCambio(tipoCambioUsd)} · no oficial`;
   if (!tipoCambioUsd) return "TC DOF no disponible";
-  const fecha = tipoCambioFecha ? ` · ${formatFechaEs(tipoCambioFecha)}` : "";
-  return `TC DOF ${formatTipoCambio(tipoCambioUsd)}${fecha}`;
+  const tc = formatTipoCambio(tipoCambioUsd);
+  return tipoCambioFecha ? `TC DOF ${tc} · publicado el ${formatFechaEs(tipoCambioFecha)}` : `TC de catálogo ${tc}`;
 }
 
 function variantTc(tipoCambioUsd: number | null, tcEstimado: boolean) {

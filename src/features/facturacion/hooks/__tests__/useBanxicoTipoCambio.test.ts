@@ -56,9 +56,33 @@ describe("useBanxicoTipoCambio · FIX-10 fallback guard", () => {
     expect(String(call.error?.message ?? "")).toContain("LC_TC_DOF_NO_DISPONIBLE");
   });
 
+  it("rechaza la estimación EUR aunque USD sea oficial", async () => {
+    mocks.fetchExchangeRates.mockResolvedValue({ usdMxn: 18, eurMxn: 18.5, esFallback: false, eurEsFallback: true });
+    const onTC = vi.fn();
+    const { result } = renderHook(() => useBanxicoTipoCambio("EUR", onTC, "2026-09-30"), { wrapper });
+    await act(async () => { result.current.mutate(); });
+    await waitFor(() => expect(mocks.notifyError).toHaveBeenCalled());
+    expect(onTC).not.toHaveBeenCalled();
+  });
+
+  it("descarta una consulta pendiente de la fecha anterior", async () => {
+    let terminar!: (r: { usdMxn: number }) => void;
+    mocks.fetchExchangeRates.mockReturnValue(new Promise((resolver) => { terminar = resolver; }));
+    const onTC = vi.fn();
+    const { result, rerender } = renderHook((fecha) => useBanxicoTipoCambio("USD", onTC, fecha), {
+      wrapper, initialProps: "2026-09-30",
+    });
+    await act(async () => { result.current.mutate(); });
+    rerender("2026-10-01");
+    await act(async () => { terminar({ usdMxn: 18 }); });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(onTC).not.toHaveBeenCalled();
+    expect(mocks.notifySuccess).not.toHaveBeenCalled();
+  });
+
   it("invoca onTC con el TC real cuando la edge devuelve datos frescos", async () => {
     mocks.fetchExchangeRates.mockResolvedValue({
-      usdMxn: 18.42, eurMxn: 19.9, esFallback: false,
+      usdMxn: 18.42, eurMxn: 19.9, esFallback: false, fechaAplicada: "2026-09-29",
     });
     const onTC = vi.fn();
     const { result } = renderHook(() => useBanxicoTipoCambio("USD", onTC, "2026-09-30"), { wrapper });
@@ -69,6 +93,7 @@ describe("useBanxicoTipoCambio · FIX-10 fallback guard", () => {
     expect(onTC).toHaveBeenCalledWith(18.42);
     expect(mocks.fetchExchangeRates).toHaveBeenCalledWith("2026-09-30");
     expect(mocks.notifySuccess.mock.calls[0][0].description).toContain("Se completó el campo");
+    expect(mocks.notifySuccess.mock.calls[0][0].description).toContain("Publicación DOF");
     expect(mocks.notifySuccess.mock.calls[0][0].description).not.toMatch(/guardad/i);
     expect(mocks.notifyError).not.toHaveBeenCalled();
   });

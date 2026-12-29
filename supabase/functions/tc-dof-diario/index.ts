@@ -1,14 +1,13 @@
 /**
- * tc-dof-diario — cron diario que guarda el TC de Publicación DOF (USD/EUR)
- * en la tabla interna `public.tipos_cambio_dof`.
+ * tc-dof-diario — guarda la publicación anterior del USD (SIDOF 158)
+ * y, cuando hay dato de Banxico, la referencia EUR en `public.tipos_cambio_dof`.
  *
  * Auth: header `X-Cron-Secret` == `CRON_SECRET` (cron-only).
  *
  * Body opcional:
  *   { "dias": 30 }  → backfill de los últimos N días (idempotente).
  *
- * Nunca guarda valores estimados: si Banxico no responde el TC USD, ese día
- * simplemente no se registra y el error queda en logs/Sentry.
+ * Sin publicación válida o si el cotejo SIE discrepa, se omite el día.
  */
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { timingSafeEqual } from "../_shared/timingSafe.ts";
@@ -54,14 +53,14 @@ interface RegistroTc {
   fecha: string;
   usd_mxn: number;
   eur_mxn: number | null;
-  fuente: string;
-  origen: string;
-  fecha_publicacion_usd: string | null;
+  fuente: "sidof_158";
+  origen: "cron";
+  fecha_publicacion_usd: string;
 }
 
-/** Obtiene el registro de un día; `null` si Banxico no dio TC USD. */
+/** El token de Banxico sólo habilita el cotejo de USD y la referencia EUR. */
 export async function construirRegistro(
-  token: string,
+  token: string | undefined,
   fecha: Date,
   esHoy: boolean,
   signal?: AbortSignal,
@@ -70,16 +69,16 @@ export async function construirRegistro(
     fetchUsdDof(token, signal, fecha),
     fetchEurBanxico(token, signal, fecha, esHoy),
   ]);
-  if (usd.tc == null) return null;
+  if (usd.tc == null || !usd.fechaAplicada) return null;
   return {
     // N14 (Ola 4): la fila se registra con el día civil MX; antes el UTC
     // escribía el TC de hoy con la fecha de "mañana" entre 18:00 y 23:59 CST.
     fecha: isoDiaMexico(fecha),
     usd_mxn: usd.tc,
     eur_mxn: eur,
-    fuente: "banxico_sie",
+    fuente: "sidof_158",
     origen: "cron",
-    fecha_publicacion_usd: usd.fechaAplicada ?? null,
+    fecha_publicacion_usd: usd.fechaAplicada,
   };
 }
 
@@ -101,10 +100,6 @@ Deno.serve(withCronMonitor("tc-dof-diario", "tc-dof-diario", async (req) => {
   }
 
   const token = Deno.env.get("BANXICO_SIE_TOKEN");
-  if (!token) {
-    log.finish(500, "sin_token_banxico");
-    return json({ ok: false, error: "BANXICO_SIE_TOKEN no configurado" }, 500);
-  }
 
   let dias = 1;
   try {
@@ -126,17 +121,24 @@ Deno.serve(withCronMonitor("tc-dof-diario", "tc-dof-diario", async (req) => {
     let pendientes: RegistroTc[] = [];
     let guardados = 0;
     const omitidos: string[] = [];
+    const protegidos: string[] = [];
     const fechas = fechasObjetivo(new Date(), dias);
 
     const flush = async () => {
       if (pendientes.length === 0) return;
-      // Idempotente: la PK es `fecha`, así que correr dos veces el mismo día
-      // actualiza en vez de duplicar.
-      const { error } = await admin
+      // El trigger omite las fechas manuales aun si se ajustan en paralelo.
+      // RETURNING sólo contiene inserciones y actualizaciones efectivas.
+      const { data, error } = await admin
         .from("tipos_cambio_dof")
-        .upsert(pendientes, { onConflict: "fecha" });
+        .upsert(pendientes, { onConflict: "fecha" })
+        .select("fecha");
       if (error) throw error;
-      guardados += pendientes.length;
+      if (!Array.isArray(data)) throw new Error("No se pudieron verificar las fechas guardadas");
+      const escritas = new Set(data.map((fila) => fila.fecha));
+      guardados += escritas.size;
+      for (const { fecha } of pendientes) {
+        if (!escritas.has(fecha)) protegidos.push(fecha);
+      }
       pendientes = [];
     };
 
@@ -153,15 +155,15 @@ Deno.serve(withCronMonitor("tc-dof-diario", "tc-dof-diario", async (req) => {
 
     if (guardados === 0 && omitidos.length > 0) {
       log.finish(502, "tc_dof_sin_datos", {
-        payload: { guardados: 0, omitidos: omitidos.length },
+        payload: { guardados: 0, omitidos: omitidos.length, protegidos: protegidos.length },
       });
-      return json({ ok: false, guardados: 0, omitidos }, 502);
+      return json({ ok: false, guardados: 0, omitidos, protegidos }, 502);
     }
 
     log.finish(200, "tc_dof_ok", {
-      payload: { guardados, omitidos: omitidos.length },
+      payload: { guardados, omitidos: omitidos.length, protegidos: protegidos.length },
     });
-    return json({ ok: true, guardados, omitidos }, 200);
+    return json({ ok: true, guardados, omitidos, protegidos }, 200);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[tc-dof-diario]", message);

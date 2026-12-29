@@ -19,7 +19,7 @@ import { hoyMx } from "@/lib/date/mx";
 import type { AnticipoProveedorRow } from "@/features/anticipos-proveedor/hooks/useAnticiposProveedor";
 import { fechaMinimaDesdeAnticipo } from "../domain/fechaAplicacion";
 import { buildSchema } from "../domain/aplicarAnticipoSchema";
-import { calcularTopeAplicable } from "../domain/topeAplicacionAnticipo";
+import { calcularTopeAplicable, tasaAplicacion } from "../domain/topeAplicacionAnticipo";
 import { useTcDofPorFecha } from "@/features/catalogos/hooks";
 
 type FormInput = z.input<ReturnType<typeof buildSchema>>;
@@ -44,7 +44,8 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
   const fechaMinima = fechaMinimaDesdeAnticipo(anticipo, fechaFactura);
   // MNY P1.3: el tope se calcula con el DOF de la FECHA DE APLICACIÓN, igual
   // que la valuación del servidor. Sin paridad no se adivina un 1:1.
-  const { data: tcDof } = useTcDofPorFecha(fechaTope);
+  const { data: fila } = useTcDofPorFecha(fechaTope, open);
+  const tcDof = tasaAplicacion(fila);
   const tope = useMemo(
     () =>
       calcularTopeAplicable({
@@ -52,7 +53,7 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
         monedaAnticipo,
         saldoFactura: saldoFacturaTope,
         monedaFactura: monedaFacturaTope,
-        tc: tcDof ?? null,
+        tc: tcDof,
       }),
     [saldoDisponible, monedaAnticipo, saldoFacturaTope, monedaFacturaTope, tcDof],
   );

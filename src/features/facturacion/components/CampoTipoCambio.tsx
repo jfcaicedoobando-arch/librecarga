@@ -6,10 +6,10 @@
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NumericInput } from "@/components/shared/NumericInput";
-import { formatTipoCambio } from "@/lib/formatters";
+import { formatDate, formatTipoCambio } from "@/lib/formatters";
 import type { PagoFormValues } from "./PagoFormFields";
 import {
-  TC_MAX, TC_MIN, requiereTcPago, crucePagoNoSoportado, tcCuadreExacto, tcManualValido, tcParaPago, type RatesTc,
+  TC_MAX, TC_MIN, esRespaldo, requiereTcPago, crucePagoNoSoportado, tcCuadreExacto, tcManualValido, tcParaPago, type RatesTc,
 } from "../domain/registrarPagoDerivados";
 
 export interface CampoTcProps {
@@ -18,6 +18,19 @@ export interface CampoTcProps {
   monedaFactura: string;
   saldo: number;
   rates: RatesTc | undefined;
+}
+
+function ayudaTc(
+  rates: RatesTc | undefined, pago: string, factura: string, manual: string, sugerido: number | null,
+) {
+  const tasa = esRespaldo(rates, pago, factura) ? null : sugerido;
+  const divisa = pago === "MXN" ? factura : pago;
+  const origen = rates?.fuente === "manual" ? "Captura manual del catálogo"
+    : divisa === "USD" && rates?.fechaAplicada ? `Publicación DOF del ${formatDate(rates.fechaAplicada)}` : null;
+  const mensaje = pago === factura
+    ? "Valuación en MXN del cobro. El abono a la factura conserva su importe en divisa."
+    : textoAyuda(manual, tasa);
+  return origen && tasa !== null ? `${mensaje} ${origen} · ${formatTipoCambio(tasa)} MXN por ${divisa}.` : mensaje;
 }
 
 export function CampoTipoCambio({ values, onChange, monedaFactura, saldo, rates }: CampoTcProps) {
@@ -44,12 +57,12 @@ export function CampoTipoCambio({ values, onChange, monedaFactura, saldo, rates 
         className="h-10 text-right tabular-nums"
       />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="text-label text-muted-foreground">{values.moneda === monedaFactura
-          ? "Valuación en MXN del cobro; el abono a la factura conserva su importe en divisa."
-          : textoAyuda(manual, sugerido)}</p>
+        <p className="text-label text-muted-foreground">
+          {ayudaTc(rates, values.moneda, monedaFactura, manual, sugerido)}
+        </p>
         {manual && (
           <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => onChange("tipoCambioManual", "")}>
-            Usar DOF
+            {rates?.fuente === "manual" ? "Usar tasa del catálogo" : "Usar DOF"}
           </Button>
         )}
         {cuadreValido && cuadre !== actual && (
@@ -68,6 +81,6 @@ export function CampoTipoCambio({ values, onChange, monedaFactura, saldo, rates 
 }
 
 function textoAyuda(manual: string, sugerido: number | null): string {
-  if (!manual) return "Sugerido: DOF publicado para la fecha de pago.";
-  return `TC convenido con el cliente. DOF de la fecha: ${sugerido !== null ? formatTipoCambio(sugerido) : "no disponible"}.`;
+  if (!manual) return sugerido === null ? "Sin tasa verificada para la fecha de pago." : "Tasa sugerida para la fecha de pago.";
+  return `TC convenido con el cliente. Referencia del día: ${sugerido !== null ? formatTipoCambio(sugerido) : "no disponible"}.`;
 }
