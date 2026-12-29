@@ -18,6 +18,12 @@ export type VigenciaRep = {
   consultadoEl: string | null;
 };
 
+// Un estado incierto puede consultarse de nuevo. No habilita una instrucción fiscal por MCP.
+export function originalCancelable(sat: VigenciaRep) {
+  return sat.estado === "Vigente" && !!sat.consultadoEl && !sat.estatusCancelacion &&
+    (sat.cancelabilidad === "Cancelable con aceptación" || sat.cancelabilidad === "Cancelable sin aceptación");
+}
+
 export function vigenciaNoVerificable(original: string): VigenciaRep {
   return { original, fuente: "SAT", estado: "No verificable", cancelabilidad: null,
     estatusCancelacion: null, consultadoEl: null };

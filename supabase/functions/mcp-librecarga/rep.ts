@@ -131,13 +131,17 @@ function siguientePaso(r: z.infer<typeof estado>, completo: boolean) {
   }
 }
 
+function canjeCompleto(r: z.infer<typeof estado>) {
+  return r.xmlArchivado && r.conciliado && r.estadoRep === "Timbrado" &&
+    !!r.sustituto && r.sustituto.toUpperCase() === r.repActual?.toUpperCase();
+}
+
 async function seguimiento(resp: Awaited<ReturnType<Invoke>>, datos: Datos, descargar: Descargar) {
   if (resp.error || resp.data?.error) return fallo(resp.error ?? String(resp.data?.error));
   const r = estado.parse(resp.data);
   if (r.original.toLowerCase() !== datos.original || (datos.solicitud && datos.solicitud !== r.solicitud)) return fallo();
   const acuse = await comprobarAcuse(resp.data?.orgAcuse, r, descargar).catch(() => null);
-  const completo = acuse && r.xmlArchivado && r.conciliado && r.estadoRep === "Timbrado" &&
-    r.sustituto?.toUpperCase() === r.repActual?.toUpperCase();
+  const completo = !!acuse && canjeCompleto(r);
   return { data: { ...r, acuse, fuenteRep: "Registro local · sin fecha de verificación", verificadoRepEl: null,
     diagnostico: diagnosticoSeguimiento(r.fase, r.conciliado),
     requiereRevisionHumana: !completo && r.fase !== "cancelando", siguientePaso: siguientePaso(r, !!completo) } };

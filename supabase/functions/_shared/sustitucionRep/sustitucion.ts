@@ -3,7 +3,7 @@ import type { FacturapiClientResolved } from "../facturapiClient.ts";
 import { prepararSustitucion, revisionSustitucion, type Cobro } from "../documentoSustituto.ts";
 import { aplicaFiscal, calcularFiscalRep, mensajeFiscalRep } from "../fuenteFiscalRep.ts";
 import { diagnosticoRep, diagnosticoSeguimiento } from "../diagnosticoRep.ts";
-import { consultarVigenciaRep } from "../vigenciaRep.ts";
+import { consultarVigenciaRep, originalCancelable } from "../vigenciaRep.ts";
 import { compararMxn } from "./comparativoMxn.ts";
 import { revisionPendiente } from "./revisionPendiente.ts";
 import { pasoSustitucion, type Intento, type Solicitud } from "./pasosSustitucion.ts";
@@ -120,6 +120,33 @@ async function vigenciaOriginal(propuesta: ReturnType<typeof prepararSustitucion
     emisor: perfil.emisor.rfc, receptor: perfil.receptor.rfc });
 }
 
+type Fuentes = Awaited<ReturnType<typeof cotejarFuentes>>;
+
+async function instruccion({ viaMcp, s }: Entrada, p: Cobro, actual: Reserva | null, datos: Fuentes) {
+  if (!viaMcp) return s;
+  if (!s.propuestaMcp || s.revision !== datos.revision || s.original !== datos.propuesta.vista.original) {
+    throw new Error("revision_obsoleta");
+  }
+  if (s.sustitucion === "consultar") return s;
+  if (p.ambiente === "live" && !originalCancelable(await vigenciaOriginal(datos.propuesta))) {
+    throw new Error("rep_no_vigente");
+  }
+  // El UUID Postgres puede ser minúsculo aunque el XML lo exprese en mayúsculas.
+  if (s.sustitucion === "cancelar" && actual?.sustituto &&
+    s.sustituto?.toLowerCase() === actual.sustituto.toLowerCase()) return { ...s, sustituto: actual.sustituto };
+  return s;
+}
+
+function diagnosticar(fase: string) {
+  if (fase === "bloqueada") return diagnosticoRep("REP_BANCO");
+  if (fase === "coincide") return diagnosticoRep("REP_COINCIDE");
+  if (fase !== "preparada") return diagnosticoSeguimiento(fase, true);
+}
+
+function consultarSat({ s, viaMcp }: Entrada, fase: string) {
+  return s.sustitucion === "vista" || (s.sustitucion === "consultar" && (viaMcp || fase === "cancelando"));
+}
+
 export async function sustituirRep(entrada: Entrada) {
   const { db, sdk, actor, id, org, s, json } = entrada;
   const detener = (message: string) => json({ error: entrada.viaMcp ? "MCP_REP_VERSION" : "sustitucion_rep", message }, 409);
@@ -138,36 +165,20 @@ export async function sustituirRep(entrada: Entrada) {
     if (s.propuestaMcp !== undefined && !await validarPropuestaMcp(db, p, revision, s.propuestaMcp, actual.data)) {
       return detener("Propuesta vencida o modificada. Vuelve a revisar el cobro desde LibreCarga.");
     }
-    if (entrada.viaMcp && s.sustitucion !== "consultar") {
-      if (!s.propuestaMcp || s.revision !== revision || s.original !== propuesta.vista.original) {
-        return detener("La propuesta cambió. Revisa el cobro antes de autorizar.");
-      }
-      if (p.ambiente === "live") {
-        const sat = await vigenciaOriginal(propuesta);
-        if (sat.estado !== "Vigente" || !sat.consultadoEl || sat.estatusCancelacion ||
-          !sat.cancelabilidad || sat.cancelabilidad === "No cancelable") {
-          return json({ error: "MCP_REP_VIGENCIA" }, 409);
-        }
-      }
-    }
+    const paso = await instruccion(entrada, p, actual.data, datos);
     const cotejo = revisionPendiente();
-    // El UUID Postgres puede ser minúsculo aunque el XML lo exprese en mayúsculas.
-    const paso = entrada.viaMcp && s.sustitucion === "cancelar" && actual.data?.sustituto &&
-      s.sustituto?.toLowerCase() === actual.data.sustituto.toLowerCase() ? { ...s, sustituto: actual.data.sustituto } : s;
     const vista = await pasoSustitucion(paso, { revision, propuesta, intento: actual.data,
       ...persistencia(db, p, actor, revision, { solicitud: s.propuestaMcp, fiscal, viaMcp: entrada.viaMcp }),
       ...proveedor(entrada, p, propuesta, sdk.facturapiOrgId, cotejo) });
     // Un seguimiento conserva la hora y la fuente del estado del original.
     // Ninguna lectura SAT sustituye el acuse validado del proveedor.
     const [vigenciaSat, comparativoMxn] = await Promise.all([
-      s.sustitucion === "vista" || (s.sustitucion === "consultar" && (entrada.viaMcp || vista.fase === "cancelando"))
+      consultarSat(entrada, vista.fase)
         ? vigenciaOriginal(propuesta) : undefined,
       vista.fase === "preparada" && "xml" in datos
         ? compararMxn({ ...datos, org, sdk, ruta: f.factura_xml_backup_path }) : undefined,
     ]);
-    const diagnostico = vista.fase === "bloqueada" ? diagnosticoRep("REP_BANCO")
-      : vista.fase === "coincide" ? diagnosticoRep("REP_COINCIDE")
-      : vista.fase === "preparada" ? undefined : diagnosticoSeguimiento(vista.fase, true);
+    const diagnostico = diagnosticar(vista.fase);
     return json({ ...vista, vigenciaSat, comparativoMxn, diagnostico, pendiente: vista.fase === "emitiendo" ? cotejo.aviso : undefined });
   } catch (error) {
     return responderBloqueo(error, entrada);

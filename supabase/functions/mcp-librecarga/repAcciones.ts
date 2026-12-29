@@ -1,7 +1,7 @@
 import { z } from "npm:zod@4.6.7";
 import { baseRep, revisionDeVista } from "./rep.ts";
 import type { Invoke } from "./handler.ts";
-import type { VigenciaRep } from "../_shared/vigenciaRep.ts";
+import { originalCancelable, type VigenciaRep } from "../_shared/vigenciaRep.ts";
 
 const propia = { ...baseRep, solicitud: z.uuid().toLowerCase().describe("Solicitud propia de lc_preparar_sustitucion_rep. Consérvala para todo el trámite.") };
 const revision = z.string().regex(/^[a-f0-9]{64}$/).describe("Revisión exacta de la propuesta que revisó la persona.");
@@ -74,8 +74,7 @@ function orientar(e: Datos, { vigenciaSat: sat, pendiente, comparacion }: Result
     if (sat.estado === "Cancelado") return { ...salida, siguientePaso:
       "El SAT registra el original cancelado. Falta verificar y guardar el acuse. Seguimiento automático cada 30 minutos." };
   }
-  if (["sin_intento", "emitido"].includes(String(e.fase)) && (sat.estado !== "Vigente" ||
-    !sat.consultadoEl || !sat.cancelabilidad || sat.cancelabilidad === "No cancelable" || sat.estatusCancelacion)) {
+  if (["sin_intento", "emitido"].includes(String(e.fase)) && !originalCancelable(sat)) {
     return detener("No autorices otra operación. Verifica la situación del original con el SAT y Contabilidad.");
   }
   return salida;
@@ -103,31 +102,37 @@ function etapa(paso: Paso, e: Datos) {
   return e.estadoPropuesta === "utilizada" && e.fase === "emitido" && e.xmlArchivado === true && !!e.timbrado;
 }
 
+async function identificar(canal: CanalRep, digest: string, paso: Paso, { solicitud, cuenta, original }: Datos) {
+  if (paso !== "consultar" || solicitud) return clavesPropias.parse({ solicitud, cuenta, original });
+  const buscar = z.strictObject(baseRep).parse({ cuenta, original });
+  const resultado = z.object({ habilitado: z.literal(true), solicitud: uuid }).safeParse(
+    await canal.contexto(digest, undefined, buscar));
+  return resultado.success ? { ...buscar, solicitud: resultado.data.solicitud } : null;
+}
+
+// La misma solicitud puede haber avanzado aunque se haya perdido la respuesta.
+function resolverEtapa(paso: Paso, args: Datos, e: Datos) {
+  if (paso !== "consultar" && args.revision !== e.revision) return fallo();
+  if (paso === "cancelar" && !misma(e.sustituto, String(args.sustituto))) return fallo();
+  if (!etapa(paso, e)) {
+    if (paso === "consultar" || (e.estadoPropuesta === "utilizada" &&
+      (paso === "timbrar" || ["cancelando", "finalizada", "rechazada"].includes(String(e.fase))))) return { data: e };
+    return fallo();
+  }
+  if (paso !== "consultar" && (!e.conciliado || !e.movimiento || e.abono !== e.recibido)) return fallo("MCP_REP_BANCO");
+  return null;
+}
+
 export async function ejecutarRep(canal: CanalRep, invoke: Invoke, digest: string, paso: Paso, args: Datos) {
-  const { solicitud, cuenta, original } = args;
   let iniciado = false;
   try {
-    let clave = solicitud;
-    if (paso === "consultar" && !clave) {
-      const buscar = z.strictObject(baseRep).parse({ cuenta, original });
-      const resultado = z.object({ habilitado: z.literal(true), solicitud: uuid }).safeParse(
-        await canal.contexto(digest, undefined, buscar));
-      if (!resultado.success) return fallo("MCP_REP_SOLICITUD");
-      clave = resultado.data.solicitud;
-    }
-    const claves = clavesPropias.parse({ solicitud: clave, cuenta, original });
+    const claves = await identificar(canal, digest, paso, args);
+    if (!claves) return fallo("MCP_REP_SOLICITUD");
     const antes = await leer(invoke, digest, claves, canal);
     if (!antes.data) return fallo(antes.error);
     const e = antes.data;
-    if (paso !== "consultar" && args.revision !== e.revision) return fallo();
-    if (paso === "cancelar" && !misma(e.sustituto, String(args.sustituto))) return fallo();
-    if (!etapa(paso, e)) {
-      // Una respuesta perdida puede haber avanzado la solicitud. Sólo devolver el resultado existente.
-      if (paso === "consultar" || (e.estadoPropuesta === "utilizada" &&
-        (paso === "timbrar" || ["cancelando", "finalizada", "rechazada"].includes(String(e.fase))))) return { data: e };
-      return fallo();
-    }
-    if (paso !== "consultar" && (!e.conciliado || !e.movimiento || e.abono !== e.recibido)) return fallo("MCP_REP_BANCO");
+    const previa = resolverEtapa(paso, args, e);
+    if (previa) return previa;
     if (!misma(e.repActual, claves.original) || e.estadoRep !== "Timbrado") return fallo();
     iniciado = true;
     const resultado = await canal.ejecutar({ paso, contexto: antes.contexto, solicitud: claves.solicitud,

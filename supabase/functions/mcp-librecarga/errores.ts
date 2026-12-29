@@ -19,10 +19,13 @@ const erroresRep = new Map([
   ["MCP_REP_SEGUIMIENTO", "Resultado sin confirmar. Consulta la misma solicitud con lc_actualizar_sustitucion_rep. No repitas el timbrado ni la cancelación."],
 ]);
 
+function mensajeConocido(code: string) {
+  if (code.startsWith("MCP_REP_")) return erroresRep.get(code) ?? mensajeFiscalRep(code.slice(4));
+  return erroresFx.get(code);
+}
+
 export function safeError(code = "") {
-  const fiscal = erroresRep.get(code);
-  if (fiscal) return fiscal;
-  const mensaje = code.startsWith("MCP_REP_") ? mensajeFiscalRep(code.slice(4)) : erroresFx.get(code);
+  const mensaje = mensajeConocido(code);
   if (mensaje) return mensaje;
   switch (code) {
     case "MCP_AVISO":
