@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.161] - 2026-12-29
+
+- **Tesorería.** Pago Histórico avisa cuando una propuesta venció o cambió y bloquea su autorización. Ese aviso deja de generar incidentes en Sentry.
+
 ## [13.824.160] - 2026-12-29
 
 - **Tesorería.** Los apuntes de igual importe muestran su identificador y hora de captura. La revisión distingue una referencia ausente de una distinta, reconoce los préstamos vinculados y evita advertencias al deshacer el reparto.
