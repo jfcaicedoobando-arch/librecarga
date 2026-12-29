@@ -9,6 +9,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { BUCKET_CXP_INBOX } from "@/features/cxp/services/facturasEntrantes.types";
 
+export { leerPropuestaFacturaBuzon, prepararFacturaBuzon } from "./propuestaFacturaBuzon";
+
 export interface DocumentoValidado {
   id: string;
   embarque_id: string;

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { consultarAG06, type PropuestaAG06 } from "@/services/ag06";
 import { buildPayload, initialValues } from "../../hooks/useNuevaFacturaProveedorForm.helpers";
-import { leerPropuestaFacturaBuzon, prepararFacturaBuzon, validarAntesDeCrearDesdeBuzon } from "../propuestaFacturaBuzon";
+import { leerPropuestaFacturaBuzon, prepararFacturaBuzon } from "@/features/cxp/services";
+import { validarAntesDeCrearDesdeBuzon } from "../propuestaFacturaBuzon";
 import type { EntranteParaCaptura } from "../../types/entranteCaptura";
 
 const mocks = vi.hoisted(() => ({ entradas: vi.fn(), actual: vi.fn() }));
