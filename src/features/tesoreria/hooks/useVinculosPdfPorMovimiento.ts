@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useSyncExternalStore } from "react";
-import { cargoDirecto } from "../domain/cargosDirectos";
+import { cargoDirecto, prestamoVinculado } from "../domain/cargosDirectos";
 import type { Bandeja } from "../domain/evidencia";
 import type { MovimientoBBVA } from "../domain/conciliacionTypes";
 import { z } from "zod";
@@ -23,6 +23,7 @@ export interface VinculoPdfMovimiento {
   estado: "parcial" | "vinculado";
   href?: string;
   directo?: boolean;
+  prestamo?: ReturnType<typeof prestamoVinculado>;
 }
 
 const TAMANO_LOTE = 200;
@@ -93,10 +94,12 @@ function marcarDirectos(pdf: Map<string, VinculoPdfMovimiento> | undefined, peri
   const resultado = new Map(pdf);
   for (const fila of filas) {
     const m = porId.get(fila.vinculos[0]?.movimiento);
-    if (!m || m.cuenta_bancaria_id !== cuenta || !cargoDirecto(m, fila)) continue;
+    if (!m || m.cuenta_bancaria_id !== cuenta) continue;
     const v = pdf.get(m.id);
     if (v?.estado === "vinculado" && v.href === enlace({ cuenta, mes, movimiento: m.id, estado: v.estado, linea: fila.id })) {
-      resultado.set(m.id, { ...v, directo: true });
+      const prestamo = prestamoVinculado(m, fila);
+      if (prestamo) resultado.set(m.id, { ...v, prestamo });
+      else if (cargoDirecto(m, fila)) resultado.set(m.id, { ...v, directo: true });
     }
   }
   return resultado;

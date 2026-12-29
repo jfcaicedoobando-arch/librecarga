@@ -100,3 +100,12 @@ it("conserva los bloqueos por aclaración y saldo inválido aunque se filtre la 
   expect(boton(/Confirmar distribución parcial/)).toBeDisabled();
   expect(enviar).not.toHaveBeenCalled();
 });
+
+it("usa el ID completo si coinciden los prefijos y distingue referencias reales de ausentes", () => {
+  const abono = { ...pago("aaaaaaaa-01", 250), importe: 250, concepto: "Depósito" };
+  montar([abono, { ...abono, id: "aaaaaaaa-02", referencia: "BBB" }], { ...linea, importe: 250 });
+  expect(boton(/Aplicar .*Apunte aaaaaaaa-01/)).toBeEnabled();
+  expect(boton(/Aplicar .*Apunte aaaaaaaa-02/)).toBeEnabled();
+  expect(screen.getByText(/Referencia distinta. Comprueba el ordenante/)).toBeVisible();
+  expect(screen.getByText(/no tiene referencia bancaria/)).toBeVisible();
+});

@@ -1,3 +1,4 @@
+import { diferente, identificadores, sinReferencia } from "../domain/identificarApunte";
 import { useState } from "react";
 import { Link, useInRouterContext } from "react-router";
 import { usePermissions } from "@/hooks/shared/usePermissions";
@@ -32,7 +33,7 @@ function filtrar({ opciones, montos, fecha, documentos }: Props, filtros: Filtro
     (!filtros.fecha || m.fecha === fecha) &&
     (!filtros.elegidos || Number(montos[m.id]) > 0) &&
     (filtros.saldo === null || libre(m) === filtros.saldo) &&
-    coincideBusquedaBancaria(filtros.texto, libre(m) / 100, m.concepto, m.referencia, formatDate(m.fecha),
+    coincideBusquedaBancaria(filtros.texto, libre(m) / 100, m.concepto, m.referencia, m.id, formatDate(m.fecha),
       ...(documentos?.get(m.id) ?? []).map(p => [p.documento_folio, p.contraparte, p.folio_rep].join(" "))),
   );
 }
@@ -75,10 +76,6 @@ function EnlaceCobro({ pago, texto }: { pago: PagoLibro; texto: string }) {
   </>;
 }
 
-function diferente(m: Apunte, fecha: string, referencia?: string) {
-  return m.fecha === fecha && referencia && m.referencia.trim().toUpperCase() !== referencia.trim().toUpperCase();
-}
-
 function DocumentosApunte({ pagos, moneda }: { pagos?: PagoLibro[]; moneda: string }) {
   const navegable = useInRouterContext();
   return <>{pagos?.map(p => {
@@ -95,31 +92,33 @@ function AvisoReferencias({ cantidad }: { cantidad: number }) {
   </p>;
 }
 
-function EtiquetaApunte({ m, moneda }: { m: Apunte; moneda: string }) {
+function EtiquetaApunte({ m, moneda, id }: { m: Apunte; moneda: string; id?: string }) {
   return (
     <Label id={`apunte-${m.id}`} htmlFor={`dist-${m.id}`} className="block font-normal [overflow-wrap:anywhere]">
       <span className="font-medium">{m.concepto || m.referencia}</span>
+      {id && <span className="block tabular-nums">{id}</span>}
       <span className="block tabular-nums text-muted-foreground">
         {formatDate(m.fecha)} · Disponible {formatoImporteRevision(libre(m) / 100, moneda)}
-        {m.concepto && m.referencia && <> · Ref. <span className="font-mono">{m.referencia}</span></>}
+        {m.concepto && m.referencia.trim() && <> · Ref. <span className="font-mono">{m.referencia}</span></>}
       </span>
     </Label>
   );
 }
 
 function FilaDistribucion({ m, moneda, fecha, saldo, montos, aplicar, repetido, referencia, documentos }: Pick<Props,
-  "moneda" | "fecha" | "saldo" | "montos" | "aplicar" | "referencia" | "documentos"> & { m: Apunte; repetido: boolean }) {
+  "moneda" | "fecha" | "saldo" | "montos" | "aplicar" | "referencia" | "documentos"> & { m: Apunte; repetido?: string }) {
   const valor = montos[m.id] ?? "";
   const actual = Number(valor) > 0 ? centavos(+valor) : 0;
   const disponible = Math.max(0, Math.min(libre(m), saldo + actual));
   const importe = formatoImporteRevision(disponible / 100, moneda);
-  const descripcion = [m.concepto, formatDate(m.fecha), m.referencia].filter(Boolean).join(" · ");
+  const descripcion = [m.concepto, formatDate(m.fecha), m.referencia, repetido].filter(Boolean).join(" · ");
   const invalido = importeInvalido(m, valor);
   const salida = m.importe < 0;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
       <div className="w-full min-w-0 grow space-y-1 sm:w-52">
-        <EtiquetaApunte m={m} moneda={moneda} />
+        <EtiquetaApunte m={m} moneda={moneda} id={repetido} />
+        {!m.referencia.trim() && <p>{sinReferencia(m)}</p>}
         <DocumentosApunte pagos={documentos?.get(m.id)} moneda={moneda} />
         {!salida && diferente(m, fecha, referencia) &&
           <p>Referencia distinta. Comprueba el ordenante.</p>}
@@ -159,8 +158,7 @@ export function ListaDistribucion(props: Props) {
   const ids = new Set(visibles.map(m => m.id));
   const ocultos = opciones.filter(m => !!montos[m.id] && !ids.has(m.id)).length;
   const distintas = visibles.filter(m => m.importe < 0 && diferente(m, fecha, props.referencia)).length;
-  const frecuencia = new Map<number, number>();
-  for (const m of opciones) frecuencia.set(libre(m), (frecuencia.get(libre(m)) ?? 0) + 1);
+  const repetidos = identificadores(opciones);
   return (
     <>
       <FiltrosDistribucion filtros={filtros} cambiar={cambiar} saldo={saldo} moneda={moneda} />
@@ -179,7 +177,7 @@ export function ListaDistribucion(props: Props) {
       <div className="lc-ledger">
         {visibles.map(m => (
           <FilaDistribucion key={m.id} m={m} moneda={moneda} fecha={fecha} saldo={saldo} montos={montos}
-            aplicar={aplicar} repetido={(frecuencia.get(libre(m)) ?? 0) > 1}
+            aplicar={aplicar} repetido={repetidos.get(m.id)}
             documentos={props.documentos} referencia={props.referencia} />
         ))}
       </div>

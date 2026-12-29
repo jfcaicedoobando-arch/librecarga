@@ -1,3 +1,4 @@
+import { diferente, sinReferencia } from "../domain/identificarApunte";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -120,7 +121,8 @@ function Reparto(props: Props & { libro?: ReturnType<typeof useCobrosDelDia> }) 
             <strong>{m.estadoConciliacion === "Ignorado" ? "Ignorado · Revisar motivo" : "Fuera de la selección"}</strong>
             {" · "}{m.concepto} · {formatoImporteRevision(m.importe, datos.moneda)}
             {m.motivoIgnorar && " · " + m.motivoIgnorar}
-            {coincide(m) && m.referencia !== l.referencia && " · Referencia distinta. Comprueba el ordenante."}
+            {coincide(m) && !m.referencia.trim() && " · " + sinReferencia(m)}
+            {coincide(m) && diferente(m, l.fecha, l.referencia) && " · Referencia distinta. Comprueba el ordenante."}
           </p>
         ))}
       </aside>}
@@ -135,9 +137,9 @@ function Reparto(props: Props & { libro?: ReturnType<typeof useCobrosDelDia> }) 
       )}
       {primeras.length > 0 && <p className="font-medium">Misma fecha e importe disponible · {primeras.length}</p>}
       {opciones.length ? (
-        <ListaDistribucion opciones={[...primeras, ...opciones.filter(m => !coincide(m))]} exactas={primeras.length}
+        <div data-reparto="" className="space-y-3"><ListaDistribucion opciones={[...primeras, ...opciones.filter(m => !coincide(m))]} exactas={primeras.length}
           fecha={l.fecha} saldo={saldo} moneda={datos.moneda} montos={montos}
-          aplicar={manual} referencia={l.referencia} documentos={documentos} />
+          aplicar={manual} referencia={l.referencia} documentos={documentos} /></div>
       ) : (
         <p>Sin apuntes disponibles. Comprueba la cuenta y la fecha o registra una aclaración.</p>
       )}

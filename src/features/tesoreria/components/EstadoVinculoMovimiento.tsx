@@ -16,12 +16,13 @@ export function EstadoVinculoMovimiento({ movimiento, vinculo, cerrar, pagos }: 
   if (!vinculo) return <StatusBadge domain="conciliacion" status={estado} label={etiqueta} />;
 
   const parcial = vinculo.estado === "parcial";
+  const prestamo = !parcial && estado === "Pendiente" && vinculo.prestamo;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <StatusBadge domain="conciliacion" status={parcial ? "Parcial" : "Vinculado al banco"}
-        label={parcial ? "Vínculo parcial al PDF" : "Vinculado al PDF"} />
+        label={prestamo ? prestamo + " · Vinculado al estado bancario" : parcial ? "Vínculo parcial al PDF" : "Vinculado al PDF"} />
       {pagos && !parcial && <span className="text-body-sm tabular-nums">0.00 por aplicar al PDF</span>}
-      {pagos && <span className="text-body-sm text-muted-foreground">
+      {pagos && !prestamo && <span className="text-body-sm text-muted-foreground">
         {vinculo.directo ? "Cargo directo · Revisar en Contabilidad" : etiqueta ?? estado}
       </span>}
       {vinculo.href && <Link to={vinculo.href} onClick={(e) => { e.stopPropagation(); cerrar?.(); }} className="inline-flex min-h-11 items-center text-body-sm font-medium text-primary underline underline-offset-2 md:min-h-9">Ver evidencia bancaria</Link>}

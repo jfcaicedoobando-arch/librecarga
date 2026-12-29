@@ -351,3 +351,4 @@ supabase/tests/ag09_lote_cobro.sql
 supabase/tests/librepaq_cfdi_externo.sql
 supabase/tests/traspasos_historicos.sql
 supabase/tests/traspasos_mcp.sql
+supabase/tests/revision_individual_mcp.sql

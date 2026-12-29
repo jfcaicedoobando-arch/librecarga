@@ -62,3 +62,40 @@ it.each(["Transferencia SPEI", "Abono local"])("preserva el pago y evita repetir
   fireEvent.click(screen.getByText("Historial del vínculo"));
   expect(screen.getByText("Verificado")).toBeVisible();
 });
+
+it("distingue abonos idénticos y protege sólo los cambios que todavía existen", () => {
+  const editar = vi.fn(), enviar = vi.fn();
+  const activa = { ...linea, importe: 100 };
+  const movimientos = ["aaaaaaaa-1", "bbbbbbbb-2"].map(id => ({
+    id, fecha, referencia: " ", concepto: "Depósito", importe: 100, aplicado: 0, version: "1",
+    capturadoEn: "2026-11-18T20:16:33Z",
+  }));
+  render(<QueryClientProvider client={new QueryClient()}>
+    <RevisarEvidencia cuenta="cta" datos={{ ...datos, movimientos, filas: [activa] }}
+      linea={activa} ocupado={false} enviar={enviar} editar={editar} />
+  </QueryClientProvider>);
+  expect(screen.getAllByText(/sin referencia bancaria|no tiene referencia bancaria/i)).toHaveLength(2);
+  expect(screen.queryByText(/Referencia distinta/)).toBeNull();
+  expect(screen.getAllByText(/14:16:33/)).toHaveLength(2);
+  const primero = screen.getByRole("spinbutton", { name: /Apunte aaaaaaaa/ });
+  const segundo = screen.getByRole("spinbutton", { name: /Apunte bbbbbbbb/ });
+  expect(primero).toHaveValue(null);
+  fireEvent.click(screen.getByRole("button", { name: /Aplicar .*Apunte bbbbbbbb/ }));
+  expect(segundo).toHaveValue(100);
+  expect(editar).toHaveBeenLastCalledWith(true);
+  fireEvent.click(screen.getByRole("button", { name: /Quitar .*Apunte bbbbbbbb/ }));
+  expect(editar).toHaveBeenLastCalledWith(false);
+  const historica = screen.getByRole("checkbox", { name: /Operación histórica para cotejar/ });
+  fireEvent.click(historica);
+  expect(editar).toHaveBeenLastCalledWith(true);
+  fireEvent.click(historica);
+  expect(editar).toHaveBeenLastCalledWith(false);
+  const nota = screen.getByRole("textbox");
+  fireEvent.change(nota, { target: { value: "Pendiente" } });
+  fireEvent.change(primero, { target: { value: "20" } });
+  fireEvent.change(primero, { target: { value: "" } });
+  expect(editar).toHaveBeenLastCalledWith(true);
+  fireEvent.change(nota, { target: { value: "" } });
+  expect(editar).toHaveBeenLastCalledWith(false);
+  expect(enviar).not.toHaveBeenCalled();
+});

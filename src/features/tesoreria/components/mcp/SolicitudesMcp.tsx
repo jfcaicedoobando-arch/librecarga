@@ -12,6 +12,7 @@ import type { SesionMcp } from "../../services/mcp";
 import { RevisarMcp } from "./RevisarMcp";
 
 const nombres: Record<string, string> = {
+  clasificar: "Clasificación de evidencia", vinculos_individuales: "Vínculos individuales",
   corregir_lote: "Corrección de lote", pago_historico: "Pago histórico", traspaso_historico: "Traspaso histórico",
   factura_proveedor: "Captura de compra", reasignar: "Reasignación de compra",
 };

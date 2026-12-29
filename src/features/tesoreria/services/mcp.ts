@@ -1,3 +1,4 @@
+import { numeroVinculos } from "../domain/acuseMcp";
 import { datosLote } from "./revisionLote";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -12,7 +13,7 @@ type Contract = Database & {
 };
 const cliente = z.custom<SupabaseClient<Contract>>(valor => valor === supabase && typeof supabase.rpc === "function");
 const id = z.uuid();
-const accion = z.enum(["aclarar", "vincular", "cobro", "pago", "vinculos"]);
+const accion = z.enum(["aclarar", "vincular", "cobro", "pago", "vinculos", "clasificar", "vinculos_individuales"]);
 const acceso = z.object({
   id, preparar: z.boolean(), vence: z.string(), nombre: z.string(), creado: z.string(),
   ultimo_uso: z.string().nullable(), renovacion_de: id.nullable(), modo: z.enum(["clave", "oauth"]).default("clave"), revocado: z.string().nullable(),
@@ -47,6 +48,8 @@ const partidaMcp = z.object({
   importeBanco: z.number(), remanenteBanco: z.number(), remanenteAuxiliar: z.number(),
   disponible: z.number().optional(), estadoConciliacion: z.string().optional(),
   tipoRegistro: z.string().optional(), elegible: z.boolean().optional(), motivoElegibilidad: z.string().optional(),
+  referenciaBanco: z.string().nullish(), referenciaMovimiento: z.string().nullish(), conceptoMovimiento: z.string().nullish(),
+  estadoReferencia: z.enum(["incompleta", "coincide"]).optional(),
   referenciaCoincide: z.boolean().nullish(), cliente: id.nullish(), documentosTruncados: z.boolean().optional(),
   documentos,
 });
@@ -60,7 +63,8 @@ const detalle = z.object({
     forma: z.string().nullable(), metodo: z.string().nullable(), tipoCambio: z.number().nullable(),
     saldo: z.number(), saldoFinal: z.number(), cartera: z.number().nullable(), carteraFinal: z.number().nullable(),
     motivo: z.string(), naturaleza: z.string(), soporte: z.string(),
-    modo: z.enum(["exactos", "remesa"]).optional(), remanenteRemesa: z.number().nullish(),
+    naturalezaPropuesta: z.string().optional(), soportePropuesto: z.string().optional(), remanenteBanco: z.number().optional(),
+    modo: z.enum(["exactos", "remesa", "individuales"]).optional(), remanenteRemesa: z.number().nullish(),
     statementId: id.nullish(), versionDocumento: z.union([z.number().int().positive(), z.string()]).nullish(),
     ...avisoMcp,
     partidas: z.array(partidaMcp).optional(),
@@ -72,7 +76,9 @@ export type DetalleMcp = z.infer<typeof detalle>;
 export type AccesoMcp = z.infer<typeof acceso>;
 export type SesionAccesoMcp = { org: string; persona: string };
 export type SesionMcp = SesionAccesoMcp & { cuenta: string };
-export type DecisionMcp = { id: string; version: string; motivo: string; accion: "aprobar" | "rechazar" | "devolver" };
+export type DecisionMcp = { id: string; version: string; motivo: string; accion: "aprobar" | "rechazar" | "devolver";
+  revisionConfirmada?: true; paresConfirmados?: { linea: string; movimiento: string }[];
+};
 
 export class ErrorMcp extends Error {}
 
@@ -102,6 +108,12 @@ async function rpc({ org, cuenta }: SesionAccesoMcp & { cuenta?: string }, accio
 export async function leerBandeja(s: SesionMcp) {
   return bandeja.parse(await rpc(s, "bandeja"));
 }
+function acuseIncompleto({ resumen, acuse }: DetalleMcp) {
+  if (acuse?.estado !== "registrada") return false;
+  if (resumen.accion === "clasificar") return !acuse.revision;
+  return resumen.accion === "vinculos_individuales" && !numeroVinculos({ resumen, acuse });
+}
+
 function comprobar(s: SesionMcp, solicitud: string, respuesta: unknown, version?: string) {
   const propuesta = detalle.parse(respuesta);
   if (propuesta.id !== solicitud || propuesta.autor !== s.persona || propuesta.resumen.cuenta !== s.cuenta) {
@@ -110,6 +122,9 @@ function comprobar(s: SesionMcp, solicitud: string, respuesta: unknown, version?
   const a = propuesta.acuse;
   if ((version && propuesta.version !== version) || (a && (a.solicitud !== solicitud ||
       a.autor !== s.persona || a.responsable !== s.persona || a.version !== propuesta.version))) {
+    throw new Error("Actualiza la propuesta para comprobar el acuse.");
+  }
+  if (acuseIncompleto(propuesta)) {
     throw new Error("Actualiza la propuesta para comprobar el acuse.");
   }
   return propuesta;

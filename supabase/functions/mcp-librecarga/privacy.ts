@@ -28,7 +28,7 @@ const proposalFields = [
   "revision",
   "historica",
   "cierre",
-  "naturaleza",
+  "naturaleza", "naturalezaPropuesta", "soportePropuesto",
   "soporte",
   "aplicaciones",
   "statementId",
@@ -44,7 +44,7 @@ function partidaSegura(value: unknown) {
     "linea", "movimiento", "fecha", "fechaMovimiento", "importe", "importeBanco", "remanenteBanco",
     "remanenteAuxiliar", "version", "versionLinea", "versionSaldo", "disponible", "estadoConciliacion",
     "tipoRegistro", "elegible", "motivoElegibilidad", "referenciaCoincide", "cliente", "documentosTruncados",
-    "cobros", "coincideCobro", "ajusteElegible",
+    "cobros", "coincideCobro", "ajusteElegible", "estadoReferencia",
     "requiereAviso", "avisoId", "estadoAviso", "versionAviso",
   ]);
   const { documentos } = select(value, ["documentos"]);
@@ -68,6 +68,10 @@ function opciones(value: unknown) {
 }
 
 function lecturaEspecial(name: unknown, data: Data) {
+  if (name === "lc_preparar_clasificacion" || name === "lc_preparar_vinculos_individuales" ||
+    (name === "lc_estado" && ["clasificar", "vinculos_individuales"].includes(String(select(data.resumen, ["accion"]).accion)))) {
+    return propuestaSegura(data);
+  }
   return salidaTraspaso(name, data) ?? lecturaProveedor(name, data);
 }
 
@@ -186,6 +190,8 @@ export function oauthToolOutput(name: unknown, data: Data): Data {
       };
     case "lc_revisar_lote_cobros":
       return detalleLote(data);
+    case "lc_preparar_clasificacion":
+    case "lc_preparar_vinculos_individuales":
     case "lc_preparar_correccion_lote":
     case "lc_estado":
     case "lc_preparar":

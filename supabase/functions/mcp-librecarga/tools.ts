@@ -3,6 +3,7 @@ import { herramientasTraspaso } from "./traspaso.ts";
 import { herramientasLote } from "./lote.ts";
 import { z } from "npm:zod@4.6.7";
 import { herramientasRep } from "./rep.ts";
+import { herramientasIndividuales } from "./individuales.ts";
 import { herramientaVinculos } from "./vinculos.ts";
 
 const cuenta = z.uuid();
@@ -152,6 +153,7 @@ const tools = [
   ...herramientasTraspaso,
   ...herramientasLote,
   herramientaVinculos,
+  ...herramientasIndividuales,
   ...herramientasRep,
 ] as const;
 

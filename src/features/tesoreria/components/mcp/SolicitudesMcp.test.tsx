@@ -79,6 +79,77 @@ it("abrir el enlace permite revisar sin ejecutar y confirmar sólo la versión l
   expect(mock.rpc.mock.calls.filter(([, args]) => args.p_accion === "aprobar")).toHaveLength(1);
 });
 
+const lineaVerificada = {
+  ...propuesta.resumen, destino: null, documento: null, tercero: null, forma: null, metodo: null,
+  tipoCambio: null, saldoFinal: 12500, cartera: null, carteraFinal: null, naturaleza: "Por identificar",
+  soporte: "Por revisar", referencia: "", statementId: id, versionDocumento: 3,
+};
+const acuseRevision = { ...acuse, pago: null, movimiento: null, vinculo: null };
+
+it("propone naturaleza y soporte sin vincular, y requiere la revisión personal antes de guardar", async () => {
+  const datos = { ...propuesta, resumen: {
+    ...lineaVerificada, accion: "clasificar", naturalezaPropuesta: "Préstamo", soportePropuesto: "Orden bancaria",
+    remanenteBanco: 500,
+  } };
+  mock.rpc.mockResolvedValueOnce({ data: datos })
+    .mockResolvedValue({ data: { ...datos, acuse: { ...acuseRevision, revision: 43 } } });
+  setup();
+  const aprobar = await screen.findByRole("button", { name: "Guardar clasificación" });
+  expect(screen.getByText(/Clasificación propuesta/)).toHaveTextContent("Préstamo · Orden bancaria");
+  expect(screen.getByText(/Saldo del auxiliar/)).toHaveTextContent("MXN 12,500.00 → MXN 12,500.00");
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Vi el comprobante" } });
+  expect(aprobar).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(aprobar);
+  expect(await screen.findByText("Revisión 43")).toBeVisible();
+  expect(mock.rpc).toHaveBeenLastCalledWith("mcp_erp", { p_org: mock.org, p_accion: "aprobar",
+    p_datos: { cuenta, id, version: propuesta.version, motivo: "Vi el comprobante", revisionConfirmada: true } });
+});
+
+const pares = [{ linea: id, movimiento: cuenta }, { linea: mock.org, movimiento: mock.persona }];
+const individuales = { ...propuesta, resumen: {
+  ...lineaVerificada, accion: "vinculos_individuales", modo: "individuales", importe: 1000000, requiereAviso: false,
+  partidas: pares.map((par, i) => ({ ...par, fecha: "2026-10-12", fechaMovimiento: "2026-10-12",
+    importe: 500000, importeBanco: 500000, remanenteBanco: 0, remanenteAuxiliar: 0, elegible: true,
+    referenciaCoincide: false, referenciaBanco: "SPEI-" + (i + 1), referenciaMovimiento: null,
+    estadoReferencia: "incompleta", conceptoMovimiento: "Préstamo de socio",
+  })),
+} };
+const acusePares = { ...acuseRevision, vinculos: pares.map(par => ({ ...par, id: par.linea, importe: 500000 })) };
+
+it("dos depósitos iguales sin referencia cruzada exigen confirmar cada par y la revisión general", async () => {
+  mock.rpc.mockResolvedValueOnce({ data: individuales }).mockResolvedValue({ data: { ...individuales, acuse: acusePares } });
+  setup();
+  const aprobar = await screen.findByRole("button", { name: "Confirmar vínculos individuales" });
+  expect(screen.getAllByText(/Referencia no comprobada/)).toHaveLength(2);
+  expect(screen.queryByText(/Referencia distinta/)).toBeNull();
+  expect(screen.getByText(/SPEI-2/)).toHaveTextContent(mock.org);
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Cotejé ambas transferencias" } });
+  fireEvent.click(screen.getByRole("checkbox", { name: /Revisé la evidencia/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /del par 2/ }));
+  expect(aprobar).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: /del par 1/ }));
+  expect(aprobar).toBeEnabled();
+  fireEvent.click(aprobar);
+  expect(await screen.findByText("2 vínculos registrados")).toBeVisible();
+  expect(mock.rpc).toHaveBeenLastCalledWith("mcp_erp", { p_org: mock.org, p_accion: "aprobar", p_datos: {
+    cuenta, id, version: propuesta.version, motivo: "Cotejé ambas transferencias", revisionConfirmada: true, paresConfirmados: pares,
+  } });
+});
+
+it("la comprobación de acuse reinicia la selección y un recibo parcial nunca confirma el conjunto", async () => {
+  mock.rpc.mockResolvedValue({ data: individuales });
+  setup();
+  const par = await screen.findByRole("checkbox", { name: /del par 1/ });
+  fireEvent.click(par);
+  expect(par).toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Actualizar y comprobar acuse" }));
+  await waitFor(() => expect(mock.rpc).toHaveBeenCalledTimes(2));
+  expect(par).not.toBeChecked();
+  mock.rpc.mockResolvedValue({ data: { ...individuales, acuse: { ...acusePares, vinculos: acusePares.vinculos.slice(0, 1) } } });
+  await expect(leerPropuesta({ org: mock.org, persona: mock.persona, cuenta }, id)).rejects.toThrow(/comprobar el acuse/);
+});
+
 it("separa la propuesta registrada en Tesorería de la referencia contable durante la pausa", async () => {
   mock.rpc.mockResolvedValue({ data: {
     ...propuesta, acuse, puente: { estado: "paused", pausa: true, entrega: "approved", poliza: "ING-273" },

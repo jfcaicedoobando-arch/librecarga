@@ -1884,6 +1884,13 @@
       "when": 1798574978604,
       "tag": "0268_comprobacion_aplicacion_0267",
       "breakpoints": true
+    },
+    {
+      "idx": 269,
+      "version": "7",
+      "when": 1798575600000,
+      "tag": "0269_mcp_revision_individual",
+      "breakpoints": true
     }
   ]
 }

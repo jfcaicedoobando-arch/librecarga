@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.160] - 2026-12-29
+
+- **Tesorería.** Los apuntes de igual importe muestran su identificador y hora de captura. La revisión distingue una referencia ausente de una distinta, reconoce los préstamos vinculados y evita advertencias al deshacer el reparto.
+- **MCP.** Se pueden proponer clasificaciones y vínculos individuales. Cada propuesta requiere revisión y aprobación en LibreCarga antes de aplicarse.
+
 ## [13.824.159] - 2026-12-29
 
 - **Facturación y MCP.** La vista previa de sustitución consulta al SAT la vigencia del REP original y muestra si se puede cancelar, el estado de una solicitud de cancelación y la hora de consulta. Se puede volver a consultar sin modificar el pago, el comprobante ni la conciliación. Si el SAT no responde, la vigencia queda por verificar.

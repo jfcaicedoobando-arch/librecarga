@@ -1,5 +1,17 @@
 # Conectar un asistente MCP a LibreCarga
 
+## Clasificar una línea y vincular apuntes individuales
+
+Estas herramientas sólo preparan propuestas. Se necesita permiso de preparación. La persona titular decide en **Tesorería → Conciliación bancaria → Propuestas de IA** dentro de los 30 minutos de vigencia o antes de que venza su acceso.
+
+1. Ubica el renglón de un estado verificado. Conserva `cuenta`, `statementId`, `version` y el identificador de la línea. Comprueba la empresa, la moneda, la fecha y el sentido del importe.
+2. Para registrar su naturaleza, usa `lc_preparar_clasificacion` con esos datos, `linea`, `naturaleza`, `soporte`, `motivo` y una `clave` UUID nueva. Si es un préstamo de socio, elige **Préstamo**. Usa **Orden bancaria** únicamente si existe ese comprobante. Nunca declares un contrato inexistente. Cada propuesta cubre una línea y conserva los saldos y vínculos. Una aclaración abierta, un traspaso o una revisión histórica requieren el flujo correspondiente.
+3. Tras la revisión personal y el acuse, vuelve a leer el estado y las posibilidades en `lc_detalle_operativo`. Confirma qué apunte corresponde a cada transferencia. Si falta una referencia o hay varias opciones del mismo importe, solicita a la persona los identificadores de cada par. El orden, la hora de captura y el importe por sí solos no prueban la correspondencia. Si persiste la duda, detente.
+4. Usa `lc_preparar_vinculos_individuales` con una nueva `clave`, `cuenta`, `statementId`, `version`, `motivo` y `partidas`. Cada elemento contiene únicamente `linea` y `movimiento`. Se permiten de 1 a 10 parejas del mismo sentido, sin repetir identificadores. Cada pareja debe coincidir en fecha e importe completo y estar disponible. Se bloquean referencias contradictorias, lotes, traspasos y aplicaciones parciales. Para repartir un solo depósito entre varios apuntes usa `lc_preparar_vinculos` con el flujo de remesa y su aviso cuando corresponda.
+5. En el enlace de revisión comprueba cada pareja, marca sus confirmaciones y escribe el motivo de tu decisión. Si un par es incorrecto, devuelve la propuesta completa. Al aprobar se verifican de nuevo todas las líneas y movimientos en una sola transacción. Consulta el acuse de cada vínculo mediante `lc_estado` con el `id` de la propuesta y verifica los remanentes. Si se pierde la respuesta, recupera ese intento antes de preparar otro.
+
+El motivo debe tener de 10 a 400 caracteres. Usa la misma clave sólo para recuperar el mismo intento sin cambiar los datos. Ninguna de las dos herramientas crea movimientos, emite pagos, genera pólizas ni reanuda envíos a LibrePaq.
+
 ## Traspasos históricos entre cuentas propias
 
 Documenta sólo traspasos que ya ocurrieron entre cuentas BBVA propias en USD y MXN. Se cotejan el cargo E62 y el abono E57 de estados verificados, con fecha y referencia coincidentes. MCP permite consultarlos y preparar propuestas. La autorización, el rechazo y la reversión se hacen en LibreCarga. El registro no envía dinero.
