@@ -49,7 +49,7 @@ describe("useRegistrarAnticipoDefaults · T/C por fecha del anticipo", () => {
   it("sugiere el T/C de esa fecha y lo dice en el hint", () => {
     const { result, setValue } = montar("2026-08-01", undefined);
     expect(setValue).toHaveBeenCalledWith("tipoCambioUsd", 17.1, expect.anything());
-    expect(result.current.tcHint).toMatch(/DOF del 2026-08-01/);
+    expect(result.current.tcHint).toMatch(/catálogo para el 2026-08-01/);
   });
 
   it("re-sugiere al cambiar la fecha si el valor venía de la sugerencia", () => {
@@ -74,6 +74,6 @@ describe("useRegistrarAnticipoDefaults · T/C por fecha del anticipo", () => {
   it("sin DOF publicado invita a capturarlo a mano", () => {
     tcMock.mockReturnValue({ data: null });
     const { result } = montar("2026-08-01", undefined);
-    expect(result.current.tcHint).toMatch(/Sin tipo de cambio DOF/);
+    expect(result.current.tcHint).toMatch(/Sin tipo de cambio/);
   });
 });

@@ -1,17 +1,5 @@
-/**
- * exchange-rates — TC de Publicación DOF USD/EUR → MXN (Art. 20 CFF).
- *
- * v13.166.0: reemplaza Frankfurter.app por la API SIE de Banxico.
- * v13.205.5: la Publicación DOF de HOY es el FIX (SF43718) del último día hábil
- *            ANTERIOR a hoy; se consulta un rango de 10 días y se filtra.
- * v13.303.44 (FIX-10): el fallback nunca se usa en flujos fiscales.
- * v13.335.0: la lógica de Banxico vive en `_shared/banxicoDof.ts` (compartida
- *            con el cron `tc-dof-diario`) y ahora se lee PRIMERO la tabla
- *            interna `tipos_cambio_dof`; sólo si el día no está registrado se
- *            llama a Banxico.
- *
- * Contrato de respuesta invariante: `{ usdMxn, eurMxn|null, eur_es_fallback? }`.
- */
+/** USD = publicación anterior SIDOF 158. EUR se consulta por separado en Banxico. */
+import { publicacionUsdFiscal, type FilaUsd } from "../_shared/publicacionUsdFiscal.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { handlePreflight } from "../_shared/cors.ts";
 import { jsonResponse } from "../_shared/response.ts";
@@ -67,7 +55,8 @@ interface Rates {
   es_fallback?: false;
   /** EF-04: true cuando el EUR no vino de Banxico/tabla (fallback parcial). */
   eur_es_fallback?: boolean;
-  origen?: "tabla" | "banxico";
+  origen?: "tabla" | "sidof";
+  fuente: "sidof_158" | "manual";
 }
 
 let cacheHoyRef: { rates: Rates; expiresAt: number } | null = null;
@@ -152,7 +141,7 @@ export function msHastaMedianocheMx(now: Date): number {
 
 /**
  * Lee el TC ya registrado por el cron en `tipos_cambio_dof`. Devuelve `null`
- * si no hay renglón para esa fecha (o si la consulta falla) para caer a Banxico.
+ * si no hay renglón para esa fecha (o si la consulta falla) para consultar directamente SIDOF.
  */
 export async function leerTcDeTabla(fechaIso: string): Promise<Rates | null> {
   try {
@@ -164,26 +153,32 @@ export async function leerTcDeTabla(fechaIso: string): Promise<Rates | null> {
     });
     const { data, error } = await admin
       .from("tipos_cambio_dof")
-      .select("fecha, usd_mxn, eur_mxn, fecha_publicacion_usd")
+      .select("fecha, usd_mxn, eur_mxn, fecha_publicacion_usd, origen, fuente")
       .eq("fecha", fechaIso)
       .maybeSingle();
     if (error || !data) return null;
-    const usdMxn = Number(data.usd_mxn);
-    if (!Number.isFinite(usdMxn) || usdMxn <= 0) return null;
-    const eur = Number(data.eur_mxn);
-    const eurValido = Number.isFinite(eur) && eur > 0;
-    return {
-      usdMxn,
-      // EF-04: EUR ausente ⇒ null + flag; jamás FALLBACK.eurMxn con es_fallback:false.
-      eurMxn: eurValido ? eur : null,
-      fechaAplicada: data.fecha_publicacion_usd ?? undefined,
-      es_fallback: false,
-      eur_es_fallback: !eurValido,
-      origen: "tabla",
-    };
+    return interpretarFila(data, fechaIso);
   } catch {
     return null;
   }
+}
+
+/** Una captura manual puede servir de referencia, pero carece de fecha de publicación automática. */
+export function interpretarFila(data: FilaUsd & { eur_mxn: number | null }, fechaIso: string): Rates | null {
+  if (data.fecha !== fechaIso || !Number.isFinite(data.usd_mxn) || data.usd_mxn <= 0) return null;
+  const publicacion = publicacionUsdFiscal(data, fechaIso);
+  if (!publicacion && data.origen !== "manual") return null;
+  const eur = Number(data.eur_mxn);
+  const eurValido = Number.isFinite(eur) && eur > 0;
+  return {
+    usdMxn: data.usd_mxn,
+    eurMxn: eurValido ? eur : null,
+    fechaAplicada: publicacion ?? undefined,
+    fuente: publicacion ? "sidof_158" : "manual",
+    es_fallback: false,
+    eur_es_fallback: !eurValido,
+    origen: "tabla",
+  };
 }
 
 /** Lee el caché correspondiente (hoy con TTL corto, histórico inmutable). */
@@ -245,12 +240,6 @@ async function manejarExchangeRates(req: Request): Promise<Response> {
   const sellar = <T extends Record<string, unknown>>(r: T) => conFechaSolicitada(r, fechaSolicitada);
 
 
-  const enCache = buscarEnCache(esHoy, key);
-  if (enCache) {
-    log.finish(200, enCache.motivo, { payload: enCache.rates });
-    return jsonResponse(sellar(enCache.rates));
-  }
-
   const guardarCache = (rates: Rates) => guardarEnCache(rates, esHoy, key, fechaIso);
 
 
@@ -259,12 +248,18 @@ async function manejarExchangeRates(req: Request): Promise<Response> {
   // la tabla con la fecha de "mañana" entre 18:00 y 23:59 CST.
   const deTabla = await leerTcDeTabla(fechaIso);
   if (deTabla) {
-    guardarCache(deTabla);
     log.finish(200, "rates_ok_tabla", { payload: deTabla });
     return jsonResponse(sellar(deTabla));
   }
 
-  // 2) Banxico en vivo — R3 · P3: endpoint PÚBLICO; sin freno, un atacante
+  // El catálogo prevalece incluso si se capturó una excepción después de una consulta externa.
+  const enCache = buscarEnCache(esHoy, key);
+  if (enCache) {
+    log.finish(200, enCache.motivo, { payload: enCache.rates });
+    return jsonResponse(sellar(enCache.rates));
+  }
+
+  // 2) SIDOF y Banxico en vivo — R3 · P3: endpoint PÚBLICO; sin freno, un atacante
   // iterando `?fecha=` distintas (que saltan el caché) agota la cuota del
   // token SIE. Rate limit persistente por IP + global (fail-CLOSED, patrón
   // EC-3 de _shared/ratelimit.ts) sólo en el camino que pega a Banxico: los
@@ -284,11 +279,6 @@ async function manejarExchangeRates(req: Request): Promise<Response> {
   }
 
   const token = Deno.env.get("BANXICO_SIE_TOKEN");
-  if (!token) {
-    console.warn("exchange-rates: BANXICO_SIE_TOKEN no configurado — usando fallback");
-    log.finish(200, "rates_no_token_fallback", { payload: FALLBACK });
-    return jsonResponse(sellar(FALLBACK));
-  }
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
@@ -298,7 +288,7 @@ async function manejarExchangeRates(req: Request): Promise<Response> {
       fetchUsdDof(token, ctrl.signal, fecha),
       fetchEurBanxico(token, ctrl.signal, fecha, esHoy),
     ]);
-    if (usd.tc == null) {
+    if (usd.tc == null || !usd.fechaAplicada) {
       log.finish(200, "rates_fallback_usd_missing", { payload: FALLBACK });
       return jsonResponse(sellar(FALLBACK));
     }
@@ -309,7 +299,8 @@ async function manejarExchangeRates(req: Request): Promise<Response> {
       fechaAplicada: usd.fechaAplicada,
       es_fallback: false,
       eur_es_fallback: eurMxn == null,
-      origen: "banxico",
+      origen: "sidof",
+      fuente: "sidof_158",
     };
     guardarCache(rates);
     log.finish(200, esHoy ? "rates_ok_hoy" : "rates_ok_historico", { payload: rates });

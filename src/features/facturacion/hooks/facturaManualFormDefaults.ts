@@ -9,7 +9,8 @@ import type { DatosFiscalesValue } from "@/features/facturacion/components/Factu
 import { validarUsoCfdiIngreso } from "@/lib/financial/usoCfdiFiscal";
 
 /**
- * Serie oficial por moneda. La numeración fiscal es responsabilidad del sistema
+ * Serie de folios por moneda, independiente de la fuente de tipo de cambio.
+ * La numeración fiscal es responsabilidad del sistema
  * — nunca se deja al usuario porque contamina folios (ver v13.301.58).
  */
 export function serieForMoneda(m: DatosFiscalesValue["moneda"]): string {

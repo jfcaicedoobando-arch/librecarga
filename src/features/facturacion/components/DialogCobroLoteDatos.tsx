@@ -11,6 +11,7 @@ import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { referenciaTcLote } from "@/lib/financial/tcPar";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { hoyMx } from "@/lib/date/hoyMx";
 import { FORMAS_COBRO_SAT } from "../domain/formaPagoCobro";
@@ -40,7 +41,7 @@ interface Props {
   total: string;
   onTotal: (v: number) => void;
   saldoTotal: number;
-  tcDof: { usdMxn: number; eurMxn: number | null; fecha: string } | null;
+  tcDof: { usdMxn: number; eurMxn: number | null; fecha: string; publicacionUsd?: string; fuente?: string } | null;
   formaPago: string;
   onFormaPago: (v: string) => void;
   cuentaId: string;
@@ -79,7 +80,7 @@ function AvisoCuentas({ moneda, consulta, vacio }: { moneda: string; consulta?: 
 export function DialogCobroLoteDatos(p: Props) {
   // Ola 5 · RG4-11: el hint nombra la moneda real del TC mostrado.
   const tcValor = p.moneda === "EUR" ? p.tcDof?.eurMxn : p.tcDof?.usdMxn;
-  const hintTc = p.tcDof && tcValor ? ` · TC DOF ${p.moneda} ${tcValor} (${formatDate(p.tcDof.fecha)})` : "";
+  const hintTc = p.tcDof && tcValor ? ` · ${referenciaTcLote(p.moneda, tcValor, p.tcDof)}` : "";
   // Ola 11 · RFE-03 (patrón FE-01): lote extranjero sin TC → aviso explícito.
   const tcFaltante = p.moneda !== "MXN" && !tcValor;
   return (

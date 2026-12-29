@@ -1835,6 +1835,13 @@
       "when": 1798561102377,
       "tag": "0261_comprobacion_aplicacion_0260",
       "breakpoints": true
+    },
+    {
+      "idx": 262,
+      "version": "7",
+      "when": 1798561367605,
+      "tag": "0262_publicacion_dof_usd",
+      "breakpoints": true
     }
   ]
 }

@@ -2,10 +2,7 @@
  * Registrar pago a factura del cliente.
  * Migrado a `FormDialogShell` (v13.120.0).
  *
- * Fase 5 (Proforma → Factura): cuando la factura está timbrada y es **PPD**,
- * tras registrar el pago se dispara automáticamente el timbrado del REP
- * (Recibo Electrónico de Pago) vía `emitirRep`. La lógica de submit + auto-REP
- * vive en `useRegistrarPagoSubmit` para mantener este componente delgado.
+ * `useRegistrarPagoSubmit` gestiona el cobro y el REP de facturas PPD timbradas.
  */
 import { useMemo, useState } from "react";
 import { ArrowDownToLine } from "lucide-react";
@@ -27,6 +24,12 @@ import { derivarEstadoPago } from "../domain/registrarPagoDerivados";
 import { ERROR_FORMA_COBRO } from "../domain/formaPagoCobro";
 import { pagoClienteSucio } from "./registrarPagoDirty";
 import type { Moneda } from "@/types/db";
+
+function useTasaPago(fecha: string, open: boolean, invalida: boolean) {
+  const enabled = open && !invalida && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && fecha <= todayLocalISO();
+  const consulta = useExchangeRates(fecha, { enabled });
+  return enabled ? consulta.data : undefined;
+}
 
 interface Factura {
   id: string;
@@ -81,14 +84,9 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
   });
   const [fechaInvalida, setFechaInvalida] = useState(false);
 
-  // B-03: el pago puede tener fecha PASADA (`fecha` es editable); valuarlo con el
-  // TC de hoy distorsiona el importe aplicado. Se pide el DOF de esa fecha.
-  const { data: rates } = useExchangeRates(
-    /^\d{4}-\d{2}-\d{2}$/.test(values.fecha) ? values.fecha : undefined,
-  );
-
   const cargando = [cargandoSaldo, cargandoPagos, cargandoNotas].some(Boolean);
-  const { clientRequestIdRef, baseline } = useRegistrarPagoInit(open, factura, saldo, setValues, cargando);
+  const inicio = useRegistrarPagoInit(open, factura, saldo, setValues, cargando);
+  const rates = useTasaPago(values.fecha, !!inicio, fechaInvalida);
 
   if (!factura) return null;
 
@@ -120,10 +118,10 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
   const cuentaInvalida = Boolean(values.cuentaBancariaId) && !(cuentas.data ?? []).some(
     (c) => c.id === values.cuentaBancariaId && c.moneda === values.moneda && c.activa !== false,
   );
-  const bloqueado = invalido || cuentaInvalida || fechaInvalida;
+  const bloqueado = [!inicio, cargando, invalido, cuentaInvalida, fechaInvalida].some(Boolean);
   const handleGuardar = (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (bloqueado || isPending || timbrandoRep) return; // FE-03: defensa en el handler, no sólo botón deshabilitado
+    if (!inicio || bloqueado || isPending || timbrandoRep) return;
     submit({
       facturaId: factura.id,
       facturaNumero: factura.numero,
@@ -136,7 +134,7 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
       referencia: values.referencia,
       notas: values.notas,
       cuentaBancariaId: values.cuentaBancariaId || null,
-      clientRequestId: clientRequestIdRef.current,
+      clientRequestId: inicio.clientRequestId,
       esPpdTimbrada,
     });
   };
@@ -146,7 +144,7 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
       consultas={{ cargandoSaldo, cargandoPagos, cargandoNotas, saldoServidor }} />
   );
 
-  const isDirty = pagoClienteSucio(values, baseline);
+  const isDirty = pagoClienteSucio(values, inicio?.baseline ?? null);
 
   const ocupado = isPending || timbrandoRep;
   const footer = (
@@ -174,7 +172,7 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
       busy={ocupado}
     >
       {/* `<form>` real: Enter en cualquier campo guarda el pago vía `form={FORM_ID}`. */}
-      <form id={FORM_ID} noValidate onSubmit={handleGuardar} className="space-y-5">
+      <form id={FORM_ID} hidden={!inicio} noValidate onSubmit={handleGuardar} className="space-y-5">
         <PagoFormFields values={values} onChange={handleChange} consultaCuentas={cuentas} tc={{ monedaFactura: factura.moneda, saldo, rates }} onInvalidChange={setFechaInvalida} />
         {formaPagoInvalida && <p role="alert" className="text-label text-destructive">{ERROR_FORMA_COBRO}</p>}
         <NotasPago

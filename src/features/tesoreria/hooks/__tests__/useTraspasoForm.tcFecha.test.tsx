@@ -45,6 +45,13 @@ describe("useTraspasoForm · tipo de cambio vs fecha", () => {
     expect(result.current.tcEsManual).toBe(false);
   });
 
+  it("quita la sugerencia de otra fecha cuando falta el registro nuevo", async () => {
+    const { result } = montar();
+    await waitFor(() => expect(result.current.state.tcQuote).toBe(18));
+    act(() => result.current.setField("fecha", "2026-06-12"));
+    expect(result.current.state.tcQuote).toBe(0);
+  });
+
   it("conserva el tipo de cambio capturado a mano al mover la fecha", async () => {
     const { result } = montar();
     await waitFor(() => expect(result.current.state.tcQuote).toBeCloseTo(18, 4));

@@ -28,6 +28,28 @@ function formularioValido() {
 beforeEach(() => vi.clearAllMocks());
 
 describe("AUD51: prevalidación forma/método de factura manual", () => {
+  it("no reutiliza un TC al cambiar de día en México o de divisa", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-10-01T05:59:00Z"));
+      const { result, rerender } = formularioValido();
+      act(() => result.current.updateFiscal({ moneda: "USD", tipoCambio: 18 }));
+      expect(result.current.fiscal.fechaEmision).toBe("2026-09-30");
+      expect(result.current.puedeGuardar).toBe(true);
+      vi.setSystemTime(new Date("2026-10-01T06:01:00Z"));
+      rerender();
+      expect(result.current.fiscal.fechaEmision).toBe("2026-10-01");
+      expect(result.current.puedeGuardar).toBe(false);
+      act(() => result.current.updateFiscal({ tipoCambio: 19 }));
+      expect(result.current.puedeGuardar).toBe(true);
+      act(() => result.current.updateFiscal({ moneda: "EUR" }));
+      expect(result.current.fiscal.tipoCambio).toBe(0);
+      expect(result.current.puedeGuardar).toBe(false);
+      act(() => result.current.updateFiscal({ moneda: "MXN" }));
+      expect(result.current.fiscal.tipoCambio).toBe(1);
+    } finally { vi.useRealTimers(); }
+  });
+
   it("PPD/99 es válido; cambiar a PUE exige elegir una forma real", async () => {
     const { result } = formularioValido();
     expect(result.current.puedeTimbrar).toBe(true);

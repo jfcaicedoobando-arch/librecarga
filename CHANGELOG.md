@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+## [13.824.153] - 2026-12-29
+
+- **Tipo de cambio USD.** La referencia automática usa la última publicación del Diario Oficial anterior a la operación. El historial distingue la fecha de publicación, el día de aplicación y las capturas manuales. Se corrigen las referencias automáticas del 30 de junio al 29 de diciembre de 2026 sin modificar comprobantes ni pagos.
+- **Facturación y MCP.** La vista previa de sustitución del REP comprueba la fuente y el día del cobro. Si falta la publicación aplicable, solicita soporte antes de continuar.
+- **Tesorería y proveedores.** Las sugerencias de tipo de cambio siguen la fecha elegida y distinguen las estimaciones de las referencias para documentos y pagos.
+
 ## [13.824.152] - 2026-12-29
 
 - **Compras.** Permite cotejar documentos duplicados y reasignar a otro embarque una factura liquidada por ajuste. La revisión muestra el costo, los conocimientos de embarque, los contenedores y el ajuste que se conserva.

@@ -33,13 +33,13 @@ describe("TC efectivo de la nota de crédito de proveedor", () => {
     expect(consultar).not.toHaveBeenCalled();
   });
 
-  it("bloquea mientras carga DOF y conserva su fecha de publicación", async () => {
+  it("bloquea mientras carga DOF y conserva la fecha del registro", async () => {
     const carga = diferido<TcDofVigente | null>();
     consultar.mockReturnValue(carga.promise);
     const { result } = renderHook(() => useNcProveedorTipoCambio(opciones), { wrapper: createWrapper() });
     expect(result.current.disponible).toBe(false);
     expect(result.current.aviso).toMatch(/Consultando/);
-    expect(consultar).toHaveBeenCalledWith("2026-10-03");
+    expect(consultar).toHaveBeenCalledWith("2026-10-03", "fiscal");
     await act(async () => carga.resolver(dof));
     await waitFor(() => expect(result.current).toMatchObject({
       tipoCambio: 18.1903, disponible: true, fuente: "dof", fechaDof: "2026-10-02", aviso: null,
@@ -52,7 +52,7 @@ describe("TC efectivo de la nota de crédito de proveedor", () => {
     await waitFor(() => expect(result.current.aviso).toMatch(/No se pudo consultar/));
     expect(result.current).toMatchObject({ tipoCambio: null, disponible: false });
     expect(consultar).toHaveBeenCalledTimes(1);
-    expect(consultar).toHaveBeenCalledWith("2026-10-03");
+    expect(consultar).toHaveBeenCalledWith("2026-10-03", "fiscal");
   });
 
   it.each([

@@ -32,7 +32,7 @@ export function useFacturaFormState(initialEmbarqueAdHoc?: EmbarqueSeleccionado 
     setTcOrigen("dof");
     setTcFechaAplicada(r.fechaAplicada);
     if (errors.tc) setErrors((e) => ({ ...e, tc: undefined }));
-  });
+  }, values);
   const total = useMemo(() => calcularTotal(values), [values]);
   const tcDofRef = useRef(tcDof);
   const tcOrigenRef = useRef(tcOrigen);

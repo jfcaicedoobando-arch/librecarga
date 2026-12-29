@@ -12,7 +12,7 @@ import { notifyError } from "@/lib/ui/appFeedback";
 import { parseMonto } from "@/lib/format/parseMonto";
 import { useTcDofPorFecha } from "@/features/catalogos/hooks";
 import { useAplicarAnticipo } from "@/features/anticipos-proveedor/hooks/useAnticipoProveedorMutations";
-import { calcularTopeAplicable } from "@/features/anticipos-proveedor/domain/topeAplicacionAnticipo";
+import { calcularTopeAplicable, tasaAplicacion } from "@/features/anticipos-proveedor/domain/topeAplicacionAnticipo";
 import { validarMontoAplicacion } from "@/features/anticipos-proveedor/domain/validarMontoAplicacion";
 import { evaluarDesajusteEmbarque } from "@/features/anticipos-proveedor/domain/avisoEmbarqueAnticipo";
 import { ordenarAnticiposPorEmbarque } from "@/features/anticipos-proveedor/domain/ordenAnticiposPorEmbarque";
@@ -52,7 +52,8 @@ export function useAplicarAnticipoDesdeFactura({
   // MNY P1.3: el monto se captura en la moneda del ANTICIPO. El tope se calcula
   // convirtiendo el saldo de la factura con el DOF de la fecha de aplicación
   // (misma paridad que usa el servidor); sin paridad no se sugiere ni se acepta.
-  const { data: tcDof } = useTcDofPorFecha(fecha);
+  const { data: fila } = useTcDofPorFecha(fecha, true);
+  const tcDof = tasaAplicacion(fila);
   const tope = useMemo(
     () =>
       calcularTopeAplicable({
@@ -60,7 +61,7 @@ export function useAplicarAnticipoDesdeFactura({
         monedaAnticipo: anticipo?.moneda ?? monedaFactura,
         saldoFactura,
         monedaFactura,
-        tc: tcDof ?? null,
+        tc: tcDof,
       }),
     [anticipo, monedaFactura, saldoFactura, tcDof],
   );
@@ -146,7 +147,7 @@ export function useAplicarAnticipoDesdeFactura({
 
   return {
     anticipoId, setAnticipoId, monto, setMonto, fecha, setFecha,
-    anticipo, anticiposOrdenados, montoNum, tope, tcDof: tcDof ?? null,
+    anticipo, anticiposOrdenados, montoNum, tope, tcDof,
     excedeTope, desajuste, fechaMinima, errorFecha,
     isPending: aplicar.isPending, handleOpenChange, onSubmit,
   };

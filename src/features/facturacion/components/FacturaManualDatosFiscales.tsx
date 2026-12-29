@@ -5,8 +5,7 @@
  * v13.312.27 (QW5 Tanda 2):
  * - Se agrega EUR como moneda soportada (multi-moneda manual).
  * - Botón "Traer TC DOF" al lado del input `tipo_cambio`, sólo visible cuando
- *   `moneda ∈ {USD, EUR}`. Reutiliza `useBanxicoTipoCambio`, que ya conoce
- *   ambas series (SF43718 para USD, SF46410 para EUR).
+ *   `moneda ∈ {USD, EUR}`. Consulta por día de emisión con `useBanxicoTipoCambio`.
  */
 import { UsoCfdiIngresoSelect } from "./UsoCfdiIngresoSelect";
 import { Input } from "@/components/ui/input";
@@ -147,7 +146,7 @@ export function FacturaManualDatosFiscales({ value, onChange, diasReadonly, dias
             className="text-right"
           />
           {requiereTc && (
-            <Hint label={`Traer TC DOF Banxico (${value.moneda}/MXN)`}>
+            <Hint label={`Consultar tipo de cambio (${value.moneda}/MXN)`}>
               <span className="inline-flex" tabIndex={traerTc.isPending ? 0 : undefined}>
                 <Button
                   type="button"
@@ -156,7 +155,7 @@ export function FacturaManualDatosFiscales({ value, onChange, diasReadonly, dias
                   className="shrink-0 px-2"
                   onClick={() => traerTc.mutate()}
                   disabled={traerTc.isPending}
-                  aria-label={`Traer TC DOF Banxico (${value.moneda}/MXN)`}
+                  aria-label={`Consultar tipo de cambio (${value.moneda}/MXN)`}
                 >
                   {traerTc.isPending
                     ? <Loader2 className="h-4 w-4 animate-spin" />
@@ -169,8 +168,7 @@ export function FacturaManualDatosFiscales({ value, onChange, diasReadonly, dias
         {requiereTc && (
           <p className="text-label text-muted-foreground">
             {ayudaTcContraMxn(value.moneda) ? `${ayudaTcContraMxn(value.moneda)} ` : ""}
-            Al guardar, el sistema fija el tipo de cambio DOF de la fecha de emisión:
-            el valor capturado puede ser reemplazado.
+            Al guardar, el sistema puede reemplazar el valor capturado con la tasa aplicable en la fecha de emisión.
           </p>
         )}
 

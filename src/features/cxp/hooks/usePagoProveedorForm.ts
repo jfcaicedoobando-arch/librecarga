@@ -40,7 +40,7 @@ export function usePagoProveedorForm(
   const {
     fecha, setFecha, monto, setMonto, setMontoManual, montoCapturado, moneda, setMoneda, tc, setTc,
     metodo, setMetodo, referencia, setReferencia, notas, setNotas,
-    diffMxn, setDiffMxn, cuentaId, setCuentaId, pagoEditarId, valoresIniciales,
+    diffMxn, setDiffMxn, cuentaId, setCuentaId, pagoEditarId, valoresIniciales, camposListos,
   } = usePagoProveedorCampos(factura, open, today, pagoEditar);
 
 
@@ -102,7 +102,9 @@ export function usePagoProveedorForm(
   const {
     tcDof, cargandoTcDof, setTcManual, setDiffManual, aplicarTcDof,
   } = usePagoTcDof({
-    open, fecha, showTc, tc, setTc, diffMxn, setDiffMxn, esUsdPagadoEnMxn,
+    // La moneda inicial sólo se conoce tras precargar la factura y el pago.
+    // Restaurarla no es un cambio de par solicitado por el usuario.
+    open: camposListos, fecha, showTc, tc, setTc, diffMxn, setDiffMxn, esUsdPagadoEnMxn,
     montoEnMonedaFactura, tcFactura: tcValido(factura?.tipo_cambio_usd), tcNum,
     pagoEditarId, monedaDelPar,
   });

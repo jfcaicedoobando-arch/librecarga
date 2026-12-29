@@ -97,7 +97,7 @@ export function TipoCambioCotizacionCard({ value, onChange, monedaCanonica }: Pr
           </div>
           <p className="text-body-sm text-muted-foreground tabular-nums">
             {dof?.usdMxn
-              ? `DOF ${formatTipoCambio(dof.usdMxn)} publicado el ${formatDate(dof.fecha)}.`
+              ? `TC del catálogo para ${formatDate(dof.fecha)} · ${formatTipoCambio(dof.usdMxn)}.`
               : "No hay tipo de cambio DOF disponible; captúralo manualmente."}
           </p>
         </div>

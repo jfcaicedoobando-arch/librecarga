@@ -133,6 +133,33 @@ describe("61: cierre de Registrar pago conserva captura hasta descartar", () => 
 
 
 describe("AUD88/91: formulario de cobro", () => {
+  it.each([false, true])("espera la captura de la factura nueva antes de enviar, cierre previo %s", (cerrar) => {
+    const dialogo = (id: string, open = true) => <TooltipProvider>
+      <DialogRegistrarPago open={open} factura={{ ...factura, id, moneda: "USD" }} onOpenChange={vi.fn()} />
+    </TooltipProvider>;
+    const vista = render(dialogo("anterior"));
+    fireEvent.change(screen.getByLabelText("Tipo de cambio del pago"), { target: { value: "18.1903" } });
+    capturar();
+    if (cerrar) vista.rerender(dialogo("anterior", false));
+
+    mocks.saldo = undefined;
+    mocks.cargandoSaldo = true;
+    vista.rerender(dialogo("nueva"));
+    const guardar = screen.getByRole("button", { name: "Registrar pago" });
+    expect(guardar).toBeDisabled();
+    fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
+    expect(mocks.submit).not.toHaveBeenCalled();
+
+    mocks.saldo = 72;
+    mocks.cargandoSaldo = false;
+    vista.rerender(dialogo("nueva"));
+    expect(screen.getByLabelText("Tipo de cambio del pago")).toHaveValue("20");
+    fireEvent.click(guardar);
+    expect(mocks.submit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      facturaId: "nueva", monto: 72, tipoCambio: 20, referencia: "", clientRequestId: expect.any(String),
+    }));
+  });
+
   it("muestra valuación MXN aunque el pago y la factura sean USD", async () => {
     montar("USD");
     await waitFor(() => expect(screen.getByLabelText("Tipo de cambio del pago")).toHaveValue("20"));

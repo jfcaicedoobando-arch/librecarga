@@ -24,6 +24,13 @@ function fmtTc(valor: number | null): string {
 }
 
 
+/** Las filas anteriores a SIDOF podían guardar la determinación FIX. */
+function publicacionUsd(fila: TipoCambioDof): string {
+  if (fila.origen === "manual") return "No corresponde";
+  const dia = fila.fecha_publicacion_usd;
+  return fila.fuente === "sidof_158" && dia && dia < fila.fecha ? formatDate(dia) : "Sin verificar";
+}
+
 export default function TabTipoCambioDof() {
   const { data: historial = [], isLoading, isError, error, refetch, isFetching } = useHistorialTcDof(90);
   const upsert = useUpsertTcDofManual();
@@ -50,7 +57,8 @@ export default function TabTipoCambioDof() {
 
   const columns: ColumnDef<TipoCambioDof, unknown>[] = useMemo(
     () => defineColumns<TipoCambioDof>([
-      { id: "fecha", header: "Fecha", cell: ({ row }) => formatDate(row.original.fecha) },
+      { id: "fecha", header: "Aplica el", cell: ({ row }) => formatDate(row.original.fecha) },
+      { id: "publicacion", header: "Publicación DOF · USD", cell: ({ row }) => publicacionUsd(row.original) },
       {
         id: "usd", header: "USD / MXN",
         meta: { className: "text-right tabular-nums", headerClassName: "text-right" },
@@ -81,7 +89,8 @@ export default function TabTipoCambioDof() {
           <div>
             <CardTitle>Tipo de Cambio DOF</CardTitle>
             <CardDescription>
-              Publicación oficial (Banxico FIX, Art. 20 CFF). Se actualiza automáticamente todos los días a las 7:05 AM (CDMX).
+              Para USD se toma la última publicación del DOF anterior al día de aplicación.
+              Una publicación puede aplicar varios días seguidos.
             </CardDescription>
           </div>
           <Button variant="outline" size="sm" onClick={() => void refetch()} loading={isFetching}>
@@ -93,7 +102,7 @@ export default function TabTipoCambioDof() {
         {!isError && ultimo && (
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-md border p-3">
-              <p className="text-label text-muted-foreground">Última publicación</p>
+              <p className="text-label text-muted-foreground">Última fecha de aplicación</p>
               <p className="text-body-sm font-medium">{formatDate(ultimo.fecha)}</p>
             </div>
             <div className="rounded-md border p-3">
@@ -110,10 +119,10 @@ export default function TabTipoCambioDof() {
         {isSuperAdmin ? (
           <div className="flex flex-wrap items-end gap-2 rounded-md border border-dashed p-3">
             <div className="w-full sm:w-auto space-y-1">
-              <Label htmlFor="fecha-publicacion-dof">Fecha</Label>
+              <Label htmlFor="fecha-aplicacion-dof">Fecha de aplicación</Label>
               <DatePickerMx
-                id="fecha-publicacion-dof"
-                aria-label="Fecha de publicación del tipo de cambio"
+                id="fecha-aplicacion-dof"
+                aria-label="Fecha de aplicación del tipo de cambio"
                 className="w-full sm:w-52 md:w-44"
                 value={fecha}
                 onChange={setFecha}
@@ -150,7 +159,7 @@ export default function TabTipoCambioDof() {
             density={TABLE_DENSITY.embebida}
           />
         </div>
-        {!isLoading && !isError && <p className="text-label text-muted-foreground">{historial.length} publicaciones en el historial (últimos 90 días).</p>}
+        {!isLoading && !isError && <p className="text-label text-muted-foreground">{historial.length} registros en el historial.</p>}
       </CardContent>
     </Card>
   );

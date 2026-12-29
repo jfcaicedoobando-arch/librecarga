@@ -165,9 +165,9 @@ function FacturaDatosFiscalesContenido({ factura, conceptos = [] }: Props) {
               onClick={() => obtenerTC.mutate()}
             >
               <RefreshCw className={`h-3.5 w-3.5 mr-1 ${obtenerTC.isPending ? "animate-spin" : ""}`} />
-              {obtenerTC.isPending ? "Consultando Banxico…" : `Consultar TC DOF (${factura.moneda})`}
+              {obtenerTC.isPending ? "Consultando…" : `Consultar TC DOF (${factura.moneda})`}
             </Button>
-            <span className="text-body-sm text-muted-foreground">Fecha de emisión: {factura.fecha_emision ? formatDate(factura.fecha_emision) : "hoy"}.</span>
+            <span className="text-body-sm text-muted-foreground">La consulta aplica el TC y la fecha de emisión de hoy ({formatDate(hoy)}).</span>
           </div>
         )}
       </div>

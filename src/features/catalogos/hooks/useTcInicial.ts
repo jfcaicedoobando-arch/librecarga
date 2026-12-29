@@ -2,21 +2,22 @@
  * Tipo de cambio inicial para capturas nuevas (embarques, proformas).
  *
  * Fuente de verdad: historial DOF (`tipos_cambio_dof`, alimentado por el cron
- * diario). Si el DOF del día aún no se publicó, devuelve el último publicado
+ * diario). Si falta el registro del día, devuelve el último registro anterior
  * indicando su fecha. Si el historial no está disponible, cae al servicio
  * remoto de tipos de cambio como sugerencia.
  *
  * v13.410.0
  */
+import { todayLocalISO } from "@/lib/date/today";
 import { useQuery } from "@tanstack/react-query";
 import { fetchHistorialTcDof } from "@/features/catalogos/services/tipoCambioDof";
-import { tcDofKeys } from "@/features/catalogos/hooks/useTipoCambioDof";
+import { exchangeRates } from "@/features/catalogos/queryKeys";
 import { useExchangeRates } from "@/features/catalogos/hooks/useExchangeRates";
 
 export interface TcInicial {
   usdMxn: number;
   eurMxn: number | null;
-  /** Fecha de publicación DOF (ISO `YYYY-MM-DD`) cuando la fuente es DOF. */
+  /** Fecha de aplicación (ISO `YYYY-MM-DD`) cuando la fuente es DOF. */
   fecha: string | null;
   fuente: "DOF" | "remoto";
   /** EF-04: el TC USD proviene de un fallback estimado, no de una fuente real. */
@@ -26,9 +27,10 @@ export interface TcInicial {
 }
 
 export function useTcInicial(): { data: TcInicial | null; isLoading: boolean } {
+  const hoy = todayLocalISO();
   const dof = useQuery({
-    queryKey: tcDofKeys.historial(1),
-    queryFn: () => fetchHistorialTcDof(1),
+    queryKey: exchangeRates.inicial(hoy),
+    queryFn: () => fetchHistorialTcDof(1, hoy),
     staleTime: 15 * 60 * 1000,
     retry: 1,
   });

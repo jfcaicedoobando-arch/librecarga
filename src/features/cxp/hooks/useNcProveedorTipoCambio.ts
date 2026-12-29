@@ -55,7 +55,7 @@ export function useNcProveedorTipoCambio(opciones: Opciones): TipoCambioNcProvee
   const manual = tipoCambio.trim() !== "";
   const dof = useQuery({
     queryKey: queryKeys.exchangeRates.dofFecha(fecha),
-    queryFn: () => fetchTcDofPorFecha(fecha),
+    queryFn: () => fetchTcDofPorFecha(fecha, "fiscal"),
     enabled: open && !!fecha && extranjera !== null && !manual,
     staleTime: 30_000,
   });

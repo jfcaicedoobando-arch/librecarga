@@ -188,6 +188,6 @@ describe("Ronda 7 · tesorería UI", () => {
     );
     expect(screen.getByText(/R1 Cargo/).parentElement).toHaveClass("overscroll-contain");
     render(<MemoryRouter><TesoreriaFlujo /></MemoryRouter>);
-    expect(await screen.findByText(/USD\/MXN 18\.2500 · 23\/11\/2026/)).toHaveClass("tabular-nums");
+    expect(await screen.findByText(/USD\/MXN 18\.2500 · Publicación DOF del 23\/11\/2026/)).toHaveClass("tabular-nums");
   });
 });

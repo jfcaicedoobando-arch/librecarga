@@ -33,7 +33,7 @@ export interface TcCorte {
   eurMxn: number | null;
   /** Fecha de publicación DOF realmente usada. */
   fecha: string;
-  /** `false` cuando se usó el último publicado antes de la fecha de corte. */
+  /** `false` cuando se usó el último registro anterior a la fecha de corte. */
   exacto: boolean;
 }
 
@@ -185,5 +185,5 @@ export function leyendaTcCorte(tc: TcCorte | null): string {
   if (!tc) return "Sin TC DOF disponible — los montos en divisa se muestran al TC histórico.";
   const eurSeg = tc.eurMxn && tc.eurMxn > 0 ? ` · EUR/MXN ${formatTipoCambio(tc.eurMxn)}` : "";
   const base = `TC DOF USD/MXN ${formatTipoCambio(tc.usdMxn)}${eurSeg}`;
-  return tc.exacto ? `${base} (publicado el día del corte)` : `${base} (último publicado: ${tc.fecha})`;
+  return tc.exacto ? `${base} (aplicable al día del corte)` : `${base} (último registro del ${tc.fecha})`;
 }

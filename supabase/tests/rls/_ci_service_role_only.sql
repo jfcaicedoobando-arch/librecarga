@@ -25,6 +25,8 @@
 DROP TABLE IF EXISTS pg_temp._ci_service_role_only;
 CREATE TEMP TABLE _ci_service_role_only (fn text);
 INSERT INTO _ci_service_role_only (fn) VALUES
+  -- 0262. El trigger del catálogo USD conserva su cierre tras los privilegios del laboratorio.
+  ('public._tc_dof_proteger_origen()'),
   -- Drizzle 0083 y 0092 cierran estos auxiliares antes del grant de pruebas.
   ('public._assert_receptor_fiscal_valido(uuid)'),
   ('public._calcular_demoras_montos_contenedor(uuid, uuid, uuid, integer, text)'),

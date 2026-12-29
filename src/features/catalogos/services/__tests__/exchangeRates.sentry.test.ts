@@ -36,6 +36,28 @@ async function flush() {
 }
 
 describe("fetchExchangeRates — captureException", () => {
+  it.each(["", "30/10/2026", "2026-02-30", "2999-10-02"])("no sustituye la fecha inválida %s por hoy", async (fecha) => {
+    await expect(fetchExchangeRates(fecha)).rejects.toThrow("Fecha de aplicación");
+    expect(mocks.invoke).not.toHaveBeenCalled();
+  });
+
+  it("envía la fecha solicitada y distingue la publicación de una captura manual", async () => {
+    const data = { usdMxn: 18, fuente: "sidof_158", fechaAplicada: "2026-10-02" };
+    mocks.invoke.mockResolvedValueOnce({ data }).mockResolvedValueOnce({ data: { ...data, fuente: "manual" } });
+    expect((await fetchExchangeRates("2026-10-05")).fechaAplicada).toBe("2026-10-02");
+    expect(mocks.invoke).toHaveBeenCalledWith("exchange-rates", { body: { fecha: "2026-10-05" } });
+    await expect(fetchExchangeRates("2026-10-05")).resolves.toMatchObject({ fuente: "manual", fechaAplicada: undefined });
+  });
+
+  it.each([
+    {}, { fuente: "banxico_sie" }, { fuente: "sidof_158", fechaAplicada: "2026-10-05" },
+    { fuente: "sidof_158", fechaAplicada: "2026-09-27" },
+    { fuente: "sidof_158", fechaAplicada: "2026-10-02", fechaSolicitada: "2026-10-04" },
+  ])("descarta tasas de otro día, sin verificar o de la serie anterior %o", async (fila) => {
+    mocks.invoke.mockResolvedValueOnce({ data: { usdMxn: 18, es_fallback: false, ...fila } });
+    await expect(fetchExchangeRates("2026-10-05")).resolves.toMatchObject({ esFallback: true });
+  });
+
   it("reporta y re-lanza cuando la edge function devuelve error genérico (5xx)", async () => {
     const edgeErr = Object.assign(new Error("edge-500"), { name: "Error" });
     mocks.invoke.mockResolvedValue({ data: null, error: edgeErr });
@@ -73,7 +95,7 @@ describe("fetchExchangeRates — captureException", () => {
   });
 
   it("retorna tipos de cambio sin reportar en happy path", async () => {
-    mocks.invoke.mockResolvedValue({ data: { usdMxn: 18, eurMxn: 19 }, error: null });
+    mocks.invoke.mockResolvedValue({ data: { usdMxn: 18, eurMxn: 19, fuente: "manual" }, error: null });
     const res = await fetchExchangeRates();
     await flush();
     expect(res).toMatchObject({ usdMxn: 18, eurMxn: 19, esFallback: false });

@@ -10,12 +10,16 @@ import { createWrapper } from "@/test/utils/queryWrapper";
 const mutateAsync = vi.fn();
 const fetchFacturaParaEdicion = vi.fn();
 const notifyError = vi.fn();
+const fetchExchangeRates = vi.fn();
+vi.mock("@/features/catalogos/services", () => ({
+  fetchExchangeRates: (...args: unknown[]) => fetchExchangeRates(...args),
+}));
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
 }));
 vi.mock("@/lib/ui/appFeedback", () => ({
-  notifyError: (...a: unknown[]) => notifyError(...a),
+  notifyError: (...a: unknown[]) => notifyError(...a), notifySuccess: vi.fn(),
 }));
 vi.mock("@/features/cxp/services", () => ({
   fetchFacturaParaEdicion: (...a: unknown[]) => fetchFacturaParaEdicion(...a),
@@ -55,6 +59,29 @@ beforeEach(() => {
 });
 
 describe("useEditarFacturaProveedorForm", () => {
+  it("exige volver a consultar el TC automático al cambiar la emisión", async () => {
+    fetchExchangeRates.mockResolvedValue({ usdMxn: 18, fechaAplicada: "2025-12-31" });
+    const { result } = renderHook(() => useEditarFacturaProveedorForm({ factura, onDone: vi.fn() }), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.values).not.toBeNull());
+    act(() => result.current.handleChange("moneda", "USD"));
+    act(() => result.current.obtenerDofManual());
+    await waitFor(() => expect(result.current.values?.tc).toBe("18"));
+    expect(result.current.tcFechaAplicada).toBe("2025-12-31");
+    act(() => result.current.handleChange("emision", "2026-01-02"));
+    expect(result.current.values?.tc).toBe("");
+    expect(result.current.tcFechaAplicada).toBeUndefined();
+  });
+
+  it("no presenta el respaldo de EUR como tasa para la factura de proveedor", async () => {
+    fetchExchangeRates.mockResolvedValue({ usdMxn: 18, eurMxn: 18.5, eurEsFallback: true });
+    const { result } = renderHook(() => useEditarFacturaProveedorForm({ factura, onDone: vi.fn() }), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.values).not.toBeNull());
+    act(() => result.current.handleChange("moneda", "EUR"));
+    act(() => result.current.obtenerDofManual());
+    await waitFor(() => expect(notifyError).toHaveBeenCalled());
+    expect(result.current.values?.tc).toBe("");
+  });
+
   it("bloquea corregir la moneda cuando hay pagos aplicados y explica el motivo", async () => {
     const pagada = { id: "f-1", pagado: 1, notas_credito: 0 } as never;
     const { result } = renderHook(() => useEditarFacturaProveedorForm({ factura: pagada, onDone: vi.fn() }), { wrapper: createWrapper() });

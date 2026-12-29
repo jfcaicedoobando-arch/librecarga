@@ -10,6 +10,7 @@
  * homologar la etiqueta en todo el ERP (facturación, CxP, tesorería).
  */
 
+import { formatDate } from "@/lib/formatters/dates";
 import type { Moneda } from "@/types/db";
 
 /** Alias local del catálogo central de monedas (`@/types/db`). */
@@ -65,6 +66,15 @@ export function ayudaTcContraMxn(moneda?: string | null): string | null {
   const par = parTc(moneda, "MXN");
   if (!par || par.quote !== "MXN") return null;
   return `Pesos que se pagan por 1 ${par.base}.`;
+}
+
+/** En cobros y pagos por lote la publicación sólo corresponde al dólar. */
+export function referenciaTcLote(
+  moneda: string, importe: string | number, fila: { fecha: string; publicacionUsd?: string; fuente?: string },
+): string {
+  const fuente = fila.fuente === "manual" ? "manual" : moneda === "EUR" ? "Banxico" : "DOF";
+  const publicacion = fuente === "DOF" && fila.publicacionUsd ? ` · publicado el ${formatDate(fila.publicacionUsd)}` : "";
+  return `TC ${fuente} ${moneda} ${importe} (aplica el ${formatDate(fila.fecha)}${publicacion})`;
 }
 
 /** Placeholder realista para que se vea la magnitud esperada (~18.42). */
