@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -14,7 +14,8 @@ interface Acciones {
   volver: () => void;
 }
 
-function Motivo({ revertir, autorizar, editar }: {
+function Motivo({ revertir, autorizar, editar, cancelar }: {
+  cancelar: () => void;
   revertir?: boolean; autorizar: (motivo: string) => void; editar: Acciones["editar"];
 }) {
   const id = useId();
@@ -30,10 +31,15 @@ function Motivo({ revertir, autorizar, editar }: {
         <p className="text-body-sm text-muted-foreground" id={id + "-ayuda"}>Describe el motivo con 20 a 400 caracteres.</p>
       </div>
       <Confirmacion revertir={revertir} marcado={revisado} marcar={revisar} />
-      <Button type="button" className="h-auto whitespace-normal" variant={revertir ? "destructive" : "default"}
-        disabled={!revisado || !valido} onClick={() => autorizar(motivo.trim())}>
-        {revertir ? "Confirmar reversión conjunta" : "Registrar y vincular ambos movimientos"}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="button" className="h-auto whitespace-normal" variant={revertir ? "destructive" : "default"}
+          disabled={!revisado || !valido} onClick={() => autorizar(motivo.trim())}>
+          {revertir ? "Confirmar reversión conjunta" : "Registrar y vincular"}
+        </Button>
+        <Button type="button" variant="outline" onClick={cancelar}>
+          {revertir ? "Conservar traspaso" : "Volver sin registrar"}
+        </Button>
+      </div>
     </>
   );
 }
@@ -78,44 +84,54 @@ function DecisionPropuesta({ propuesta, decidir }: Pick<Acciones, "decidir"> & {
   );
 }
 
+// El aviso genérico de 0266 se concreta en cada cuenta. Conserva cualquier otro aviso del servidor.
+const avisoSaldo = "El saldo del auxiliar quedará negativo. El banco ya ejecutó la operación. Revisa los ingresos pendientes.";
+
 export function DecisionTraspasoHistorico({ vista, propuesta, decidir, editar, volver }: Acciones & {
   vista: VistaFx; propuesta?: PropuestaFx;
 }) {
   const [clave] = useState(() => crypto.randomUUID());
+  const negativo = vista.origen.proyectado < 0 || vista.destino.proyectado < 0;
   return (
     <>
-      <p>Los importes provienen de los dos estados de cuenta. Al confirmar, se registran y vinculan el cargo y el abono sin enviar dinero.</p>
       <ResumenTraspasoHistorico par={vista} efecto="Tras registrar" />
-      {vista.aviso && <p role="status" className="text-warning">{vista.aviso}</p>}
+      <p>El banco ya hizo el traspaso. Este registro vincula ambos movimientos sin enviar dinero.</p>
+      {vista.aviso && !(negativo && vista.aviso === avisoSaldo) && <p role="status" className="text-warning">{vista.aviso}</p>}
       {propuesta ? <DecisionPropuesta propuesta={propuesta} decidir={decidir} /> : (
-        <>
-          <Motivo editar={editar} autorizar={motivo => decidir({ accion: "registrar", vista, clave, motivo })} />
-          <Button type="button" variant="outline" onClick={volver}>Volver sin registrar</Button>
-        </>
+        <Motivo editar={editar} cancelar={volver} autorizar={motivo => decidir({ accion: "registrar", vista, clave, motivo })} />
       )}
     </>
   );
 }
 
-export function RegistroTraspasoHistorico({ detalle, decidir, editar, volver, cerrado }: Acciones & {
-  detalle: DetalleFx; cerrado?: boolean;
+export function RegistroTraspasoHistorico({ detalle, decidir, editar, volver, cerrado, children, volverAMovimientos }: Acciones & {
+  detalle: DetalleFx; cerrado?: boolean; children: ReactNode; volverAMovimientos?: () => void;
 }) {
   const [revirtiendo, revisar] = useState(false);
   const vigente = detalle.estado === "registrado";
   return (
     <>
-      <p className="font-medium">{detalle.folio} · {vigente ? "Traspaso registrado" : "Traspaso revertido"}</p>
+      <p role="status" className="font-semibold">{detalle.folio} · {vigente ? "Traspaso registrado" : "Traspaso revertido"}</p>
       <ResumenTraspasoHistorico par={detalle} efecto={revirtiendo ? "Tras revertir" : undefined} />
       {detalle.aviso && <p role="status" className="text-warning">{detalle.aviso}</p>}
-      {vigente && !cerrado && !detalle.aviso && (revirtiendo ? (
+      {revirtiendo && vigente && !cerrado && !detalle.aviso ? (
         <>
           <p>Se retirarán los dos apuntes del auxiliar y se liberarán ambos vínculos. Los estados de cuenta se conservan. La transferencia bancaria seguirá vigente.</p>
-          <Motivo revertir editar={editar} autorizar={motivo => decidir({ accion: "revertir", detalle, motivo })} />
-          <Button type="button" variant="outline" onClick={() => { revisar(false); volver(); }}>Conservar traspaso</Button>
+          <Motivo revertir editar={editar} cancelar={() => { revisar(false); volver(); }}
+            autorizar={motivo => decidir({ accion: "revertir", detalle, motivo })} />
         </>
       ) : (
-        <Button type="button" variant="outline" onClick={() => revisar(true)}>Revisar reversión</Button>
-      ))}
+        <>
+          {volverAMovimientos && <Button type="button" onClick={volverAMovimientos}>Volver a movimientos</Button>}
+          <details className="space-y-2 border-t">
+            <summary className="cursor-pointer py-2 font-medium">Ver soporte e historial</summary>
+            {children}
+            {vigente && !cerrado && !detalle.aviso && (
+              <Button type="button" variant="outline" onClick={() => revisar(true)}>Revisar reversión</Button>
+            )}
+          </details>
+        </>
+      )}
     </>
   );
 }

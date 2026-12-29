@@ -61,7 +61,8 @@ it("muestra ambos saldos disponibles sin inventar conteos mientras se carga el r
 it("separa saldo y cierre incluso en cero y retira el cierre al cambiar de mes, refrescar o desmontar la lista", () => {
   const { rerender } = render(<Resumen periodo={mes} estado={pdf} />);
   expect(screen.getByText(/Saldo actual del auxiliar/)).toBeVisible();
-  expect(screen.getByText(/Cierre del PDF · agosto de 2026/)).toBeVisible();
+  expect(screen.getByText("Cierre del PDF")).toBeVisible();
+  expect(screen.getByText("31/08/2026")).toHaveAttribute("dateTime", "2026-08-31");
   expect(screen.getByText("MXN 20.00")).toBeVisible();
   rerender(<Resumen periodo={mes} estado={pdf} actualizando />);
   expect(screen.queryByText(/Cierre del PDF/)).toBeNull();
@@ -70,7 +71,8 @@ it("separa saldo y cierre incluso en cero y retira el cierre al cambiar de mes, 
   const septiembre = periodoPdf("2026-09");
   rerender(<Resumen periodo="2026-09" estado={{ ...pdf, ...septiembre,
     lectura: { ...lectura, ...septiembre, opening: 0, closing: 0 } }} />);
-  expect(screen.getByText(/Cierre del PDF · septiembre de 2026/).parentElement).toHaveTextContent("MXN 0.00");
+  expect(screen.getByText("30/09/2026")).toBeVisible();
+  expect(screen.getByText("Cierre del PDF").parentElement).toHaveTextContent("MXN 0.00");
   rerender(<Resumen periodo="2026-09" />);
   expect(screen.queryByText(/Cierre del PDF/)).toBeNull();
   expect(screen.getByText("MXN 19.00")).toBeVisible();
@@ -85,10 +87,54 @@ it("AG05 compara cierres del mismo mes y distingue los 66 renglones del PDF del 
   const { rerender } = render(vista);
   expect(consultar).toHaveBeenCalledWith("cuenta", "2026-08-01", "2026-08-31");
   expect(screen.getByText(/Cierre del auxiliar/).parentElement).toHaveTextContent("USD 188,756.78");
-  expect(screen.getByText(/Banco menos auxiliar/)).toHaveTextContent("USD -39,073.49");
+  expect(screen.getByText("Banco menos auxiliar").parentElement).toHaveTextContent("USD -39,073.49");
   expect(screen.getByText("66 líneas del PDF verificado")).toBeVisible();
   expect(screen.getByText("USD 1,234.00")).toBeVisible();
   consultar.mockReturnValue({ data: { saldo_final: 188756.78, moneda: "MXN" } });
   rerender(<div>{vista}</div>);
   expect(screen.queryByText(/Banco menos auxiliar/)).toBeNull();
+  expect(screen.queryByText("Diferencia al cierre")).toBeNull();
+  expect(screen.getByText("Cierre no disponible")).toBeVisible();
+});
+
+const sinPendientes = {
+  moneda: "USD", cuentaId: "cuenta", saldo: -999, apertura: "2026-07-01",
+  cierrePdf: { saldo: 100, fecha: "2026-08-31", lineas: 1 },
+  isLoading: false, isError: false, retrying: false, onRetry: vi.fn(),
+  resumen: { total_movimientos: 7, pendientes: 0, conciliados: 6, ignorados: 1, cargos_pendientes: 0, abonos_pendientes: 0 },
+};
+
+it("distingue el cero de pagos sin asociar de la diferencia entre cierres, incluso por un centavo", () => {
+  consultar.mockReturnValue({ data: { saldo_final: 99.99, moneda: "USD" } });
+  const { rerender } = render(<ResumenConciliacionCards {...sinPendientes} />);
+  expect(screen.getByText("Saldo actual del auxiliar").parentElement).toHaveTextContent("USD -999.00");
+  expect(screen.getByText("Acumulado desde el 01/07/2026")).toBeVisible();
+  expect(screen.getByText("1 línea del PDF verificado")).toBeVisible();
+  expect(screen.getByText("Sin pago asociado").parentElement).toHaveTextContent("0");
+  expect(screen.getByText("Diferencia al cierre").parentElement).toHaveTextContent("USD 0.01");
+  expect(screen.getByText(/0 movimientos sin pago asociado y los saldos aún difieren/)).toBeVisible();
+  consultar.mockReturnValue({ data: { saldo_final: 100, moneda: "USD" } });
+  rerender(<ResumenConciliacionCards {...sinPendientes} />);
+  expect(screen.getByText("Los cierres coinciden").parentElement).toHaveTextContent("USD 0.00");
+  expect(screen.queryByText(/los saldos aún difieren/)).toBeNull();
+});
+
+it("oculta los saldos anteriores y la diferencia durante el refresco sin volver a pedir el PDF", () => {
+  const anterior = { saldo_final: 98.25, moneda: "USD" };
+  consultar.mockReturnValue({ data: anterior });
+  const { rerender } = render(<ResumenConciliacionCards {...sinPendientes} />);
+  expect(screen.getByText("USD 1.75")).toBeVisible();
+  consultar.mockReturnValue({ data: anterior, isFetching: true });
+  rerender(<ResumenConciliacionCards {...sinPendientes} actualizandoSaldo />);
+  expect(screen.getByText("Actualizando saldo…")).toBeVisible();
+  expect(screen.getByText("Actualizando cierre…")).toBeVisible();
+  expect(screen.queryByText("USD -999.00")).toBeNull();
+  expect(screen.queryByText("USD 98.25")).toBeNull();
+  expect(screen.queryByText("Diferencia al cierre")).toBeNull();
+  expect(screen.getByText("USD 100.00")).toBeVisible();
+  consultar.mockReturnValue({ data: anterior, isError: true });
+  rerender(<ResumenConciliacionCards {...sinPendientes} saldo={0} />);
+  expect(screen.getByText("Saldo actual del auxiliar").parentElement).toHaveTextContent("USD 0.00");
+  expect(screen.getByText("Cierre no disponible")).toBeVisible();
+  expect(screen.queryByText("Diferencia al cierre")).toBeNull();
 });

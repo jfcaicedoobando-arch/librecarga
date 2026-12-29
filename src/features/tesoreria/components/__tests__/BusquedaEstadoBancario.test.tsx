@@ -81,6 +81,24 @@ it("oculta el detalle de otra línea durante la búsqueda sin perder la nota al 
   expect(rpc).toHaveBeenCalledTimes(1);
 });
 
+it("recupera el foco tras recomponer la tabla sin quitarlo si el usuario ya se movió", async () => {
+  await mostrar([primera, segunda]);
+  const abrir = () => screen.getByRole("button", { name: /Detalle del .*REF-A$/ });
+  const cerrar = () => fireEvent.click(screen.getByRole("button", { name: /Cerrar detalle/ }));
+  fireEvent.click(abrir());
+  cerrar();
+  expect(abrir()).toHaveFocus();
+  const boton = abrir();
+  const nuevo = boton.cloneNode(true);
+  boton.replaceWith(nuevo);
+  await waitFor(() => expect(nuevo).toHaveFocus());
+  const buscar = screen.getByRole("searchbox");
+  buscar.focus();
+  nuevo.parentNode?.replaceChild(boton, nuevo);
+  await Promise.resolve();
+  expect(buscar).toHaveFocus();
+});
+
 function Ruta() {
   const [seleccion, cambiar] = useState("REF-57");
   const navegacion = useNavegacionBancaria("cuenta", "2026-08", seleccion, cambiar);

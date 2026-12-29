@@ -5,17 +5,38 @@ import TesoreriaConciliacion from "../TesoreriaConciliacion";
 import type { ConciliacionCuenta } from "../_sections/ConciliacionCuenta";
 
 vi.mock("../_sections/ConciliacionCuenta", () => ({
-  ConciliacionCuenta({ cambiarPeriodo, periodo, linea, cambiarLinea }: Parameters<typeof ConciliacionCuenta>[0]) {
+  ConciliacionCuenta({ cambiarCuenta, cambiarPeriodo, periodo, linea, cambiarLinea }: Parameters<typeof ConciliacionCuenta>[0]) {
     return (
       <>
         <p>Periodo {periodo}</p>
         {linea && <p>Cargo seleccionado {linea}</p>}
         <button onClick={() => cambiarPeriodo?.("2026-08")}>Consultar agosto</button>
         <button onClick={() => cambiarLinea?.(linea ? "" : "l57")}>Alternar detalle</button>
+        <button onClick={() => cambiarCuenta("c2")}>Otra cuenta</button>
+        <button onClick={() => cambiarLinea?.("l58")}>Otro movimiento</button>
       </>
     );
   },
 }));
+
+it.each([
+  ["Alternar detalle", "c1", "2026-07", null],
+  ["Otra cuenta", "c2", "2026-07", null],
+  ["Otro movimiento", "c1", "2026-07", "l58"],
+  ["Consultar agosto", "c1", "2026-08", null],
+] as const)("descarta la propuesta anterior al navegar con %s", async (nombre, cuenta, mes, linea) => {
+  const onUrlUpdate = vi.fn();
+  render(<NuqsTestingAdapter searchParams="?cuenta=c1&mes=2026-07&linea=l57&fx=anterior" onUrlUpdate={onUrlUpdate} hasMemory>
+    <TesoreriaConciliacion />
+  </NuqsTestingAdapter>);
+  fireEvent.click(screen.getByRole("button", { name: nombre }));
+  await waitFor(() => expect(onUrlUpdate).toHaveBeenCalledOnce());
+  const params = onUrlUpdate.mock.lastCall?.[0].searchParams;
+  expect(params.get("cuenta")).toBe(cuenta);
+  expect(params.get("mes")).toBe(mes);
+  expect(params.get("linea")).toBe(linea);
+  expect(params.has("fx")).toBe(false);
+});
 
 it("abrir y cerrar una línea conserva el mes y la cuenta en la URL", async () => {
   const onUrlUpdate = vi.fn();

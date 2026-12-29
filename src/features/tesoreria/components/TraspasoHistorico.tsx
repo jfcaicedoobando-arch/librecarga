@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import { Link, useInRouterContext, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
@@ -9,27 +9,47 @@ import { DecisionTraspasoHistorico, RegistroTraspasoHistorico } from "./Decision
 import { ResumenTraspasoHistorico } from "./ResumenTraspasoHistorico";
 
 interface Props extends SeleccionFx {
+  soporte?: ReactNode;
+  descarga?: ReactNode;
+  volverAMovimientos?: () => void;
+  alRevisarTraspaso?: (activo: boolean) => void;
   cerrado?: boolean;
   ocupado?: boolean;
   editar?: (sucia: boolean) => void;
   children?: (divisas: boolean) => ReactNode;
 }
 
+function Barra({ descarga, volverAMovimientos }: Props) {
+  if (!descarga && !volverAMovimientos) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      {descarga}
+      <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={volverAMovimientos}>
+        Cerrar detalle<span className="lc-back"> · Volver a movimientos</span>
+      </Button>
+    </div>
+  );
+}
+
+function revision(props: Props, divisas = false) {
+  return <><Barra {...props} />{props.soporte}{props.children?.(divisas)}</>;
+}
+
 export function TraspasoHistorico(props: Props) {
   const router = useInRouterContext();
-  const { linea, moneda, children } = props;
-  if (!router || !linea.statementId || !linea.version || !["USD", "MXN"].includes(moneda)) return children?.(false);
+  const { linea, moneda } = props;
+  if (!router || !linea.statementId || !linea.version || !["USD", "MXN"].includes(moneda)) return revision(props);
   return <Acceso {...props} />;
 }
 
 function Acceso(props: Props) {
   const [params] = useSearchParams();
   const { organizationId, userId, role, generation } = captureAuthDataScope();
-  const { cuenta, linea: l, children } = props;
-  if (!organizationId || !userId || !puedeRevisarTraspaso(role)) return children?.(false);
+  const { cuenta, linea: l } = props;
+  if (!organizationId || !userId || !puedeRevisarTraspaso(role)) return revision(props);
   const solicitud = params.get("linea") === l.id ? params.get("fx") ?? "" : "";
   if (!solicitud && l.revision?.naturaleza !== "Traspaso" && !/^E(62|57) TRASPASO ENTRE CUENTAS$/.test(l.concepto)) {
-    return children?.(false);
+    return revision(props);
   }
   const key = JSON.stringify([cuenta, l.id, l.versionLinea, l.version, organizationId, userId, generation, solicitud]);
   return <Panel key={key} {...props} solicitud={solicitud} />;
@@ -67,11 +87,13 @@ function Panel(props: Contexto) {
   const { solicitud, editar, children, linea } = props;
   const control = useTraspasoHistorico(props, solicitud, editar);
   const { consulta, acuse } = control;
-  if (consulta.isLoading) return <p role="status">Comprobando movimientos entre cuentas…</p>;
+  if (consulta.isLoading) return <><Barra {...props} /><p role="status">Comprobando movimientos entre cuentas…</p></>;
   if (consulta.isError && acuse === undefined) {
     const sensible = solicitud || (linea.revision?.naturaleza === "Traspaso" && linea.vinculos.length);
     return (
       <>
+        <Barra {...props} />
+        {props.soporte}
         <p role="alert">{avisoFx(consulta.error)}</p>
         <Button type="button" variant="outline" onClick={() => void consulta.refetch()}>Volver a consultar el traspaso</Button>
         {solicitud ? <VolverALinea {...props} /> : !sensible && children?.(true)}
@@ -79,23 +101,49 @@ function Panel(props: Contexto) {
     );
   }
   const { propuesta, par, detalle } = consulta.data ?? {};
-  if (!propuesta && !detalle && !par && acuse === undefined) return children?.(true);
+  if (!propuesta && !detalle && !par && acuse === undefined) return revision(props, true);
   return <Operacion props={props} control={control} />;
 }
 
+function useRevisionActiva(alRevisarTraspaso: Props["alRevisarTraspaso"]) {
+  useLayoutEffect(() => {
+    alRevisarTraspaso?.(true);
+    return () => alRevisarTraspaso?.(false);
+  }, [alRevisarTraspaso]);
+}
+
 function Operacion({ props, control }: { props: Contexto; control: Control }) {
-  const { solicitud, children } = props;
-  const { consulta, ocupado, error, acuse, vista } = control;
+  const { solicitud } = props;
+  useRevisionActiva(props.alRevisarTraspaso);
+  const { consulta, ocupado, error, acuse } = control;
   const ocupadoAhora = ocupado || props.ocupado || consulta.isFetching;
+  const registrado = acuse ?? consulta.data?.detalle;
   return (
     <>
-      <fieldset className="lc-section min-w-0 space-y-3 [overflow-wrap:anywhere]" disabled={ocupadoAhora} aria-busy={ocupadoAhora}>
-        <legend className="font-medium">Traspaso entre cuentas propias</legend>
+      {!registrado && <Barra {...props} />}
+      <fieldset data-traspaso="" className="lc-section min-w-0 space-y-3 [overflow-wrap:anywhere]" disabled={ocupadoAhora} aria-busy={ocupadoAhora}>
+        <legend className={registrado ? "sr-only" : "font-medium"}>Traspaso entre cuentas propias</legend>
         <Contenido props={props} control={control} />
         {error && <p role="alert" className="text-destructive">{error}</p>}
-        {solicitud && <VolverALinea {...props} />}
+        {solicitud && !registrado && <VolverALinea {...props} />}
       </fieldset>
-      {!solicitud && !vista && !acuse && consulta.data?.par && (
+      {!registrado && <Opciones props={props} control={control} />}
+    </>
+  );
+}
+
+function Opciones({ props, control }: { props: Contexto; control: Control }) {
+  const { solicitud, children } = props;
+  const { vista, consulta } = control;
+  return (
+    <>
+      {props.soporte && (
+        <details className="lc-section space-y-2">
+          <summary className="cursor-pointer py-2 font-medium">Ver soporte e historial</summary>
+          {props.soporte}
+        </details>
+      )}
+      {!solicitud && !vista && consulta.data?.par && (
         <details className="lc-section">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium">Otras opciones de conciliación</summary>
           {children?.(true)}
@@ -113,7 +161,11 @@ function Contenido({ props, control }: { props: Contexto; control: Control }) {
   const acciones = { decidir: solicitar, editar, volver };
   const pendiente = propuesta?.estado === "pendiente" && acuse !== null;
   const previa = pendiente ? propuesta.resumen : vista;
-  if (detalle) return <RegistroTraspasoHistorico key={detalle.version} detalle={detalle} cerrado={cerrado} {...acciones} />;
+  if (detalle) return <RegistroTraspasoHistorico key={detalle.version} detalle={detalle} cerrado={cerrado}
+    volverAMovimientos={props.volverAMovimientos} {...acciones}>
+    {props.descarga}
+    {props.soporte}
+  </RegistroTraspasoHistorico>;
   if (previa && !cerrado) return <DecisionTraspasoHistorico key={previa.version} vista={previa} propuesta={propuesta} {...acciones} />;
   if (par) return <Candidato par={par} cerrado={cerrado} abono={props.linea.importe > 0} revisar={() => void solicitar({ accion: "vista", par })} />;
   return <p role="status">{acuse === null || propuesta?.estado === "rechazada" ? "Propuesta rechazada. Se conservaron ambos saldos."

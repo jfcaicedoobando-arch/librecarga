@@ -8,6 +8,7 @@ const vistaBancaria = {
   cuenta: parseAsString.withDefault(""),
   mes: parseAsString,
   linea: parseAsString,
+  fx: parseAsString,
   alcance: parseAsString,
 };
 
@@ -23,9 +24,9 @@ export default function TesoreriaConciliacion() {
       cuentaId={cuenta}
       periodo={periodo}
       linea={cuenta && mes === periodo ? linea ?? undefined : undefined}
-      cambiarCuenta={(id) => { void cambiarVista({ cuenta: id, linea: null }); }}
-      cambiarPeriodo={(ym) => { void cambiarVista({ mes: ym, linea: null, alcance: null }); }}
-      cambiarLinea={(id) => { void cambiarVista({ mes: periodo, linea: id || null }); }}
+      cambiarCuenta={(id) => { void cambiarVista({ cuenta: id, linea: null, fx: null }); }}
+      cambiarPeriodo={(ym) => { void cambiarVista({ mes: ym, linea: null, alcance: null, fx: null }); }}
+      cambiarLinea={(id) => { if (id !== linea) void cambiarVista({ mes: periodo, linea: id || null, fx: null }); }}
     />
   );
 }

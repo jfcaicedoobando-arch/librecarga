@@ -10,9 +10,9 @@ export function useBorradorRevision(editar?: (sucia: boolean) => void) {
     else cambios.current.delete(seccion);
     editar?.(cambios.current.size > 0);
   }
-  function capturar(e: ChangeEvent<HTMLElement>, nota: HTMLTextAreaElement | null) {
+  function capturar(e: Pick<ChangeEvent<HTMLElement>, "target">, nota: HTMLTextAreaElement | null) {
     const campo = e.target;
-    if (campo === nota || campo.closest("[data-reparto], [data-clasificacion]")) return;
+    if (campo === nota || campo.closest("[data-reparto], [data-clasificacion], [data-traspaso]")) return;
     if (campo instanceof HTMLTextAreaElement || (campo instanceof HTMLInputElement && campo.type !== "search")) {
       marcar("otras", true);
     }
