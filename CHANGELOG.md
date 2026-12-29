@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.162] - 2026-12-29
+
+- **Tesorería.** Pago Histórico avisa cuando una propuesta venció o cambió y bloquea su autorización. Ese aviso deja de generar incidentes en Sentry.
+
 ## [13.824.161] - 2026-12-29
 
 - **Tesorería · Conciliación.** La revisión de traspasos reúne el cargo y el abono, identifica la cuenta que quedará o seguirá en negativo y distingue el saldo actual del cierre del mes. El comprobante muestra primero el folio y permite volver a los movimientos con los filtros de la revisión.

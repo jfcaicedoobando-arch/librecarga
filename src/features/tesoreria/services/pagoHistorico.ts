@@ -76,7 +76,10 @@ export async function revisarPropuesta(id: string, origen: OrigenPago): Promise<
   }
   if (p.estado === "registrada") return { estado: "Pago histórico ya registrado. Revisa el vínculo en la línea bancaria." };
   if (p.estado === "rechazada") return { estado: "Propuesta rechazada. No se registró ningún pago." };
-  if (p.estado !== "pendiente") throw new ErrorHistorico("La propuesta venció o cambió. Solicita una nueva con los datos actuales.");
+  if (p.estado !== "pendiente") {
+    const aviso = new ErrorHistorico("La propuesta venció o cambió. Solicita una nueva con los datos actuales.");
+    throw Object.assign(aviso, { expected: true });
+  }
   return { revision: { resumen: verificarPago(origen, p.resumen), clave: id, versionMcp: p.version, datos: p.datos } };
 }
 
