@@ -71,8 +71,8 @@ export function avisarSustitucion(pagoId: string, folio: string, vista: VistaRep
   const { fase, sustituto } = vista;
   const { titulo, tono } = mensajes[fase];
   const { id, position, ...diagnostico } = identidad(pagoId);
-  // El diálogo ya anuncia la espera. Retira sólo el aviso anterior del mismo cobro.
-  if (abierto && (fase === "emitiendo" || fase === "cancelando")) {
+  // El diálogo ya anuncia los avances. Evita dejar un paso anterior sobre el actual.
+  if (abierto && ["emitiendo", "emitido", "cancelando"].includes(fase)) {
     dismissToast(id);
     return;
   }

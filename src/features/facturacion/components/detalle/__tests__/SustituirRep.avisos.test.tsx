@@ -64,25 +64,24 @@ describe("Avisos de sustitución del REP", () => {
     expect(id).toBeTruthy();
     fireEvent.click(screen.getByText("Actualizar estado"));
     expect(await screen.findByText("Solicitar cancelación del original")).toBeDisabled();
-    expect(avisos.success).toHaveBeenCalledWith(expect.stringMatching(/sustituto timbrado.*ABCDEF12/), expect.objectContaining({
-      id, description: expect.stringMatching(/Falta cancelar el original/),
-    }));
-    expect(totalAvisos()).toBe(1);
+    expect(screen.getByText(/XML verificado\. Falta cancelar el original/)).toHaveAttribute("role", "status");
+    expect(dismiss).toHaveBeenNthCalledWith(2, id);
+    expect(totalAvisos()).toBe(0);
     await autorizar("Solicitar cancelación del original");
     await screen.findByText(/LibreCarga revisa el estado cada 30 minutos/);
     expect(screen.getByRole("status")).toHaveTextContent(/Puedes cerrar sin repetir/);
     expect(screen.queryByText(/Falta confirmar la cancelación/)).toBeNull();
-    expect(dismiss).toHaveBeenNthCalledWith(2, id);
-    expect(totalAvisos()).toBe(1);
+    expect(dismiss).toHaveBeenNthCalledWith(3, id);
+    expect(totalAvisos()).toBe(0);
     fireEvent.click(screen.getByText("Actualizar estado"));
     await waitFor(() => expect(screen.getByText("Actualizar estado")).toBeEnabled());
-    expect(totalAvisos()).toBe(1);
+    expect(totalAvisos()).toBe(0);
     fireEvent.click(screen.getByText("Actualizar estado"));
     expect(await screen.findByText(/Sustitución completada/)).toBeVisible();
     expect(avisos.success).toHaveBeenLastCalledWith(expect.stringMatching(/completada/), expect.objectContaining({
       id, description: expect.stringMatching(/XML nuevo y el acuse/),
     }));
-    expect(totalAvisos()).toBe(2);
+    expect(totalAvisos()).toBe(1);
     for (const [, opciones] of [...avisos.info.mock.calls, ...avisos.success.mock.calls]) {
       expect(opciones.action).toBeUndefined();
       expect(opciones.cancel).toBeUndefined();
@@ -124,22 +123,23 @@ describe("Avisos de sustitución del REP", () => {
     expect(invoke).toHaveBeenCalledTimes(2);
   });
 
-  it("la respuesta perdida de cancelación reemplaza el éxito previo y se recupera con la misma identidad", async () => {
+  it("una respuesta perdida al cancelar se recupera sin dejar el aviso de error sobre el seguimiento", async () => {
     invoke.mockResolvedValueOnce(respuesta("preparada")).mockResolvedValueOnce(respuesta("emitido", nuevo))
       .mockRejectedValueOnce(new Error("Respuesta perdida")).mockResolvedValueOnce(respuesta("cancelando", nuevo));
     abrir();
     await autorizar("Timbrar sustituto");
     expect(await screen.findByText("Solicitar cancelación del original")).toBeDisabled();
-    const id = avisos.success.mock.calls[0][1].id;
+    expect(avisos.success).not.toHaveBeenCalled();
+    const id = dismiss.mock.calls[0][0];
     expect(id).toBeTruthy();
     await autorizar("Solicitar cancelación del original");
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(avisos.error).toHaveBeenCalledWith(expect.stringMatching(/cancelación/), expect.objectContaining({ id }));
     fireEvent.click(screen.getByText("Actualizar estado"));
     expect(await screen.findByText(/LibreCarga revisa el estado cada 30 minutos/)).toBeVisible();
-    expect(dismiss).toHaveBeenCalledWith(id);
+    expect(dismiss).toHaveBeenNthCalledWith(2, id);
     expect(avisos.info).not.toHaveBeenCalled();
-    expect(totalAvisos()).toBe(2);
+    expect(totalAvisos()).toBe(1);
   });
 
   it.each([
@@ -161,6 +161,21 @@ describe("Avisos de sustitución del REP", () => {
     expect(opciones.action).toBeUndefined();
     expect(dismiss).not.toHaveBeenCalled();
     expect(invalidar).toHaveBeenCalledWith({ queryKey: claveEstadosRep("factura") });
+  });
+
+  it("avisa del sustituto timbrado si se cerró el diálogo antes de recibir el resultado", async () => {
+    let resolver!: () => void;
+    const pendiente = new Promise<void>(resolve => { resolver = resolve; });
+    invoke.mockResolvedValueOnce(respuesta("preparada"))
+      .mockImplementationOnce(async () => { await pendiente; return respuesta("emitido", nuevo); });
+    const { unmount } = abrir();
+    await autorizar("Timbrar sustituto");
+    unmount();
+    await act(async () => { resolver(); await pendiente; });
+    expect(avisos.success).toHaveBeenCalledWith(expect.stringMatching(/sustituto timbrado.*ABCDEF12/), expect.objectContaining({
+      description: expect.stringMatching(/Falta cancelar el original/),
+    }));
+    expect(totalAvisos()).toBe(1);
   });
 
   it("no publica en otra sesión un aviso del pago que se estaba verificando", async () => {
