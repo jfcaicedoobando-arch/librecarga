@@ -120,7 +120,8 @@ async function seguimiento(resp: Awaited<ReturnType<Invoke>>, datos: Datos, desc
   const acuse = await comprobarAcuse(resp.data?.orgAcuse, r, descargar).catch(() => null);
   const completo = acuse && r.xmlArchivado && r.conciliado && r.estadoRep === "Timbrado" &&
     r.sustituto?.toUpperCase() === r.repActual?.toUpperCase();
-  return { data: { ...r, acuse, requiereRevisionHumana: !completo, siguientePaso: siguientePaso(r, !!completo) } };
+  return { data: { ...r, acuse, fuenteRep: "Registro local · sin fecha de verificación", verificadoRepEl: null,
+    requiereRevisionHumana: !completo, siguientePaso: siguientePaso(r, !!completo) } };
 }
 
 function validarRevision(vista: Awaited<ReturnType<typeof resumen>>["vista"], datos: Datos) {

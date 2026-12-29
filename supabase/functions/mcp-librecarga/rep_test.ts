@@ -84,6 +84,8 @@ for (const oauth of [true, false]) {
     const cierre = await c.llamar(estado, { ...args, solicitud:id });
     assertEquals([cierre.acuseArchivado,cierre.conciliado,cierre.repActual,cierre.enlaceRevision], [true,true,nuevo,undefined]);
     assertEquals(cierre.requiereRevisionHumana, false);
+    assertEquals(cierre.fuenteRep, "Registro local · sin fecha de verificación");
+    assertEquals(cierre.verificadoRepEl, null);
     assertEquals(cierre.acuse.sha256.length,64);
     assertEquals(cierre.orgAcuse,undefined);
     assertEquals(c.llamadas, ["rep_fuente","xml","proponer_rep","rep_estado"]);

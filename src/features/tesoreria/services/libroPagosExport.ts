@@ -5,7 +5,7 @@ import { estadoPagoVisible, filtroRegistro } from "@/features/tesoreria/domain/c
 import { formatCurrency, formatDate, toTitleCase } from "@/lib/formatters";
 import { toCsv } from "@/lib/csv/serializeCsv";
 import {
-  etiquetaTipoPagoLibro,
+  etiquetaTipoPagoLibro, tratamientoLibro, desgloseLibroPagos, estadoRepCanonico,
   FILTROS_LIBRO_PAGOS_INICIALES,
   VISTA_LABELS,
   type FiltrosLibroPagos,
@@ -27,6 +27,9 @@ export interface FilaLibroPagosExport {
   fuenteTc: string;
   montoMxn: string;
   estado: string;
+  tratamiento: string;
+  rep: string;
+  grupo: string;
 }
 
 export const ENCABEZADOS_LIBRO_PAGOS = [
@@ -42,6 +45,7 @@ export const ENCABEZADOS_LIBRO_PAGOS = [
   "Fuente del TC",
   "Equivalente MXN",
   "Conciliación",
+  "Vigencia", "REP", "Origen del cobro",
 ] as const;
 
 function esMxn(moneda: string): boolean {
@@ -81,6 +85,9 @@ export function filasLibroPagosExport(
       ? "TC registrado del anticipo original" : fuenteTcPago(p),
     montoMxn: p.monto_mxn == null ? "Sin T/C" : formatCurrency(p.monto_mxn, "MXN"),
     estado: estadoPagoVisible(p),
+    tratamiento: tratamientoLibro(p),
+    rep: p.tipo === "cobro" ? [p.folio_rep, estadoRepCanonico(p.estado_rep)].filter(Boolean).join(" · ") : "",
+    grupo: p.tipo === "cobro" ? (p.lote_id ? "Lote" : "Individual") : "",
   }));
 }
 
@@ -89,9 +96,27 @@ export function libroPagosACsv(filas: readonly FilaLibroPagosExport[]): string {
     [...ENCABEZADOS_LIBRO_PAGOS],
     filas.map((f) => [
       f.fecha, f.tipo, f.contraparte, f.documento, f.metodo,
-      f.referencia, f.cuenta, f.monto, f.tipoCambio, f.fuenteTc, f.montoMxn, f.estado,
+      f.referencia, f.cuenta, f.monto, f.tipoCambio, f.fuenteTc, f.montoMxn, f.estado, f.tratamiento, f.rep, f.grupo,
     ]),
   );
+}
+
+export function resumenOrigen(pagos: readonly PagoLibro[]) {
+  const { vigentes, historicos, excluidos, origen } = desgloseLibroPagos(pagos);
+  const conteo = [vigentes + (vigentes === 1 ? " vigente" : " vigentes"),
+    historicos + (historicos === 1 ? " histórico" : " históricos"),
+    excluidos ? excluidos + " sin flujo" : null].filter(Boolean).join(" · ");
+  const totales = origen.map(g => {
+    const monto = (n: number) => formatCurrency(n, g.moneda);
+    const detalle = g.aplicaciones > 0
+      ? ` (${g.aplicaciones} en lote por ${monto(g.lote)} y ${g.sueltos} individuales por ${monto(g.individuales)})` : "";
+    return [
+      g.cobrado ? "Cobrado " + monto(g.cobrado) + detalle : null,
+      g.pagado ? "Pagado " + monto(g.pagado) : null,
+      g.devuelto ? "Devuelto " + monto(g.devuelto) : null,
+    ].filter(Boolean).join(" · ");
+  });
+  return { conteo, totales: totales.filter(Boolean) };
 }
 
 /** Contexto del PDF, en los mismos términos que los filtros de la vista. */

@@ -6,6 +6,7 @@ import { sumarMontos } from "@/lib/financial/financialUtils";
 import type { VistaRep } from "../../services/sustitucionRep";
 import { RevisionFiscalRep } from "./RevisionFiscalRep";
 import { ComparativoPagoMxn } from "./ComparativoPagoMxn";
+import { SeguimientoFiscal } from "./FuenteFiscal";
 import { instruccionRep } from "./avisosSustitucionRep";
 
 function ComparacionImportes({ v }: { v: VistaRep }) {
@@ -59,6 +60,7 @@ export function ComparacionRep({ v }: { v: VistaRep }) {
       {instruccionRep(v)}
       {v.fase === "emitiendo" && v.pendiente && <strong className="mt-1 block">{v.pendiente}</strong>}
     </p>
+    <SeguimientoFiscal vista={v} />
     <ComparacionImportes v={v} />
     <p className="text-body-sm">{formatDate(v.fecha)} · Parcialidad {v.parcialidad} · Aplicado {formatCurrency(v.aplicado, v.divisa)}
       {" · "}Saldo {formatCurrency(v.saldo, v.divisa)}</p>

@@ -105,7 +105,7 @@ export default function TesoreriaPagos() {
         onRangoChange={setRango}
       />
 
-      <LibroPagosKpis totales={totales} isLoading={isLoading} isError={isError} />
+      <LibroPagosKpis pagos={visibles} totales={totales} isLoading={isLoading} isError={isError} />
 
       <div className="space-y-1">
         {!isError && (

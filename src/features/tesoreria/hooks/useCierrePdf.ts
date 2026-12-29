@@ -2,7 +2,7 @@ import { useLayoutEffect } from "react";
 import { bancoPdf, periodoPdf, terminacionPdf, type CuentaPdf } from "../domain/estadoPdf";
 import type { EstadoPdf } from "../services/estadoPdf";
 
-export type CierrePdf = { fecha: string; saldo: number };
+export type CierrePdf = { fecha: string; saldo: number; lineas?: number };
 export type AvisoCierre = { onCierre?: (cierre: CierrePdf | undefined) => void };
 
 export function saldoVerificado(lista: EstadoPdf[], cuenta: CuentaPdf, mes: string) {
@@ -24,9 +24,10 @@ export function useCierrePdf(
   lista: EstadoPdf[], actualizando: boolean, ocupado: boolean,
 ) {
   const saldo = actualizando || ocupado ? undefined : saldoVerificado(lista, cuenta, mes);
+  const lineas = lista.find(e => e.status === "verified")?.lectura?.lines.length;
   useLayoutEffect(() => {
     if (saldo === undefined || !onCierre) return;
-    onCierre({ fecha: periodoPdf(mes).to, saldo });
+    onCierre({ fecha: periodoPdf(mes).to, saldo, lineas });
     return () => onCierre(undefined);
-  }, [mes, onCierre, saldo]);
+  }, [mes, onCierre, saldo, lineas]);
 }

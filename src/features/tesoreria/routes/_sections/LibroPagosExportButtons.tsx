@@ -12,7 +12,7 @@ import {
   describirFiltrosLibroPagos,
   libroPagosACsv,
   nombreArchivoLibroPagos,
-  resumenLibroPagos,
+  resumenLibroPagos, resumenOrigen,
 } from "@/features/tesoreria/services/libroPagosExport";
 import type { FiltrosLibroPagos, PagoLibro, TotalesLibroPagos } from "@/features/tesoreria/domain/libroPagos";
 import type { RangoPagos } from "@/features/tesoreria/domain/libroPagosRangos";
@@ -61,7 +61,7 @@ export function LibroPagosExportButtons({ pagos, rango, totales, organizationId,
       scope.assertCurrent();
       await descargarPdf(
         <LibroPagosDocument
-          resumen={resumenLibroPagos(rango.desde, rango.hasta, totales)}
+          resumen={{ ...resumenLibroPagos(rango.desde, rango.hasta, totales), origen: resumenOrigen(pagos) }}
           filas={filas}
           emisor={emisor}
           alcance={{ totalPeriodo, filtros: describirFiltrosLibroPagos(filtros, cuentaActiva) }}

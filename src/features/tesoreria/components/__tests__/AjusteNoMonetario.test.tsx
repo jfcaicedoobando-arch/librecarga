@@ -5,6 +5,7 @@ import { DataTable } from "@/components/shared/DataTable";
 import type { PagoLibro } from "../../domain/libroPagos";
 import type { PagoDetalle, RefPago } from "../../domain/pagoDetalle";
 import { libroPagosColumns } from "../../routes/_sections/libroPagosColumns";
+import { BloquePago } from "../DetallePagoSheet.parts";
 import { DetallePagoSheet } from "../DetallePagoSheet";
 
 const { detalle } = vi.hoisted(() => ({ detalle: vi.fn() }));
@@ -84,4 +85,23 @@ describe("AUD99/121 · presentación visible del ajuste", () => {
     expect(data).toEqual(original);
   });
 
+});
+
+it("identifica el histórico cancelado también en la cabecera de detalle", () => {
+  render(<MemoryRouter><BloquePago pago={{ ...ajuste, tipo: "cobro", es_ajuste: false, moneda: "USD",
+    monto: 5720, estado_rep: "Cancelado", folio_rep: "P170", estado: null, saldo_disponible: null, created_by: null }} /></MemoryRouter>);
+  expect(screen.getByText("Cobro histórico")).toBeVisible();
+  expect(screen.getByText("Importe excluido del total")).toBeVisible();
+  expect(screen.getByText("P170 · Cancelado")).toBeVisible();
+});
+
+it("un enlace de lote sin permiso no muestra el motivo interno ni información del lote almacenada", () => {
+  const refetch = vi.fn();
+  detalle.mockReturnValue({ isError: true, error: new Error("empresa ajena"), refetch });
+  render(<MemoryRouter><DetallePagoSheet ref_pago={{ tipo: "lote_cobro", id: "l" }}
+    enlace={{ lote: "l", movimiento: "m", fecha: "2026-08-31", cuenta: "c" }} onOpenChange={vi.fn()} /></MemoryRouter>);
+  expect(screen.queryByText("empresa ajena")).toBeNull();
+  expect(screen.getByText("No se pudo comprobar el lote.")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+  expect(refetch).toHaveBeenCalledOnce();
 });

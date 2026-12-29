@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { TooltipProvider } from "@/components/ui/tooltip";
 const mock = vi.hoisted(() => ({
@@ -31,6 +31,37 @@ describe("N03/N04 · estado de cuenta sin cuentas", () => {
     mock.estado.mockReturnValue({ data: undefined, isLoading: false, isError: false });
     mock.cuentas.mockReturnValue({ data: [], isLoading: false, isError: false, refetch: vi.fn() });
   });
+  it.each([true, false])("AG05 abre el lote de la fecha y conserva los filtros al volver, móvil %s", mobile => {
+    mock.mobile.mockReturnValue(mobile);
+    const cuenta = "00000000-0000-4000-8000-000000000001";
+    const lote = "00000000-0000-4000-8000-000000000002";
+    const fecha = "2026-08-31";
+    mock.cuentas.mockReturnValue({ data: [{ id: cuenta, alias: "Prueba", banco: "Prueba", moneda: "USD" }] });
+    const fila = { id: "m", fecha, abono: 100, cargo: 0, saldo_corrido: 110, pago_factura_lote_id: lote, concepto: "Entrada" };
+    const data = { cuenta_id: cuenta, moneda: "USD", desde: "2026-08-01", hasta: fecha, movimientos: [fila],
+      saldo_inicial: 10, saldo_final: 110, total_entradas: 100, total_salidas: 0, cobertura_historica: "completa" };
+    const base = "?cuenta=" + cuenta + "&mes=2026-08&tipo=entradas&q=Entrada";
+    const pagina = <MemoryRouter initialEntries={[base + "&fecha=" + fecha + "&lote=" + lote]}>
+      <TooltipProvider><TesoreriaEstadoCuenta /><ConsultaVisible /></TooltipProvider>
+    </MemoryRouter>;
+    mock.estado.mockReturnValue({ data: { ...data, movimientos: [{ ...fila, fecha: "2026-08-30" }] } });
+    const vista = render(pagina);
+    expect(screen.getByText(/No se pudo verificar el lote/)).toBeVisible();
+    expect(mock.pago).not.toHaveBeenCalled();
+    mock.estado.mockReturnValue({ data: { ...data, movimientos: [fila, { ...fila, id: "otro" }] } });
+    const actualizar = () => vista.rerender(<MemoryRouter initialEntries={[base + "&fecha=" + fecha + "&lote=" + lote]}>
+      <TooltipProvider><TesoreriaEstadoCuenta /><ConsultaVisible /></TooltipProvider>
+    </MemoryRouter>);
+    actualizar();
+    expect(mock.pago).not.toHaveBeenCalled();
+    mock.estado.mockReturnValue({ data });
+    actualizar();
+    expect(mock.pago.mock.lastCall?.[0]).toMatchObject({ ref_pago: { tipo: "lote_cobro", id: lote },
+      enlace: { lote, cuenta, fecha, movimiento: "m" } });
+    act(() => mock.pago.mock.lastCall?.[0].onOpenChange(false));
+    expect(screen.getByLabelText("Fechas en la dirección").textContent).toBe(base);
+  });
+
   const abrir = () => render(<MemoryRouter><TesoreriaEstadoCuenta /></MemoryRouter>);
   it("presenta el saldo corrido y abre el pago vinculado en móvil", () => {
     mock.mobile.mockReturnValue(true);

@@ -3,6 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useBuscarSustituto } from "../../hooks/useBuscarSustituto";
+import { sinFechaFiscal } from "../detalle/FuenteFiscal";
 import { nombreRep } from "../detalle/nombreRep";
 
 type Props = { org: string; termino: string; vacio: ReactNode };
@@ -35,6 +36,8 @@ function Consulta({ org, termino, vacio }: Props) {
         <AlertTitle className="wrap-anywhere">{nombreRep(c.folio)} · Factura {c.factura_numero}</AlertTitle>
         <AlertDescription className="text-body-sm">
           {estado[c.fase]}
+          {c.fase !== "emitido" && <span className="block">Sustituto timbrado · Se conserva el mismo cobro.</span>}
+          <span className="block text-muted-foreground">{sinFechaFiscal}</span>
           <span className="block wrap-anywhere font-mono text-label">UUID del sustituto · {c.sustituto}</span>
         </AlertDescription>
       </div>

@@ -6,6 +6,8 @@
  * `libroPagos.tipos.ts` y `libroPagos.filtros.ts` para respetar el límite de
  * 200 líneas por archivo (Power of 10). Sin red ni React.
  */
+import Decimal from "decimal.js";
+import { sumarMontos } from "@/lib/financial/financialUtils";
 import { esEntrada, normalizarTextoPago } from "./libroPagos.filtros";
 import { TIPO_PAGO_LABELS } from "./libroPagos.tipos";
 import type { PagoLibro, TotalesLibroPagos } from "./libroPagos.tipos";
@@ -44,32 +46,61 @@ export function repCancelado(pago: PagoLibro): boolean {
   return pago.tipo === "cobro" && normalizarTextoPago(pago.estado_rep ?? "") === "cancelado";
 }
 
+/** Las bajas del lote no son históricos de REP. Sólo llegan sus cobros individuales vigentes. */
+export function tratamientoLibro(p: PagoLibro) {
+  if (repCancelado(p)) return "Histórico · no suma";
+  if (p.es_ajuste) return "Ajuste · no suma";
+  if (p.es_anticipo_aplicado) return "Anticipo aplicado · no suma";
+  return "Vigente";
+}
+
+export function desgloseLibroPagos(pagos: readonly PagoLibro[]) {
+  const vigentes = pagos.filter(p => tratamientoLibro(p) === "Vigente");
+  const historicos = pagos.filter(repCancelado).length;
+  const monedas = [...new Set(vigentes.map(p => p.moneda))].sort();
+  const origen = monedas.map(moneda => {
+    const grupo = vigentes.filter(p => p.moneda === moneda);
+    const cobros = grupo.filter(p => p.tipo === "cobro");
+    const lote = cobros.filter(p => p.lote_id);
+    const sueltos = cobros.filter(p => !p.lote_id);
+    const suma = (filas: PagoLibro[]) => sumarMontos(filas.map(p => p.monto));
+    return {
+      moneda, cobrado: suma(cobros), lote: suma(lote), individuales: suma(sueltos),
+      aplicaciones: lote.length, sueltos: sueltos.length,
+      pagado: suma(grupo.filter(p => !esEntrada(p))),
+      devuelto: suma(grupo.filter(p => p.tipo === "devolucion_anticipo")),
+    };
+  });
+  return { vigentes: vigentes.length, historicos, excluidos: pagos.length - vigentes.length - historicos, origen };
+}
+
 /** Totales en MXN de los pagos visibles (para los KPIs y el pie). */
 export function totalesLibroPagos(pagos: readonly PagoLibro[]): TotalesLibroPagos {
-  let cobradoMxn = 0;
-  let pagadoMxn = 0;
-  let devueltoMxn = 0;
+  // El equivalente de cada fila conserva los decimales del tipo de cambio.
+  // Sólo redondeamos al presentar los totales, igual que en el libro original.
+  let cobrado = new Decimal(0);
+  let pagado = new Decimal(0);
+  let devuelto = new Decimal(0);
   let sinTcCount = 0;
   for (const p of pagos) {
     // Ola 4 · N20: los ajustes no mueven dinero y los anticipos aplicados ya se
     // contaron cuando entró el anticipo; sumarlos infla el flujo de caja.
-    if (p.es_ajuste || p.es_anticipo_aplicado) continue;
-    if (repCancelado(p)) continue;
+    if (tratamientoLibro(p) !== "Vigente") continue;
     // MNY-P2.3: sin T/C registrado no se inventa el equivalente en pesos; la
     // fila se cuenta aparte en vez de sumar un importe falso.
     if (p.monto_mxn == null) {
       sinTcCount += 1;
       continue;
     }
-    if (p.tipo === "devolucion_anticipo") devueltoMxn += p.monto_mxn;
-    else if (esEntrada(p)) cobradoMxn += p.monto_mxn;
-    else pagadoMxn += p.monto_mxn;
+    if (p.tipo === "devolucion_anticipo") devuelto = devuelto.plus(p.monto_mxn);
+    else if (esEntrada(p)) cobrado = cobrado.plus(p.monto_mxn);
+    else pagado = pagado.plus(p.monto_mxn);
   }
   return {
-    cobradoMxn,
-    pagadoMxn,
-    devueltoMxn,
-    netoMxn: cobradoMxn + devueltoMxn - pagadoMxn,
+    cobradoMxn: cobrado.toNumber(),
+    pagadoMxn: pagado.toNumber(),
+    devueltoMxn: devuelto.toNumber(),
+    netoMxn: cobrado.plus(devuelto).minus(pagado).toNumber(),
     conteo: pagos.length,
     sinTcCount,
   };
