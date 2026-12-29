@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { facturaUsd, facturaXml, pagoUsd, repXml } from "../_shared/repFiscal.fixture.ts";
 import { SAT_ENDPOINT } from "../_shared/satConsulta.ts";
-import { sustituirRep } from "./sustitucion.ts";
+import { sustituirRep } from "../_shared/sustitucionRep/sustitucion.ts";
 
 const original = pagoUsd.uuid_rep;
 const org = pagoUsd.organization_id;
@@ -12,7 +12,7 @@ const fuente = { pago, factura, emisor: "pac", conciliado: true, fechaDisputada:
   versionBanco: "a".repeat(64), versionFuente: "b".repeat(64), pagosPrevios: 0, numeroPagosPrevios: 0, notasCredito: 0,
   dof: { fecha: pago.fecha_pago, fecha_publicacion_usd: "2026-08-13", usd_mxn: 17, origen: "cron", fuente: "sidof_158" } };
 
-function vista(xml = repXml, uuid = original) {
+function vista(xml = repXml, uuid = original, confirmar?: string) {
   const db = {
     from: (tabla: string) => ({
       select() { return this; }, eq() { return this; }, is() { return this; }, in() { return this; }, neq() { return this; },
@@ -20,6 +20,7 @@ function vista(xml = repXml, uuid = original) {
       maybeSingle: async () => ({ data: null }),
     }),
     rpc: (nombre: string) => {
+      if (nombre === "mcp_validar_propuesta_rep" && confirmar) return { data: true };
       assertEquals(nombre, "rep_fuente_fiscal");
       return { data: fuente };
     },
@@ -32,7 +33,9 @@ function vista(xml = repXml, uuid = original) {
   return sustituirRep({
     db: db as unknown as Parameters<typeof sustituirRep>[0]["db"], actor: "actor", id: pago.id, org,
     sdk: { apiKey: "simulada", facturapiOrgId: "pac", ambiente: "live", client: { invoices } },
-    s: { sustitucion: "vista", original: uuid }, json: (body, status) => Response.json(body, { status }),
+    viaMcp: !!confirmar,
+    s: confirmar ? { sustitucion: "timbrar", original: uuid, propuestaMcp: "aprobada", revision: confirmar, confirmar: true }
+      : { sustitucion: "vista", original: uuid }, json: (body, status) => Response.json(body, { status }),
   });
 }
 
@@ -63,6 +66,12 @@ Deno.test("Vista USD utiliza el REP cotejado. Refrescar el SAT no cambia la revi
     assertEquals(siguiente.vigenciaSat.consultadoEl, null);
     assertEquals(siguiente.revision, verificada.revision);
     assertEquals(siguiente.fiscal, verificada.fiscal);
+    // Si el SAT no responde queda bloqueado el timbrado por MCP. La revisión alterada
+    // se rechaza antes incluso de la consulta externa.
+    assertEquals((await (await vista(repXml, original, "otra")).json()).error, "MCP_REP_VERSION");
+    assertEquals(llamadas.length, 2);
+    assertEquals((await (await vista(repXml, original, verificada.revision)).json()).error, "MCP_REP_VIGENCIA");
+    assertEquals(llamadas.length, 3);
     assert(!/AAA010101AAA|BBB010101BBB|detalle privado|simulada|ConsultaResult/.test(JSON.stringify([verificada, siguiente])));
   } finally {
     globalThis.fetch = anterior;

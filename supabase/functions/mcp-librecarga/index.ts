@@ -1,12 +1,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
+import { canalFiscal } from "./repServidor.ts";
 import { conRep } from "./rep.ts";
 import { mcp } from "./handler.ts";
 import { loadMcpOAuth } from "./oauth.ts";
 
 const oauth = loadMcpOAuth("lc");
 
-// Una sola RPC de servicio. No se reenvía el Bearer ni se crea una sesión de usuario.
+// El acceso fiscal tiene su propia validación. No se reenvía el Bearer ni se crea una sesión de usuario.
 Deno.serve(wrapEdgeHandler("mcp-librecarga", async (req) => {
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -34,13 +35,13 @@ Deno.serve(wrapEdgeHandler("mcp-librecarga", async (req) => {
       }, "contexto", (grant, invoke) => mcp(req, conRep((_digest, action, args) => invoke(action, args), descargar), base, {
         ...grant,
         tools: oauth.toolDescriptors,
-      }));
+      }, canalFiscal(db, grant.profileId)));
     }
     if (path.includes("/oauth/")) return new Response(null, { status: 404 });
     return await mcp(req, conRep(async (digest, action, args) => {
       const { data, error } = await db.rpc("mcp_servicio", { p_huella: digest, p_accion: action, p_datos: args });
       return { data, error: error?.message };
-    }, descargar), base);
+    }, descargar), base, undefined, canalFiscal(db));
   } catch {
     return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
   }

@@ -15,7 +15,7 @@ const srcResultado = await Deno.readTextFile(
 const src = `${srcIndex}\n${srcResultado}`;
 
 Deno.test("01 sólo existe en la sustitución del mismo cobro, con identificador del proveedor", async () => {
-  const pasos = await Deno.readTextFile(new URL("./pasosSustitucion.ts", import.meta.url));
+  const pasos = await Deno.readTextFile(new URL("../_shared/sustitucionRep/pasosSustitucion.ts", import.meta.url));
   assertStringIncludes(pasos, 'motive: "01", substitution: i.proveedor_nuevo');
   assertStringIncludes(srcIndex, "usar_sustitucion");
   assert(!srcIndex.includes("resolverSustitutoRep"));

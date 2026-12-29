@@ -1,9 +1,9 @@
-import type { FacturapiInvoiceLike } from "../_shared/facturapiSdk.ts";
-import type { DocumentoFacturapiIsr } from "../_shared/conciliarCfdiIsr.ts";
-import type { ResultadoSolicitudTimbrado } from "../_shared/solicitarTimbradoIsr.ts";
-import type { prepararSustitucion } from "../_shared/documentoSustituto.ts";
-import { diferenciaRep, publicarVistaRep } from "../_shared/fuenteFiscalRep.ts";
-import { estadoSustitucionRep } from "../_shared/estadoSustitucionRep.ts";
+import type { FacturapiInvoiceLike } from "../facturapiSdk.ts";
+import type { DocumentoFacturapiIsr } from "../conciliarCfdiIsr.ts";
+import type { ResultadoSolicitudTimbrado } from "../solicitarTimbradoIsr.ts";
+import type { prepararSustitucion } from "../documentoSustituto.ts";
+import { diferenciaRep, publicarVistaRep } from "../fuenteFiscalRep.ts";
+import { estadoSustitucionRep } from "../estadoSustitucionRep.ts";
 
 export type Propuesta = ReturnType<typeof prepararSustitucion>;
 export type Fase = "emitiendo" | "sin_timbre" | "emitido" | "cancelando" | "rechazada" | "finalizada";

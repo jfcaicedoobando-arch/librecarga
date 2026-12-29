@@ -6,6 +6,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { EstadoRepAbierto } from "../../../services/estadosRep";
 import { HistorialPagos } from "../HistorialPagos";
+import { PropuestaRepMcp } from "../PropuestaRepMcp";
 
 const h = vi.hoisted(() => ({ invoke: vi.fn(), timbrar: vi.fn(), consultar: vi.fn(), movil: false, rol: "contador" }));
 vi.mock("@/hooks/shared/usePermissions", () => ({
@@ -67,6 +68,21 @@ it("permite a Cobranza revisar una sustitución pendiente", async () => {
   h.invoke.mockResolvedValueOnce(respuesta(pendiente));
   montar();
   expect(await screen.findByRole("button", { name: "Revisar sustitución de REP P42" })).toBeEnabled();
+});
+
+it("un enlace MCP usado muestra una única acción de seguimiento y comparte la lectura de historial", async () => {
+  h.invoke.mockResolvedValueOnce(respuesta({ ...pendiente, fase: "cancelando", folio: "P188" }));
+  const ruta = "/?mcpRep=" + otro + "&pago=" + pago.id + "&original=" + uuid;
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[ruta]}><TooltipProvider>
+    <PropuestaRepMcp pagos={[pago]} factura={factura} editable organizacion={org} />
+    <HistorialPagos facturaId={factura} organizationId={org} pagos={[pago]} moneda="USD" canEdit
+      onEliminar={vi.fn()} onCancelarRep={vi.fn()} onPreviewRep={vi.fn()} />
+  </TooltipProvider></MemoryRouter></QueryClientProvider>);
+  expect(await screen.findByText(/REP P42 → P188/)).toBeVisible();
+  expect(screen.queryByText(/Propuesta del asistente/)).toBeNull();
+  expect(screen.getAllByRole("button", { name: /Revisar sustitución/ })).toHaveLength(1);
+  expect(screen.getByText(/cada 30 minutos/)).toBeVisible();
+  expect(h.invoke).toHaveBeenCalledExactlyOnceWith("facturapi-cancelar-rep", solicitud);
 });
 
 it("lee los intentos por factura en una sola llamada y abre únicamente la vista del original seleccionado", async () => {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDate } from "@/lib/formatters";
@@ -48,22 +48,33 @@ function IdentificadorRep({ tipo, uuid, folio }: { tipo: "original" | "sustituto
     </dt>
     <dd>
       <span className="block select-all text-balance wrap-anywhere font-mono">{uuid}</span>
-      <span role="status" className="block text-muted-foreground">{aviso}</span>
+      <span aria-live="polite" className="block text-muted-foreground">{aviso}</span>
     </dd>
   </div>;
 }
 
-export function ComparacionRep({ v }: { v: VistaRep }) {
+export function ComparacionRep({ v, children }: { v: VistaRep; children: ReactNode }) {
+  const seguimiento = ["cancelando", "finalizada", "rechazada"].includes(v.fase);
+  const comparacion = <>
+    {v.fiscal && <RevisionFiscalRep fiscal={v.fiscal} timbrado={!!v.sustituto} />}
+    <ComparacionImportes v={v} />
+    <p className="text-body-sm">{formatDate(v.fecha)} · Parcialidad {v.parcialidad} · Aplicado {formatCurrency(v.aplicado, v.divisa)}
+      {" · "}Saldo {formatCurrency(v.saldo, v.divisa)}</p>
+    {!v.comparativoMxn && <p className="text-body-sm">Equivalencia {v.equivalencia} {v.divisa} por {v.moneda}</p>}
+  </>;
   return <div className="space-y-2">
     <p role="status" className="border-l-2 border-primary pl-3 text-body-sm">
       {instruccionRep(v)}
       {v.fase === "emitiendo" && v.pendiente && <strong className="mt-1 block">{v.pendiente}</strong>}
     </p>
-    {v.fiscal && <RevisionFiscalRep fiscal={v.fiscal} />}
-    <ComparacionImportes v={v} />
-    <p className="text-body-sm">{formatDate(v.fecha)} · Parcialidad {v.parcialidad} · Aplicado {formatCurrency(v.aplicado, v.divisa)}
-      {" · "}Saldo {formatCurrency(v.saldo, v.divisa)}</p>
-    {!v.comparativoMxn && <p className="text-body-sm">Equivalencia {v.equivalencia} {v.divisa} por {v.moneda}</p>}
+    {seguimiento ? <>{children}
+      <details className="space-y-2">
+        <summary className="min-h-11 cursor-pointer rounded-sm py-2 text-body-sm font-medium focus-visible:ring-2 focus-visible:ring-ring">
+          Comparar importes del original y el sustituto
+        </summary>
+        {comparacion}
+      </details>
+    </> : <>{comparacion}{children}</>}
   </div>;
 }
 

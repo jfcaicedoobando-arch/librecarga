@@ -1,8 +1,8 @@
 import { Decimal } from "npm:decimal.js@10.6.0";
-import { facturaFiscalRep } from "../_shared/facturaFiscalRep.ts";
-import { consultarPerfilProveedor } from "../_shared/facturapiPerfilProveedor.ts";
-import { verificarLlaveCfdiOrigen } from "../_shared/perfilCfdiOrigen.ts";
-import { atributo, importe, nodos, seccion } from "../_shared/xmlConciliacionCfdi.ts";
+import { facturaFiscalRep } from "../facturaFiscalRep.ts";
+import { consultarPerfilProveedor } from "../facturapiPerfilProveedor.ts";
+import { verificarLlaveCfdiOrigen } from "../perfilCfdiOrigen.ts";
+import { atributo, importe, nodos, seccion } from "../xmlConciliacionCfdi.ts";
 import type { Propuesta } from "./pasosSustitucion.ts";
 
 interface Datos {

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { formatFechaHoraTexto } from "@/lib/formatters/dates";
 import type { FacturaDetalle } from "../../types/detalle";
 import type { VistaRep } from "../../services/sustitucionRep";
-import { conflictoSat } from "./presentacionSustitucionRep";
+import { conflictoSat, incidenciaCancelacion } from "./presentacionSustitucionRep";
 
 export const sinFechaFiscal = "Registro local · sin fecha de verificación";
 
@@ -32,19 +32,27 @@ function estadoAcuse(fase: VistaRep["fase"]) {
 
 interface ConsultaRep {
   vista: VistaRep;
+  ultimaConsultaSat?: string;
   actualizarSat?: () => void;
   ocupado?: boolean;
+}
+
+function cancelabilidadSat(sat: NonNullable<VistaRep["vigenciaSat"]>) {
+  if (sat.estatusCancelacion === "En proceso" && sat.cancelabilidad === "No cancelable") {
+    return "No cancelable · Ya hay una solicitud en curso";
+  }
+  return sat.cancelabilidad ?? "Cancelabilidad sin confirmar";
 }
 
 function ResultadoSat({ vista, revisar }: { vista: VistaRep; revisar: boolean }) {
   const sat = vista.vigenciaSat;
   const confirmado = sat && sat.estado !== "No verificable";
-  const alerta = revisar && conflictoSat(vista);
-  return <div className="min-w-0 space-y-1" role="status">
+  const alerta = revisar ? conflictoSat(vista) : incidenciaCancelacion(vista);
+  return <div className="min-w-0 space-y-1" role={revisar ? "status" : undefined}>
     <p className={alerta ? "font-medium text-destructive" : "font-medium"}>
       REP original ante el SAT · {confirmado ? sat.estado : "Vigencia sin confirmar"}
     </p>
-    {confirmado && <p>{sat.cancelabilidad ?? "Cancelabilidad sin confirmar"}</p>}
+    {confirmado && <p>{cancelabilidadSat(sat)}</p>}
     {confirmado && sat.estatusCancelacion && <p>Cancelación · {sat.estatusCancelacion}</p>}
     {sat?.consultadoEl && <p className="text-muted-foreground">
       {confirmado ? "Consulta al SAT" : "Último intento"} · <time dateTime={sat.consultadoEl}>{formatFechaHoraTexto(sat.consultadoEl)} (CDMX)</time>
@@ -53,25 +61,31 @@ function ResultadoSat({ vista, revisar }: { vista: VistaRep; revisar: boolean })
   </div>;
 }
 
-function VigenciaOriginal({ vista, actualizarSat, ocupado }: ConsultaRep) {
+function VigenciaOriginal({ vista, actualizarSat, ocupado, ultimaConsultaSat }: ConsultaRep) {
   const revisar = ["preparada", "emitido", "bloqueada", "coincide"].includes(vista.fase);
+  if (vista.fase === "finalizada") return null;
   if (vista.vigenciaSat?.estado === "Pruebas") return <p>REP de pruebas · Sin consulta al SAT</p>;
-  if (!vista.vigenciaSat && !revisar) return <p className="text-muted-foreground">{sinFechaFiscal} del REP original.</p>;
+  // La fecha anterior sólo da contexto al seguimiento. No sustituye un cotejo nuevo ni habilita acciones.
+  const historica = vista.fase === "cancelando" && ultimaConsultaSat &&
+    (!vista.vigenciaSat || vista.vigenciaSat.estado === "No verificable");
+  if (!vista.vigenciaSat && !revisar && !historica) return <p className="text-muted-foreground">{sinFechaFiscal} del REP original.</p>;
   return <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t pt-2">
     <ResultadoSat vista={vista} revisar={revisar} />
+    {historica && <p className="text-muted-foreground">Consulta anterior al SAT · <time dateTime={ultimaConsultaSat}>
+      {formatFechaHoraTexto(ultimaConsultaSat)} (CDMX)</time>. No confirma la cancelación.</p>}
     {revisar && actualizarSat && <Button variant="outline" size="sm" type="button" disabled={ocupado} onClick={actualizarSat}>
       <RefreshCw aria-hidden />Consultar SAT
     </Button>}
   </div>;
 }
 
-export function SeguimientoFiscal({ vista: v, actualizarSat, ocupado }: ConsultaRep) {
+export function SeguimientoFiscal({ vista: v, ...consulta }: ConsultaRep) {
   return <section aria-label="Cobro y trámite fiscal" className="lc-section space-y-1 text-body-sm">
     <p>Cobro registrado · {v.fiscal
       ? v.fiscal.conciliado ? "Abono conciliado" : "Abono por validar"
       : "Revisa la conciliación del movimiento en Tesorería"}</p>
     <p>REP sustituto · {v.sustituto ? "Timbrado" : "Sin timbre confirmado"}</p>
     <p>Acuse de cancelación del original · {estadoAcuse(v.fase)}</p>
-    <VigenciaOriginal vista={v} actualizarSat={actualizarSat} ocupado={ocupado} />
+    <VigenciaOriginal vista={v} {...consulta} />
   </section>;
 }

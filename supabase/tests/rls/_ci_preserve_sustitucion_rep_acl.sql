@@ -25,3 +25,9 @@ REVOKE ALL ON FUNCTION public._rep_validar_fiscal(jsonb,jsonb,boolean),public._s
  public._mcp_rep_fuente_v2(uuid,uuid,uuid),public.rep_fuente_fiscal(uuid,uuid,uuid)
  FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.rep_fuente_fiscal(uuid,uuid,uuid) TO service_role;
+
+-- Los controles del canal fiscal son privados y cada RPC pertenece a un solo rol.
+REVOKE ALL ON FUNCTION public._mcp_rep_habilitado(public.mcp_accesos), public._mcp_rep_canal()
+ FROM authenticated,service_role;
+REVOKE ALL ON FUNCTION public.mcp_rep_contexto(text,uuid,uuid,uuid,uuid) FROM authenticated;
+REVOKE ALL ON FUNCTION public.mcp_permiso_rep(uuid,uuid,boolean) FROM service_role;

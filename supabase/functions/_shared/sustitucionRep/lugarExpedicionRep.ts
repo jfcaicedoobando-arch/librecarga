@@ -1,7 +1,7 @@
-import type { DocumentoFacturapiIsr } from "../_shared/conciliarCfdiIsr.ts";
-import { validarSustituto } from "../_shared/documentoSustituto.ts";
-import { verificarLlaveCfdiOrigen } from "../_shared/perfilCfdiOrigen.ts";
-import { atributo, seccion } from "../_shared/xmlConciliacionCfdi.ts";
+import type { DocumentoFacturapiIsr } from "../conciliarCfdiIsr.ts";
+import { validarSustituto } from "../documentoSustituto.ts";
+import { verificarLlaveCfdiOrigen } from "../perfilCfdiOrigen.ts";
+import { atributo, seccion } from "../xmlConciliacionCfdi.ts";
 import type { Propuesta } from "./pasosSustitucion.ts";
 
 type Llave = Parameters<typeof verificarLlaveCfdiOrigen>[1];

@@ -1898,6 +1898,13 @@
       "when": 1798579089860,
       "tag": "0270_comprobacion_aplicacion_0269",
       "breakpoints": true
+    },
+    {
+      "idx": 271,
+      "version": "7",
+      "when": 1798579320000,
+      "tag": "0271_permiso_mcp_rep",
+      "breakpoints": true
     }
   ]
 }

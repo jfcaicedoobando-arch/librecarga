@@ -23,7 +23,8 @@ function Botones({ estado, cerrar, emitir, cancelar }: {
   const { ocupado, consultar, editar, ejecutar, acepta, vista, soporte } = estado;
   return <>
       <Button variant="outline" type="button" disabled={ocupado} onClick={cerrar}>Cerrar</Button>
-      {consultar && !editar && <Button type="button" disabled={ocupado} onClick={estado.actualizarEstado}>Actualizar estado</Button>}
+      {consultar && !editar && <Button type="button" disabled={ocupado} loading={ocupado && estado.accionActual === "consultar"}
+        onClick={estado.actualizarEstado}>Actualizar estado</Button>}
       {(emitir || cancelar) && <Button type="button" disabled={!acepta || ocupado} loading={ocupado && estado.accionActual !== "vista"}
         className="h-auto min-h-11 whitespace-normal md:min-h-10"
         variant={cancelar ? "destructive" : "default"} onClick={() => void ejecutar(emitir ? "timbrar" : "cancelar", vista, emitir ? soporte : undefined)}>
@@ -55,10 +56,10 @@ function RevisionSustitucion({ estado, props, verHistorial }: {
       {!ocupado && (estado.motivo || vista?.fase === "bloqueada") &&
         <RevisarCobroRep motivo={estado.motivo} pago={props.pago} folio={folio} />}
       {vista?.fase === "finalizada" && <Button type="button" variant="outline" onClick={verHistorial}>Ver historial</Button>}
-      {vista && !error && <>
-        <ComparacionRep v={vista} />
-        <SeguimientoFiscal vista={vista} ocupado={ocupado} actualizarSat={estado.editar ? undefined : estado.actualizarSat} />
-      </>}
+      {vista && !error && <ComparacionRep v={vista}>
+        <SeguimientoFiscal vista={vista} ocupado={ocupado} ultimaConsultaSat={estado.ultimaConsultaSat}
+          actualizarSat={estado.editar ? undefined : estado.actualizarSat} />
+      </ComparacionRep>}
       {vista && <IdentificadoresRep v={vista} folio={folio} nuevo={nuevo} />}
       <Tasa estado={estado} propuestaMcp={props.propuestaMcp} />
       {(emitir || cancelar) && <label className="flex items-start gap-3 text-body-sm">

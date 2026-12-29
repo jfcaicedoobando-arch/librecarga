@@ -2,6 +2,8 @@ import type { EstadoRepAbierto } from "../../services/estadosRep";
 import type { VistaRep } from "../../services/sustitucionRep";
 import { foliosRep, nombreRep } from "./nombreRep";
 
+export const seguimientoCancelacion = "LibreCarga revisa el estado cada 30 minutos y guarda el acuse cuando está disponible. Puedes cerrar sin repetir la solicitud.";
+
 interface Estado {
   vista?: VistaRep;
   error: string;
@@ -21,14 +23,26 @@ export function pasoAutorizacion(fase?: VistaRep["fase"]) {
   return undefined;
 }
 
+export function incidenciaCancelacion(vista: VistaRep) {
+  const sat = vista.vigenciaSat;
+  return vista.fase === "cancelando" && (sat?.estado === "No encontrado"
+    || sat?.estatusCancelacion === "Solicitud rechazada" || sat?.estatusCancelacion === "Plazo vencido");
+}
+
+function descripcionSeguimiento(vista?: VistaRep) {
+  if (vista && incidenciaCancelacion(vista)) return "Revisa el estado con Contabilidad";
+  if (vista?.fase === "cancelando") return vista.vigenciaSat?.estado === "Cancelado"
+    ? "Original cancelado ante el SAT · Acuse pendiente" : "Cancelación en trámite · Acuse pendiente";
+  if (vista?.fase === "finalizada") return "Original cancelado · Acuse guardado";
+  if (vista?.fase === "emitido") return "Sustituto timbrado · Revisa la situación del original";
+  return "Conserva el cobro y su conciliación bancaria.";
+}
+
 export function encabezado({ error, vista }: Estado, folio: string, seguimiento?: EstadoRepAbierto) {
   const enCurso = seguimiento || vista?.sustituto || vista?.fase === "emitiendo";
   const nuevo = vista?.sustituto ? seguimiento?.folio : null;
   const titulo = enCurso ? "Seguimiento · " + foliosRep(folio, nuevo) : "Sustituir " + nombreRep(folio);
-  const descripcion = error && enCurso ? "Actualiza el estado sin repetir la solicitud."
-    : vista?.fase === "cancelando" ? "Cancelación en trámite · Acuse pendiente"
-    : vista?.fase === "emitido" ? "Sustituto timbrado · Revisa la situación del original"
-    : "Conserva el cobro y su conciliación bancaria.";
+  const descripcion = error && enCurso ? "Actualiza el estado sin repetir la solicitud." : descripcionSeguimiento(vista);
   return { titulo, descripcion, nuevo };
 }
 

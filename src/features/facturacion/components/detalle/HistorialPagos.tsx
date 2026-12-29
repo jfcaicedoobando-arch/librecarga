@@ -9,6 +9,7 @@ import { FacturaPagosTabla, type PagoRow } from "./FacturaPagosTabla";
 import { SustituirRep } from "./SustituirRep";
 import { sinFechaFiscal } from "./FuenteFiscal";
 import { foliosRep, nombreRep } from "./nombreRep";
+import { seguimientoCancelacion } from "./presentacionSustitucionRep";
 
 type Props = ComponentProps<typeof FacturaPagosTabla>;
 
@@ -38,7 +39,7 @@ function HistorialConRep(props: Props & { organizationId: string }) {
 const mensajes = {
   emitiendo: ["Sustitución por verificar", "Falta confirmar el timbrado o validar el XML. Revisa el estado antes de continuar. No vuelvas a timbrar."],
   emitido: ["Sustituto timbrado", "El XML está verificado. Sigue pendiente la cancelación del REP original."],
-  cancelando: ["Cancelación del original en trámite", "Acuse pendiente. Revisa el estado sin repetir la solicitud."],
+  cancelando: ["Cancelación del original en trámite", seguimientoCancelacion],
   rechazada: ["Cancelación rechazada o vencida", "Consulta ambos UUID con Contabilidad. No vuelvas a timbrar."],
 };
 
@@ -48,7 +49,7 @@ function AvisoRep({ pago, estado, revisar }: { pago: PagoRow; estado: EstadoRepA
   const verificado = estado.fase === "emitido";
   const Icono = verificado ? FileCheck2 : Clock;
   return (
-    <Alert role="status" variant={verificado ? "info" : "warning"}>
+    <Alert role="status" variant={estado.fase === "rechazada" ? "warning" : "info"}>
       <Icono className="size-5" aria-hidden />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 w-80 grow">
@@ -57,7 +58,7 @@ function AvisoRep({ pago, estado, revisar }: { pago: PagoRow; estado: EstadoRepA
           </AlertTitle>
           <AlertDescription className="text-body-sm">{mensaje}
             {estado.folio && estado.fase !== "emitiendo" && <span className="block">Sustituto {estado.folio} timbrado · Se conserva el mismo cobro.</span>}
-            <span className="block text-muted-foreground">{sinFechaFiscal}</span>
+            {estado.fase !== "cancelando" && <span className="block text-muted-foreground">{sinFechaFiscal}</span>}
           </AlertDescription>
         </div>
         <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-9"

@@ -11,19 +11,20 @@ import type { Invoke } from "./handler.ts";
 // Sólo provienen de la RPC privada. Las entradas MCP siguen exigiendo UUID de cuenta y REP.
 const organizacion = z.guid().refine(v => v !== "00000000-0000-0000-0000-000000000000");
 const id = z.uuid().transform((v) => v.toLowerCase());
-const base = { cuenta: id, original: id.describe("UUID del REP original, incluso después del canje.") };
+export const baseRep = { cuenta: id, original: id.describe("UUID del REP original, incluso después del canje.") };
+const base = baseRep;
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 export const herramientasRep = [
   {
     name: "lc_previsualizar_sustitucion_rep",
-    description: "Coteja el REP y su cobro. Consulta en el SAT la vigencia y cancelabilidad del original sin sincronizar ni emitir. En pagos USD de facturas USD compara tipo de cambio, IVA y totales con la factura y el DOF. Prepara una propuesta sólo si puedePreparar es verdadero. Revisa vigenciaSat y avisoSat antes de autorizar en LibreCarga.",
+    description: "Coteja el REP y su cobro. Consulta en el SAT la vigencia y cancelabilidad del original sin sincronizar ni emitir. En pagos USD de facturas USD compara tipo de cambio, IVA y totales con la factura y el DOF. Prepara una propuesta sólo si puedePreparar es verdadero. Revisa vigenciaSat y avisoSat antes de autorizar.",
     action: "consultar",
     view: "rep_previa",
     schema: z.strictObject(base),
   },
   {
     name: "lc_preparar_sustitucion_rep",
-    description: "Propone una sola sustitución por diferencias de importe, conversión o impuestos sobre el mismo cobro conciliado. Entrega el enlace al revisor. Las dos autorizaciones fiscales se realizan en LibreCarga.",
+    description: "Propone una sola sustitución por diferencias de importe, conversión o impuestos sobre el mismo cobro conciliado. Entrega el enlace al revisor. Usa el enlace de LibreCarga o, con permiso fiscal MCP, pide dos confirmaciones independientes para timbrar y cancelar.",
     action: "preparar",
     proposalAction: "proponer_rep",
     schema: z.strictObject({ ...base, clave: id.describe("UUID de intento. Reutiliza la clave al reintentar."),
@@ -31,7 +32,7 @@ export const herramientasRep = [
   },
   {
     name: "lc_consultar_sustitucion_rep",
-    description: "Consulta el último estado local del REP, ambos UUID, acuse archivado y conciliación. Incluye solicitud para rastrear una propuesta propia. No solicita cambios al proveedor ni actualiza el SAT.",
+    description: "Consulta el último estado local del REP, ambos UUID, acuse archivado y conciliación. Incluye solicitud para rastrear una propuesta propia. Lectura local. Con permiso fiscal usa lc_actualizar_sustitucion_rep para recuperar el timbre o el acuse sin repetir solicitudes.",
     action: "consultar",
     view: "rep_estado",
     schema: z.strictObject({ ...base, solicitud: id.optional() }),
@@ -72,6 +73,12 @@ function revisarAntesDePreparar(conciliado: boolean, diferencia: boolean) {
   return {};
 }
 
+export async function revisionDeVista(revision: string, versionBanco: string) {
+  const bytes = new TextEncoder().encode(revision + ":" + versionBanco);
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function resumen(datos: Datos, raw: unknown, descargar: Descargar, consultar?: typeof consultarVigenciaRep) {
   const { pago, factura, emisor, versionBanco, movimiento, abono, conciliado } = fuente.parse(raw);
   const ruta = pago.rep_xml_backup_path;
@@ -88,9 +95,7 @@ async function resumen(datos: Datos, raw: unknown, descargar: Descargar, consult
     propuesta = prepararSustitucion(pago, factura, await archivo.text(), emisor);
     revision = await revisionSustitucion(pago, emisor, propuesta);
   }
-  const bytes = new TextEncoder().encode(revision + ":" + versionBanco);
-  const hash = await crypto.subtle.digest("SHA-256", bytes);
-  const claveVista = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
+  const claveVista = await revisionDeVista(revision, versionBanco);
   const { anterior, recibido } = propuesta.vista;
   const diferencia = diferenciaRep(propuesta.vista);
   const vista = { ...publicarVistaRep(propuesta.vista), movimiento, abono, conciliado, pago: pago.id, documento: pago.factura_id,
@@ -115,15 +120,20 @@ async function comprobarAcuse(org: unknown, r: z.infer<typeof estado>, descargar
 
 function siguientePaso(r: z.infer<typeof estado>, completo: boolean) {
   switch (r.fase) {
-    case "emitiendo": return "Actualizar estado en LibreCarga para recuperar el timbre y verificar el XML. No volver a timbrar.";
-    case "emitido": return "Revisar los dos UUID en LibreCarga antes de autorizar la cancelación del original.";
-    case "cancelando": return "Actualizar estado en LibreCarga para verificar cancelación y acuse. No repetir la solicitud.";
+    case "emitiendo": return "Usa lc_actualizar_sustitucion_rep si está habilitada o Actualizar estado en LibreCarga. No vuelvas a timbrar.";
+    case "emitido": return "Revisa los dos UUID y pide una segunda autorización para cancelar el original. Usa lc_cancelar_original_rep si está habilitada o el enlace de LibreCarga.";
+    case "cancelando": return "La revisión es automática cada 30 minutos. Espera el acuse o actualiza el estado sin repetir la solicitud.";
     case "rechazada": return "Entregar ambos UUID a Contabilidad. No emitir otro REP.";
     case "finalizada": return completo ? "Cotejar el expediente contable con ambos UUID." : "Revisar el REP vigente, los respaldos y el banco con Contabilidad.";
     case "sin_timbre": return "Confirmar el rechazo sin emisión antes de volver a revisar el cobro.";
     default: return !r.conciliado ? "Validar la cuenta y el abono del cobro en Tesorería." :
-      r.estadoPropuesta === "pendiente" ? "Revisar la propuesta en LibreCarga." : "Obtener una vista previa nueva.";
+      r.estadoPropuesta === "pendiente" ? "Revisa la propuesta y pide autorización para timbrar. Usa lc_timbrar_sustituto_rep si está habilitada o abre el enlace en LibreCarga." : "Obtener una vista previa nueva.";
   }
+}
+
+function canjeCompleto(r: z.infer<typeof estado>) {
+  return r.xmlArchivado && r.conciliado && r.estadoRep === "Timbrado" &&
+    !!r.sustituto && r.sustituto.toUpperCase() === r.repActual?.toUpperCase();
 }
 
 async function seguimiento(resp: Awaited<ReturnType<Invoke>>, datos: Datos, descargar: Descargar) {
@@ -131,11 +141,10 @@ async function seguimiento(resp: Awaited<ReturnType<Invoke>>, datos: Datos, desc
   const r = estado.parse(resp.data);
   if (r.original.toLowerCase() !== datos.original || (datos.solicitud && datos.solicitud !== r.solicitud)) return fallo();
   const acuse = await comprobarAcuse(resp.data?.orgAcuse, r, descargar).catch(() => null);
-  const completo = acuse && r.xmlArchivado && r.conciliado && r.estadoRep === "Timbrado" &&
-    r.sustituto?.toUpperCase() === r.repActual?.toUpperCase();
+  const completo = !!acuse && canjeCompleto(r);
   return { data: { ...r, acuse, fuenteRep: "Registro local · sin fecha de verificación", verificadoRepEl: null,
     diagnostico: diagnosticoSeguimiento(r.fase, r.conciliado),
-    requiereRevisionHumana: !completo, siguientePaso: siguientePaso(r, !!completo) } };
+    requiereRevisionHumana: !completo && r.fase !== "cancelando", siguientePaso: siguientePaso(r, !!completo) } };
 }
 
 function validarRevision(vista: Awaited<ReturnType<typeof resumen>>["vista"], datos: Datos) {
@@ -154,7 +163,8 @@ async function proponerRep(invoke: Invoke, hash: string, datos: Datos, descargar
   if (bloqueo) return fallo(bloqueo);
   const r = await invoke(hash, "preparar", { ...datos, pago: vista.pago, revision, versionBanco, actualizado,
     ...(fiscal ? { fiscal } : {}) });
-  return seguimiento(r, datos, descargar);
+  const salida = await seguimiento(r, datos, descargar);
+  return salida.data ? { data: { ...salida.data, revision: vista.revision } } : salida;
 }
 
 // Tanto las claves como OAuth pasan por el mismo control de acceso, cuota y empresa en cada RPC.
@@ -198,5 +208,6 @@ export function enlacesRep(data: Datos, baseUrl: string) {
     data.fase === "finalizada" || (data.fase === "sin_timbre" && data.estadoPropuesta !== "pendiente")) return { ...data, cobro };
   url.searchParams.set("mcpRep", String(data.solicitud));
   url.searchParams.set("pago", String(data.pago));
+  url.searchParams.set("original", String(data.original));
   return { ...data, cobro, enlaceRevision: url.href };
 }

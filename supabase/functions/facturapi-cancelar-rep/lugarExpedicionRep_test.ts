@@ -3,8 +3,8 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { prepararSustitucion, revisionSustitucion } from "../_shared/documentoSustituto.ts";
 import { obtenerEvidenciaTimbradoIsr } from "../_shared/evidenciaTimbradoIsr.ts";
 import { factura, fuente, nuevo, original, pago, xml } from "../_shared/repSustitucion.fixture.ts";
-import { conciliarLugarExpedicion } from "./lugarExpedicionRep.ts";
-import { pasoSustitucion, type Intento, type Pasos } from "./pasosSustitucion.ts";
+import { conciliarLugarExpedicion } from "../_shared/sustitucionRep/lugarExpedicionRep.ts";
+import { pasoSustitucion, type Intento, type Pasos } from "../_shared/sustitucionRep/pasosSustitucion.ts";
 
 const propuesta = prepararSustitucion(pago, factura, fuente, "pac");
 const remoto = { id: "proveedor-nuevo", uuid: nuevo, external_id: "SUST:1", livemode: false, type: "P", status: "valid",

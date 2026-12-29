@@ -39,10 +39,10 @@ export async function navegador(port, session, report) {
     });
     const capture=name=>page.screenshot({path:path.join(out,"rep",name+".png")});
     async function ver(retomar=false) {
-      if(target.searchParams.has("mcpRep")) {
-        await page.getByRole("button",{name:"Revisar sustitución",exact:true}).click();
-      } else if (retomar) {
+      if (retomar) {
         await page.getByRole("button",{name:/Revisar sustitución de /}).click();
+      } else if(target.searchParams.has("mcpRep")) {
+        await page.getByRole("button",{name:"Revisar sustitución",exact:true}).click();
       } else {
         await page.getByRole("button",{name:"Más acciones del pago",exact:true}).first().click();
         await page.getByRole("menuitem",{name:/^(Sustituir REP|Revisar sustitución)$/}).click();

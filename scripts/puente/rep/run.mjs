@@ -1,5 +1,5 @@
 import { iniciar, sembrar } from "./seed.mjs";
-import { escenario } from "./flow.mjs";
+import { escenario, fiscalMcp } from "./flow.mjs";
 import { antesDelVinculo, cohorte } from "./cohorte.mjs";
 import { remesas } from "./remesas.mjs";
 import { pac } from "./pac.mjs";
@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 
+const fiscal = process.argv.includes("--fiscal");
 const legacy = process.argv.includes("--legacy");
 const grupo = process.argv.includes("--cohorte");
 const previa = process.argv.includes("--previa");
@@ -22,12 +23,17 @@ try {
   const sim=await pac(report);
   stops.push(sim.stop);
   const stages=await Promise.all(["mcp-librecarga","mcp-librepaq","facturapi-cancelar-rep"].map(async name=>{
-    const e=await edge(name,name==="facturapi-cancelar-rep"?sim.url:null,report);stops.push(e.stop);return e;
+    const e=await edge(name,name==="facturapi-cancelar-rep"||(fiscal && name==="mcp-librecarga")?sim.url:null,report);stops.push(e.stop);return e;
   }));
-  const [lc,lp]=await Promise.all(["lc","lp"].map((k,i)=>conectar(k,stages[i].port,a[k],report,stops)));
-  const browser=await navegador(stages[2].port,a.lc,report);
-  stops.push(browser.stop);
-  if(legacy){
+  const [lc,lp]=await Promise.all(["lc","lp"].map((k,i)=>conectar(k,stages[i].port,a[k],report,stops,fiscal)));
+  const browser=fiscal?null:await navegador(stages[2].port,a.lc,report);
+  if(browser) stops.push(browser.stop);
+  if(fiscal) {
+    for(const modo of ["omitido","perdida","sinAcuse","rechazo"]) {
+      await fiscalMcp({a,lc,lp,pac:sim,report},modo);
+      assert.deepEqual(sim.errors,[]);
+    }
+  } else if(legacy){
     const c=caso("omitido",a.fecha);
     await sembrar(c,a.actor);
     const base={cuenta:c.banco,original:c.original};
@@ -63,7 +69,7 @@ try {
   const errors=[];
   for(const close of stops.reverse())try {await close();} catch(e){errors.push(e);}
   if(errors.length)report.ok=false;
-  const archivo=legacy?"anterior":reparto?"remesas":previa?"previa":grupo?"cohorte":"resultado";
+  const archivo=fiscal?"fiscal":legacy?"anterior":reparto?"remesas":previa?"previa":grupo?"cohorte":"resultado";
   writeFileSync(path.join(out,"rep",archivo+".json"),JSON.stringify(report,null,2));
   if(errors.length)throw new AggregateError(errors);
 }

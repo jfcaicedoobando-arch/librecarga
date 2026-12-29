@@ -26,6 +26,7 @@ export function useSustitucionRep({ id, uuid, folio, factura, propuestaMcp, alFi
   const [scope] = useState(captureAuthOperationScope);
   const vigente = useSyncExternalStore(subscribeSessionCacheGeneration, scope.isCurrent, scope.isCurrent);
   const [vista, setVista] = useState<VistaRep>();
+  const [ultimaConsultaSat, setUltimaConsultaSat] = useState<string>();
   const [acepta, setAcepta] = useState(false);
   const [fallo, setError] = useState("");
   const [motivo, setMotivo] = useState<BloqueoFiscalRep["detalle"]>();
@@ -42,6 +43,7 @@ export function useSustitucionRep({ id, uuid, folio, factura, propuestaMcp, alFi
 
   const [soporte, setSoporte] = useState<SoporteRep>();
   const pendiente = useRef(false);
+  const abierto = useRef(true);
   const timbradoEnviado = useRef(!!seguimiento);
   const cancelacionEnviada = useRef(seguimiento?.fase === "cancelando");
   const refrescarHistorial = useCallback((accion: AccionSustitucion, finalizada: boolean) => {
@@ -58,6 +60,9 @@ export function useSustitucionRep({ id, uuid, folio, factura, propuestaMcp, alFi
       throw new Error("No se confirmó el estado de la cancelación. Revisa ambos UUID con Contabilidad.");
     }
     if (v.fase === "cancelando") cancelacionEnviada.current = true;
+    if (v.vigenciaSat?.consultadoEl && v.vigenciaSat.estado !== "No verificable") {
+      setUltimaConsultaSat(v.vigenciaSat.consultadoEl);
+    }
     setVista(v);
     setMotivo(undefined);
   }, []);
@@ -78,7 +83,8 @@ export function useSustitucionRep({ id, uuid, folio, factura, propuestaMcp, alFi
       setEditar(false);
       setSoporte(accion === "vista" ? respaldo : undefined);
       finalizada = resultado.fase === "finalizada";
-      if (accion !== "vista") avisarSustitucion(id, folio, resultado);
+      const sinCambio = accion === "consultar" && anterior?.fase === resultado.fase;
+      if (accion !== "vista" && !sinCambio) avisarSustitucion(id, folio, resultado, abierto.current);
       if (finalizada) {
         alFinalizar?.();
         invalidarTrasRep(qc, factura);
@@ -97,17 +103,18 @@ export function useSustitucionRep({ id, uuid, folio, factura, propuestaMcp, alFi
   }, [id, uuid, folio, qc, factura, propuestaMcp, alFinalizar, cotejar, scope, refrescarHistorial, registrarFallo]);
   useEffect(() => {
     if (!scope.isCurrent()) return;
+    abierto.current = true;
     let activo = true;
     void solicitarSustitucion(id, uuid, "vista", undefined, { propuestaMcp })
       .then(datos => { if (activo && scope.isCurrent()) cotejar(datos); })
       .catch(e => { if (activo && scope.isCurrent()) registrarFallo(e); })
       .finally(() => { if (activo) setOcupado(false); });
-    return () => { activo = false; };
+    return () => { activo = false; abierto.current = false; };
   }, [id, uuid, propuestaMcp, cotejar, scope, registrarFallo]);
   const consultar = !!error || ["emitiendo", "cancelando"].includes(vista?.fase ?? "");
   const actualizarSat = () => void ejecutar("vista", undefined, soporte);
   // Reintentar una lectura fallida nunca debe ejecutar la recuperación del timbre o del acuse.
-  const actualizarEstado = fallo && accionActual === "vista" ? actualizarSat : () => void ejecutar("consultar");
+  const actualizarEstado = fallo && accionActual === "vista" ? actualizarSat : () => void ejecutar("consultar", error ? undefined : vista);
   return { vigente, vista, acepta, setAcepta, error, motivo, ocupado, ejecutar, consultar, editar, setEditar, soporte,
-    accionActual, actualizarEstado, actualizarSat };
+    accionActual, actualizarEstado, actualizarSat, ultimaConsultaSat };
 }

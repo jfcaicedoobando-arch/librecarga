@@ -9,33 +9,29 @@ import {
   type AccesoMcp, type SesionAccesoMcp,
 } from "../../services/mcp";
 import { useConexionesMcp } from "../../hooks/useSolicitudesMcp";
+import { usePermisosRepMcp } from "../../hooks/usePermisosRepMcp";
 import { FormularioConexionMcp } from "./FormularioConexionMcp";
+import { PermisoRepMcp } from "./PermisoRepMcp";
 
-const etiquetas: Record<AccesoMcp["estado"], string> = {
-  pendiente: "Pendiente de conexión",
-  conectada: "Conectado",
-  por_vencer: "Vence en menos de 24 horas",
-  expirada: "Expirado",
-  revocada: "Revocado o sin permiso",
-};
-
-const variantes: Record<AccesoMcp["estado"], BadgeProps["variant"]> = {
-  pendiente: "neutral",
-  conectada: "success",
-  por_vencer: "warning",
-  expirada: "destructive",
-  revocada: "neutral",
-};
+const estados = {
+  pendiente: { etiqueta: "Pendiente de conexión", variante: "neutral" },
+  conectada: { etiqueta: "Conectado", variante: "success" },
+  por_vencer: { etiqueta: "Vence en menos de 24 horas", variante: "warning" },
+  expirada: { etiqueta: "Expirado", variante: "destructive" },
+  revocada: { etiqueta: "Revocado o sin permiso", variante: "neutral" },
+} satisfies Record<AccesoMcp["estado"], { etiqueta: string; variante: BadgeProps["variant"] }>;
 
 type Confirmacion = { anterior: AccesoMcp; reemplazo?: AccesoMcp };
 type Credencial = Awaited<ReturnType<typeof crearAcceso>>;
 const esActivo = (a: AccesoMcp) => a.estado !== "expirada" && a.estado !== "revocada";
+const conexionesActivas = (datos?: { accesos: AccesoMcp[] }) => datos?.accesos.filter(esActivo) ?? [];
 
 function ConexionDatos({ acceso }: { acceso: AccesoMcp }) {
+  const { etiqueta, variante } = estados[acceso.estado];
   return (
     <div className="min-w-0 space-y-1 break-words">
       <p className="font-medium">{acceso.nombre} · {acceso.id.slice(0, 8)}</p>
-      <Badge variant={variantes[acceso.estado]}>{etiquetas[acceso.estado]}</Badge>
+      <Badge variant={variante}>{etiqueta}</Badge>
       <p>{acceso.preparar ? "Consulta y preparación" : "Solo consulta"} · {acceso.modo === "oauth" ? "OAuth" : "Clave manual"}</p>
       <p className="text-muted-foreground">
         Emitido {formatFechaHora(acceso.creado)} · Vence {formatFechaHora(acceso.vence)}
@@ -48,6 +44,8 @@ function ConexionDatos({ acceso }: { acceso: AccesoMcp }) {
 
 export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
   const q = useConexionesMcp(sesion);
+  const activos = conexionesActivas(q.data);
+  const rep = usePermisosRepMcp(sesion, activos);
   const [credencial, mostrar] = useState<Credencial>();
   const [confirmacion, confirmar] = useState<Confirmacion>();
   const [aviso, avisar] = useState("");
@@ -107,7 +105,6 @@ export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
   if (!q.data) return <p role="status">Consultando conexiones…</p>;
 
   const { empresa, rfc, accesos } = q.data;
-  const activos = accesos.filter(esActivo);
   const historial = accesos.filter(a => !esActivo(a));
   const lleno = activos.length >= 5;
 
@@ -121,20 +118,31 @@ export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
       <section className="lc-section lc-ledger space-y-3" aria-labelledby="conexiones-activas-mcp">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SectionHeading id="conexiones-activas-mcp" as="h2" variant="section">Conexiones activas ({activos.length} de 5)</SectionHeading>
-          <Button variant="outline" disabled={q.isFetching} onClick={() => void q.refetch()}>Actualizar conexiones</Button>
+          <Button variant="outline" disabled={q.isFetching || ocupado}
+            onClick={() => { void q.refetch(); rep.actualizar(); }}>Actualizar conexiones</Button>
         </div>
+        {rep.error && <p role="status">No se pudieron verificar los permisos de sustitución de REP. Actualiza las conexiones.</p>}
         {!activos.length && <p>Aún no tienes conexiones activas.</p>}
         <ul className="divide-y">
           {activos.map(a => {
             const anterior = activos.find(c => c.id === a.renovacion_de);
             const reemplazo = activos.find(c => c.renovacion_de === a.id);
+            const habilitado = rep.accesos?.includes(a.id);
             return (
               <li key={a.id} className="space-y-2 py-3">
                 <ConexionDatos acceso={a} />
                 {a.modo === "oauth" && <p>Cuando este acceso venza o se revoque, solicita una nueva autorización OAuth para la empresa e inicia sesión en tu cliente.</p>}
                 {reemplazo && <p>Renovación en curso. La clave anterior sigue activa.</p>}
                 {anterior && !a.ultimo_uso && <p>Conecta el asistente con la nueva clave para completar la renovación.</p>}
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {a.preparar && habilitado !== undefined && (
+                    <PermisoRepMcp key={String(habilitado)} acceso={a} empresa={empresa + " · " + rfc}
+                      habilitado={habilitado} ocupado={ocupado} actualizando={rep.actualizando}
+                      guardar={() => ejecutar(async () => {
+                        await rep.cambiar(a.id, !habilitado);
+                        avisar(habilitado ? "Permiso de sustitución de REP retirado." : "Permiso concedido. Actualiza las herramientas en tu cliente MCP.");
+                      })} />
+                  )}
                   {anterior ? (
                     <Button variant="outline" onClick={() => confirmar({ anterior, reemplazo: a })} disabled={ocupado || !a.ultimo_uso}>
                       Completar renovación

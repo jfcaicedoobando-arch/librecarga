@@ -9,6 +9,7 @@ import { toDbJson } from "@/lib/supabase/cast";
 type Contract = Database & {
   public: { Functions: {
     mcp_erp: { Args: { p_org: string; p_accion: string; p_datos: Json }; Returns: Json };
+    mcp_permiso_rep: { Args: { p_org: string; p_acceso: string | null; p_habilitado: boolean | null }; Returns: Json };
   } };
 };
 const cliente = z.custom<SupabaseClient<Contract>>(valor => valor === supabase && typeof supabase.rpc === "function");
@@ -142,6 +143,18 @@ export async function decidirPropuesta(s: SesionMcp, decision: DecisionMcp) {
 }
 export async function leerConexiones(s: SesionAccesoMcp) {
   return conexiones.parse(await rpc(s, "conexiones"));
+}
+
+export async function permisosRepMcp(s: SesionAccesoMcp, cambio?: { acceso: string; habilitado: boolean }) {
+  const { data, error } = await cliente.parse(supabase).rpc("mcp_permiso_rep", {
+    p_org: s.org, p_acceso: cambio ? id.parse(cambio.acceso) : null, p_habilitado: cambio?.habilitado ?? null,
+  });
+  if (error) throw new ErrorMcp(errorSeguro(error.message));
+  const { accesos } = z.object({ accesos: z.array(id) }).parse(data);
+  if (cambio && accesos.includes(cambio.acceso) !== cambio.habilitado) {
+    throw new ErrorMcp("No se pudo verificar el permiso de sustitución de REP.");
+  }
+  return accesos;
 }
 
 export async function crearAcceso(s: SesionAccesoMcp, nombre: string, preparar: boolean) {
