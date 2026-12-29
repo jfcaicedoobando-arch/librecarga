@@ -1,130 +1,30 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Replace } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { autorizacion, encabezado, pasoAutorizacion, permisoDesactualizado } from "./presentacionSustitucionRep";
-import { getErrorMessage } from "@/lib/errors";
-import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
-import { subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
-import { invalidarTrasRep } from "../../hooks/invalidarRep";
-import { claveEstadosRep } from "../../hooks/useEstadosRep";
-import type { EstadoRepAbierto } from "../../services/estadosRep";
-import { solicitarSustitucion, BloqueoFiscalRep, TasaPendienteRep, type AccionSustitucion, type SoporteRep, type VistaRep } from "../../services/sustitucionRep";
+import { autorizacion, encabezado, pasoAutorizacion } from "./presentacionSustitucionRep";
 import type { PagoRow } from "./FacturaPagosTabla";
 import { RevisarCobroRep } from "./BloqueoRep";
+import { SeguimientoFiscal } from "./FuenteFiscal";
 import { HistorialRep } from "./HistorialRep";
 import { CapturaTasaRep } from "./RevisionFiscalRep";
 import { ComparacionRep, IdentificadoresRep } from "./ResumenSustitucionRep";
-import { avisarErrorSustitucion, avisarSustitucion } from "./avisosSustitucionRep";
+import { useSustitucionRep, type DatosSustitucion } from "./useSustitucionRep";
 
-interface Props {
-  id: string;
+interface Props extends DatosSustitucion {
   pago?: PagoRow;
-  uuid: string;
-  factura?: string;
-  propuestaMcp?: string;
-  folio: string;
-  seguimiento?: EstadoRepAbierto;
   cerrar: () => void;
-  alFinalizar?: () => void;
-}
-
-function useSustitucion({ id, uuid, folio, factura, propuestaMcp, alFinalizar, seguimiento }: Props) {
-  const qc = useQueryClient();
-  // Vista, autorización y respuesta deben pertenecer a la misma sesión del diálogo.
-  const [scope] = useState(captureAuthOperationScope);
-  const vigente = useSyncExternalStore(subscribeSessionCacheGeneration, scope.isCurrent, scope.isCurrent);
-  const [vista, setVista] = useState<VistaRep>();
-  const [acepta, setAcepta] = useState(false);
-  const [fallo, setError] = useState("");
-  const [motivo, setMotivo] = useState<BloqueoFiscalRep["detalle"]>();
-  const [editar, setEditar] = useState(false);
-  const registrarFallo = useCallback((e: unknown) => {
-    setError(getErrorMessage(e));
-    setMotivo(e instanceof BloqueoFiscalRep ? e.detalle : undefined);
-    setEditar(e instanceof TasaPendienteRep && !propuestaMcp);
-  }, [propuestaMcp]);
-  const error = fallo || (permisoDesactualizado(vista, seguimiento)
-    ? "Cambió el estado de la sustitución. Actualiza el estado antes de continuar." : "");
-  const [ocupado, setOcupado] = useState(true);
-
-  const [soporte, setSoporte] = useState<SoporteRep>();
-  const pendiente = useRef(false);
-  const timbradoEnviado = useRef(!!seguimiento);
-  const cancelacionEnviada = useRef(seguimiento?.fase === "cancelando");
-  const refrescarHistorial = useCallback((accion: AccionSustitucion, finalizada: boolean) => {
-    if (scope.isCurrent() && accion !== "vista" && factura && !finalizada) {
-      void qc.invalidateQueries({ queryKey: claveEstadosRep(factura) });
-    }
-  }, [scope, factura, qc]);
-  const cotejar = useCallback((v: VistaRep) => {
-    if (timbradoEnviado.current && v.fase === "preparada") {
-      throw new Error("Ya se pidió el timbrado. Verifica el intento con Contabilidad. No vuelvas a timbrar.");
-    }
-    if (v.fase === "emitiendo" || v.sustituto) timbradoEnviado.current = true;
-    if (cancelacionEnviada.current && !["cancelando", "rechazada", "finalizada"].includes(v.fase)) {
-      throw new Error("No se confirmó el estado de la cancelación. Revisa ambos UUID con Contabilidad.");
-    }
-    if (v.fase === "cancelando") cancelacionEnviada.current = true;
-    setVista(v);
-    setMotivo(undefined);
-  }, []);
-  const ejecutar = useCallback(async (accion: AccionSustitucion, anterior?: VistaRep, respaldo?: SoporteRep) => {
-    if (pendiente.current || !scope.isCurrent()) return;
-    pendiente.current = true;
-    setOcupado(true);
-    setAcepta(false);
-    if (accion === "timbrar") timbradoEnviado.current = true;
-    if (accion === "cancelar") cancelacionEnviada.current = true;
-    let finalizada = false;
-    try {
-      const resultado = await solicitarSustitucion(id, uuid, accion, anterior, { propuestaMcp, soporte: respaldo });
-      if (!scope.isCurrent()) return;
-      cotejar(resultado);
-      setError("");
-      setEditar(false);
-      setSoporte(respaldo);
-      finalizada = resultado.fase === "finalizada";
-      if (accion !== "vista") avisarSustitucion(id, folio, resultado);
-      if (finalizada) {
-        alFinalizar?.();
-        invalidarTrasRep(qc, factura);
-      }
-    } catch (e) {
-      if (!scope.isCurrent()) return;
-      if (accion !== "vista") avisarErrorSustitucion(id, accion, e);
-      registrarFallo(e);
-      // Conservar ambos UUID para revisión, nunca la autorización anterior.
-      setVista(previa => previa?.sustituto ? previa : undefined);
-    } finally {
-      pendiente.current = false;
-      setOcupado(false);
-      refrescarHistorial(accion, finalizada);
-    }
-  }, [id, uuid, folio, qc, factura, propuestaMcp, alFinalizar, cotejar, scope, refrescarHistorial, registrarFallo]);
-  useEffect(() => {
-    if (!scope.isCurrent()) return;
-    let activo = true;
-    void solicitarSustitucion(id, uuid, "vista", undefined, { propuestaMcp })
-      .then(datos => { if (activo && scope.isCurrent()) cotejar(datos); })
-      .catch(e => { if (activo && scope.isCurrent()) registrarFallo(e); })
-      .finally(() => { if (activo) setOcupado(false); });
-    return () => { activo = false; };
-  }, [id, uuid, propuestaMcp, cotejar, scope, registrarFallo]);
-  const consultar = !!error || ["emitiendo", "cancelando"].includes(vista?.fase ?? "");
-  return { vigente, vista, acepta, setAcepta, error, motivo, ocupado, ejecutar, consultar, editar, setEditar, soporte };
 }
 
 function Botones({ estado, cerrar, emitir, cancelar }: {
-  estado: ReturnType<typeof useSustitucion>; cerrar: () => void; emitir: boolean; cancelar: boolean;
+  estado: ReturnType<typeof useSustitucionRep>; cerrar: () => void; emitir: boolean; cancelar: boolean;
 }) {
   const { ocupado, consultar, editar, ejecutar, acepta, vista, soporte } = estado;
   return <>
       <Button variant="outline" type="button" disabled={ocupado} onClick={cerrar}>Cerrar</Button>
-      {consultar && !editar && <Button type="button" disabled={ocupado} onClick={() => void ejecutar("consultar")}>Actualizar estado</Button>}
-      {(emitir || cancelar) && <Button type="button" disabled={!acepta || ocupado} loading={ocupado}
+      {consultar && !editar && <Button type="button" disabled={ocupado} onClick={estado.actualizarEstado}>Actualizar estado</Button>}
+      {(emitir || cancelar) && <Button type="button" disabled={!acepta || ocupado} loading={ocupado && estado.accionActual !== "vista"}
         className="h-auto min-h-11 whitespace-normal md:min-h-10"
         variant={cancelar ? "destructive" : "default"} onClick={() => void ejecutar(emitir ? "timbrar" : "cancelar", vista, emitir ? soporte : undefined)}>
         {emitir ? "Timbrar sustituto" : "Solicitar cancelación del original"}
@@ -132,7 +32,7 @@ function Botones({ estado, cerrar, emitir, cancelar }: {
   </>;
 }
 
-function Tasa({ estado, propuestaMcp }: { estado: ReturnType<typeof useSustitucion>; propuestaMcp?: string }) {
+function Tasa({ estado, propuestaMcp }: { estado: ReturnType<typeof useSustitucionRep>; propuestaMcp?: string }) {
   const { editar, ocupado, ejecutar, setEditar, vista, setAcepta } = estado;
   if (propuestaMcp) return null;
   if (editar) return <CapturaTasaRep ocupado={ocupado} revisar={s => void ejecutar("vista", undefined, s)} cerrar={() => setEditar(false)} />;
@@ -142,7 +42,7 @@ function Tasa({ estado, propuestaMcp }: { estado: ReturnType<typeof useSustituci
 }
 
 function RevisionSustitucion({ estado, props, verHistorial }: {
-  estado: ReturnType<typeof useSustitucion>; props: Props; verHistorial: () => void;
+  estado: ReturnType<typeof useSustitucionRep>; props: Props; verHistorial: () => void;
 }) {
   const { folio } = props;
   const { vista, acepta, setAcepta, error, ocupado } = estado;
@@ -155,7 +55,10 @@ function RevisionSustitucion({ estado, props, verHistorial }: {
       {!ocupado && (estado.motivo || vista?.fase === "bloqueada") &&
         <RevisarCobroRep motivo={estado.motivo} pago={props.pago} folio={folio} />}
       {vista?.fase === "finalizada" && <Button type="button" variant="outline" onClick={verHistorial}>Ver historial</Button>}
-      {vista && !error && <ComparacionRep v={vista} />}
+      {vista && !error && <>
+        <ComparacionRep v={vista} />
+        <SeguimientoFiscal vista={vista} ocupado={ocupado} actualizarSat={estado.editar ? undefined : estado.actualizarSat} />
+      </>}
       {vista && <IdentificadoresRep v={vista} folio={folio} nuevo={nuevo} />}
       <Tasa estado={estado} propuestaMcp={props.propuestaMcp} />
       {(emitir || cancelar) && <label className="flex items-start gap-3 text-body-sm">
@@ -168,8 +71,12 @@ function RevisionSustitucion({ estado, props, verHistorial }: {
 }
 
 export function SustituirRep(props: Props) {
+  return <DialogoSustitucion key={[props.id, props.uuid, props.propuestaMcp].join("/")} {...props} />;
+}
+
+function DialogoSustitucion(props: Props) {
   const { cerrar } = props;
-  const estado = useSustitucion(props);
+  const estado = useSustitucionRep(props);
   const [historial, verHistorial] = useState(false);
   if (!estado.vigente) return <FormDialogShell open icon={Replace} title="Revisión interrumpida"
     onOpenChange={open => { if (!open) cerrar(); }}

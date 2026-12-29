@@ -3,6 +3,8 @@ import { prepararSustitucion, revisionSustitucion } from "../_shared/documentoSu
 import { aplicaFiscal, calcularFiscalRep, diferenciaRep, mensajeFiscalRep, publicarVistaRep } from "../_shared/fuenteFiscalRep.ts";
 import { correspondeAcuseRep } from "../_shared/acuseSustitucionRep.ts";
 import { ConflictoFechasRep, diagnosticoRep, diagnosticoSeguimiento } from "../_shared/diagnosticoRep.ts";
+import { consultarVigenciaRep } from "../_shared/vigenciaRep.ts";
+import { vigenciaParaVista } from "./vigenciaParaVista.ts";
 import type { Invoke } from "./handler.ts";
 
 // Algunas empresas históricas usan identificadores PostgreSQL sin bits de versión RFC.
@@ -14,7 +16,7 @@ const digest = z.string().regex(/^[a-f0-9]{64}$/);
 export const herramientasRep = [
   {
     name: "lc_previsualizar_sustitucion_rep",
-    description: "Coteja el REP y su cobro. En pagos USD de facturas USD, compara tipo de cambio, IVA y totales contra la factura y el catálogo DOF, incluso antes de conciliar. No reserva ni emite. Prepara sólo si puedePreparar es verdadero.",
+    description: "Coteja el REP y su cobro. Consulta en el SAT la vigencia y cancelabilidad del original sin sincronizar ni emitir. En pagos USD de facturas USD compara tipo de cambio, IVA y totales con la factura y el DOF. Prepara una propuesta sólo si puedePreparar es verdadero. Revisa vigenciaSat y avisoSat antes de autorizar en LibreCarga.",
     action: "consultar",
     view: "rep_previa",
     schema: z.strictObject(base),
@@ -70,7 +72,7 @@ function revisarAntesDePreparar(conciliado: boolean, diferencia: boolean) {
   return {};
 }
 
-async function resumen(datos: Datos, raw: unknown, descargar: Descargar) {
+async function resumen(datos: Datos, raw: unknown, descargar: Descargar, consultar?: typeof consultarVigenciaRep) {
   const { pago, factura, emisor, versionBanco, movimiento, abono, conciliado } = fuente.parse(raw);
   const ruta = pago.rep_xml_backup_path;
   const v2 = aplicaFiscal(pago, factura);
@@ -95,6 +97,7 @@ async function resumen(datos: Datos, raw: unknown, descargar: Descargar) {
     diferenciaRepMenosCobro: (Math.round(anterior * 100) - Math.round(recibido * 100)) / 100,
     revision: claveVista, puedePreparar: conciliado && diferencia,
     ...revisarAntesDePreparar(conciliado, diferencia),
+    ...(consultar ? await vigenciaParaVista(propuesta, consultar) : {}),
     relacion: "04", motivo: "01" };
   return { vista, revision, versionBanco, actualizado: pago.updated_at, fiscal };
 }
@@ -145,9 +148,18 @@ function errorOrigen(resp: Awaited<ReturnType<Invoke>>) {
   if (resp.error || resp.data?.error) return fallo(resp.error ?? String(resp.data?.error));
 }
 
+async function proponerRep(invoke: Invoke, hash: string, datos: Datos, descargar: Descargar,
+  { vista, revision, versionBanco, actualizado, fiscal }: Awaited<ReturnType<typeof resumen>>) {
+  const bloqueo = validarRevision(vista, datos);
+  if (bloqueo) return fallo(bloqueo);
+  const r = await invoke(hash, "preparar", { ...datos, pago: vista.pago, revision, versionBanco, actualizado,
+    ...(fiscal ? { fiscal } : {}) });
+  return seguimiento(r, datos, descargar);
+}
+
 // Tanto las claves como OAuth pasan por el mismo control de acceso, cuota y empresa en cada RPC.
 // Esta ruta no importa el SDK de emisión ni acepta payloads, rutas o importes del cliente.
-export function conRep(invoke: Invoke, descargar: Descargar): Invoke {
+export function conRep(invoke: Invoke, descargar: Descargar, consultar = consultarVigenciaRep): Invoke {
   return async (hash, accion, datos) => {
     const preparar = accion === "preparar" && datos.accion === "proponer_rep";
     try {
@@ -156,10 +168,11 @@ export function conRep(invoke: Invoke, descargar: Descargar): Invoke {
       }
       if (datos.vista === "rep_fuente") return fallo();
       if (!preparar && datos.vista !== "rep_previa") return invoke(hash, accion, datos);
+      if (!preparar && accion !== "consultar") return fallo();
       const origen = await invoke(hash, "consultar", { cuenta: datos.cuenta, original: datos.original, vista: "rep_fuente", v2: true });
       const error = errorOrigen(origen);
       if (error) return error;
-      const resultado = await resumen(datos, origen.data, descargar).catch((e: unknown) => {
+      const resultado = await resumen(datos, origen.data, descargar, preparar ? undefined : consultar).catch((e: unknown) => {
         if (!preparar && e instanceof ConflictoFechasRep) {
           const { pago } = fuente.parse(origen.data);
           return { conflicto: e, documento: pago.factura_id, pago: pago.id };
@@ -167,13 +180,8 @@ export function conRep(invoke: Invoke, descargar: Descargar): Invoke {
         throw e;
       });
       if ("conflicto" in resultado) return { ...fallo("MCP_REP_FECHA_FACTURA"), diagnosticoFiscal: resultado };
-      const { vista, revision, versionBanco, actualizado, fiscal } = resultado;
-      if (!preparar) return { data: vista };
-      const bloqueo = validarRevision(vista, datos);
-      if (bloqueo) return fallo(bloqueo);
-      const r = await invoke(hash, "preparar", { ...datos, pago: vista.pago, revision, versionBanco, actualizado,
-        ...(fiscal ? { fiscal } : {}) });
-      return await seguimiento(r, datos, descargar);
+      if (!preparar) return { data: resultado.vista };
+      return await proponerRep(invoke, hash, datos, descargar, resultado);
     } catch (error) {
       const codigo = error instanceof Error ? error.message : "";
       return fallo(mensajeFiscalRep(codigo) ? "MCP_" + codigo : undefined);

@@ -1,7 +1,10 @@
 import { z } from "zod";
+import { RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { formatFechaHoraTexto } from "@/lib/formatters/dates";
 import type { FacturaDetalle } from "../../types/detalle";
 import type { VistaRep } from "../../services/sustitucionRep";
+import { conflictoSat } from "./presentacionSustitucionRep";
 
 export const sinFechaFiscal = "Registro local · sin fecha de verificación";
 
@@ -27,13 +30,48 @@ function estadoAcuse(fase: VistaRep["fase"]) {
   return "Sin solicitud confirmada";
 }
 
-export function SeguimientoFiscal({ vista: v }: { vista: VistaRep }) {
+interface ConsultaRep {
+  vista: VistaRep;
+  actualizarSat?: () => void;
+  ocupado?: boolean;
+}
+
+function ResultadoSat({ vista, revisar }: { vista: VistaRep; revisar: boolean }) {
+  const sat = vista.vigenciaSat;
+  const confirmado = sat && sat.estado !== "No verificable";
+  const alerta = revisar && conflictoSat(vista);
+  return <div className="min-w-0 space-y-1" role="status">
+    <p className={alerta ? "font-medium text-destructive" : "font-medium"}>
+      REP original ante el SAT · {confirmado ? sat.estado : "Vigencia sin confirmar"}
+    </p>
+    {confirmado && <p>{sat.cancelabilidad ?? "Cancelabilidad sin confirmar"}</p>}
+    {confirmado && sat.estatusCancelacion && <p>Cancelación · {sat.estatusCancelacion}</p>}
+    {sat?.consultadoEl && <p className="text-muted-foreground">
+      {confirmado ? "Consulta al SAT" : "Último intento"} · <time dateTime={sat.consultadoEl}>{formatFechaHoraTexto(sat.consultadoEl)} (CDMX)</time>
+    </p>}
+    {revisar && !confirmado && <p>Verifica la vigencia en el portal del SAT antes de autorizar.</p>}
+  </div>;
+}
+
+function VigenciaOriginal({ vista, actualizarSat, ocupado }: ConsultaRep) {
+  const revisar = ["preparada", "emitido", "bloqueada", "coincide"].includes(vista.fase);
+  if (vista.vigenciaSat?.estado === "Pruebas") return <p>REP de pruebas · Sin consulta al SAT</p>;
+  if (!vista.vigenciaSat && !revisar) return <p className="text-muted-foreground">{sinFechaFiscal} del REP original.</p>;
+  return <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+    <ResultadoSat vista={vista} revisar={revisar} />
+    {revisar && actualizarSat && <Button variant="outline" size="sm" type="button" disabled={ocupado} onClick={actualizarSat}>
+      <RefreshCw aria-hidden />Consultar SAT
+    </Button>}
+  </div>;
+}
+
+export function SeguimientoFiscal({ vista: v, actualizarSat, ocupado }: ConsultaRep) {
   return <section aria-label="Cobro y trámite fiscal" className="lc-section space-y-1 text-body-sm">
     <p>Cobro registrado · {v.fiscal
       ? v.fiscal.conciliado ? "Abono conciliado" : "Abono por validar"
       : "Revisa la conciliación del movimiento en Tesorería"}</p>
     <p>REP sustituto · {v.sustituto ? "Timbrado" : "Sin timbre confirmado"}</p>
     <p>Acuse de cancelación del original · {estadoAcuse(v.fase)}</p>
-    <p className="text-muted-foreground">{sinFechaFiscal}. La vigencia de los REP no se consulta aquí al SAT.</p>
+    <VigenciaOriginal vista={v} actualizarSat={actualizarSat} ocupado={ocupado} />
   </section>;
 }
