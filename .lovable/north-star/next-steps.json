@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "run_id": "01a2c2f8-44a9-74fe-b043-669a6d956c58",
+  "refreshed_at": "2026-12-29T18:08:22.734439531Z",
+  "nudged_at": "2026-12-29T17:35:37.984Z",
+  "title": "Próximos pasos: embarques con factura timbrada",
+  "period": "Del 22 al 29 de diciembre de 2026",
+  "window": {
+    "from": "2026-12-22",
+    "to": "2026-12-29",
+    "visits": 809
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "rep-canceled-installments-original-profile",
+      "lane": "required",
+      "title": "Timbrar complementos de pago con parcialidades canceladas",
+      "status": "open",
+      "problem": "Algunos complementos de pago no se pueden timbrar para cobrar",
+      "cause": "Con el perfil fiscal original, un complemento se bloquea si su número de parcialidad no coincide, aunque la diferencia venga de comprobantes cancelados.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Desbloquear el timbrado",
+      "change": "Revisar las cancelaciones igual en ambos perfiles fiscales, para timbrar el pago y dejarlo cobrado.",
+      "message": "Quiero que los complementos de pago con el perfil fiscal original se timbren aunque el número de parcialidad difiera por comprobantes cancelados, como ya pasa en el caso general, sin cambiar importes ni impuestos. Es el paso rep-canceled-installments-original-profile de .lovable/north-star/next-steps.json.",
+      "context": "Hallazgo de código frágil 2L24MR7M6GISENBD. Archivos: supabase/functions/facturapi-emitir-rep/casoUso.ts, supabase/functions/facturapi-emitir-rep/resumenIsr.ts, supabase/functions/facturapi-emitir-rep/resumenProveedor.ts. Arreglo: compartir la comprobación de evidencia de comprobantes cancelados entre ambos caminos, conservando la validación de saldo e impuestos de cada uno. En el código, casoUso.ts deriva a emitirRepIsr antes de la conciliación general y resumenIsr.ts exige que la parcialidad coincida exactamente. Es un cambio grande: confirmarlo con el dueño antes de hacerlo."
+    },
+    {
+      "id": "faster-bank-reconciliation",
+      "lane": "speed",
+      "title": "Hacer que Conciliación bancaria responda rápido",
+      "status": "open",
+      "why": "En Conciliación bancaria, 83 de 114 clics medidos tardaron demasiado en responder (la mitad lenta pasa de 6 segundos) y en 106 de 161 cargas el contenido se movió.",
+      "problem": "El equipo espera segundos en cada clic de Conciliación bancaria",
+      "cause": "La causa probable es que la lista de movimientos se redibuja completa en cada acción y se mueve mientras carga, así que cuadrar cada cobro tarda.",
+      "kind": "change",
+      "source": "user-behavior",
+      "cta": "Acelerar la conciliación",
+      "change": "Hacer que la tabla de movimientos responda al clic y no se mueva, para conciliar más cobros al día.",
+      "message": "Quiero que la página Conciliación bancaria responda rápido: 83 de 114 clics medidos en la última semana fueron lentos, con más de 6 segundos de espera, y en 106 de 161 cargas el contenido se movió. Es el paso faster-bank-reconciliation de .lovable/north-star/next-steps.json.",
+      "context": "Datos de visitas del 22 al 29 de diciembre de 2026, en computadora: /tesoreria/conciliacion es la página con más visitas (180 de 809). INP p75 6232 ms, 83 de 114 lecturas malas; CLS p75 0.858, 106 de 161 malas; LCP p75 4798 ms, 33 de 106 malas; FCP p75 3508 ms. El servidor responde rápido (TTFB p75 ~99 ms), así que el retraso está en el navegador. Página: src/features/tesoreria/routes/TesoreriaConciliacion.tsx y src/features/tesoreria/routes/_sections/ConciliacionCuenta.tsx. Comprobar después con lovable project analytics web-vitals --device desktop."
+    },
+    {
+      "id": "same-checks-closing-substitution",
+      "lane": "polish",
+      "title": "Cerrar sustituciones de complemento al pulsar «Actualizar estado»",
+      "status": "open",
+      "problem": "Algunas sustituciones de complemento de pago se quedan pendientes",
+      "cause": "Al pulsar «Actualizar estado» se piden comprobaciones distintas a las de la revisión automática, así que una sustitución que podría cerrarse sigue abierta.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Cerrar las sustituciones",
+      "change": "Pedir en «Actualizar estado» lo mismo que la revisión automática, para cerrar la sustitución.",
+      "message": "Quiero que «Actualizar estado» cierre una sustitución de complemento de pago con las mismas comprobaciones que la revisión automática, para que no se quede pendiente. Es el paso same-checks-closing-substitution de .lovable/north-star/next-steps.json.",
+      "context": "Hallazgo de código frágil KJPHNJKVH7P5QESB. Archivos: supabase/functions/facturapi-cancelar-rep/pasosSustitucion.ts, supabase/functions/facturapi-reconciliar-cancelaciones/sustituciones.ts. Arreglo: compartir la decisión de finalización y las comprobaciones de evidencia requeridas, dejando separadas la programación y las notificaciones de cada llamador. Es un cambio grande: confirmarlo con el dueño."
+    },
+    {
+      "id": "refresh-shipments-after-delay-decision",
+      "lane": "polish",
+      "title": "Actualizar Embarques al autorizar una demora desde el detalle",
+      "status": "open",
+      "problem": "Embarques muestra demoras sin autorizar que ya se resolvieron",
+      "cause": "Al autorizar o rechazar la última demora desde el detalle, el embarque sigue en «Con demoras sin autorizar» hasta recargar la lista.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Actualizar tras decidir",
+      "change": "Refrescar Embarques y la bandeja de demoras igual sin importar desde dónde se decide la demora.",
+      "message": "Quiero que, al autorizar o rechazar una demora desde el detalle de un embarque, la lista de Embarques y la bandeja de demoras se actualicen al momento, igual que al decidir desde la bandeja. Es el paso refresh-shipments-after-delay-decision de .lovable/north-star/next-steps.json.",
+      "journey_step": "Abren el detalle de un embarque",
+      "context": "Hallazgo de código frágil RQXYE3NNYAAAVX4J. Archivos: src/features/embarques/hooks/useDemorasBandeja.ts, src/features/embarques/hooks/useDemorasPorAutorizar.ts, src/features/embarques/queryKeys.ts. Arreglo: usar una sola acción de decisión que refresque la lista, la bandeja y las claves del concepto y del detalle del embarque afectado. Del 22 al 29 de diciembre de 2026, 288 de 809 visitas abrieron el detalle de un embarque. Es un cambio grande: confirmarlo con el dueño."
+    }
+  ]
+}
