@@ -13492,6 +13492,30 @@ export type Database = {
         }
         Returns: string
       }
+      _ag09_apunte: {
+        Args: {
+          aplicado: number
+          m: Omit<
+            Database["public"]["Tables"]["bbva_movimientos"]["Row"],
+            Database["public"]["Tables"]["bbva_movimientos"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _ag09_aviso: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_evidencias"]["Row"],
+            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
+          >
+          seleccion: Json
+        }
+        Returns: Json
+      }
+      _ag09_comparar_lote: {
+        Args: { args: Json; empresa: string; lote: Json }
+        Returns: Json
+      }
       _ag09_desglose: {
         Args: { p_cuenta: string; p_movimientos: string[]; p_org: string }
         Returns: Json
@@ -13508,7 +13532,56 @@ export type Database = {
       }
       _ag09_factura_cotejada: { Args: { p_factura: string }; Returns: boolean }
       _ag09_historial_lote: { Args: { p_linea: string }; Returns: Json }
+      _ag09_linea: {
+        Args: { args: Json; empresa: string }
+        Returns: {
+          archivo: string
+          autor: string
+          concepto: string
+          creado: string
+          cuenta_id: string
+          fecha: string
+          huella: string
+          id: string
+          importe: number
+          moneda: string
+          ocurrencia: number
+          organization_id: string
+          origen: string
+          referencia: string
+          saldo: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "banco_evidencias"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _ag09_partidas: {
+        Args: { cuenta: string; empresa: string; partidas: Json }
+        Returns: Json
+      }
+      _ag09_posibilidades: {
+        Args: {
+          args: Json
+          e: Omit<
+            Database["public"]["Tables"]["banco_evidencias"]["Row"],
+            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
       _ag09_propuesta_nc: { Args: { p_factura: string }; Returns: Json }
+      _ag09_reparto: {
+        Args: {
+          cuenta: string
+          datos: Json
+          empresa: string
+          preparar: boolean
+        }
+        Returns: Json
+      }
       _ag09_soporte: {
         Args: { p_linea: string; p_movimientos: string[] }
         Returns: boolean

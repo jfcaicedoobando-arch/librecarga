@@ -2048,12 +2048,21 @@
       "0257_comprobacion_aplicacion_0256.sql"
     ],
     "scope": "isolated-ci"
-  },
+  }
+,
   {
     "file": "0258_conciliacion_repartos.sql",
     "sha256": "1b40d8071b483a0150f92db465330e608575b0cadd8df64ad9861178ccafcb53",
     "replays": [
       "0258_conciliacion_repartos.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0259_comprobacion_aplicacion_0258.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0259_comprobacion_aplicacion_0258.sql"
     ],
     "scope": "isolated-ci"
   }
