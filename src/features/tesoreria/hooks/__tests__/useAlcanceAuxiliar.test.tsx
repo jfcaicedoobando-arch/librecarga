@@ -7,7 +7,8 @@ import { auxiliarCsv } from "../../services/auxiliarCsv";
 import { AlcanceAuxiliar } from "../../routes/_sections/AlcanceAuxiliar";
 import { ResumenConciliacionCards } from "../../components/ResumenConciliacionCards";
 
-const mocks = vi.hoisted(() => ({ listar: vi.fn(), descargar: vi.fn() }));
+const mocks = vi.hoisted(() => ({ listar: vi.fn(), descargar: vi.fn(), fallo: vi.fn() }));
+vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: mocks.fallo }));
 vi.mock("@/lib/downloadBlob", () => ({ descargarBlob: mocks.descargar }));
 vi.mock("@/features/tesoreria/services", () => ({ listarMovimientos: mocks.listar }));
 vi.mock("@/features/tesoreria/hooks", () => import("../useTesoreriaMovimientos"));
@@ -63,5 +64,8 @@ it("AG05 comparte filas y centavos en los tres periodos, filtros y CSV sin volve
   expect(screen.getByRole("button", { name: /Movimientos 446/ })).toBeVisible();
   pulsar(/Exportar selección/);
   await waitFor(() => expect(mocks.descargar).toHaveBeenCalledOnce());
+  mocks.descargar.mockImplementationOnce(() => { throw new Error("No se pudo descargar"); });
+  pulsar(/Exportar selección/);
+  expect(mocks.fallo).toHaveBeenCalledWith(undefined, expect.objectContaining({ method: "AUXILIAR_CSV" }));
   expect(mocks.listar).toHaveBeenCalledTimes(3);
 });

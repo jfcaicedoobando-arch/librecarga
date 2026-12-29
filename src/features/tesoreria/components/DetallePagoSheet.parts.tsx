@@ -16,10 +16,7 @@ import { MovimientoAusente, MovimientoAjusteHistorico } from "@/features/tesorer
 import { ConceptoCobro, NotaPago } from "./ConceptoCobro";
 import type { CobroVigente } from "../domain/cobroVigente";
 
-/**
- * El banco guarda el importe en la moneda de la cuenta; sólo la conocemos con
- * certeza cuando el movimiento y el pago comparten cuenta bancaria.
- */
+/** La moneda del pago sólo identifica la del movimiento si comparten cuenta. */
 function monedaDelMovimiento(
   movimiento: MovimientoConciliado,
   cuentaBancariaPagoId: string | null,
@@ -46,12 +43,8 @@ function presentacionPago(pago: PagoDetalleEncabezado) {
     return { tipo: "Cobro histórico", importe: "Importe excluido del total", color: "text-foreground" };
   }
   const esCobro = esDineroRecibido(pago.tipo);
-  return { tipo: TIPO_PAGO_DETALLE_LABELS[pago.tipo], importe: esCobro ? "Dinero recibido" : "Dinero pagado",
-    color: esCobro ? "text-success" : "text-destructive" };
-}
-
-function etiquetaImporte(pago: PagoDetalleEncabezado, importe: string) {
-  return pago.tipo === "lote_cobro" ? "Importe original del lote" : importe;
+  const importe = pago.tipo === "lote_cobro" ? "Importe original del lote" : esCobro ? "Dinero recibido" : "Dinero pagado";
+  return { tipo: TIPO_PAGO_DETALLE_LABELS[pago.tipo], importe, color: esCobro ? "text-success" : "text-destructive" };
 }
 
 function EstadoComplemento({ pago }: { pago: PagoDetalleEncabezado }) {
@@ -73,9 +66,7 @@ export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
         ) : null}
       </div>
       <div className="rounded-md border p-3">
-        <p className="text-overline text-muted-foreground">
-          {etiquetaImporte(pago, presentacion.importe)}
-        </p>
+        <p className="text-overline text-muted-foreground">{presentacion.importe}</p>
         <p className={`text-kpi tabular-nums ${presentacion.color}`}>
           {formatCurrency(pago.monto, pago.moneda)}
         </p>
@@ -156,11 +147,7 @@ export function BloqueMovimiento({
 
   const esCargo = movimiento.cargo > 0;
   const monto = esCargo ? movimiento.cargo : movimiento.abono;
-  const monedaMovimiento = monedaDelMovimiento(
-    movimiento,
-    cuentaBancariaPagoId,
-    monedaCuentaPago,
-  );
+  const monedaMovimiento = monedaDelMovimiento(movimiento, cuentaBancariaPagoId, monedaCuentaPago);
   return (
     <section className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
