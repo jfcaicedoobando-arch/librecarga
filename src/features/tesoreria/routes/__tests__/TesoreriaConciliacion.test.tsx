@@ -9,7 +9,7 @@
  * (patrón ya usado en otros tests de la suite ante el mismo limitante, ver
  * CerrarFacturaSinPagoDialog.test.tsx).
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, fireEvent, within, waitFor } from "@testing-library/react";
 import { BrowserRouter, MemoryRouter } from "react-router";
@@ -18,6 +18,8 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import type { ReactNode } from "react";
 import type { useVirtualizer } from "@tanstack/react-virtual";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import * as sesion from "@/lib/auth/authOperationScope";
+import * as traspasos from "../../services/traspasoHistorico";
 
 vi.mock("@tanstack/react-virtual", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-virtual")>();
@@ -36,6 +38,7 @@ vi.mock("@/hooks/shared/usePilotoBancario", () => ({ usePilotoBancario: verifica
 vi.mock("@/hooks/shared/useIsMobile", () => ({ useIsMobile: useMobile }));
 
 const mockUseCuentasBancarias = vi.fn();
+const mockSaldos = vi.fn();
 const mockUseConciliacionResumen = vi.fn();
 const mockUseMovimientos = vi.fn();
 const mockUseImportarMovimientos = vi.fn();
@@ -46,7 +49,7 @@ vi.mock("../../hooks/useVinculosPdfPorMovimiento", () => ({ useVinculosPdfPorMov
 
 vi.mock("@/features/tesoreria/hooks", () => ({
   useCuentasBancarias: () => mockUseCuentasBancarias(),
-  useSaldosCuentas: () => ({ data: [], isLoading: false }),
+  useSaldosCuentas: () => mockSaldos(),
   useMovimientos: (filtros: unknown) => mockUseMovimientos(filtros),
   useImportarMovimientos: () => mockUseImportarMovimientos(),
   useConciliarPago: () => mockUseConciliarPago(),
@@ -124,6 +127,7 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     verificarEmpresa.mockReturnValue(false);
     permiso.mockReturnValue({ canCapturarMovimientoBancario: true });
     mockUseCuentasBancarias.mockReturnValue({ data: [cuenta] });
+    mockSaldos.mockReturnValue({ data: [], isLoading: false });
     mockUseMovimientos.mockReturnValue({ data: movimientos, isLoading: false });
     mockUseImportarMovimientos.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
     mockUseConciliarPago.mockReturnValue({ mutateAsync: vi.fn() });
@@ -136,6 +140,70 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
       },
       isLoading: false,
     });
+  });
+
+  it("pliega Asociación a pagos al revisar un traspaso y la abre al volver a los movimientos", async () => {
+    verificarEmpresa.mockReturnValue(true);
+    permiso.mockReturnValue({ canCapturarMovimientoBancario: true, role: "contador" });
+    const ambito = vi.spyOn(sesion, "captureAuthDataScope").mockReturnValue({
+      role: "contador", organizationId: "org", userId: "usuario", generation: 1, isCurrent: () => true, assertCurrent: vi.fn(),
+    });
+    const linea = { id: "salida", fecha: "2026-08-31", concepto: "E62 TRASPASO ENTRE CUENTAS", referencia: "1000.0177.01",
+      importe: -1840, statementId: "pdf", version: 1, versionLinea: "v1", ocurrencia: 1, archivo: "banco.pdf", vinculos: [], revision: null };
+    const consultar = vi.spyOn(traspasos, "consultarFx").mockResolvedValue({ par: {
+      cuenta: cuenta.id, linea: linea.id, fecha: linea.fecha, referencia: linea.referencia, estado: "disponible",
+      contraparte: "entrada", tipoCambio: 18.4,
+      origen: { cuenta: cuenta.id, alias: cuenta.alias, moneda: "MXN", linea: linea.id, importe: 1840, statementId: "pdf", version: 1 },
+      destino: { cuenta: cuentaUsd.id, alias: cuentaUsd.alias, moneda: "USD", linea: "entrada", importe: 100, statementId: "pdf-usd", version: 1 },
+    } });
+    onTestFinished(() => { consultar.mockRestore(); ambito.mockRestore(); });
+    revisar.mockReturnValue({ q: { data: { moneda: "MXN", filas: [linea], movimientos: [] } },
+      filtro: "", marcados: [], descargar: {}, accion: { reset: vi.fn() } });
+    render(<QueryClientProvider client={new QueryClient()}>
+      <NuqsTestingAdapter hasMemory searchParams="?cuenta=cta-1&mes=2026-08">
+        <MemoryRouter><TooltipProvider><TesoreriaConciliacion /></TooltipProvider></MemoryRouter>
+      </NuqsTestingAdapter>
+    </QueryClientProvider>);
+    const titulo = screen.getByText("Asociación a pagos", { selector: "summary" });
+    const bloque = titulo.closest("details");
+    expect(bloque).toHaveAttribute("open");
+    expect(titulo).not.toBeVisible();
+    const abrir = () => screen.getByRole("button", { name: /Detalle del 31\/08\/2026/ });
+    fireEvent.click(abrir());
+    expect(await screen.findByRole("button", { name: "Revisar traspaso" })).toBeVisible();
+    expect(consultar).toHaveBeenCalledOnce();
+    expect(bloque).not.toHaveAttribute("open");
+    expect(titulo).toBeVisible();
+    fireEvent.click(titulo);
+    expect(bloque).toHaveAttribute("open");
+    fireEvent.click(titulo);
+    fireEvent.click(screen.getByRole("button", { name: /Cerrar detalle/ }));
+    await waitFor(() => expect(bloque).toHaveAttribute("open"));
+    expect(titulo).not.toBeVisible();
+    await waitFor(() => expect(abrir()).toHaveFocus());
+  });
+
+  it("no muestra saldos retenidos cuando se actualiza la cuenta o falla la consulta", () => {
+    mockUseCuentasBancarias.mockReturnValue({ data: [{ ...cuenta, fecha_saldo_inicial: "2026-07-01" }] });
+    const previo = [{ id: cuenta.id, saldo: 1234 }];
+    mockSaldos.mockReturnValue({ data: previo });
+    const pagina = () => <NuqsTestingAdapter searchParams="?cuenta=cta-1&mes=2026-08">
+      <MemoryRouter><TooltipProvider><TesoreriaConciliacion /></TooltipProvider></MemoryRouter>
+    </NuqsTestingAdapter>;
+    const { rerender } = render(pagina());
+    expect(screen.getByText("Acumulado desde el 01/07/2026")).toBeVisible();
+    expect(screen.getByText("MXN 1,234.00")).toBeVisible();
+    mockSaldos.mockReturnValue({ data: previo, isFetching: true });
+    rerender(pagina());
+    expect(screen.getByText("Actualizando saldo…")).toBeVisible();
+    expect(screen.queryByText("MXN 1,234.00")).toBeNull();
+    mockSaldos.mockReturnValue({ data: previo, isError: true });
+    rerender(pagina());
+    expect(screen.queryByText("MXN 1,234.00")).toBeNull();
+    expect(screen.queryByText("Actualizando saldo…")).toBeNull();
+    mockSaldos.mockReturnValue({ data: [{ id: cuenta.id, saldo: 123 }] });
+    rerender(pagina());
+    expect(screen.getByText("MXN 123.00")).toBeVisible();
   });
 
   it("protege la vuelta al cobro que inició la revisión y conserva el ancla", () => {

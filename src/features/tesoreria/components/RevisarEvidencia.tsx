@@ -28,6 +28,9 @@ const admitePago = (l: Linea, distribuir: boolean, captura: boolean, aclaracion:
   distribuir && captura && !aclaracion && l.importe < 0 && !!l.statementId && !!l.version;
 
 interface Props {
+  volverAMovimientos?: () => void;
+  descarga?: ReactNode;
+  alRevisarTraspaso?: (activo: boolean) => void;
   editar?: (sucia: boolean) => void;
   captura?: ReactNode;
   cuenta: string;
@@ -74,7 +77,8 @@ function permiteCaptura(cerrado: boolean, relacionada: boolean, traspaso: boolea
   return !cerrado && !relacionada && !traspaso;
 }
 
-export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, captura, editar }: Props) {
+export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, captura, editar,
+  volverAMovimientos, descarga, alRevisarTraspaso }: Props) {
   const natId = useId();
   const sopId = useId();
   const aclId = useId();
@@ -133,7 +137,6 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
   );
   return (
     <div className="min-w-0 space-y-3 text-body-sm" onChangeCapture={e => capturar(e, nota.current)}>
-      <EncabezadoRevision linea={l} datos={datos} />
       {requiereAclaracion &&
         <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
       {cerrado && <p>Periodo cerrado</p>}
@@ -146,8 +149,12 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
           </AlertDescription>
         </Alert>
       )}
-      <HistorialBancario linea={l} moneda={datos.moneda} cuenta={cuenta} movimientos={datos.movimientos} />
-      <TraspasoHistorico cuenta={cuenta} linea={l} moneda={datos.moneda} cerrado={cerrado} ocupado={ocupado} editar={editarSeccion("traspaso")}>
+      <TraspasoHistorico cuenta={cuenta} linea={l} moneda={datos.moneda} cerrado={cerrado} ocupado={ocupado} editar={editarSeccion("traspaso")}
+        volverAMovimientos={volverAMovimientos} alRevisarTraspaso={alRevisarTraspaso} descarga={descarga}
+        soporte={<>
+          <EncabezadoRevision linea={l} datos={datos} />
+          <HistorialBancario linea={l} moneda={datos.moneda} cuenta={cuenta} movimientos={datos.movimientos} />
+        </>}>
       {divisas => <>
       {deposito.lectura}
       <fieldset disabled={bloqueado} className="min-w-0 space-y-3">

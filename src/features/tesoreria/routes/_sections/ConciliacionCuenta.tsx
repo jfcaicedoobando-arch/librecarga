@@ -11,10 +11,9 @@ import { SolicitudesMcp } from "../../components/mcp/SolicitudesMcp";
 import { EncabezadoConciliacion } from "./EncabezadoConciliacion";
 import { useCuentasBancarias, useConciliarPago, useSaldosCuentas } from "@/features/tesoreria/hooks";
 import { useAutoConciliarExactos } from "@/features/tesoreria/hooks/useAutoConciliarExactos";
-import { CargosDirectosLista, ResumenConciliacionCards } from "@/features/tesoreria/components/ResumenConciliacionCards";
+import { AsociacionPagos, CargosDirectosLista, ResumenConciliacionCards } from "@/features/tesoreria/components/ResumenConciliacionCards";
 import { PanelConciliacionMovimiento } from "@/features/tesoreria/components/PanelConciliacionMovimiento";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { SectionHeading } from "@/components/shared/SectionHeading";
 import { VirtualDataTable } from "@/components/shared/VirtualDataTable";
 import { crearMovimientoColumns } from "./movimientoColumns";
 import { DetallePagoSheet } from "@/features/tesoreria/components/DetallePagoSheet";
@@ -50,6 +49,10 @@ const opcionesPeriodo = (apertura?: string | null, conPdf?: boolean, cambiar?: (
 const vinculoSeleccionado = (pdf: ReturnType<typeof useVinculosPdfPorMovimiento>, m: { id: string } | null) =>
   m ? pdf.data?.get(m.id) : undefined;
 
+function saldoCuenta(consulta: ReturnType<typeof useSaldosCuentas>, cuenta: string) {
+  return consulta.isError ? undefined : consulta.data?.find(s => s.id === cuenta)?.saldo;
+}
+
 export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, periodo, cambiarPeriodo, linea, cambiarLinea }: {
   cuentaId: string; cambiarCuenta: (id: string) => void;
   periodo: string; cambiarPeriodo?: (mes: string) => void; linea?: string;
@@ -68,7 +71,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
   const vista = useAlcanceAuxiliar(cuentaId, periodo, apertura);
   const { estado, filtrar: setEstado, resumen } = vista;
   const { data: movs = [], isLoading, isError: movsError, refetch: refetchMovs } = vista.filas;
-  const { data: saldos = [] } = useSaldosCuentas();
+  const saldos = useSaldosCuentas();
   const conciliarPago = useConciliarPago();
   const [intentoPiloto, verificarPiloto] = useState(0);
   const piloto = usePilotoBancario(intentoPiloto);
@@ -125,15 +128,17 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
           recibido={importacion.recibido} periodo={periodo} cambiarPeriodo={cambiarPeriodo} linea={linea}
           navegacion={navegacion}
         />
-        <SectionHeading description="Selecciona una cifra para ver los movimientos que incluye. El vínculo al PDF se revisa por separado.">Asociación a pagos</SectionHeading>
-        <AlcanceAuxiliar vista={vista} moneda={moneda} mes={periodo} {...opcionesPeriodo(apertura, puedeRevisarPdf, cambiarPeriodo)} />
         <ErrorEvidencia pdf={pdf} />
+        <AsociacionPagos enTraspaso={navegacion.enTraspaso}>
+        <AlcanceAuxiliar vista={vista} moneda={moneda} mes={periodo} {...opcionesPeriodo(apertura, puedeRevisarPdf, cambiarPeriodo)} />
         <ResumenConciliacionCards
           resumen={resumen.data} cuentaId={cuentaId}
           seleccion={vista}
           cierrePdf={cierrePdf}
           moneda={moneda}
-          saldo={saldos.find((s) => s.id === cuentaId)?.saldo}
+          saldo={saldoCuenta(saldos, cuentaId)}
+          actualizandoSaldo={saldos.isFetching}
+          apertura={apertura}
           isLoading={resumen.isLoading}
           isError={resumen.isError}
           retrying={resumen.isFetching}
@@ -172,6 +177,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
             />
           </div>
         </div>}
+        </AsociacionPagos>
         </>
       )}
 
