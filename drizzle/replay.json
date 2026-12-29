@@ -2048,8 +2048,7 @@
       "0257_comprobacion_aplicacion_0256.sql"
     ],
     "scope": "isolated-ci"
-  }
-,
+  },
   {
     "file": "0258_conciliacion_repartos.sql",
     "sha256": "1b40d8071b483a0150f92db465330e608575b0cadd8df64ad9861178ccafcb53",
