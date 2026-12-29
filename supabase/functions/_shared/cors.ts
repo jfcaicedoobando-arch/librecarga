@@ -44,6 +44,7 @@ const ALLOWED_EXACT = new Set([
   "https://librecarga.com",
   "https://www.librecarga.com",
   "https://elogistix.lovable.app",
+  "https://librecarga.lovable.app",
 ]);
 
 function isAllowedOrigin(origin: string): boolean {

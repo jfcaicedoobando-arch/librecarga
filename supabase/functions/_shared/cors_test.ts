@@ -84,6 +84,12 @@ Deno.test("buildCors: acepta dominio custom librecarga.com", () => {
   assertEquals(c["Access-Control-Allow-Origin"], "https://librecarga.com");
 });
 
+Deno.test("buildCors: acepta la dirección publicada librecarga.lovable.app", () => {
+  const c = buildCors(req("https://librecarga.lovable.app"));
+  assertEquals(c["Access-Control-Allow-Origin"], "https://librecarga.lovable.app");
+  assertEquals(buildCors(req("https://librecarga.lovable.app.evil.example"))["Access-Control-Allow-Origin"], "null");
+});
+
 Deno.test("buildCors: acepta dominio custom www.librecarga.com", () => {
   const c = buildCors(req("https://www.librecarga.com"));
   assertEquals(c["Access-Control-Allow-Origin"], "https://www.librecarga.com");

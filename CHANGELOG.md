@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.155] - 2026-12-29
+
+- **Extracción de tarifas por correo.** La dirección publicada `librecarga.lovable.app` ya puede consultar el servicio, los cuatro agentes se leen al mismo tiempo para evitar cortes por espera y, si no hay conexión, la ventana lo explica en español en lugar de «Failed to fetch».
+
 ## [13.824.154] - 2026-12-29
 
 - **Extracción de tarifas por correo.** La ventana muestra el motivo real del rechazo, como permisos insuficientes o integración no habilitada, en lugar del aviso genérico del servicio.

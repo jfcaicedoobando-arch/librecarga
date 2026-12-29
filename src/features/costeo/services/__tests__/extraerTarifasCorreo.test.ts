@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { extraerTarifasCorreo } from "../extraerTarifasCorreo";
+import { extraerTarifasCorreo, MENSAJE_SIN_CONEXION_CORREO } from "../extraerTarifasCorreo";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke } } }));
@@ -32,6 +32,18 @@ describe("extraerTarifasCorreo", () => {
   it.each([new Error("fallo de transporte"), { message: "acceso denegado" }])("propaga el error de invoke sin tratarlo como un lote vacío", async (error) => {
     invoke.mockResolvedValue({ data: { correos: [] }, error });
     await expect(extraerTarifasCorreo("org-a")).rejects.toBe(error);
+  });
+
+  it("explica en español el fallo de conexión en lugar del texto técnico del navegador", async () => {
+    const error = Object.assign(new Error("Failed to send a request to the Edge Function"), {
+      name: "FunctionsFetchError", context: new TypeError("Failed to fetch"),
+    });
+    invoke.mockResolvedValue({ data: null, error });
+    const rechazo = await extraerTarifasCorreo("org-a").catch((e: unknown) => e);
+    expect(rechazo).toBeInstanceOf(Error);
+    expect((rechazo as Error).message).toBe(MENSAJE_SIN_CONEXION_CORREO);
+    expect((rechazo as Error).message).not.toContain("Failed to fetch");
+    expect((rechazo as Error).cause).toBe(error);
   });
 
   it("propaga el rechazo de la promesa", async () => {

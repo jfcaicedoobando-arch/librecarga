@@ -177,20 +177,21 @@ async function handle(
     "X-Connection-Api-Key": gmailKey,
   };
 
-  const correos: CorreoProveedor[] = [];
-  for (const p of PROVEEDORES) {
+  // En paralelo: la espera total es la del proveedor más lento, no la suma
+  // de los cuatro; `Promise.all` conserva el orden de PROVEEDORES.
+  const correos: CorreoProveedor[] = await Promise.all(PROVEEDORES.map(async (p) => {
     try {
-      correos.push(await leerCorreoProveedor(p, headers));
+      return await leerCorreoProveedor(p, headers);
     } catch (e) {
       const detalle = e instanceof Error ? e.message : String(e);
       log.warn("correo_proveedor_fallo", { payload: { proveedor: p.id, detalle } });
-      correos.push({
+      return {
         proveedor: p.id, asunto: "", fecha: "", textoPlano: "",
         xlsxBase64: null, xlsxNombre: null,
         error: "No se pudo consultar el correo de este proveedor en este momento.",
-      });
+      };
     }
-  }
+  }));
   log.finish(200, "correos de tarifas leídos", {
     payload: { proveedores: correos.length, con_error: correos.filter((c) => c.error).length },
   });

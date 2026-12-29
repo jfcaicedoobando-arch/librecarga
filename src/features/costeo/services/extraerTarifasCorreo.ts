@@ -33,6 +33,14 @@ async function leerMotivoRechazo(error: unknown): Promise<string | null> {
   return rechazo.data.error?.trim() || rechazo.data.message?.trim() || null;
 }
 
+export const MENSAJE_SIN_CONEXION_CORREO =
+  "No se pudo conectar con el servicio de correo. Revisa tu conexión a internet e intenta de nuevo en unos minutos.";
+
+/** El navegador no recibió respuesta (red, bloqueo o corte por tiempo). */
+function esFalloDeConexion(error: unknown): boolean {
+  return !!error && typeof error === "object" && (error as { name?: unknown }).name === "FunctionsFetchError";
+}
+
 /** Valida el contrato de Edge antes de entregar los correos al parser. */
 export async function extraerTarifasCorreo(organizationId: string): Promise<CorreoTarifas[]> {
   if (!organizationId.trim()) throw new Error("Falta la organización");
@@ -42,6 +50,7 @@ export async function extraerTarifasCorreo(organizationId: string): Promise<Corr
   if (error) {
     const motivo = await leerMotivoRechazo(error);
     if (motivo) throw new Error(motivo);
+    if (esFalloDeConexion(error)) throw new Error(MENSAJE_SIN_CONEXION_CORREO, { cause: error });
     throw error;
   }
   const respuesta = respuestaSchema.safeParse(data);
