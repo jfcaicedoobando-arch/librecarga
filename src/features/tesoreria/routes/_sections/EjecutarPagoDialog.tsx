@@ -153,7 +153,7 @@ export function EjecutarPagoDialog({
         )}
         <div>
           <Label htmlFor="pago-fecha">Fecha *</Label>
-          <DatePickerMx id="pago-fecha" value={form.fecha} onChange={(v) => setField("fecha", v)} onInvalidChange={setFechaInvalida} disabled={recuperando || isPending} className="w-full" calendarMin={facturaPago?.fecha_emision ?? undefined} calendarMax={hoy} errorText={errores.fecha} />
+          <DatePickerMx id="pago-fecha" value={form.fecha} onChange={(v) => setField("fecha", v)} onInvalidChange={setFechaInvalida} disabled={recuperando || isPending} className="w-full" calendarMax={hoy} errorText={errores.fecha} />
         </div>
 
         <div>

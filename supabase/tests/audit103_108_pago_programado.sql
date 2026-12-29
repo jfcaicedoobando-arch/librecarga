@@ -5,7 +5,7 @@ DO $tests$
 DECLARE
   fx record;
   prov uuid := gen_random_uuid(); cat uuid := gen_random_uuid(); bank uuid := gen_random_uuid();
-  fac uuid; cash_fac uuid; req uuid := gen_random_uuid(); result jsonb; retry jsonb; row_ jsonb;
+  fac uuid; cash_fac uuid; prev_fac uuid; req uuid := gen_random_uuid(); result jsonb; retry jsonb; row_ jsonb;
   tc numeric; err text; caso record; hoy date := public.fecha_negocio_mx();
   fx_fac uuid := gen_random_uuid(); fx_req uuid := gen_random_uuid(); revision timestamptz;
 BEGIN
@@ -15,12 +15,13 @@ BEGIN
   INSERT INTO public.presupuesto_categorias(id, organization_id, nombre) VALUES (cat, fx.org_a, 'AUD103108');
   INSERT INTO public.cuentas_bancarias(id, organization_id, alias, moneda, saldo_inicial, fecha_saldo_inicial)
     VALUES (bank, fx.org_a, 'AUD103108 USD', 'USD', 100, hoy-30);
-  fac := gen_random_uuid(); cash_fac := gen_random_uuid();
+  fac := gen_random_uuid(); cash_fac := gen_random_uuid(); prev_fac := gen_random_uuid();
   INSERT INTO public.proveedor_facturas(id, organization_id, proveedor_id, categoria_presupuesto_id, folio_proveedor,
     fecha_emision, fecha_programada_pago, moneda, tipo_cambio_usd, subtotal, total, estado, estado_aprobacion)
     VALUES (fac, fx.org_a, prov, cat, 'AUD108-bank', hoy-5, hoy, 'USD', 18.1903, 1, 1, 'Vigente', 'aprobada'),
            (cash_fac, fx.org_a, prov, cat, 'AUD103-cash', hoy-5, hoy, 'USD', 18.1903, 2, 2, 'Vigente', 'aprobada'),
-           (fx_fac, fx.org_a, prov, cat, 'FIN-H05-cash', hoy-5, hoy, 'USD', 18.1903, 2, 2, 'Vigente', 'aprobada');
+           (fx_fac, fx.org_a, prov, cat, 'FIN-H05-cash', hoy-5, hoy, 'USD', 18.1903, 2, 2, 'Vigente', 'aprobada'),
+           (prev_fac, fx.org_a, prov, cat, 'AUD114-previa', hoy-5, hoy, 'USD', 18.1903, 1, 1, 'Vigente', 'aprobada');
   PERFORM pg_temp.as_user(fx.admin_a);
   FOREACH tc IN ARRAY ARRAY[NULL::numeric, 0, -1, 'NaN'::numeric, 'Infinity'::numeric] LOOP
     BEGIN
@@ -39,7 +40,7 @@ BEGIN
     PERFORM pg_temp.assert(err LIKE 'LC_CUENTA_NO_EXISTE:%', 'AUD103 transfer still requires bank');
   END;
   FOR caso IN SELECT * FROM (VALUES (hoy+1, 1::numeric, 'LC_PAGO_FECHA_INVALIDA:%'),
-    (hoy-6, 1::numeric, 'LC_PAGO_FECHA_INVALIDA:%'), (hoy, 2::numeric, 'LC_PAGO_EXCEDE_SALDO:%')) t(fecha,monto,patron)
+    (hoy, 2::numeric, 'LC_PAGO_EXCEDE_SALDO:%')) t(fecha,monto,patron)
   LOOP
     BEGIN
       PERFORM public.ejecutar_pago_programado(fac, bank, caso.fecha, caso.monto, 'Transferencia', '', gen_random_uuid(), 20);
@@ -51,6 +52,11 @@ BEGIN
   END LOOP;
   PERFORM pg_temp.assert(NOT EXISTS (SELECT 1 FROM public.pagos_proveedor WHERE proveedor_factura_id = fac), 'AUD108 failed operations leave no payments');
   PERFORM pg_temp.assert(NOT EXISTS (SELECT 1 FROM public.bbva_movimientos WHERE cuenta_bancaria_id = bank), 'AUD108 failed operations leave no bank movement');
+  -- Decisión de negocio 2026-12-29: una fecha anterior a la emisión de la factura ya es válida.
+  result := public.ejecutar_pago_programado(prev_fac, NULL, hoy-6, 1, 'Efectivo', 'AUD114 previa', gen_random_uuid(), 18.1903);
+  PERFORM pg_temp.assert(result->>'pago_id' IS NOT NULL, 'AUD114 acepta una fecha previa a la emisión');
+  PERFORM pg_temp.assert((SELECT saldo = 0 FROM public.v_proveedor_facturas_saldo WHERE proveedor_factura_id = prev_fac), 'AUD114 el pago previo a la emisión liquidó la factura');
+  PERFORM pg_temp.assert(NOT EXISTS (SELECT 1 FROM public.bbva_movimientos WHERE cuenta_bancaria_id = bank), 'AUD114 el pago en efectivo no mueve el banco');
   result := public.ejecutar_pago_programado(fac, bank, hoy, 1, 'Transferencia', 'AUD108 manual rate', req, 20);
   retry := public.ejecutar_pago_programado(fac, bank, hoy, 1, 'Transferencia', 'AUD108 manual rate', req, 20);
   -- FIN-H05. A retry may only confirm the original payload.

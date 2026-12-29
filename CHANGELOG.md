@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.157] - 2026-12-29
+
+- **Fecha de pago a proveedor en pago programado y corrección bancaria.** Al ejecutar un pago programado y al corregir un pago desde la conciliación bancaria ya se acepta una fecha anterior a la emisión de la factura. Se siguen rechazando la fecha vacía o futura, el periodo cerrado, la fecha de apertura de la cuenta, la moneda, la evidencia bancaria y el saldo.
+
 ## [13.824.156] - 2026-12-29
 
 - **Fecha de pago a proveedor.** Un pago a proveedor ya puede registrarse con fecha anterior a la emisión de la factura, tanto individual como en lote, programado o corregido. Se sigue rechazando la fecha futura y los cobros a clientes conservan su regla.

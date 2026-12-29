@@ -2105,5 +2105,13 @@
       "0264_pago_proveedor_fecha_libre.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0265_pago_proveedor_fecha_libre_2.sql",
+    "sha256": "589abbf7009a57cd5ffd68abcb7d1f678cda7042851efb1c899a7072dd3d4a78",
+    "replays": [
+      "0265_pago_proveedor_fecha_libre_2.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
