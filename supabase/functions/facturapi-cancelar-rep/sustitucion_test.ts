@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { prepararSustitucion, validarSustituto } from "../_shared/documentoSustituto.ts";
-import { pasoSustitucion, type Intento, type Pasos } from "./pasosSustitucion.ts";
+import { pasoSustitucion, type Intento, type Pasos } from "../_shared/sustitucionRep/pasosSustitucion.ts";
 
 import { original, nuevo, factura, pago, xml, fuente } from "../_shared/repSustitucion.fixture.ts";
 import { pagoUsd, facturaUsd, repXml, evidenciaUsd } from "../_shared/repFiscal.fixture.ts";

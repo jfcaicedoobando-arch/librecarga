@@ -2152,5 +2152,13 @@
       "0270_comprobacion_aplicacion_0269.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0271_permiso_mcp_rep.sql",
+    "sha256": "68ed84d478acd29021affb55d3621e94a40e0541cd5ce50539d601223924e0bf",
+    "replays": [
+      "0271_permiso_mcp_rep.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

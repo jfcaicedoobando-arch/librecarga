@@ -12,7 +12,16 @@ const erroresFx = new Map([
   ["LC_FX_ACCESO", "Verifica tus permisos para revisar este traspaso en LibreCarga."],
 ]);
 
+const erroresRep = new Map([
+  ["MCP_REP_SOLICITUD", "No encontré una única propuesta propia. Revisa el historial local y proporciona la solicitud exacta."],
+  ["MCP_REP_PERMISO", "Verifica el permiso de sustitución fiscal de esta conexión y la vigencia de tu propuesta."],
+  ["MCP_REP_VIGENCIA", "No se confirmó que el original esté vigente y sea cancelable. Consulta su estado antes de autorizar."],
+  ["MCP_REP_SEGUIMIENTO", "Resultado sin confirmar. Consulta la misma solicitud con lc_actualizar_sustitucion_rep. No repitas el timbrado ni la cancelación."],
+]);
+
 export function safeError(code = "") {
+  const fiscal = erroresRep.get(code);
+  if (fiscal) return fiscal;
   const mensaje = code.startsWith("MCP_REP_") ? mensajeFiscalRep(code.slice(4)) : erroresFx.get(code);
   if (mensaje) return mensaje;
   switch (code) {
@@ -63,7 +72,7 @@ function detalleRep(code: string, base: string, datos?: DiagnosticoFiscal) {
 
 export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal) {
   const known = [
-    ...erroresFx.keys(),
+    ...erroresFx.keys(), ...erroresRep.keys(),
     "MCP_REP_TASA", "MCP_REP_FECHA", "MCP_REP_XML", "MCP_REP_PARCIALIDAD",
     "MCP_REP_IDENTIDAD", "MCP_REP_PERFIL", "MCP_REP_IMPUESTOS",
     "MCP_REP_RETENCIONES", "MCP_REP_REPARTO", "MCP_REP_FECHA_FACTURA", "MCP_REP_TOTALES",
@@ -89,8 +98,9 @@ export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal) 
   return {
     error,
     ...detalleRep(error, base, datos),
+    ...(erroresRep.has(error) && { mensaje: safeError(error) }),
     retryable: error === "MCP_LIMITE",
-    nextAction:
+    nextAction: error === "MCP_REP_SEGUIMIENTO" ? "lc_actualizar_sustitucion_rep" :
       error === "MCP_VERSION" || error === "MCP_REP_VERSION"
         ? "refresh"
         : error === "MCP_LIMITE"

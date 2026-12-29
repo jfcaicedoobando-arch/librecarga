@@ -98,7 +98,7 @@ for (const oauth of [true, false]) {
     assertEquals((await solo.llamar(preparar, d)).code, -32602);
     const c = cliente(true, oauth);
     const propuesta = await c.llamar(preparar, d);
-    assertEquals(propuesta.enlaceRevision, base + "/facturacion/" + f.uuid_fiscal + "?tab=cobros&mcpRep=" + id + "&pago=" + id + "#cobro-" + id);
+    assertEquals(propuesta.enlaceRevision, base + "/facturacion/" + f.uuid_fiscal + "?tab=cobros&mcpRep=" + id + "&pago=" + id + "&original=" + original + "#cobro-" + id);
     assertEquals(c.propuestas[0].revision, await revisionSustitucion(cobro,"pac",prepararSustitucion(cobro,f,fuente,"pac")));
     const cierre = await c.llamar(estado, { ...args, solicitud:id });
     assertEquals([cierre.acuseArchivado,cierre.conciliado,cierre.repActual,cierre.enlaceRevision], [true,true,nuevo,undefined]);

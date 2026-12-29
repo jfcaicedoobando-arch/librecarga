@@ -36,7 +36,7 @@ export async function edge(name, simulator, report) {
     return { port, stop:()=>child.kill() };
   } catch(e) {child.kill(); throw e;}
 }
-export async function conectar(key, port, actor, report, stops) {
+export async function conectar(key, port, actor, report, stops, fiscal = false) {
   const lc = key === "lc";
   const body = lc ? {p_org:fixture.org,p_accion:"crear",p_datos:{preparar:true,nombre:"Laboratorio REP"}} :
     {p_company:fixture.company,p_action:"issue",p_id:null,p_scope:"read",p_name:"Laboratorio REP"};
@@ -74,12 +74,22 @@ export async function conectar(key, port, actor, report, stops) {
   await send("notifications/initialized",{});
   const listado=await send("tools/list",{});
   assert.ok(!listado.tools.some(t=>/timbrar|cancelar|autorizar/.test(t.name)));
+  if (lc && fiscal) {
+    const permiso=await call("lc","/rest/v1/rpc/mcp_permiso_rep",{
+      method:"POST", token:actor.access_token, headers:{Connection:"close"},
+      body:{p_org:fixture.org,p_acceso:r.data.id,p_habilitado:true},
+    });
+    assert.equal(permiso.status,200,String(permiso.data?.message));
+    assert.ok(permiso.data.accesos.includes(r.data.id));
+    const opciones=await send("tools/list",{});
+    assert.equal(opciones.tools.filter(t=>t.annotations.destructiveHint).length,2);
+  }
   // La misma persona de prueba puede consumir dos consultas por preparación.
   // Dosificar el recorrido antes de enviar, sin repetir solicitudes ni alterar la cuota.
   const consultas=[];
   return async(name,args)=>{
     if (lc) {
-      const costo=name.startsWith("lc_preparar_")?2:1;
+      const costo=name.startsWith("lc_preparar_")||/_(timbrar|cancelar|actualizar)_/.test(name)?2:1;
       while (consultas.length+costo>60) {
         const espera=consultas[0]+61000-Date.now();
         if (espera>0) await new Promise(resolve=>setTimeout(resolve,espera));

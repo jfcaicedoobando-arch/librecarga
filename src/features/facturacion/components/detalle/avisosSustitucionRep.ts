@@ -1,10 +1,11 @@
 import { notifyError, notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { errorToastIdentity } from "@/lib/ui/appFeedback.dedupe";
+import { dismissToast } from "@/lib/ui/appFeedback.notices";
 import type { AccionSustitucion, VistaRep } from "../../services/sustitucionRep";
 import { formatCurrency } from "@/lib/formatters";
 import { tituloTimbrado } from "../../utils/uuidCorto";
 import { nombreRep } from "./nombreRep";
-import { conflictoSat } from "./presentacionSustitucionRep";
+import { conflictoSat, incidenciaCancelacion, seguimientoCancelacion } from "./presentacionSustitucionRep";
 
 const mensajes = {
   preparada: {
@@ -20,7 +21,7 @@ const mensajes = {
     texto: "Antes de timbrar, vincula el abono al cobro existente en Tesorería y revisa la fecha. No registres otro cobro.",
   },
   emitiendo: {
-    titulo: "REP sustituto pendiente de confirmación", tono: "warning",
+    titulo: "REP sustituto pendiente de confirmación", tono: "info",
     texto: "Falta confirmar el timbrado o validar el XML. Usa «Actualizar estado». No vuelvas a timbrar.",
   },
   sin_timbre: {
@@ -32,8 +33,8 @@ const mensajes = {
     texto: "XML verificado. Falta cancelar el original con motivo 01.",
   },
   cancelando: {
-    titulo: "Cancelación del original pendiente", tono: "warning",
-    texto: "Falta confirmar la cancelación del original y guardar el acuse XML. Usa «Actualizar estado» sin repetir la solicitud.",
+    titulo: "Cancelación del original en trámite", tono: "info",
+    texto: seguimientoCancelacion,
   },
   rechazada: {
     titulo: "Cancelación rechazada o vencida", tono: "warning",
@@ -46,6 +47,12 @@ const mensajes = {
 } satisfies Record<VistaRep["fase"], { titulo: string; tono: "success" | "warning" | "info"; texto: string }>;
 
 export function instruccionRep(vista: VistaRep) {
+  if (incidenciaCancelacion(vista)) {
+    return "El SAT reporta un problema con la solicitud. Revisa ambos UUID con Contabilidad. No vuelvas a timbrar ni a cancelar.";
+  }
+  if (vista.fase === "cancelando" && vista.vigenciaSat?.estado === "Cancelado") {
+    return "Falta verificar y archivar el acuse. " + seguimientoCancelacion;
+  }
   if (["preparada", "emitido", "coincide", "bloqueada"].includes(vista.fase) && conflictoSat(vista)) {
     return "Sustitución detenida. Revisa con Contabilidad el estado del REP original ante el SAT.";
   }
@@ -60,16 +67,23 @@ function identidad(pagoId: string) {
   return { ...opciones, id: errorToastIdentity(opciones, opciones.method), position: "top-right" as const };
 }
 
-export function avisarSustitucion(pagoId: string, folio: string, vista: VistaRep) {
+export function avisarSustitucion(pagoId: string, folio: string, vista: VistaRep, abierto: boolean) {
   const { fase, sustituto } = vista;
   const { titulo, tono } = mensajes[fase];
+  const { id, position, ...diagnostico } = identidad(pagoId);
+  // El diálogo ya anuncia la espera. Retira sólo el aviso anterior del mismo cobro.
+  if (abierto && (fase === "emitiendo" || fase === "cancelando")) {
+    dismissToast(id);
+    return;
+  }
   const avisar = tono === "success" ? notifySuccess : tono === "warning" ? notifyWarning : notifyInfo;
+  // Los avances normales no son diagnósticos.
   avisar(undefined, {
-    ...identidad(pagoId),
-    phase: fase,
+    id, position,
+    ...(tono === "warning" ? { ...diagnostico, phase: fase } : {}),
     title: fase === "emitido" ? tituloTimbrado(titulo, sustituto) : titulo,
     description: nombreRep(folio) + " · " + instruccionRep(vista),
-    duration: fase === "emitiendo" || fase === "cancelando" ? 15000 : 8000,
+    duration: tono === "info" ? 5000 : 8000,
   });
 }
 

@@ -29,7 +29,7 @@ export function FormularioConexionMcp({ credencial, ocupado, lleno, emitir, copi
   return (
   <section className="lc-section lc-editor space-y-3" aria-labelledby="conectar-mcp">
     <SectionHeading id="conectar-mcp" as="h2" variant="section">Conectar asistente</SectionHeading>
-    <p>El acceso dura 7 días desde su emisión y aplica a las cuentas de esta empresa. Las propuestas se revisan en Tesorería.</p>
+    <p>La clave dura 7 días y aplica a las cuentas de esta empresa. Permitir propuestas no autoriza a emitir ni a cancelar comprobantes.</p>
     <p className="break-all text-muted-foreground">{servidor}</p>
     <Button variant="outline" onClick={() => void copiar(servidor, "Dirección del servidor MCP copiada.")}>Copiar dirección del servidor</Button>
     <details className="space-y-2">

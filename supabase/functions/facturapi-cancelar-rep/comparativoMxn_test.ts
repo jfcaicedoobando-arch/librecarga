@@ -2,9 +2,9 @@ import { assert, assertEquals, assertRejects, assertStringIncludes } from "https
 import { prepararSustitucion, revisionSustitucion } from "../_shared/documentoSustituto.ts";
 import { factura, fuente, nuevo, pago, xml } from "../_shared/repSustitucion.fixture.ts";
 import { facturaXml } from "../_shared/repFiscal.fixture.ts";
-import { compararMxn } from "./comparativoMxn.ts";
-import { revisionPendiente } from "./revisionPendiente.ts";
-import { sustituirRep } from "./sustitucion.ts";
+import { compararMxn } from "../_shared/sustitucionRep/comparativoMxn.ts";
+import { revisionPendiente } from "../_shared/sustitucionRep/revisionPendiente.ts";
+import { sustituirRep } from "../_shared/sustitucionRep/sustitucion.ts";
 
 const original = fuente.replace('ImpuestoIVA16="3191.86"', 'ImpuestoIVA16="3192.36"');
 const propuesta = prepararSustitucion(pago, factura, original, "pac");

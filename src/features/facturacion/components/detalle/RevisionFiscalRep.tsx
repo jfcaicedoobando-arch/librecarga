@@ -9,7 +9,7 @@ import type { ComparativoFiscalRep, SoporteRep } from "../../services/sustitucio
 const decimal = (valor: number) => formatNumber(valor, { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 const etiquetas = new Map([["monto", "importe"], ["tipoCambio", "tipo de cambio"], ["iva", "IVA"], ["totales", "totales"]]);
 
-export function RevisionFiscalRep({ fiscal: f }: { fiscal: ComparativoFiscalRep }) {
+export function RevisionFiscalRep({ fiscal: f, timbrado }: { fiscal: ComparativoFiscalRep; timbrado: boolean }) {
   const filas = [
     ["MXN por USD", decimal(f.tipoCambioAnterior), decimal(f.tipoCambio)],
     ["IVA en USD", decimal(f.ivaAnterior), decimal(f.iva)],
@@ -21,7 +21,7 @@ export function RevisionFiscalRep({ fiscal: f }: { fiscal: ComparativoFiscalRep 
     <DetailTable className="w-full text-right text-body-sm tabular-nums" caption="Valores fiscales del REP" header={<>
       <DetailTableHead scope="col" className="px-0">Concepto</DetailTableHead>
       <DetailTableHead scope="col" className="px-1 text-right">Original</DetailTableHead>
-      <DetailTableHead scope="col" className="pl-1 pr-0 text-right">Propuesto</DetailTableHead>
+      <DetailTableHead scope="col" className="pl-1 pr-0 text-right">{timbrado ? "Sustituto" : "Propuesto"}</DetailTableHead>
     </>}>
       {filas.map(([concepto, antes, despues]) => <DetailTableRow key={concepto}>
         <th scope="row" className="py-2 text-left font-normal">{concepto}</th>

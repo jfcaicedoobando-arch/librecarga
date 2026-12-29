@@ -23,6 +23,7 @@ it.each([["cancelando", "Pendiente de confirmación"], ["rechazada", "Sin cancel
     fecha: "2026-08-14", saldo: 0, equivalencia: 0.0586166649, parcialidad: 1 }} />);
   expect(screen.getByText("REP sustituto · Timbrado")).toBeVisible();
   expect(screen.getByText(/Acuse de cancelación/)).toHaveTextContent(acuse);
-  expect(screen.getByText(/Registro local/)).toHaveTextContent(sinFechaFiscal);
+  if (fase === "finalizada") expect(screen.queryByText(/sin fecha de verificación/)).toBeNull();
+  else expect(screen.getByText(/Registro local/)).toHaveTextContent(sinFechaFiscal);
   expect(screen.getByText(/Cobro registrado/)).toHaveTextContent("Revisa la conciliación");
 });

@@ -1,6 +1,7 @@
 import { safeError, failure, type DiagnosticoFiscal } from "./errores.ts";
 import { listTools, toolCall, withLinks } from "./tools.ts";
 import { salidaHerramienta } from "./privacy.ts";
+import { ejecutarRep, habilitadoRep, type CanalRep } from "./repAcciones.ts";
 import type { OAuthAccess } from "./oauth.ts";
 
 type Data = Record<string, unknown>;
@@ -9,7 +10,7 @@ export type Invoke = (hash: string, action: string, args: Data) => Promise<Resul
 const modern = "2026-07-28";
 const legacy = "2025-11-25";
 const versions = [modern, legacy, "2025-06-18", "2025-03-26"];
-const serverInfo = { name: "librecarga", version: "1.2.0" };
+const serverInfo = { name: "librecarga", version: "1.3.0" };
 const capabilities = { tools: {} };
 const MAX_BYTES = 16_384;
 
@@ -76,7 +77,7 @@ async function authenticate(req: Request, invoke: Invoke, base: string, oauth?: 
   return { write: ctx.data.preparar, headers, digest, base, invoke, oauth };
 }
 
-type Access = Exclude<Awaited<ReturnType<typeof authenticate>>, Response>;
+type Access = Exclude<Awaited<ReturnType<typeof authenticate>>, Response> & { canal?: CanalRep };
 type Fail = (code: number, message: string, status?: number, data?: Data) => Response;
 type Reply = (payload: Data) => Response;
 
@@ -102,7 +103,7 @@ function parseMessage(q: unknown, headers: HeadersInit) {
 }
 
 /** HTTP sin sesiones ni SSE. El Bearer sólo sirve para este recurso. */
-export async function mcp(req: Request, invoke: Invoke, base = "https://librecarga.com", oauth?: OAuthSession) {
+export async function mcp(req: Request, invoke: Invoke, base = "https://librecarga.com", oauth?: OAuthSession, fiscal?: CanalRep) {
   const access = await authenticate(req, invoke, base, oauth);
   if (access instanceof Response) return access;
   const { headers } = access;
@@ -137,7 +138,8 @@ export async function mcp(req: Request, invoke: Invoke, base = "https://librecar
     );
   if (notify) return new Response(null, { status: 202, headers });
   if (id === null) return fail(-32600, "Se requiere id de solicitud");
-  return dispatch(method, params, access, result, fail);
+  const canal = access.write && (!oauth || oauth.rep) ? fiscal : undefined;
+  return dispatch(method, params, { ...access, canal }, result, fail);
 }
 
 async function dispatch(method: string, params: Data, access: Access, result: Reply, fail: Fail) {
@@ -161,7 +163,7 @@ async function dispatch(method: string, params: Data, access: Access, result: Re
           headers: { ...access.headers, "WWW-Authenticate": access.oauth?.challenge ?? 'Bearer realm="LibreCarga"' },
         });
       }
-      const tools = listTools(access.write);
+      const tools = listTools(access.write, access.canal && await habilitadoRep(access.canal, access.digest));
       return result({ tools: access.oauth?.tools(tools) ?? tools });
     }
     case "tools/call":
@@ -171,7 +173,7 @@ async function dispatch(method: string, params: Data, access: Access, result: Re
   }
 }
 
-async function dispatchTool(params: Data, { write, digest, invoke, base, oauth }: Access, result: Reply, fail: Fail) {
+async function dispatchTool(params: Data, { write, digest, invoke, base, oauth, canal }: Access, result: Reply, fail: Fail) {
   if (params.name === "lc_perfil" && oauth) {
     const args = params.arguments;
     if (args !== undefined && (!object(args) || Object.keys(args).length > 0)) {
@@ -180,9 +182,11 @@ async function dispatchTool(params: Data, { write, digest, invoke, base, oauth }
     const profile = { id: oauth.profileId };
     return result({ structuredContent: profile, content: [{ type: "text", text: JSON.stringify(profile) }] });
   }
-  const call = toolCall(params.name, params.arguments, write);
+  const call = toolCall(params.name, params.arguments, write, !!canal);
   if (!call) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
-  const response = await invoke(digest, call.action, call.data);
+  const response: Result = call.action === "fiscal" && canal
+    ? await ejecutarRep(canal, invoke, digest, call.paso, call.data)
+    : await invoke(digest, call.action, call.data);
   const code = response.error ?? response.data?.error;
   if (code || !response.data)
     return result({

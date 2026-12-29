@@ -66,14 +66,71 @@ it("una cancelación en proceso impide una segunda solicitud aunque el sustituto
   expect(screen.getByText(sustituto)).toBeVisible();
 });
 
+it("al cancelar, conserva sólo la fecha de la consulta previa sin atribuirle el estado actual", async () => {
+  invoke.mockResolvedValueOnce({ data: { ...vista, fase: "emitido", sustituto } })
+    .mockResolvedValueOnce({ data: { ...vista, fase: "cancelando", sustituto, vigenciaSat: undefined } });
+  abrir();
+  expect(await screen.findByText("Cancelable sin aceptación")).toBeVisible();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByText("Solicitar cancelación del original"));
+  expect(await screen.findByText(/Consulta anterior al SAT/)).toHaveTextContent(/12:03.*No confirma la cancelación/);
+  expect(screen.getByRole("status")).toHaveTextContent(/cada 30 minutos/);
+  expect(screen.queryByText(/· Vigente|Cancelable sin aceptación|Sin solicitud confirmada/)).toBeNull();
+  expect(screen.getByText(/Vigencia sin confirmar/)).toBeVisible();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(invoke.mock.calls.map(([, r]) => r.body.sustitucion)).toEqual(["vista", "cancelar"]);
+});
+
 it("si la cancelación ya comenzó, conserva la recuperación del acuse", async () => {
   invoke.mockResolvedValueOnce({ data: { ...vista, fase: "cancelando", sustituto,
     vigenciaSat: { ...sat, estado: "Cancelado", cancelabilidad: null } } });
   abrir();
   expect(await screen.findByText("REP original ante el SAT · Cancelado")).toBeVisible();
+  expect(screen.getByText(/Falta verificar y archivar el acuse/)).toBeVisible();
+  expect(screen.queryByText(/Falta confirmar la cancelación/)).toBeNull();
   expect(screen.queryByText("Consultar SAT")).toBeNull();
   expect(screen.getByText("Actualizar estado")).toBeEnabled();
   expect(screen.queryByRole("checkbox")).toBeNull();
+});
+
+it("distingue la última lectura del SAT de una consulta sin datos y actualiza la fecha al recuperar la respuesta", async () => {
+  const tramite = { ...vista, fase: "cancelando", sustituto };
+  const proceso = { ...sat, estatusCancelacion: "En proceso", cancelabilidad: "No cancelable" };
+  invoke.mockResolvedValueOnce({ data: { ...tramite, vigenciaSat: proceso } })
+    .mockResolvedValueOnce({ data: { ...tramite, vigenciaSat: undefined } })
+    .mockResolvedValueOnce({ data: { ...tramite, vigenciaSat: { ...proceso, consultadoEl: "2026-12-29T18:05:00Z" } } })
+    .mockResolvedValueOnce({ data: { ...tramite, vigenciaSat: undefined, fase: "finalizada" } });
+  abrir();
+  expect(await screen.findByText("Cancelación · En proceso")).toBeVisible();
+  expect(screen.getByText(/No cancelable.*Ya hay una solicitud/)).toBeVisible();
+  expect(screen.getByText(/cada 30 minutos/)).toBeVisible();
+  expect(screen.getByText(/Comparar importes/)).toBeVisible();
+  expect(screen.getByText("Cobro − REP original")).not.toBeVisible();
+  fireEvent.click(screen.getByText(/Comparar importes/));
+  expect(screen.getByText("Cobro − REP original")).toBeVisible();
+  fireEvent.click(screen.getByText("Actualizar estado"));
+  expect(await screen.findByText(/Consulta anterior al SAT/)).toHaveTextContent(/12:03/);
+  expect(screen.getByText(/Vigencia sin confirmar/)).toBeVisible();
+  expect(screen.queryByText(/sin fecha de verificación|En proceso|· Vigente/)).toBeNull();
+  fireEvent.click(screen.getByText("Actualizar estado"));
+  expect(await screen.findByText(/12:05.*CDMX/)).toBeVisible();
+  expect(screen.queryByText(/Consulta anterior al SAT/)).toBeNull();
+  expect(screen.getByText("Cancelación · En proceso")).toBeVisible();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  fireEvent.click(screen.getByText("Actualizar estado"));
+  expect(await screen.findByText("Original cancelado · Acuse guardado")).toBeVisible();
+  expect(screen.queryByText(/En proceso|sin fecha de verificación|Consulta anterior|cada 30 minutos/)).toBeNull();
+  expect(invoke.mock.calls.map(([, r]) => r.body.sustitucion)).toEqual(["vista", "consultar", "consultar", "consultar"]);
+});
+
+it("señala un rechazo informado por el SAT sin habilitar el reenvío ni dar por cerrado el trámite", async () => {
+  invoke.mockResolvedValueOnce({ data: { ...vista, fase: "cancelando", sustituto,
+    vigenciaSat: { ...sat, estatusCancelacion: "Solicitud rechazada" } } });
+  abrir();
+  expect(await screen.findByText("Cancelación · Solicitud rechazada")).toBeVisible();
+  expect(screen.getByText(/Revisa ambos UUID con Contabilidad/)).toBeVisible();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.getByRole("button", { name: "Actualizar estado" })).toBeEnabled();
 });
 
 it.each([{ original: sustituto }, { fuente: "Local" }, { consultadoEl: null }, { consultadoEl: "sin fecha" }])(

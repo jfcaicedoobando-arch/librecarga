@@ -2,7 +2,7 @@ import { createRemoteJWKSet, customFetch, jwtVerify } from "npm:jose@6.2.18";
 
 type Data = Record<string, unknown>;
 type Reply = { data: Data | null; error?: string };
-export type OAuthAccess = { profileId: string; write: boolean; challenge: string };
+export type OAuthAccess = { profileId: string; write: boolean; rep?: boolean; challenge: string };
 export type OAuthIdentity = { issuer: string; subject: string; client: string; prepare: boolean };
 
 type OAuthConfig = {
@@ -90,6 +90,7 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
   }
   const readScope = prefix + ".read";
   const prepareScope = prefix + ".prepare";
+  const repScope = prefix + ".rep";
   const challenge = 'Bearer resource_metadata="' + metadata + '"';
   const invalid = challenge + ', error="invalid_token"';
   const scopes = config.prepareEnabled ? [readScope, prepareScope] : [readScope];
@@ -115,7 +116,7 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
           resource: config.resource,
           authorization_servers: [config.issuer],
           bearer_methods_supported: ["header"],
-          scopes_supported: [readScope],
+          scopes_supported: config.prepareEnabled ? [...scopes, repScope] : [readScope],
         }, { headers: { "Cache-Control": "public, max-age=60" } });
       }
       const token = /^Bearer ([\w.-]{1,8192})$/i.exec(req.headers.get("Authorization") ?? "")?.[1];
@@ -135,10 +136,11 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
       return serve({
         profileId: profile.id,
         write: identity.prepare && profile.prepare,
+        rep: identity.prepare && profile.prepare && verified.scopes.includes(repScope),
         challenge: invalid + ', error_description="Verifica el acceso en el ERP"',
       }, invoke);
     },
-    toolDescriptors(tools: { annotations: { readOnlyHint: boolean }; _meta?: Data }[]) {
+    toolDescriptors(tools: { annotations: { readOnlyHint: boolean; openWorldHint?: boolean }; _meta?: Data }[]) {
       const profile = {
         name: prefix + "_perfil",
         description: "Identifica la cuenta autorizada para esta conexión.",
@@ -150,7 +152,7 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
       return [...tools, profile].map(tool => {
         const securitySchemes = [{
           type: "oauth2",
-          scopes: tool.annotations.readOnlyHint ? [readScope] : scopes,
+          scopes: tool.annotations.readOnlyHint ? [readScope] : tool.annotations.openWorldHint ? [...scopes, repScope] : scopes,
         }];
         return {
           ...tool, securitySchemes,

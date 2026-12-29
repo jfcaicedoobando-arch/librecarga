@@ -35,6 +35,54 @@ function saldos(c) {
     'conexion',(SELECT state FROM lp_connections WHERE org='${fixture.org}'),
     'envios',(SELECT sum(attempts) FROM lp_outbox WHERE org='${fixture.org}'))`));
 }
+// Sólo en el laboratorio de red aislada con PAC simulado y registros sintéticos.
+export async function fiscalMcp({a,lc,lp,pac,report},modo) {
+  const c=caso(modo,a.fecha);
+  await sembrar(c,a.actor);
+  const item=pac.registrar(c), anterior=saldos(c);
+  const expediente=()=>lp("lp_expediente_poliza",{uuid:c.original});
+  const polizas=(await expediente()).journals;
+  const ids={cuenta:c.banco,original:c.original};
+  const vista=await lc("lc_previsualizar_sustitucion_rep",ids);
+  assert.equal(vista.puedePreparar,true);
+  const {solicitud,revision}=await lc("lc_preparar_sustitucion_rep",{...ids,revision:vista.revision,clave:randomUUID()});
+  assert.equal(revision,vista.revision);
+  const base={...ids,solicitud};
+  const actualizar=()=>lc("lc_actualizar_sustitucion_rep",base);
+  const recuperada=await lc("lc_actualizar_sustitucion_rep",ids);
+  assert.equal(recuperada.solicitud,solicitud);
+  assert.equal(recuperada.comparacion.tipoCambio,17);
+  assert.equal(item.creados,0);
+  const timbrar=()=>lc("lc_timbrar_sustituto_rep",{...base,revision,autorizacion:"TIMBRAR SUSTITUTO"});
+  let alta=await timbrar();
+  if(modo==="perdida") {
+    assert.equal(alta.fase,"emitiendo");
+    alta=await actualizar();
+  }
+  assert.equal(alta.fase,"emitido");
+  assert.equal(alta.sustituto,c.nuevo);
+  assert.equal(alta.folioSustituto,"P"+(c.folio+1));
+  assert.equal((await timbrar()).fase,"emitido");
+  assert.equal(item.cancelados,0);
+  const cancelar=()=>lc("lc_cancelar_original_rep",{...base,revision,sustituto:alta.sustituto,autorizacion:"CANCELAR ORIGINAL"});
+  assert.equal((await cancelar()).fase,"cancelando");
+  assert.equal((await cancelar()).fase,"cancelando");
+  if(modo==="sinAcuse") assert.equal((await lc("lc_actualizar_sustitucion_rep",ids)).fase,"cancelando");
+  const fin=await actualizar();
+  assert.equal(fin.fase,modo==="rechazo"?"rechazada":"finalizada");
+  assert.equal(fin.repActual,modo==="rechazo"?c.original:c.nuevo);
+  assert.equal(!!fin.acuse,modo!=="rechazo");
+  assert.ok(fin.conciliado && fin.xmlArchivado);
+  assert.equal((await lc("lc_consultar_sustitucion_rep",base)).fase,fin.fase);
+  assert.equal(sql("lc",`SELECT count(*) FROM sustituciones_rep WHERE propuesta_mcp='${solicitud}'
+    AND timbrado_via_mcp AND cancelacion_via_mcp AND actor='${a.actor}' AND cancela='${a.actor}'`),"1");
+  assert.deepEqual([item.creados,item.cancelados],[1,1]);
+  assert.deepEqual(saldos(c),anterior);
+  assert.deepEqual((await expediente()).journals,polizas);
+  report.casos.push({modo,canal:"fiscal",estado:fin.fase,intentos:item.creados,cancelaciones:item.cancelados,acuse:!!fin.acuse});
+  console.log("MCP fiscal",modo,fin.fase);
+}
+
 export async function escenario({a,lc,lp,browser,pac,report},modo,canal,semilla) {
   const c=semilla??caso(modo,a.fecha);
   if (!semilla) await sembrar(c,a.actor);
@@ -122,10 +170,12 @@ export async function escenario({a,lc,lp,browser,pac,report},modo,canal,semilla)
         await b.dialog.getByText(/Paso 2 de 2/).waitFor();
         assert.equal(item.creados,1);assert.equal(item.cancelados,0);
         await confirmar(b,"Solicitar cancelación del original");
-        await b.dialog.getByText(/Falta confirmar la cancelación/).waitFor();
+        await b.dialog.getByText(/LibreCarga revisa el estado cada 30 minutos/).first().waitFor();
+        assert.equal(await b.dialog.getByRole("checkbox").count(),0);
+        await b.capture(nombre+"-espera");
         await actualizar();
         if(modo==="sinAcuse"){
-          await b.dialog.getByText(/Falta confirmar la cancelación/).waitFor();
+          await b.dialog.getByText(/LibreCarga revisa el estado cada 30 minutos/).first().waitFor();
           await actualizar();
         }
         if(modo==="rechazo") {
@@ -142,7 +192,7 @@ export async function escenario({a,lc,lp,browser,pac,report},modo,canal,semilla)
         await b.page.getByText("Historial de pagos",{exact:true}).first().waitFor();
         await b.page.getByText(folio,{exact:true}).first().waitFor();
         if (canal==="mcp" && esperado==="finalizada") {
-          await b.page.getByText(/Se completó la sustitución del REP/).waitFor();
+          await b.page.getByText(modo==="perdida" ? /Cambió el REP. Consulta el historial del cobro/ : /Se completó la sustitución del REP/).waitFor();
           assert.equal(await b.page.getByRole("button",{name:"Revisar sustitución"}).count(),0);
         }
         await b.capture(nombre+"-historial");

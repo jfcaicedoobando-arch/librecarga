@@ -14,6 +14,30 @@ function equal(actual: unknown, expected: unknown) {
   if (actual !== expected) throw new Error("Esperado " + expected + ", recibido " + actual);
 }
 
+Deno.test("OAuth exige la concesión fiscal además de preparar y del permiso por conexión", async () => {
+  const { publicKey, privateKey } = await generateKeyPair("ES256");
+  const publicJwk = { ...await exportJWK(publicKey), kid: "test-only", alg: "ES256", use: "sig" };
+  const oauth = createOAuth({ resource, issuer, jwks: issuer + "/jwks", client, prepareEnabled: true }, "lc",
+    () => Promise.resolve(Response.json({ keys: [publicJwk] })));
+  for (const scope of ["lc.read", "lc.read lc.rep", "lc.read lc.prepare", "lc.read lc.prepare lc.rep"]) {
+    const token = await new SignJWT({ client_id: client, scope }).setProtectedHeader({ alg: "ES256", kid: "test-only" })
+      .setIssuer(issuer).setAudience(resource).setSubject("operador").setIssuedAt().setExpirationTime("5m").sign(privateKey);
+    const req = new Request(resource, { method: "POST", headers: {
+      "Content-Type": "application/json", Authorization: "Bearer " + token,
+    }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }) });
+    const response = await oauth.route(req, () => Promise.resolve({ data: { profileId, scope: "prepare" } }), context,
+      (grant, invoke) => mcp(req, (_hash, action, args) => invoke(action, args), "https://erp.example.test",
+        { ...grant, tools: oauth.toolDescriptors }, {
+          contexto: () => Promise.resolve({ habilitado: true }),
+          ejecutar: () => Promise.reject(new Error("Descubrir herramientas no ejecuta operaciones")),
+        }));
+    const tools = (await response.json()).result.tools;
+    const fiscal = tools.filter((t: { annotations: { destructiveHint: boolean } }) => t.annotations.destructiveHint);
+    equal(fiscal.length, scope === "lc.read lc.prepare lc.rep" ? 2 : 0);
+    for (const t of fiscal) equal(t.securitySchemes[0].scopes.join(" "), scope);
+  }
+});
+
 Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión y permisos", async () => {
   const { publicKey, privateKey } = await generateKeyPair("ES256");
   const publicJwk = { ...await exportJWK(publicKey), kid: "test-only", alg: "ES256", use: "sig" };

@@ -3,6 +3,7 @@ import { herramientasTraspaso } from "./traspaso.ts";
 import { herramientasLote } from "./lote.ts";
 import { z } from "npm:zod@4.6.7";
 import { herramientasRep } from "./rep.ts";
+import { accionesRep } from "./repAcciones.ts";
 import { herramientasIndividuales } from "./individuales.ts";
 import { herramientaVinculos } from "./vinculos.ts";
 
@@ -155,29 +156,36 @@ const tools = [
   herramientaVinculos,
   ...herramientasIndividuales,
   ...herramientasRep,
+  ...accionesRep,
 ] as const;
 
-export function listTools(write: boolean) {
+function permitido(accion: string, write: boolean, fiscal: boolean) {
+  if (accion === "fiscal") return write && fiscal;
+  return write || accion !== "preparar";
+}
+
+export function listTools(write: boolean, fiscal = false) {
   return tools
-    .filter((t) => write || t.action !== "preparar")
+    .filter((t) => permitido(t.action, write, fiscal))
     .map((t) => ({
       name: t.name,
       description: t.description,
       inputSchema: z.toJSONSchema(t.schema, { target: "draft-7", io: "input" }),
       annotations: {
-        readOnlyHint: t.action !== "preparar",
-        destructiveHint: false,
+        readOnlyHint: t.action !== "preparar" && t.action !== "fiscal",
+        destructiveHint: t.action === "fiscal" && t.paso !== "consultar",
         idempotentHint: true,
-        openWorldHint: t.name === "lc_previsualizar_sustitucion_rep",
+        openWorldHint: t.action === "fiscal" || t.name === "lc_previsualizar_sustitucion_rep",
       },
     }));
 }
 
-export function toolCall(name: unknown, args: unknown, write: boolean) {
-  const tool = tools.find((t) => t.name === name && (write || t.action !== "preparar"));
+export function toolCall(name: unknown, args: unknown, write: boolean, fiscal = false) {
+  const tool = tools.find((t) => t.name === name && permitido(t.action, write, fiscal));
   if (!tool) return null;
   const parsed = tool.schema.safeParse(args ?? {});
   if (!parsed.success) return null;
+  if (tool.action === "fiscal") return { action: tool.action, paso: tool.paso, data: parsed.data };
   if ("view" in tool) return { action: tool.action, data: { ...parsed.data, vista: tool.view } };
   if ("proposalAction" in tool) return { action: tool.action, data: { ...parsed.data, accion: tool.proposalAction } };
   return { action: tool.action, data: parsed.data };

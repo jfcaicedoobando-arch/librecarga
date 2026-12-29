@@ -147,6 +147,109 @@ BEGIN
  SELECT to_jsonb(b)||jsonb_build_object('aplicacion',to_jsonb(a)) INTO STRICT banco FROM public.bbva_movimientos b
   JOIN public.banco_aplicaciones a ON a.movimiento_id=b.id WHERE b.id=mov;
  SELECT jsonb_agg(to_jsonb(q) ORDER BY q.version) INTO cola FROM public.lp_outbox q WHERE q.org=o;
+ -- Flujo por MCP en un subbloque independiente. Al revertirlo se comprueba
+ -- también la misma propuesta decidida en la UI sin el permiso de ejecución.
+ DECLARE acceso_ uuid; alterno uuid; contexto jsonb;
+   recuperada jsonb:=jsonb_build_object('habilitado',true,'solicitud',propuesta);
+   denegado constant jsonb:='{"habilitado":false}';
+ BEGIN
+   SELECT id INTO STRICT acceso_ FROM public.mcp_accesos WHERE huella=k;
+   BEGIN
+     SET LOCAL ROLE service_role;
+     INSERT INTO public.sustituciones_rep(organization_id,pago_id,version_pago,original,proveedor_original,respaldo_original,
+       revision,actor,fiscal,propuesta_mcp,timbrado_via_mcp)
+      VALUES(o,pago_,p.updated_at,original_,'rep-original',xml_,version_,actor_,fiscal_,propuesta,true);
+     RAISE EXCEPTION 'Reservó con un permiso de preparación';
+   EXCEPTION WHEN insufficient_privilege THEN IF SQLERRM<>'MCP_ACCESO' THEN RAISE; END IF; END;
+   SET LOCAL ROLE authenticated;
+   PERFORM public.mcp_permiso_rep(o,acceso_,true);
+   alterno:=(public.mcp_erp(o,'crear','{"preparar":true}')->>'id')::uuid;
+   PERFORM public.mcp_permiso_rep(o,alterno,true);
+   RESET ROLE;
+   IF public.mcp_rep_contexto((SELECT huella FROM public.mcp_accesos WHERE id=alterno),NULL,propuesta)
+      IS DISTINCT FROM denegado THEN RAISE EXCEPTION 'Compartió la propuesta con otro acceso'; END IF;
+   IF public.mcp_rep_contexto(k,NULL,NULL,ct,original_) IS DISTINCT FROM recuperada
+      OR public.mcp_rep_contexto(k,NULL,NULL,otra_cuenta,original_) IS DISTINCT FROM denegado
+      OR public.mcp_rep_contexto(k,NULL,NULL,ct,NULL) IS DISTINCT FROM denegado
+      OR public.mcp_rep_contexto(k,NULL,NULL,NULL,original_) IS DISTINCT FROM denegado
+      OR public.mcp_rep_contexto(k,NULL,propuesta,ct,original_) IS DISTINCT FROM denegado
+      OR public.mcp_rep_contexto((SELECT huella FROM public.mcp_accesos WHERE id=alterno),NULL,NULL,ct,original_)
+         IS DISTINCT FROM denegado THEN RAISE EXCEPTION 'Recuperación sin identificar al titular'; END IF;
+   BEGIN
+     INSERT INTO public.mcp_propuestas_rep(acceso,organization_id,pago_id,cuenta,original,clave,revision,
+       version_pago,version_banco,vence,fiscal)
+      SELECT acceso,organization_id,pago_id,cuenta,original,gen_random_uuid(),revision,version_pago,version_banco,vence,fiscal
+       FROM public.mcp_propuestas_rep WHERE id=propuesta;
+     IF public.mcp_rep_contexto(k,NULL,NULL,ct,original_) IS DISTINCT FROM denegado THEN RAISE EXCEPTION 'Recuperación ambigua'; END IF;
+     RAISE SQLSTATE 'Z0002';
+   EXCEPTION WHEN SQLSTATE 'Z0002' THEN NULL; END;
+   BEGIN
+     UPDATE public.mcp_propuestas_rep SET vence=clock_timestamp()-interval '1 second' WHERE id=propuesta;
+     IF public.mcp_rep_contexto(k,NULL,propuesta) IS DISTINCT FROM denegado
+       OR public.mcp_rep_contexto(k,NULL,NULL,ct,original_) IS DISTINCT FROM denegado
+     THEN RAISE EXCEPTION 'Propuesta vencida'; END IF;
+     RAISE SQLSTATE 'Z0002';
+   EXCEPTION WHEN SQLSTATE 'Z0002' THEN NULL; END;
+   SET LOCAL ROLE service_role;
+   contexto:=public.mcp_rep_contexto(k,NULL,propuesta);
+   IF contexto IS DISTINCT FROM jsonb_build_object('habilitado',true,'actor',actor_,'org',o,'pago',pago_,'cuenta',ct,
+      'original',upper(original_::text),'ambiente','sandbox','revision',version_,'versionBanco',d->'versionBanco',
+      'folioOriginal','P21','folioSustituto',NULL)
+   THEN RAISE EXCEPTION 'El contexto de servicio no corresponde a la propuesta'; END IF;
+   BEGIN
+     INSERT INTO public.sustituciones_rep(organization_id,pago_id,version_pago,original,proveedor_original,respaldo_original,
+       revision,actor,fiscal,propuesta_mcp,timbrado_via_mcp)
+      VALUES(o,pago_,p.updated_at,original_,'rep-original',xml_,version_,gen_random_uuid(),fiscal_,propuesta,true);
+     RAISE EXCEPTION 'Reservó con actor distinto del titular';
+   EXCEPTION WHEN insufficient_privilege THEN IF SQLERRM<>'MCP_ACCESO' THEN RAISE; END IF; END;
+   INSERT INTO public.sustituciones_rep(organization_id,pago_id,version_pago,original,proveedor_original,respaldo_original,
+      revision,actor,fiscal,propuesta_mcp,timbrado_via_mcp)
+     VALUES(o,pago_,p.updated_at,original_,'rep-original',xml_,version_,actor_,fiscal_,propuesta,true)
+     RETURNING id INTO intento;
+   BEGIN
+     UPDATE public.sustituciones_rep SET fase='sin_timbre' WHERE id=intento;
+     IF public.mcp_rep_contexto(k,NULL,NULL,ct,original_) IS DISTINCT FROM denegado THEN RAISE EXCEPTION 'Recuperó un intento sin timbre'; END IF;
+     RAISE SQLSTATE 'Z0002';
+   EXCEPTION WHEN SQLSTATE 'Z0002' THEN NULL; END;
+   BEGIN
+     UPDATE public.sustituciones_rep SET fase='sin_timbre',timbrado_via_mcp=false WHERE id=intento;
+     RAISE EXCEPTION 'Cambió el canal de emisión';
+   EXCEPTION WHEN insufficient_privilege THEN IF SQLERRM<>'MCP_ACCESO' THEN RAISE; END IF; END;
+   UPDATE public.sustituciones_rep SET fase='emitido',proveedor_nuevo='rep-nuevo',sustituto=nuevo,
+     respaldo_nuevo=o||'/rep/'||nuevo||'.xml',folio=187,serie='P',timbrado=now() WHERE id=intento;
+   RESET ROLE;
+   UPDATE public.mcp_propuestas_rep SET vence=clock_timestamp()-interval '1 second' WHERE id=propuesta;
+   IF public.mcp_rep_contexto(k,NULL,NULL,ct,original_) IS DISTINCT FROM recuperada
+      OR public.mcp_rep_contexto(k,NULL,propuesta) IS DISTINCT FROM contexto||'{"folioSustituto":"P187"}'::jsonb
+   THEN RAISE EXCEPTION 'Perdió seguimiento tras vencer la propuesta usada'; END IF;
+   BEGIN
+     SET LOCAL ROLE authenticated;
+     PERFORM public.mcp_permiso_rep(o,acceso_,false);
+     SET LOCAL ROLE service_role;
+     UPDATE public.sustituciones_rep SET fase='cancelando',cancela=actor_,solicitado=now(),cancelacion_via_mcp=true WHERE id=intento;
+     RAISE EXCEPTION 'Canceló con autorización revocada entre los pasos';
+   EXCEPTION WHEN insufficient_privilege THEN IF SQLERRM<>'MCP_ACCESO' THEN RAISE; END IF; END;
+   BEGIN
+     PERFORM public.banco_operar(ct,'revertir',jsonb_build_object('solicitud',gen_random_uuid(),'partidas',
+       jsonb_build_array(jsonb_build_object('vinculo',id_aplicacion,'motivo','Comprobación local'))));
+     UPDATE public.sustituciones_rep SET fase='cancelando',cancela=actor_,solicitado=now(),cancelacion_via_mcp=true WHERE id=intento;
+     RAISE EXCEPTION 'Canceló por MCP con aplicación revertida';
+   EXCEPTION WHEN check_violation THEN IF SQLERRM<>'MCP_REP_BANCO' THEN RAISE; END IF; END;
+   SET LOCAL ROLE service_role;
+   UPDATE public.sustituciones_rep SET fase='cancelando',cancela=actor_,solicitado=now(),cancelacion_via_mcp=true WHERE id=intento;
+   BEGIN
+     UPDATE public.sustituciones_rep SET fase='rechazada',cancelacion_via_mcp=false WHERE id=intento;
+     RAISE EXCEPTION 'Cambió el canal de cancelación';
+   EXCEPTION WHEN insufficient_privilege THEN IF SQLERRM<>'MCP_ACCESO' THEN RAISE; END IF; END;
+   UPDATE public.sustituciones_rep SET fase='finalizada',acuse=o||'/rep/'||upper(original_::text)||'-acuse.xml',
+     cerrado=now() WHERE id=intento;
+   IF public.mcp_rep_contexto(k,NULL,NULL,ct,original_) IS DISTINCT FROM recuperada
+      OR public.mcp_rep_contexto(k,NULL,propuesta) IS DISTINCT FROM contexto||'{"folioSustituto":"P187"}'::jsonb
+      OR NOT EXISTS(SELECT FROM public.sustituciones_rep WHERE id=intento AND fase='finalizada'
+        AND timbrado_via_mcp AND cancelacion_via_mcp AND actor=actor_ AND cancela=actor_)
+   THEN RAISE EXCEPTION 'Canje sin conservar los dos canales y responsables'; END IF;
+   RAISE SQLSTATE 'Z0002';
+ EXCEPTION WHEN SQLSTATE 'Z0002' THEN NULL; END;
  SET LOCAL ROLE service_role;
  INSERT INTO public.sustituciones_rep(organization_id,pago_id,version_pago,original,proveedor_original,respaldo_original,
    revision,actor,fiscal,propuesta_mcp) VALUES(o,pago_,p.updated_at,original_,'rep-original',xml_,version_,actor_,fiscal_,propuesta)
