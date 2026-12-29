@@ -7,6 +7,7 @@ import { descargarAcuseCancelacion } from "../_shared/descargarAcuse.ts";
 import { prepararSustitucion, revisionSustitucion, type Cobro } from "../_shared/documentoSustituto.ts";
 import { aplicaFiscal, calcularFiscalRep, mensajeFiscalRep } from "../_shared/fuenteFiscalRep.ts";
 import { diagnosticoRep, diagnosticoSeguimiento } from "../_shared/diagnosticoRep.ts";
+import { consultarVigenciaRep } from "../_shared/vigenciaRep.ts";
 import { correspondeAcuseRep } from "../_shared/acuseSustitucionRep.ts";
 import { comprobarIdentidadRep, vigenteSustituto } from "../_shared/estadoSustitucionRep.ts";
 import { compararMxn } from "./comparativoMxn.ts";
@@ -189,14 +190,19 @@ export async function sustituirRep(entrada: Entrada) {
     const vista = await pasoSustitucion(s, { revision, propuesta, intento: actual.data,
       ...persistencia(db, p, actor, revision, { solicitud: s.propuestaMcp, fiscal }),
       ...proveedor(entrada, p, propuesta, sdk.facturapiOrgId, cotejo) });
-    if (vista.fase === "preparada" && "xml" in datos) {
-      const comparativoMxn = await compararMxn({ ...datos, org, sdk, ruta: f.factura_xml_backup_path });
-      return json({ ...vista, comparativoMxn });
-    }
+    // La consulta usa el perfil cotejado contra el XML del REP. No forma parte
+    // de la revisión fiscal ni se ejecuta al timbrar, cancelar o recuperar un intento.
+    const { perfil } = propuesta.esperado;
+    const [vigenciaSat, comparativoMxn] = await Promise.all([
+      s.sustitucion === "vista" ? consultarVigenciaRep({ original: vista.original, ambiente: perfil.ambiente,
+        emisor: perfil.emisor.rfc, receptor: perfil.receptor.rfc }) : undefined,
+      vista.fase === "preparada" && "xml" in datos
+        ? compararMxn({ ...datos, org, sdk, ruta: f.factura_xml_backup_path }) : undefined,
+    ]);
     const diagnostico = vista.fase === "bloqueada" ? diagnosticoRep("REP_BANCO")
       : vista.fase === "coincide" ? diagnosticoRep("REP_COINCIDE")
       : vista.fase === "preparada" ? undefined : diagnosticoSeguimiento(vista.fase, true);
-    return json({ ...vista, diagnostico, pendiente: vista.fase === "emitiendo" ? cotejo.aviso : undefined });
+    return json({ ...vista, vigenciaSat, comparativoMxn, diagnostico, pendiente: vista.fase === "emitiendo" ? cotejo.aviso : undefined });
   } catch (error) {
     return responderBloqueo(error, entrada);
   }

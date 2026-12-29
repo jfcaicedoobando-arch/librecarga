@@ -4,6 +4,7 @@ import type { AccionSustitucion, VistaRep } from "../../services/sustitucionRep"
 import { formatCurrency } from "@/lib/formatters";
 import { tituloTimbrado } from "../../utils/uuidCorto";
 import { nombreRep } from "./nombreRep";
+import { conflictoSat } from "./presentacionSustitucionRep";
 
 const mensajes = {
   preparada: {
@@ -24,7 +25,7 @@ const mensajes = {
   },
   sin_timbre: {
     titulo: "Timbrado del sustituto rechazado", tono: "warning",
-    texto: "El proveedor rechazó el timbrado. El original sigue vigente. Revisa los datos con Contabilidad.",
+    texto: "El proveedor rechazó el timbrado. Revisa con Contabilidad los datos y la vigencia del original.",
   },
   emitido: {
     titulo: "REP sustituto timbrado", tono: "success",
@@ -45,6 +46,9 @@ const mensajes = {
 } satisfies Record<VistaRep["fase"], { titulo: string; tono: "success" | "warning" | "info"; texto: string }>;
 
 export function instruccionRep(vista: VistaRep) {
+  if (["preparada", "emitido", "coincide", "bloqueada"].includes(vista.fase) && conflictoSat(vista)) {
+    return "Sustitución detenida. Revisa con Contabilidad el estado del REP original ante el SAT.";
+  }
   if (vista.fase === "bloqueada") return `El cobro de ${formatCurrency(vista.recibido, vista.moneda)} ya existe. Antes de timbrar, vincula el abono en Tesorería y comprueba la fecha.`;
   if (vista.fiscal && vista.fase === "coincide") return "La factura y el REP coinciden. No se requiere una sustitución.";
   return mensajes[vista.fase].texto;

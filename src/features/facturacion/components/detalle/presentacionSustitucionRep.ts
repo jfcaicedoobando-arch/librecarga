@@ -27,12 +27,19 @@ export function encabezado({ error, vista }: Estado, folio: string, seguimiento?
   const titulo = enCurso ? "Seguimiento · " + foliosRep(folio, nuevo) : "Sustituir " + nombreRep(folio);
   const descripcion = error && enCurso ? "Actualiza el estado sin repetir la solicitud."
     : vista?.fase === "cancelando" ? "Cancelación en trámite · Acuse pendiente"
-    : vista?.fase === "emitido" ? "Sustituto timbrado · Cancelación del original por solicitar"
+    : vista?.fase === "emitido" ? "Sustituto timbrado · Revisa la situación del original"
     : "Conserva el cobro y su conciliación bancaria.";
   return { titulo, descripcion, nuevo };
 }
 
+export function conflictoSat(vista?: VistaRep) {
+  const sat = vista?.vigenciaSat;
+  return sat?.estado === "Cancelado" || sat?.estado === "No encontrado" ||
+    sat?.cancelabilidad === "No cancelable" || sat?.estatusCancelacion === "En proceso";
+}
+
 export function autorizacion({ error, vista, editar }: Estado) {
+  if (conflictoSat(vista)) return { emitir: false, cancelar: false };
   const emitir = !error && vista?.fase === "preparada" && !editar && vista.fiscal?.conciliado !== false;
   const cancelar = !error && vista?.fase === "emitido";
   return { emitir, cancelar };

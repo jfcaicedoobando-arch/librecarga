@@ -166,7 +166,7 @@ export function listTools(write: boolean) {
         readOnlyHint: t.action !== "preparar",
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false,
+        openWorldHint: t.name === "lc_previsualizar_sustitucion_rep",
       },
     }));
 }

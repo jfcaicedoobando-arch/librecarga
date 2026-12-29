@@ -2,6 +2,7 @@ import { assert, assertEquals, assertNotEquals, assertRejects } from "https://de
 import { pagoUsd, facturaUsd, facturaXml, repXml } from "../_shared/repFiscal.fixture.ts";
 import { original } from "../_shared/repSustitucion.fixture.ts";
 import { calcularFiscalRep, publicarVistaRep } from "../_shared/fuenteFiscalRep.ts";
+import { vigenciaNoVerificable } from "../_shared/vigenciaRep.ts";
 import { base as dominio, cuenta, id, request } from "./handler.fixture.ts";
 import { mcp } from "./handler.ts";
 import { conRep } from "./rep.ts";
@@ -19,6 +20,7 @@ const leer = async (ruta: string) => ruta === factura.factura_xml_backup_path ? 
 const base = { cuenta, original: original.toLowerCase() };
 const ver = { ...base, vista: "rep_previa" };
 const accion = { ...base, accion: "proponer_rep", clave: id };
+const satPruebas = () => Promise.resolve({ ...vigenciaNoVerificable(original), estado: "Pruebas" as const });
 
 function prueba() {
   const solicitudes: Record<string, unknown>[] = [];
@@ -30,7 +32,7 @@ function prueba() {
       fase: "sin_intento", solicitado: null, timbrado: null, cerrado: null, acuseArchivado: false, xmlArchivado: false,
       recibido: 116, moneda: "USD", conciliado: true, movimiento: id, abono: 116, solicitud: id,
       vence: "2030-01-01T00:00:00Z", estadoPropuesta: "pendiente" } };
-  }, leer);
+  }, leer, satPruebas);
   return { raw, solicitudes, vista: () => invocar("hash", "consultar", ver),
     proponer: (revision: unknown) => invocar("hash", "preparar", { ...accion, revision }) };
 }
@@ -40,7 +42,9 @@ Deno.test("MCP y navegador usan la misma revisión privada, aun cuando coincide 
   const r = await t.vista();
   assert(r.data);
   assertEquals([r.data.diferenciaRepMenosCobro, r.data.puedePreparar], [0, true]);
-  for (const privado of ["versionBanco", "huellas", "versionFuente", "respaldo", "xmlFactura", "rfc_cliente", ".xml"]) {
+  assertEquals(r.data.vigenciaSat, await satPruebas());
+  assert(String(r.data.avisoSat).includes("pruebas"));
+  for (const privado of ["versionBanco", "huellas", "versionFuente", "respaldo", "xmlFactura", "rfc_cliente", "AAA010101AAA", "BBB010101BBB", ".xml"]) {
     assert(!JSON.stringify(r.data).includes(privado), privado);
   }
   assertEquals(t.solicitudes.length, 0);
@@ -51,6 +55,7 @@ Deno.test("MCP y navegador usan la misma revisión privada, aun cuando coincide 
   assertEquals(t.solicitudes[0].revision, web.revision);
   assertEquals(t.solicitudes[0].fiscal, web.fiscal);
   assertEquals(t.solicitudes[0].versionBanco, datos.versionBanco);
+  assertEquals(t.solicitudes[0].vigenciaSat, undefined);
 });
 
 Deno.test("MCP diagnostica antes de vincular. Bloquea cambios de evidencia y fecha disputada", async () => {
@@ -95,6 +100,7 @@ Deno.test("respaldo manual con precisión y fuente obligatorias queda congelado 
 });
 
 async function cotejarFechas(registro: string | null, oauth: boolean, xml: string, acceso = true) {
+  let consultado = false;
   const fuente = { ...datos, pago: { ...pago, fecha_pago: "2026-08-26" },
     factura: { ...factura, fecha_emision: registro }, dof: { ...datos.dof, fecha: "2026-08-26", fecha_publicacion_usd: "2026-08-25" } };
   const invoke = conRep(async (_h, operacion, args) => {
@@ -104,12 +110,13 @@ async function cotejarFechas(registro: string | null, oauth: boolean, xml: strin
   }, async ruta => {
     assert(acceso);
     return new Blob([ruta === factura.factura_xml_backup_path ? xml : repXml.replace("2026-08-14", "2026-08-26")]);
-  });
+  }, () => { consultado = true; return satPruebas(); });
   const req = request("tools/call", { name: "lc_previsualizar_sustitucion_rep", arguments: base });
   const respuesta = await mcp(req, invoke, dominio, oauth
     ? { write: false, profileId: id, challenge: "Bearer", tools: t => t } : undefined);
   const { result } = await respuesta.json();
   assert(result.isError);
+  assertEquals(consultado, false);
   for (const privado of [".xml", "facturapi_rep_id", "versionBanco", "rfc_cliente", "revision", "xmlFactura"]) {
     assert(!JSON.stringify(result).includes(privado), privado);
   }
@@ -152,7 +159,7 @@ Deno.test("pago del 20 de agosto usa la publicación del 19 y cambia la revisió
   const raw = { ...datos, pago: p, dof };
   const descargar = (ruta: string) => ruta === pago.rep_xml_backup_path
     ? Promise.resolve(new Blob([repXml.replaceAll(pago.fecha_pago, dia)])) : leer(ruta);
-  const verMcp = conRep(() => Promise.resolve({ data: raw }), descargar);
+  const verMcp = conRep(() => Promise.resolve({ data: raw }), descargar, satPruebas);
   const web = await calcularFiscalRep(p, factura, "pac", raw, { descargar });
   const mcp = (await verMcp("hash", "consultar", ver)).data;
   assertEquals([web.fiscal.calculo.tipoCambio, web.fiscal.calculo.fuente], [17.0638, "DOF · 2026-08-19"]);
