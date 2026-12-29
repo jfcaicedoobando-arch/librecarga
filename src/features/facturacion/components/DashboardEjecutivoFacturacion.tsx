@@ -142,7 +142,7 @@ export function DashboardEjecutivoFacturacion({ onSelect }: ResumenProps) {
           if (cobError) void cobranza.refetch();
         }}
       />
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-y-2 md:divide-x">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-5">
         <ListasProformasKpi onSelect={onSelect} />
         <KpiCard className={indicador} label={facturado.label} value={facturadoMes} variant={facturadoVariant} valueTooltip={facturado.hint} />
         <KpiCard

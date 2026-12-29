@@ -1,25 +1,24 @@
-import { type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useId, useState, useSyncExternalStore } from "react";
 import { AlertTriangle } from "lucide-react";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { useIsMobile } from "@/hooks/shared/useIsMobile";
 import type { NavegacionBancaria } from "../hooks/useNavegacionBancaria";
 import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { Label } from "@/components/ui/label";
 import { MonthPickerMx } from "@/components/ui/month-picker-mx";
 import { ymMx } from "@/lib/date/mx";
-import { coincideBusquedaBancaria } from "../domain/busquedaBancaria";
 import type { CuentaPdf } from "../domain/estadoPdf";
-import { clavePropuesta, partida, propuestas, type Linea } from "../domain/evidencia";
-import { useRevisionMes } from "../hooks/useRevisionMes";
+import { clavePropuesta, type Linea } from "../domain/evidencia";
+import { filtrarRevision, useRevisionBancaria, type ParametrosRevision } from "../hooks/useRevisionBancaria";
 import type { AvisoCierre } from "../hooks/useCierrePdf";
 import { AvisosRevision, ResumenApertura } from "./ResumenRevisionBancaria";
 import { PanelEstadoPdf } from "./PanelEstadoPdf";
 import { RevisarEvidencia } from "./RevisarEvidencia";
-import { FiltrosEvidencia, TablaEvidencia } from "./TablaEvidencia";
+import { FiltrosEvidencia } from "./FiltrosEvidencia";
+import { TablaEvidencia } from "./TablaEvidencia";
 
 type Captura = (linea: Linea, bloqueado: boolean) => ReactNode;
 
@@ -86,74 +85,9 @@ function puedeConfirmarSeleccion(elegidas: number, marcados: number, cargando: b
   return elegidas > 0 && elegidas === marcados && !cargando && !guardando && elegidas <= 500;
 }
 
-interface RevisionProps {
-  captura?: Captura; cuenta: string; mes: string; lineaInicial?: string; navegacion?: NavegacionBancaria;
-}
-
-function useRevision({ cuenta, mes, lineaInicial, navegacion }: RevisionProps) {
-  const filtroId = useId();
-  const movil = useIsMobile();
-  const [expandir, mostrar] = useState(false);
-  const [busqueda, setBusqueda] = useState(navegacion?.inicial?.busqueda ?? "");
-  const detalleId = useId();
-  const enfocarDetalle = useCallback((nodo: HTMLElement | null) => {
-    nodo?.focus({ preventScroll: true });
-    nodo?.scrollIntoView?.({ block: "start" });
-  }, []);
-  const focoAlCerrar = useRef<string>(null);
-  const { q, error, errorConsulta, seleccion: local, setSeleccion, filtro, setFiltro, marcados, marcar, descargar, accion } =
-    useRevisionMes(cuenta, mes, lineaInicial, navegacion?.inicial?.filtro);
-  const seleccion = navegacion?.cambiarLinea ? lineaInicial : local;
-  useLayoutEffect(() => { navegacion?.guardar({ busqueda, filtro }); }, [busqueda, filtro, navegacion]);
-  const seleccionar = (id: string, alCambiar?: () => void) => {
-    const cambiar = () => {
-      alCambiar?.();
-      if (!id && seleccion) focoAlCerrar.current = `${detalleId}-${seleccion}`;
-      if (!accion.isPending) accion.reset();
-      if (navegacion?.cambiarLinea) navegacion.cambiarLinea(id);
-      else setSeleccion(id);
-    };
-    if (navegacion && seleccion !== id) navegacion.salir(cambiar);
-    else cambiar();
-  };
-  useLayoutEffect(() => {
-    if (seleccion || !focoAlCerrar.current) return;
-    const id = focoAlCerrar.current;
-    focoAlCerrar.current = null;
-    document.getElementById(id)?.focus();
-    const restaurar = window.setTimeout(() => document.getElementById(id)?.focus(), 0);
-    return () => window.clearTimeout(restaurar);
-  }, [seleccion]);
-  return { q, error, errorConsulta, seleccion, filtro, setFiltro, marcados, marcar, descargar, accion, seleccionar,
-    filtroId, movil, expandir, mostrar, busqueda, setBusqueda, detalleId, enfocarDetalle };
-}
-
-function filtrarRevision(datos: Parameters<typeof propuestas>[0], mes: string, revision: ReturnType<typeof useRevision>) {
-  const { seleccion, filtro, setFiltro, marcados, marcar, seleccionar, busqueda } = revision;
-  const filas = propuestas(datos);
-  const enAclaracion = (r: typeof filas[number]) => !!r.linea.revision?.aclaracion;
-  const porEstado = filas.filter(r => !filtro || (filtro === "Aclaración" ? enAclaracion(r) : r.estado === filtro));
-  const visible = porEstado.filter(({ linea }) =>
-    coincideBusquedaBancaria(busqueda, linea.importe, linea.referencia, linea.concepto));
-  const cambiarFiltro = (valor: string) => {
-    const aplicar = () => { setFiltro(valor); marcar([]); };
-    if (seleccion) seleccionar("", aplicar);
-    else aplicar();
-  };
-  const activa = filas.find((x) => x.linea.id === seleccion && x.linea.fecha.startsWith(`${mes}-`));
-  const abierta = !!activa && visible.includes(activa);
-  const porAplicar = filas.filter(x => x.pendiente > 0 && x.estado !== "Histórica").length;
-  const elegidas = visible.flatMap((x) =>
-    x.exacto && marcados.includes(clavePropuesta(x.linea, x.exacto))
-      ? [partida(x.linea, x.exacto, x.pendiente / 100, "Referencia, fecha, cuenta e importe verificados")]
-      : [],
-  );
-  return { filas, visible, enAclaracion, cambiarFiltro, activa, abierta, porAplicar, elegidas };
-}
-
-function RevisionMes(props: RevisionProps) {
+function RevisionMes(props: ParametrosRevision & { captura?: Captura }) {
   const { cuenta, mes, captura, navegacion } = props;
-  const revision = useRevision(props);
+  const revision = useRevisionBancaria(props);
   const { q, error, errorConsulta, marcados, descargar, accion, seleccionar, detalleId, enfocarDetalle } = revision;
   if (q.isError) return (
     <ErrorStateInline
@@ -213,7 +147,7 @@ function RevisionMes(props: RevisionProps) {
 }
 
 function Resultados({ revision, resultados, moneda, corte, cuenta, mes }: {
-  revision: ReturnType<typeof useRevision>; resultados: ReturnType<typeof filtrarRevision>;
+  revision: ReturnType<typeof useRevisionBancaria>; resultados: ReturnType<typeof filtrarRevision>;
   moneda: string; corte?: string | null; cuenta: string; mes: string;
 }) {
   const { q, seleccion, filtro, marcados, marcar, accion, seleccionar, filtroId, movil, expandir,

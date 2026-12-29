@@ -1,9 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { Button } from "@/components/ui/button";
-import { consultaTesoreria, tesoreria } from "../queryKeys";
-import { revisar } from "../services/evidencia";
+import { useMovimientosMes } from "../hooks/useRevisionMes";
 import { centavos, resto } from "../domain/evidencia";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 import type { DepositoLote } from "../domain/enlaceLote";
@@ -12,17 +9,7 @@ import type { DatosLote } from "../services/revisionLote";
 export function DepositoSolicitado({ vista, deposito }: { vista: DatosLote; deposito: DepositoLote }) {
   const { cuenta, fecha, moneda } = vista;
   const mes = fecha.slice(0, 7);
-  const sesion = captureAuthDataScope();
-  const q = useQuery({
-    queryKey: consultaTesoreria([...tesoreria.evidencias(cuenta, mes), "lote", vista.revision], sesion),
-    gcTime: 0, retry: false,
-    queryFn: async () => {
-      sesion.assertCurrent();
-      const datos = await revisar(cuenta, mes);
-      sesion.assertCurrent();
-      return datos;
-    },
-  });
+  const q = useMovimientosMes(cuenta, mes, vista.revision);
   if (q.isError) return <p role="alert">Banco por cotejar. <Button type="button" variant="outline" onClick={() => void q.refetch()}>Reintentar cotejo</Button></p>;
   if (!q.data || q.isFetching) return <p role="status">Comprobando el depósito indicado…</p>;
   const filas = q.data.filas.filter(f => f.id === deposito.linea);

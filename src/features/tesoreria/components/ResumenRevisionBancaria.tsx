@@ -1,5 +1,21 @@
-import type { AccionBanco, Bandeja } from "../domain/evidencia";
+import { formatDate } from "@/lib/formatters";
+import { formatoImporteRevision } from "../domain/import/importesRevision";
+import type { AccionBanco, Bandeja, Linea } from "../domain/evidencia";
 import { AperturaBancaria } from "./ControlBanco";
+
+export function EncabezadoRevision({ linea: l, datos }: { linea: Linea; datos: Bandeja }) {
+  return (
+    <>
+      <p className="font-medium tabular-nums [overflow-wrap:anywhere]">
+        {l.concepto && <span className="block">Banco · {l.concepto}</span>}
+        {formatDate(l.fecha)}{l.referencia && <> · <span className="font-mono">{l.referencia}</span></>}
+        {" · "}{l.importe < 0 ? "Cargo" : "Abono"} {formatoImporteRevision(Math.abs(l.importe), datos.moneda)}
+        {l.ocurrencia > 1 && ` · ocurrencia ${l.ocurrencia}`}
+      </p>
+      <p className="text-body-sm text-muted-foreground [overflow-wrap:anywhere]">Original · {l.archivo}</p>
+    </>
+  );
+}
 
 export function ResumenApertura({ datos }: { datos: Bandeja }) {
   const sinDiferencia = datos.aperturas?.length && datos.aperturas.every(item =>

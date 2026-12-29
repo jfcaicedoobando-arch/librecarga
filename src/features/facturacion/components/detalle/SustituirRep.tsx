@@ -4,7 +4,7 @@ import { Replace } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { foliosRep, nombreRep } from "./nombreRep";
+import { autorizacion, encabezado, pasoAutorizacion, permisoDesactualizado } from "./presentacionSustitucionRep";
 import { getErrorMessage } from "@/lib/errors";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
@@ -29,13 +29,6 @@ interface Props {
   seguimiento?: EstadoRepAbierto;
   cerrar: () => void;
   alFinalizar?: () => void;
-}
-
-// Al volver a la pestaña, la lista puede haber avanzado en otra sesión.
-function permisoDesactualizado(vista?: VistaRep, seguimiento?: EstadoRepAbierto) {
-  if (!seguimiento) return false;
-  return vista?.fase === "preparada" || (vista?.fase === "emitido"
-    && (seguimiento.fase === "cancelando" || seguimiento.fase === "rechazada"));
 }
 
 function useSustitucion({ id, uuid, folio, factura, propuestaMcp, alFinalizar, seguimiento }: Props) {
@@ -148,36 +141,13 @@ function Tasa({ estado, propuestaMcp }: { estado: ReturnType<typeof useSustituci
     onClick={() => { setAcepta(false); setEditar(true); }}>Revisar otra tasa documentada</Button>;
 }
 
-function pasoAutorizacion(fase?: VistaRep["fase"]) {
-  if (fase === "preparada") return { step: 1, totalSteps: 2 };
-  if (fase === "emitido") return { step: 2, totalSteps: 2 };
-  return undefined;
-}
-
-function encabezado({ folio, seguimiento }: Props, { error, vista }: ReturnType<typeof useSustitucion>) {
-  const enCurso = seguimiento || vista?.sustituto || vista?.fase === "emitiendo";
-  const nuevo = vista?.sustituto ? seguimiento?.folio : null;
-  const titulo = enCurso ? "Seguimiento · " + foliosRep(folio, nuevo) : "Sustituir " + nombreRep(folio);
-  const descripcion = error && enCurso ? "Actualiza el estado sin repetir la solicitud."
-    : vista?.fase === "cancelando" ? "Cancelación en trámite · Acuse pendiente"
-    : vista?.fase === "emitido" ? "Sustituto timbrado · Cancelación del original por solicitar"
-    : "Conserva el cobro y su conciliación bancaria.";
-  return { titulo, descripcion, nuevo };
-}
-
-function autorizacion({ error, vista, editar }: ReturnType<typeof useSustitucion>) {
-  const emitir = !error && vista?.fase === "preparada" && !editar && vista.fiscal?.conciliado !== false;
-  const cancelar = !error && vista?.fase === "emitido";
-  return { emitir, cancelar };
-}
-
 function RevisionSustitucion({ estado, props, verHistorial }: {
   estado: ReturnType<typeof useSustitucion>; props: Props; verHistorial: () => void;
 }) {
   const { folio } = props;
   const { vista, acepta, setAcepta, error, ocupado } = estado;
   const { emitir, cancelar } = autorizacion(estado);
-  const { nuevo } = encabezado(props, estado);
+  const { nuevo } = encabezado(estado, props.folio, props.seguimiento);
   return (
     <div className="lc-finance lc-comparison space-y-3">
       {ocupado && <p role="status">Verificando el comprobante…</p>}
@@ -210,7 +180,7 @@ export function SustituirRep(props: Props) {
   if (historial && vista?.fase === "finalizada" && vista.sustituto) {
     return <HistorialRep id={props.id} uuid={vista.sustituto} cerrar={() => verHistorial(false)} />;
   }
-  const { titulo, descripcion } = encabezado(props, estado);
+  const { titulo, descripcion } = encabezado(estado, props.folio, props.seguimiento);
   const { emitir, cancelar } = autorizacion(estado);
   const size = vista?.comparativoMxn ? "4xl" : vista?.fiscal ? "xl" : "md";
   return <FormDialogShell open busy={ocupado} size={size} onOpenChange={open => { if (!open) cerrar(); }}

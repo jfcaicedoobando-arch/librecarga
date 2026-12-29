@@ -11,8 +11,8 @@ vi.mock("../../hooks/useVolverAFacturaOriginal", () => ({ useVolverAFacturaOrigi
 vi.mock("../../hooks/useFacturaDetalleDialogs", () => ({ useFacturaDetalleDialogs: () => ({}) }));
 vi.mock("../../hooks/useFacturaDetalleController", () => ({ useFacturaDetalleController: h.datos }));
 vi.mock("../../components/detalle/FacturaDetalleView", () => ({
-  FacturaDetalleView: ({ puedeRevisarRep }: { puedeRevisarRep: boolean }) =>
-    <p>{puedeRevisarRep ? "Revisión fiscal" : "Cobro de consulta"}</p>,
+  FacturaDetalleView: ({ permisos }: { permisos: { puedeRevisarRep: boolean } }) =>
+    <p>{permisos.puedeRevisarRep ? "Revisión fiscal" : "Cobro de consulta"}</p>,
 }));
 
 it.each([true, false])("el enlace directo al cobro conserva el permiso de revisión %s", permiso => {

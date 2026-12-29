@@ -95,13 +95,12 @@ export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: Factu
   return (
     <>
       <div className="space-y-3">
-          <p className="sr-only text-body-sm text-muted-foreground md:not-sr-only">
+          <p className="max-sm:sr-only text-body-sm text-muted-foreground">
             Historial de facturas de todos los estados, incluidos borradores y por timbrar.
           </p>
           <div className="flex flex-wrap gap-2 items-start">
-            <div className="min-w-0 flex-1 md:min-w-[240px]">
+            <div className="min-w-[200px] flex-1">
               <UnifiedFiltersBar
-                className="max-md:[&>div:first-child>div:first-child]:min-w-0"
                 search={f.search}
                 onSearchChange={f.setSearch}
                 searchPlaceholder="Buscar factura o cliente…"

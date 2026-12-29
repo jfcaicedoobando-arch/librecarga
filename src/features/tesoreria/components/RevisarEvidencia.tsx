@@ -15,6 +15,7 @@ import {
   type AccionBanco, type Bandeja, type Linea,
 } from "../domain/evidencia";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
+import { EncabezadoRevision } from "./ResumenRevisionBancaria";
 import { TraspasoBanco } from "./ControlBanco";
 import { HistorialBancario } from "./HistorialBancario";
 import { useSoporteDeposito } from "../hooks/useExpedienteCobro";
@@ -69,20 +70,6 @@ function MarcaHistorica({ apertura, manual, asignar, bloqueada, traspaso, abono 
         </p>
       ) : manual && <p>Guarda la evidencia y coteja el registro con Contabilidad en LibrePaq sin duplicarlo.</p>}
     </div>
-  );
-}
-
-function Encabezado({ linea: l, datos }: Pick<Props, "linea" | "datos">) {
-  return (
-    <>
-      <p className="font-medium tabular-nums [overflow-wrap:anywhere]">
-        {l.concepto && <span className="block">Banco · {l.concepto}</span>}
-        {formatDate(l.fecha)}{l.referencia && <> · <span className="font-mono">{l.referencia}</span></>}
-        {" · "}{l.importe < 0 ? "Cargo" : "Abono"} {formatoImporteRevision(Math.abs(l.importe), datos.moneda)}
-        {l.ocurrencia > 1 && ` · ocurrencia ${l.ocurrencia}`}
-      </p>
-      <p className="text-body-sm text-muted-foreground [overflow-wrap:anywhere]">Original · {l.archivo}</p>
-    </>
   );
 }
 
@@ -155,7 +142,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
         editar?.(true);
       }
     }}>
-      <Encabezado linea={l} datos={datos} />
+      <EncabezadoRevision linea={l} datos={datos} />
       {requiereAclaracion &&
         <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
       {cerrado && <p>Periodo cerrado</p>}

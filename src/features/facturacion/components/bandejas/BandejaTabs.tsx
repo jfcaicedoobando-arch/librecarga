@@ -161,7 +161,7 @@ export function BandejaTabs({ activeBandeja, onSelect }: Props) {
       </TabsList>
       {definiciones.map((d) => d.hint && (
         <p key={d.id} id={`${ayudaId}-${d.id}`}
-          className={d.id === activeBandeja ? "sr-only w-full text-body-sm text-muted-foreground md:not-sr-only md:pb-2" : "sr-only"}>
+          className={d.id === activeBandeja ? "max-sm:sr-only w-full text-body-sm text-muted-foreground md:pb-2" : "sr-only"}>
           {d.hint}
         </p>
       ))}

@@ -7,7 +7,7 @@ const revisar = "Por verificar";
 function Columna({ titulo, monto, iva, cp, equivalencia, ivaUsd }: {
   titulo: string; monto: string; iva: string; cp: string | null; equivalencia?: number; ivaUsd?: number;
 }) {
-  return <div className="min-w-0 space-y-1 py-2 tabular-nums md:pr-3">
+  return <div className="min-w-0 space-y-1 py-2 tabular-nums">
     <h4 className="font-medium">{titulo}</h4>
     <p className="text-section font-semibold">{monto}</p>
     <p>IVA · {iva}</p>
@@ -32,7 +32,7 @@ function Fuentes({ factura, cpOriginal, cpVigente, original, estimacion }: Compa
 export function ComparativoPagoMxn({ datos, vista }: { datos: ComparativoMxn; vista: VistaRep }) {
   const { factura, cpOriginal, cpVigente, original, estimacion } = datos;
   return <section aria-label="Comparación de factura en dólares y pago en pesos" className="space-y-2 text-body-sm sm:col-span-2">
-    <div className="grid divide-y md:grid-cols-3 md:gap-3 md:divide-x md:divide-y-0">
+    <div className="grid gap-3 md:grid-cols-3">
       <Columna titulo="Factura completa" monto={factura ? formatCurrency(factura.total, "USD") : revisar}
         iva={factura ? formatCurrency(factura.iva, "USD") : revisar} cp={factura?.cp ?? null} />
       <Columna titulo="REP original" monto={formatCurrency(vista.anterior, "MXN")} cp={cpOriginal}

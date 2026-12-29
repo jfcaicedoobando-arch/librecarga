@@ -32,7 +32,7 @@ export function FacturacionBandejasTabs(p: Props) {
   const Bandeja = p.activeBandeja === "emitidas" ? null : BANDEJAS[p.activeBandeja];
   return (
     <Tabs value={p.activeBandeja} onValueChange={p.setActiveBandeja} className="lc-workspace">
-      <div className="md:border-b">
+      <div className="border-b">
         <BandejaTabs activeBandeja={p.activeBandeja} onSelect={p.setActiveBandeja} />
       </div>
 

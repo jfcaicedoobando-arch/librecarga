@@ -1,101 +1,57 @@
-/* La unidad es la tarea. No se quitan bordes de controles, indicadores de
-   foco, tablas ni avisos para conseguir una apariencia plana. */
+/* Tablas y comparaciones comparten cifras tabulares. La anchura real del
+   expediente determina si hay sitio para conservar la bandeja al lado. */
 @layer components {
   .lc-finance, .lc-workspace {
     container: financial / inline-size;
-    min-inline-size: 0;
-    color: hsl(var(--foreground));
-    --lc-gutter: 1rem;
-  }
-  .lc-finance :where(h1, h2, h3) {
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
-  }
-  .lc-finance h1 {
-    font-size: clamp(1.375rem, 1.125rem + 1cqi, 1.75rem);
-    line-height: 1.2;
-    letter-spacing: -.025em;
+    min-width: 0;
   }
   .lc-workspace {
-    background-color: hsl(var(--card));
-    padding: var(--lc-gutter);
+    background: hsl(var(--card));
+    padding: 1rem;
   }
-  .lc-section {
-    min-inline-size: 0;
-    padding-block: 1rem;
-  }
-  .lc-section + .lc-section {
-    border-block-start: 1px solid hsl(var(--border));
-  }
-  .lc-section:first-child { padding-block-start: 0; }
-  .lc-section:last-child { padding-block-end: 0; }
-  .lc-editor, .lc-comparison, .lc-ledger, .lc-facts,
-  .lc-split > :is([data-lc-list], [data-lc-detail]) {
-    min-inline-size: 0;
-  }
-  .lc-editor, .lc-comparison { padding-block: .75rem; }
-  .lc-editor > :where(* + *) { margin-block-start: .75rem; }
+  .lc-section + .lc-section { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid hsl(var(--border)); }
+  .lc-section, .lc-editor, .lc-comparison, .lc-ledger, .lc-split > * { min-width: 0; }
   .lc-ledger, .lc-comparison, .lc-facts { font-variant-numeric: tabular-nums; }
   .lc-facts {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9rem, 22%)), 1fr));
     gap: .75rem 1rem;
   }
-  .lc-facts dt {
-    color: hsl(var(--muted-foreground));
-    font-size: .75rem;
-    line-height: 1rem;
-  }
-  .lc-facts dd {
-    margin-block-start: .25rem;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .lc-ledger :where([aria-current="true"], tr[aria-selected="true"]) {
+  .lc-ledger [aria-current="true"] {
     background: hsl(var(--selection-surface));
-    color: hsl(var(--selection-surface-foreground));
-    box-shadow: inset 3px 0 hsl(var(--accent));
+    border-left: 3px solid hsl(var(--accent));
+    padding-left: .75rem;
   }
-  :is(.lc-finance, .lc-editor, .lc-comparison) :where(button, a, input, textarea, select, [tabindex]) {
-    scroll-margin-block: 5rem;
-  }
-  .lc-split[data-lc-active="true"] > [data-lc-list] { display: none; }
+  .lc-finance :focus { scroll-margin: 5rem 0; }
+  [data-lc-active="true"] > [data-lc-list] { display: none; }
   @container financial (min-width: 64rem) {
-    .lc-split[data-lc-active="true"] {
+    [data-lc-active="true"] {
       display: grid;
-      grid-template-columns: minmax(18rem, 32%) minmax(0, 1fr);
+      grid-template-columns: 32% 1fr;
       align-items: start;
     }
-    .lc-split[data-lc-active="true"] > [data-lc-list] {
+    [data-lc-active="true"] > [data-lc-list] {
       display: block;
       position: sticky;
-      inset-block-start: 4rem;
-      max-block-size: calc(100dvh - 5rem);
+      top: 4rem;
+      max-height: calc(100dvh - 5rem);
       overflow-y: auto;
       scrollbar-gutter: stable;
-      scroll-padding-block: .5rem;
-      padding-inline-end: 1rem;
+      padding-right: 1rem;
     }
-    .lc-split > [data-lc-detail] {
-      border-inline-start: 1px solid hsl(var(--border));
-      padding-inline-start: 1.5rem;
+    [data-lc-detail] {
+      border-left: 1px solid hsl(var(--border));
+      padding-left: 1.5rem;
     }
   }
-  @media (max-width: 47.999rem) {
-    .lc-workspace { padding-inline: 0; background: transparent; }
-    .lc-finance, .lc-workspace { --lc-gutter: 0px; }
-    :is(.lc-finance, .lc-editor, .lc-comparison) :where(input:not([type="checkbox"], [type="radio"]), textarea, select) {
-      font-size: 1rem;
-      max-inline-size: 100%;
-    }
-    :is(.lc-finance, .lc-editor, .lc-comparison) :where(button:not([role="checkbox"], [role="switch"]), select, input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
-      min-block-size: 2.75rem;
+  @media (width < 48rem) {
+    .lc-workspace { padding: 0; background: transparent; }
+    .lc-finance :where(input, textarea, select) { font-size: 1rem; max-width: 100%; }
+    .lc-finance :where(button:not([role="checkbox"], [role="switch"]), select, input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
+      min-height: 2.75rem;
     }
   }
 }
-
-/* Button aporta inline-flex como utilidad. La navegación por columna
-   reemplaza este botón cuando caben la lista y la ficha. */
 @layer utilities {
   @container financial (min-width: 64rem) {
     .lc-split .lc-back { display: none; }

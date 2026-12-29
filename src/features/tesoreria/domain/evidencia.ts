@@ -1,32 +1,12 @@
 import { z } from "zod";
 
 export const naturalezas = [
-  "Por identificar",
-  "Cobro",
-  "Costo",
-  "Gasto",
-  "Comisión bancaria",
-  "IVA bancario",
-  "Anticipo",
-  "Activo",
-  "Préstamo",
-  "Capital",
-  "Traspaso",
-  "Terceros",
-  "Reintegro",
-  "Impuesto",
-  "Otro",
+  "Por identificar", "Cobro", "Costo", "Gasto", "Comisión bancaria", "IVA bancario", "Anticipo",
+  "Activo", "Préstamo", "Capital", "Traspaso", "Terceros", "Reintegro", "Impuesto", "Otro",
 ];
 export const soportes = [
-  "Por revisar",
-  "CFDI",
-  "Invoice extranjera",
-  "Nota relacionada",
-  "Contrato",
-  "Orden bancaria",
-  "Acta",
-  "Pedimento",
-  "Otro",
+  "Por revisar", "CFDI", "Invoice extranjera", "Nota relacionada", "Contrato",
+  "Orden bancaria", "Acta", "Pedimento", "Otro",
 ];
 const base = z.object({
   id: z.string(),

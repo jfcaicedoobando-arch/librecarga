@@ -39,7 +39,7 @@ export function useDetalleMcp(s: SesionMcp, id: string) {
   const scope = captureAuthDataScope();
   const queryKey = consultaTesoreria(tesoreria.mcp(s.org, s.persona, s.cuenta, id), scope);
   const [lecturas, estado] = useState<"listas" | "actualizando" | "incompletas">("listas");
-  const enviado = useRef(false);
+  const envio = useRef<"listo" | "enviando" | "incierto" | "confirmado">("listo");
   const actualizado = useRef("");
   const consulta = useQuery({
     queryKey, retry: false, gcTime: 0, refetchOnMount: "always",
@@ -62,24 +62,29 @@ export function useDetalleMcp(s: SesionMcp, id: string) {
       return resultado;
     },
     retry: false,
+    onError: () => {
+      // RevisarMcp presenta el aviso y la acción de comprobación en el mismo lugar.
+      if (scope.isCurrent()) envio.current = "incierto";
+    },
     onSuccess: data => {
       if (!scope.isCurrent()) return;
+      envio.current = "confirmado";
       actualizado.current = id;
       client.setQueryData(queryKey, data);
       void actualizar();
     },
   });
   function decidirUnaVez(decision: DecisionMcp) {
-    if (enviado.current || consulta.isFetching || consulta.data?.acuse || !scope.isCurrent()) return;
-    enviado.current = true;
+    if (envio.current !== "listo" || consulta.isFetching || consulta.data?.acuse || !scope.isCurrent()) return;
+    envio.current = "enviando";
     decidir.mutate(decision);
   }
   async function comprobar() {
-    if (decidir.isPending || consulta.isFetching) return;
+    if (envio.current === "enviando" || decidir.isPending || consulta.isFetching) return;
     const respuesta = await consulta.refetch();
-    if (scope.isCurrent() && respuesta.isSuccess && !respuesta.data.acuse &&
+    if (envio.current === "incierto" && scope.isCurrent() && respuesta.isSuccess && !respuesta.data.acuse &&
         respuesta.data.version === decidir.variables?.version) {
-      enviado.current = false;
+      envio.current = "listo";
       decidir.reset();
     }
   }

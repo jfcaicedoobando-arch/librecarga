@@ -55,12 +55,12 @@ export function Finanzas() {
               <div className="lc-section">
                 <SectionHeading id="operacion">{actual.tipo} · {actual.id}</SectionHeading>
                 <dl className="lc-facts mt-4">
-                  <div><dt>Banco</dt><dd>{actual.importe}</dd></div>
-                  <div><dt>Estado</dt><dd>{actual.estado}</dd></div>
+                  <div><dt className="text-overline">Banco</dt><dd className="mt-1 font-semibold wrap-anywhere">{actual.importe}</dd></div>
+                  <div><dt className="text-overline">Estado</dt><dd className="mt-1 font-semibold wrap-anywhere">{actual.estado}</dd></div>
                 </dl>
               </div>
               {seleccion === 1 ? (
-                <div className="lc-section lc-editor">
+                <div className="lc-section lc-editor space-y-3">
                   <SectionHeading as="h3" variant="subsection">Soporte del reparto</SectionHeading>
                   <Label htmlFor="aviso">Aviso del cliente en PDF</Label>
                   <Input type="file" id="aviso" accept="application/pdf" onChange={e => adjuntar(e.target.files?.[0]?.name ?? "")} />
@@ -70,8 +70,8 @@ export function Finanzas() {
                 <div className="lc-section lc-comparison">
                   <SectionHeading as="h3" variant="subsection">{seleccion === 2 ? "Comparar lote" : "Revisión del REP"}</SectionHeading>
                   <dl className="lc-facts my-4">
-                    <div><dt>{seleccion === 2 ? "Cuadre interno" : "Tipo de cambio original"}</dt><dd>{seleccion === 2 ? "USD 0.00" : "1.0000"}</dd></div>
-                    <div><dt>{seleccion === 2 ? "Exceso sobre el depósito" : "Tipo de cambio propuesto"}</dt><dd>{seleccion === 2 ? "USD 0.50" : "17.0627"}</dd></div>
+                    <div><dt className="text-overline">{seleccion === 2 ? "Cuadre interno" : "Tipo de cambio original"}</dt><dd className="mt-1 font-semibold wrap-anywhere">{seleccion === 2 ? "USD 0.00" : "1.0000"}</dd></div>
+                    <div><dt className="text-overline">{seleccion === 2 ? "Exceso sobre el depósito" : "Tipo de cambio propuesto"}</dt><dd className="mt-1 font-semibold wrap-anywhere">{seleccion === 2 ? "USD 0.50" : "17.0627"}</dd></div>
                   </dl>
                   <p>{seleccion === 2 ? "Verifica el ajuste ignorado antes de continuar." : "Vincula el abono antes de preparar la sustitución."}</p>
                 </div>

@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
 import PaginationControls from "@/components/shared/PaginationControls";
-import SearchInput from "@/components/shared/SearchInput";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { formatDate } from "@/lib/formatters";
 import { useContenedorEstrecho } from "@/hooks/shared/useContenedorEstrecho";
@@ -16,35 +13,6 @@ import { formatoImporteRevision } from "../domain/import/importesRevision";
 
 type FilaEvidencia = ReturnType<typeof propuestas>[number];
 const PAGE_SIZE = 50;
-const TODOS = "__todos__";
-const ESTADOS = ["Pendiente", "Propuesta", "Aclaración", "Parcial", "Vinculada", "Histórica", "Revisar baja"];
-
-export function FiltrosEvidencia({ id, estado, cambiarEstado, busqueda, buscar }: {
-  id: string;
-  estado: string;
-  cambiarEstado: (valor: string) => void;
-  busqueda: string;
-  buscar: (valor: string) => void;
-}) {
-  return (
-    <>
-      <div className="w-full space-y-1 sm:w-48">
-        <Label htmlFor={id}>Estado</Label>
-        <Select value={estado || TODOS} onValueChange={(valor) => cambiarEstado(valor === TODOS ? "" : valor)}>
-          <SelectTrigger id={id}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={TODOS}>Todos</SelectItem>
-            {ESTADOS.map((x) => <SelectItem key={x} value={x}>{etiquetaEstado(x)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="w-full min-w-0 space-y-1 sm:w-80">
-        <Label htmlFor={`${id}-buscar`}>Buscar en el estado bancario</Label>
-        <SearchInput id={`${id}-buscar`} value={busqueda} onChange={buscar} placeholder="Referencia, concepto o importe" />
-      </div>
-    </>
-  );
-}
 
 function nombreDetalle({ linea }: FilaEvidencia) {
   const dato = linea.referencia.trim() || linea.concepto;
@@ -123,7 +91,7 @@ export function TablaEvidencia({ filas, moneda, corte, marcados, marcar, setSele
     <>
     <ul className="divide-y text-body-sm" aria-label="Líneas del estado bancario">
       {paginaActual.map((fila) => (
-        <li key={fila.linea.id} aria-current={seleccion === fila.linea.id ? "true" : undefined} className="space-y-2 py-3 aria-current:pl-3">
+        <li key={fila.linea.id} aria-current={seleccion === fila.linea.id ? "true" : undefined} className="space-y-2 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="tabular-nums text-muted-foreground">{formatDate(fila.linea.fecha)}</p>
             {estado(fila)}

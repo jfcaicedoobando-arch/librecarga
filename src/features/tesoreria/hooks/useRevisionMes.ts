@@ -45,11 +45,11 @@ export function useApuntesHistorialBancario(cuenta: string, desde?: string, hast
   });
 }
 
-export function useRevisionMes(cuenta: string, mes: string, lineaInicial?: string, filtroInicial = "") {
-  const cliente = useQueryClient();
+export function useMovimientosMes(cuenta: string, mes: string, revisionLote?: string) {
   const sesion = captureAuthDataScope();
-  const q = useQuery({
-    queryKey: consultaTesoreria(tesoreria.evidencias(cuenta, mes), sesion),
+  const llave = tesoreria.evidencias(cuenta, mes);
+  return useQuery({
+    queryKey: consultaTesoreria(revisionLote ? [...llave, "lote", revisionLote] : llave, sesion),
     gcTime: 0,
     queryFn: async () => {
       sesion.assertCurrent();
@@ -59,6 +59,12 @@ export function useRevisionMes(cuenta: string, mes: string, lineaInicial?: strin
     },
     retry: false,
   });
+}
+
+export function useRevisionMes(cuenta: string, mes: string, lineaInicial?: string, filtroInicial = "") {
+  const cliente = useQueryClient();
+  const sesion = captureAuthDataScope();
+  const q = useMovimientosMes(cuenta, mes);
   const [seleccion, setSeleccion] = useState(lineaInicial ?? "");
   const [filtro, setFiltro] = useState(filtroInicial);
   const [marcados, marcar] = useState<string[]>([]);
