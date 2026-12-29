@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
 import { Link, useInRouterContext, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
-import { Constants } from "@/integrations/supabase/types";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
-import { revisaBanco } from "@/lib/conciliacion2027";
 import type { ParFx, SeleccionFx } from "../domain/traspasoHistorico";
 import { useTraspasoHistorico } from "../hooks/useTraspasoHistorico";
-import { avisoFx } from "../services/traspasoHistorico";
+import { avisoFx, puedeRevisarTraspaso } from "../services/traspasoHistorico";
 import { DecisionTraspasoHistorico, RegistroTraspasoHistorico } from "./DecisionTraspasoHistorico";
 import { ResumenTraspasoHistorico } from "./ResumenTraspasoHistorico";
 
@@ -28,8 +26,7 @@ function Acceso(props: Props) {
   const [params] = useSearchParams();
   const { organizationId, userId, role, generation } = captureAuthDataScope();
   const { cuenta, linea: l, children } = props;
-  const perfil = Constants.public.Enums.app_role.find(r => r === role);
-  if (!organizationId || !userId || !revisaBanco(perfil)) return children?.(false);
+  if (!organizationId || !userId || !puedeRevisarTraspaso(role)) return children?.(false);
   const solicitud = params.get("linea") === l.id ? params.get("fx") ?? "" : "";
   if (!solicitud && l.revision?.naturaleza !== "Traspaso" && !/^E(62|57) TRASPASO ENTRE CUENTAS$/.test(l.concepto)) {
     return children?.(false);

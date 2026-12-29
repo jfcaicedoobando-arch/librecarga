@@ -182,3 +182,15 @@ export function partida(l: Linea, m: Apunte, importe: number, motivo: string) {
 
 export const clavePropuesta = (linea: Linea, apunte: Apunte) =>
   JSON.stringify([linea.id, linea.versionLinea, apunte.id, apunte.version, apunte.versionSaldo]);
+
+const periodoCerrado = (datos: Bandeja, linea: Linea) => !!datos.cierre && linea.fecha <= datos.cierre;
+export function estadoRevision(datos: Bandeja, linea: Linea, ocupado: boolean, historica: boolean) {
+  const baja = bajaVinculada(linea);
+  const cerrado = periodoCerrado(datos, linea);
+  const completa = linea.vinculos.length > 0 && !resto(linea) && !baja;
+  const previaAlInicio = fechaHistorica(datos, linea.fecha);
+  const distribuible = !baja && !previaAlInicio && !completa;
+  const apertura = previaAlInicio ? datos.corte : null;
+  const requiereAclaracion = linea.revision?.aclaracion && distribuible && !historica && !cerrado;
+  return { baja, cerrado, completa, apertura, distribuir: distribuible && !historica, requiereAclaracion, bloqueado: ocupado || cerrado };
+}

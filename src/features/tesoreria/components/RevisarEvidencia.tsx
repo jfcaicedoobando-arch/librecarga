@@ -9,7 +9,7 @@ import { RevertirVinculo } from "./RevertirVinculo";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  bajaVinculada, fechaHistorica, naturalezas, resto, soportes,
+  estadoRevision, naturalezas, soportes,
   type AccionBanco, type Bandeja, type Linea,
 } from "../domain/evidencia";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
@@ -35,22 +35,10 @@ interface Props {
   ocupado: boolean;
   enviar: (tipo: AccionBanco, datos: object) => void | Promise<boolean>;
 }
-const periodoCerrado = (datos: Bandeja, linea: Linea) => !!datos.cierre && linea.fecha <= datos.cierre;
 const opcionales = (linea: Linea) => ({
   historica: !!linea.revision?.historica,
   relacionada: !!linea.revision?.contraparte,
 });
-
-function estadoRevision(datos: Bandeja, linea: Linea, ocupado: boolean, historica: boolean) {
-  const baja = bajaVinculada(linea);
-  const cerrado = periodoCerrado(datos, linea);
-  const completa = linea.vinculos.length > 0 && !resto(linea) && !baja;
-  const previaAlInicio = fechaHistorica(datos, linea.fecha);
-  const distribuible = !baja && !previaAlInicio && !completa;
-  const apertura = previaAlInicio ? datos.corte : null;
-  const requiereAclaracion = linea.revision?.aclaracion && distribuible && !historica && !cerrado;
-  return { baja, cerrado, completa, apertura, distribuir: distribuible && !historica, requiereAclaracion, bloqueado: ocupado || cerrado };
-}
 
 function MarcaHistorica({ apertura, manual, asignar, bloqueada, traspaso, abono }: {
   apertura?: string | null; manual: boolean; asignar: (valor: boolean) => void; bloqueada: boolean;

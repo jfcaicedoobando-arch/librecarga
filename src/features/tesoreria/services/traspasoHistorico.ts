@@ -1,3 +1,6 @@
+import { Constants } from "@/integrations/supabase/types";
+import { revisaBanco } from "@/lib/conciliacion2027";
+import { LC_CODE_MESSAGES_TRASPASOS } from "@/lib/errors/lcCodeMessages.traspasos";
 import { z } from "zod";
 import { clienteConciliacion } from "@/services/conciliacion2027";
 import { toDbJson } from "@/lib/supabase/cast";
@@ -7,13 +10,12 @@ import {
   type DetalleFx, type ParFx, type PropuestaFx, type SeleccionFx, type VistaFx,
 } from "../domain/traspasoHistorico";
 
+export function puedeRevisarTraspaso(role: string | null) {
+  return revisaBanco(Constants.public.Enums.app_role.find(r => r === role));
+}
+
 const errores: Record<string, string> = {
-  LC_FX_REVISAR: "Los datos cambiaron. Actualiza y coteja de nuevo ambas cuentas.",
-  LC_FX_EXISTENTE: "Ya existe un registro posible. Revisa ambos auxiliares antes de continuar.",
-  LC_FX_PERIODO: "Comprueba que ambas cuentas estén abiertas para la fecha del traspaso.",
-  LC_FX_ACCESO: "Comprueba tu empresa activa y tus permisos de Tesorería.",
-  LC_FX_DATOS: "Revisa las dos líneas bancarias y el motivo de la operación.",
-  LC_FX_AMBIGUA: "Hay más de una coincidencia. Revisa ambas referencias con Tesorería.",
+  ...LC_CODE_MESSAGES_TRASPASOS,
   MCP_REVISAR: "La propuesta cambió o venció. Solicita otra después de comprobar el historial.",
 };
 const sinCerteza = "No se pudo verificar el resultado. Consulta el historial de ambas cuentas antes de reintentar.";
