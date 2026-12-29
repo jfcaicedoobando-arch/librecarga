@@ -131,6 +131,24 @@ describe("vínculos al PDF por movimiento", () => {
     });
   });
 
+  it("marca únicamente el préstamo documentado, vigente y cubierto en su totalidad", async () => {
+    mocks.rpc.mockResolvedValue({ data: [fila], error: null });
+    const { cuenta, mes } = fila;
+    const mov = { id: id(1), cuenta_bancaria_id: cuenta, cargo: 0, abono: 75, estado_conciliacion: "Pendiente" } as MovimientoBBVA;
+    const { result, client } = setup([mov.id], { cuenta, mes, movimientos: [mov] });
+    const key = consultaTesoreria(tesoreria.evidencias(cuenta, mes), { userId: "actor", organizationId: "org", generation: 1 });
+    const revision = { naturaleza: "Préstamo", soporte: "Otro", detalle: "Test", aclaracion: false };
+    const datos = { id: fila.linea, importe: 75, vinculos: [{ movimiento: mov.id, importe: 75 }], revision };
+    await waitFor(() => expect(result.current.data?.has(mov.id)).toBe(true));
+    for (const cambio of [{ revision: null }, { revision: { ...revision, soporte: "Por revisar" } },
+      { revision: { ...revision, aclaracion: true } }, { importe: 80 }, { id: id(5) }]) {
+      act(() => { client.setQueryData(key, { filas: [datos] }); });
+      await waitFor(() => expect(result.current.data?.get(mov.id)?.prestamo).toBe("Préstamo recibido"));
+      act(() => { client.setQueryData(key, { filas: [{ ...datos, ...cambio }] }); });
+      await waitFor(() => expect(result.current.data?.get(mov.id)?.prestamo).toBeUndefined());
+    }
+  });
+
   it("no consulta aplicaciones cuando falta el rol o el piloto", async () => {
     mocks.role = "viewer";
     const sinRol = setup([id(1)]);

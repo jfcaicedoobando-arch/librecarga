@@ -3,6 +3,7 @@ import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useBorradorRevision } from "../hooks/useBorradorRevision";
 import { NotaRevision } from "./NotaRevision";
 import { formatDate } from "@/lib/formatters";
 import { RevertirVinculo } from "./RevertirVinculo";
@@ -47,7 +48,7 @@ function MarcaHistorica({ apertura, manual, asignar, bloqueada, traspaso, abono 
   const id = useId();
   return (
     <div className="space-y-1.5">
-      <div className="flex items-start gap-2">
+      <div data-clasificacion="" className="flex items-start gap-2">
         <Checkbox id={id} checked={!!apertura || manual} disabled={!!apertura || bloqueada}
           onCheckedChange={(v) => asignar(v === true)} />
         <Label htmlFor={id} className="font-normal leading-snug">Operación histórica para cotejar en LibrePaq</Label>
@@ -84,7 +85,9 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
   const [aclaracion, aclarar] = useState(anterior.aclaracion);
   const previas = opcionales(l);
   const [historica, asignarHistorica] = useState(previas.historica);
-  const [detalle, anotar] = useState(anterior.detalle);
+  const [detalle, setDetalle] = useState(anterior.detalle);
+  const { marcar, capturar, editarSeccion } = useBorradorRevision(editar);
+  const anotar = (v: string) => { marcar("detalle", v !== anterior.detalle); setDetalle(v); };
   const { relacionada } = previas;
   const traspaso = naturaleza === "Traspaso";
   const { baja, cerrado, completa, apertura, distribuir, requiereAclaracion, bloqueado } = estadoRevision(datos, l, ocupado, historica);
@@ -94,27 +97,27 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
     <div className="lc-editor space-y-3">
       <p className="font-medium">Clasificación y soporte</p>
       <p className="text-muted-foreground">Identifica la operación y su soporte. El despacho evalúa el tratamiento fiscal en LibrePaq.</p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div data-clasificacion="" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="space-y-1">
           <Label htmlFor={natId}>Naturaleza</Label>
-          <Select disabled={relacionada} value={naturaleza} onValueChange={v => { editar?.(true); setNaturaleza(v); }}>
+          <Select disabled={relacionada} value={naturaleza} onValueChange={v => { marcar("naturaleza", v !== anterior.naturaleza); setNaturaleza(v); }}>
             <SelectTrigger id={natId}><SelectValue /></SelectTrigger>
             <SelectContent>{naturalezas.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="space-y-1">
           <Label htmlFor={sopId}>Soporte</Label>
-          <Select disabled={relacionada} value={soporte} onValueChange={v => { editar?.(true); setSoporte(v); }}>
+          <Select disabled={relacionada} value={soporte} onValueChange={v => { marcar("soporte", v !== anterior.soporte); setSoporte(v); }}>
             <SelectTrigger id={sopId}><SelectValue /></SelectTrigger>
             <SelectContent>{soportes.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="flex items-end gap-2 pb-2">
-          <Checkbox id={aclId} disabled={relacionada} checked={aclaracion} onCheckedChange={(v) => { editar?.(true); aclarar(v === true); }} />
+          <Checkbox id={aclId} disabled={relacionada} checked={aclaracion} onCheckedChange={(v) => { marcar("aclaracion", (v === true) !== anterior.aclaracion); aclarar(v === true); }} />
           <Label htmlFor={aclId} className="font-normal">En aclaración</Label>
         </div>
       </div>
-      <MarcaHistorica apertura={apertura} manual={historica} asignar={v => { editar?.(true); asignarHistorica(v); }}
+      <MarcaHistorica apertura={apertura} manual={historica} asignar={v => { marcar("historica", v !== previas.historica); asignarHistorica(v); }}
         bloqueada={relacionada || !!l.vinculos.length} traspaso={traspaso} abono={l.importe > 0} />
       <NotaRevision ref={nota} detalle={detalle} anotar={anotar} />
       {traspaso && !historica && !cerrado && (
@@ -129,11 +132,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
     </div>
   );
   return (
-    <div className="min-w-0 space-y-3 text-body-sm" onChangeCapture={e => {
-      if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== "search")) {
-        editar?.(true);
-      }
-    }}>
+    <div className="min-w-0 space-y-3 text-body-sm" onChangeCapture={e => capturar(e, nota.current)}>
       <EncabezadoRevision linea={l} datos={datos} />
       {requiereAclaracion &&
         <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
@@ -148,7 +147,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
         </Alert>
       )}
       <HistorialBancario linea={l} moneda={datos.moneda} cuenta={cuenta} movimientos={datos.movimientos} />
-      <TraspasoHistorico cuenta={cuenta} linea={l} moneda={datos.moneda} cerrado={cerrado} ocupado={ocupado} editar={editar}>
+      <TraspasoHistorico cuenta={cuenta} linea={l} moneda={datos.moneda} cerrado={cerrado} ocupado={ocupado} editar={editarSeccion("traspaso")}>
       {divisas => <>
       {deposito.lectura}
       <fieldset disabled={bloqueado} className="min-w-0 space-y-3">
@@ -175,11 +174,11 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
         })}
         {!divisas && admitePago(l, distribuir, capturable, aclaracion) && (
           <Suspense fallback={<p role="status">Cargando revisión del pago…</p>}>
-            <PagoHistorico linea={l} cuenta={cuenta} moneda={datos.moneda} editar={editar} />
+            <PagoHistorico linea={l} cuenta={cuenta} moneda={datos.moneda} editar={editarSeccion("pago")} />
           </Suspense>
         )}
         {distribuir && (
-          <DistribuirEvidencia {...deposito.props} cuenta={cuenta} captura={capturable && !divisas ? captura : null} editar={editar}
+          <DistribuirEvidencia {...deposito.props} cuenta={cuenta} captura={capturable && !divisas ? captura : null} editar={editarSeccion("reparto")}
             linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} irANota={() => nota.current?.focus()} />
         )}
         {deposito.abono && <CorregirLoteCobro linea={l} datos={datos} cuenta={cuenta} />}

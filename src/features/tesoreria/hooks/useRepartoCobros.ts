@@ -82,9 +82,14 @@ export function useRepartoCobros(props: Opciones) {
   const cambio = !!sugerencia && !opcionesGrupo.grupos.some(g => g.clave === sugerencia);
   const incompleto = Object.keys(montos).some(id => !!montos[id] && !opciones.some(m => m.id === id));
   const { requiereAviso, faltaSoporte, mixto, invalida } = validar(props, reparto, grupo, documentos, incompleto || cambio);
-  const manual = (id: string, valor: string) => { props.editar?.(true); elegir(""); aplicar({ ...montos, [id]: valor }); };
-  const sugerir = (g: GrupoCobros) => { props.editar?.(true); aplicar(g.montos); elegir(g.clave); };
-  const limpiar = () => { aplicar({}); elegir(""); };
+  const actualizar = (nuevos: Record<string, string>, clave = "") => {
+    props.editar?.(Object.values(nuevos).some(Boolean));
+    elegir(clave);
+    aplicar(nuevos);
+  };
+  const manual = (id: string, valor: string) => actualizar({ ...montos, [id]: valor });
+  const sugerir = (g: GrupoCobros) => actualizar(g.montos, g.clave);
+  const limpiar = () => actualizar({});
 
   // Una navegación, cambio de usuario o edición durante el cotejo invalida la continuación.
   const pendiente = useRef<symbol | null>(null);

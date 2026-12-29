@@ -62,7 +62,7 @@ export const bandeja = z.object({
   fechasLotePendiente: z.array(z.string()).optional(),
   movimientos: z.array(
     base.extend({
-      aplicado: z.number(),
+      aplicado: z.number(), capturadoEn: z.string().nullish(),
       version: z.string(),
       versionSaldo: z.string().optional(),
       repeticiones: z.number().optional(),

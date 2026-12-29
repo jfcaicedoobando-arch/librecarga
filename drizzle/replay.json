@@ -2136,5 +2136,13 @@
       "0268_comprobacion_aplicacion_0267.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0269_mcp_revision_individual.sql",
+    "sha256": "e63512ef2928a2377be7a4aa6ae0d1af73955dc1b4315e7bc9a0e5e4db851044",
+    "replays": [
+      "0269_mcp_revision_individual.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

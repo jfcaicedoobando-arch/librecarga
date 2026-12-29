@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.159] - 2026-12-29
+
+- **Tesorería.** Los apuntes de igual importe muestran su identificador y hora de captura. La revisión distingue una referencia ausente de una distinta, reconoce los préstamos vinculados y evita advertencias al deshacer el reparto.
+- **MCP.** Se pueden proponer clasificaciones y vínculos individuales. Cada propuesta requiere revisión y aprobación en LibreCarga antes de aplicarse.
+
 ## [13.824.158] - 2026-12-29
 
 - **Tesorería · Traspasos históricos.** Conciliación compara los dos estados verificados de BBVA y muestra los importes en pesos y dólares, el tipo implícito y los saldos resultantes. La persona responsable puede registrar o revertir conjuntamente ambos movimientos con justificación. Se conserva la validación de saldo del traspaso ordinario.

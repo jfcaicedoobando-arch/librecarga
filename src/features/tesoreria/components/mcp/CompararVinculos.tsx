@@ -1,4 +1,7 @@
 import { avisoIncompleto, faltaExpediente } from "../../domain/acuseMcp";
+import { useId } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Link } from "react-router";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
@@ -27,7 +30,7 @@ export function Documentos({ partida: p, moneda }: { partida: Partial<PartidaMcp
       );
     })}
     {p.documentosTruncados && <p>Desglose parcial. Consulta el lote antes de decidir.</p>}
-    {p.referenciaCoincide === false && <p>{p.documentos?.some(d => d.tipo === "pago") ? "Coteja el folio y el beneficiario con la orden de pago." : "Referencia distinta. Comprueba el ordenante con el aviso."}</p>}
+    {!p.estadoReferencia && p.referenciaCoincide === false && <p>{p.documentos?.some(d => d.tipo === "pago") ? "Coteja el folio y el beneficiario con la orden de pago." : "Referencia no comprobada. Verifica el ordenante con el aviso."}</p>}
     {p.elegible === false && <p>{p.estadoConciliacion === "Ignorado" ? "Ignorado · Revisar motivo" : "Apunte no disponible"}</p>}
   </>;
 }
@@ -52,7 +55,32 @@ function EstadoAviso({ partida: p }: { partida: PartidaMcp }) {
     : <p>Aviso {p.estadoAviso === "desactualizado" ? "desactualizado" : "por comprobar"}</p>;
 }
 
-export function CompararVinculos({ resumen: r, cerrado }: { resumen: Resumen; cerrado: boolean }) {
+export type RevisionPares = {
+  seleccionados: string[];
+  marcar: (clave: string, marcado: boolean) => void;
+  bloqueada: boolean;
+};
+
+function ParIndividual({ partida: p, numero, moneda, revision }: {
+  partida: PartidaMcp; numero: number; moneda: string; revision?: RevisionPares;
+}) {
+  const id = useId();
+  const clave = p.linea + p.movimiento;
+  return <div className="space-y-1 break-words">
+    <p>Banco · {formatoImporteRevision(p.importeBanco, moneda)} · {p.referenciaBanco || "Sin referencia"} · Línea {p.linea}</p>
+    <p>Auxiliar · {p.conceptoMovimiento || "Sin concepto"} · {p.referenciaMovimiento || "Sin referencia"} · Movimiento {p.movimiento}</p>
+    {p.estadoReferencia === "incompleta" && <p className="font-medium">Referencia no comprobada. Confirma el par con otra evidencia o devuélvelo.</p>}
+    {revision && <div className="flex items-center gap-2">
+      <Checkbox id={id} disabled={revision.bloqueada} checked={revision.seleccionados.includes(clave)}
+        onCheckedChange={estado => revision.marcar(clave, estado === true)} />
+      <Label htmlFor={id} className="font-normal">Confirmo que la línea y el movimiento del par {numero} corresponden a la misma operación.</Label>
+    </div>}
+  </div>;
+}
+
+export function CompararVinculos({ resumen: r, cerrado, revision }: {
+  resumen: Resumen; cerrado: boolean; revision?: RevisionPares;
+}) {
   const importe = (n: number) => formatoImporteRevision(n, r.moneda);
   return <>
     {r.modo === "remesa" && r.remanenteRemesa != null && <p>Importe pendiente de la remesa · {importe(r.remanenteRemesa)}</p>}
@@ -65,7 +93,8 @@ export function CompararVinculos({ resumen: r, cerrado }: { resumen: Resumen; ce
           {p.disponible != null && <p>Disponible en el auxiliar · {importe(p.disponible)}</p>}
           {!cerrado && <Documentos partida={p} moneda={r.moneda} />}
           <p>Pendiente del movimiento · {importe(p.remanenteAuxiliar)}</p>
-          {r.modo === "exactos" && <p>Pendiente del banco · {importe(p.remanenteBanco)}</p>}
+          {r.accion === "vinculos_individuales" && <ParIndividual partida={p} numero={i + 1} moneda={r.moneda} revision={revision} />}
+          {(r.modo === "exactos" || r.modo === "individuales") && <p>Pendiente del banco · {importe(p.remanenteBanco)}</p>}
           <details className="text-body-sm text-muted-foreground">
             <summary className="cursor-pointer">Identificadores de la partida {i + 1}</summary>
             <p>Línea {p.linea} · Movimiento {p.movimiento}{p.cliente && " · Cliente " + p.cliente}</p>

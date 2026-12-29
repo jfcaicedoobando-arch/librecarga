@@ -29,3 +29,6 @@ REVOKE EXECUTE ON FUNCTION public._mcp_consulta_antes_fx(uuid,jsonb),
   public._fx_detalle(uuid,uuid), public._fx_aplicar(uuid,jsonb,text,uuid), public._fx_revertir(uuid,uuid,text,text)
   FROM authenticated, service_role;
 REVOKE EXECUTE ON FUNCTION public.fx_traspaso(text,jsonb) FROM service_role;
+
+REVOKE EXECUTE ON FUNCTION public._mcp_revision_individual(uuid,jsonb),
+  public._mcp_aplicar_revision_individual(public.mcp_solicitudes) FROM authenticated, service_role;

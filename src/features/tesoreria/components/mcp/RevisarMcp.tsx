@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useDetalleMcp } from "../../hooks/useSolicitudesMcp";
 import { ErrorMcp, type DetalleMcp, type SesionMcp } from "../../services/mcp";
-import { CompararVinculos, Documentos } from "./CompararVinculos";
+import { CompararVinculos, Documentos, type RevisionPares } from "./CompararVinculos";
 import { faltaExpediente, numeroVinculos } from "../../domain/acuseMcp";
 
 const acciones = {
@@ -20,9 +20,23 @@ const acciones = {
   vincular: "Vincular movimiento existente",
   vinculos: "Confirmar vínculos",
   aclarar: "Guardar aclaración",
+  clasificar: "Guardar clasificación",
+  vinculos_individuales: "Confirmar vínculos individuales",
 };
 
-function Resumen({ propuesta }: { propuesta: DetalleMcp }) {
+function Clasificacion({ resumen: r }: Pick<DetalleMcp, "resumen">) {
+  if (r.accion === "corregir_lote" || r.accion === "vinculos_individuales") return null;
+  return <>
+    <p>Clasificación actual · {r.naturaleza} · {r.soporte}</p>
+    {r.accion === "clasificar" && <>
+      <p>Clasificación propuesta · <strong>{r.naturalezaPropuesta} · {r.soportePropuesto}</strong></p>
+      <p>Verifica que cuentas con ese soporte. Sólo cambia la clasificación de la línea. Los vínculos y saldos se conservan.</p>
+      {r.remanenteBanco != null && <p>Pendiente del banco · {formatoImporteRevision(r.remanenteBanco, r.moneda)}</p>}
+    </>}
+  </>;
+}
+
+function Resumen({ propuesta, revision }: { propuesta: DetalleMcp; revision?: RevisionPares }) {
   const { resumen: r } = propuesta;
   if (r.accion === "corregir_lote") return (
     <div className="space-y-2">
@@ -33,11 +47,11 @@ function Resumen({ propuesta }: { propuesta: DetalleMcp }) {
   const importe = (v: number) => formatoImporteRevision(v, r.moneda);
   return (
     <div className="lc-comparison space-y-2 break-words">
-      <SectionHeading as="h3" variant="subsection">{acciones[r.accion]} · {r.empresa}</SectionHeading>
+      <SectionHeading as="h3" variant="subsection" description={r.empresa}>{acciones[r.accion]}</SectionHeading>
       <p>{r.banco} · {r.ultimos ? "•••• " + r.ultimos : "Terminación pendiente"} · {r.fecha} · <strong>{importe(r.importe)}</strong></p>
-      {r.accion !== "vinculos" && <p>Referencia bancaria · {r.referencia || "Sin referencia"} · Evidencia {r.linea}</p>}
-      {r.partidas && <CompararVinculos resumen={r} cerrado={!!propuesta.acuse?.vinculos?.length} />}
-      <p>Clasificación actual · {r.naturaleza} · {r.soporte}</p>
+      {!["vinculos", "vinculos_individuales"].includes(r.accion) && <p>Referencia bancaria · {r.referencia || "Sin referencia"} · Evidencia {r.linea}</p>}
+      {r.partidas && <CompararVinculos resumen={r} revision={revision} cerrado={!!propuesta.acuse?.vinculos?.length} />}
+      <Clasificacion resumen={r} />
       {r.destino && <p>{r.accion === "vincular" ? "Movimiento" : "Factura"} · {r.documento} {r.tercero} · {r.destino}</p>}
       {r.forma && <p>Forma de pago · {r.forma} {r.forma === "03" && "Transferencia"} · Tipo de cambio {r.tipoCambio}</p>}
       <p>Saldo del auxiliar · {importe(r.saldo)} → {importe(r.saldoFinal)}</p>
@@ -81,7 +95,7 @@ function Acuse({ propuesta }: { propuesta: DetalleMcp }) {
         <ul className="divide-y">
           {a.vinculos.map((v, i) => {
             const r = propuesta.resumen;
-            const original = r.accion === "vinculos" && r.partidas?.find(p =>
+            const original = (r.accion === "vinculos" || r.accion === "vinculos_individuales") && r.partidas?.find(p =>
               p.linea === v.linea && p.movimiento === v.movimiento && p.importe === v.importe);
             return <li className="py-2" key={v.id}>
               <p>Vínculo {i + 1} · {formatoImporteRevision(v.importe, r.moneda)}</p>
@@ -107,6 +121,27 @@ function EstadoAcuse({ consulta, lecturas, actualizar }: ReturnType<typeof useDe
   </>;
 }
 
+function decisionBloqueada({ consulta, decidir }: ReturnType<typeof useDetalleMcp>, motivo: string) {
+  return decidir.isPending || decidir.isError || consulta.isFetching || !motivo.trim();
+}
+
+function useRevisionPares({ consulta, decidir }: ReturnType<typeof useDetalleMcp>) {
+  const [seleccionados, seleccionar] = useState<string[]>([]);
+  const r = consulta.data?.resumen;
+  const individuales = r?.accion === "vinculos_individuales";
+  const pares = individuales ? r.partidas?.map(({ linea, movimiento }) => ({ linea, movimiento })) : undefined;
+  const pendientes = pares?.some(p => !seleccionados.includes(p.linea + p.movimiento));
+  const revision: RevisionPares | undefined = individuales && !consulta.data?.acuse ? {
+    seleccionados, bloqueada: decidir.isPending || decidir.isError || consulta.isFetching,
+    marcar: (clave, valor) => seleccionar(prev => valor ? [...prev, clave] : prev.filter(k => k !== clave)),
+  } : undefined;
+  const confirmacion = {
+    ...(individuales || r?.accion === "clasificar" ? { revisionConfirmada: true as const } : {}),
+    ...(pares ? { paresConfirmados: pares } : {}),
+  };
+  return { revision, pendientes, confirmacion, reiniciar: () => seleccionar([]) };
+}
+
 export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
   const motivoId = useId();
   const checkId = useId();
@@ -114,17 +149,20 @@ export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
   const { consulta, decidir, decidirUnaVez, comprobar } = detalle;
   const [motivo, escribir] = useState("");
   const [revisada, revisar] = useState(false);
+  const { revision, pendientes, confirmacion, reiniciar } = useRevisionPares(detalle);
+  const actualizar = () => { revisar(false); reiniciar(); escribir(""); void comprobar(); };
   if (consulta.isError && !consulta.data?.acuse) return <>
     <p role="alert" className="text-body-sm text-destructive">No se puede consultar la propuesta. Verifica empresa, cuenta, permisos y vigencia del enlace.</p>
-    <Button type="button" variant="outline" disabled={consulta.isFetching} onClick={comprobar}>Actualizar y comprobar acuse</Button>
+    <Button type="button" variant="outline" disabled={consulta.isFetching} onClick={actualizar}>Actualizar y comprobar acuse</Button>
   </>;
   const propuesta = consulta.data;
   if (!propuesta) return <p role="status">Consultando propuesta…</p>;
-  const bloqueada = decidir.isPending || decidir.isError || consulta.isFetching || !motivo.trim();
+  const r = propuesta.resumen;
+  const bloqueada = decisionBloqueada(detalle, motivo);
   return (
     <>
       <EstadoAcuse {...detalle} />
-      <Resumen propuesta={propuesta} />
+      <Resumen propuesta={propuesta} revision={revision} />
       {!propuesta.acuse && (decidir.isError ? (
         <div role="alert">
           <p>{decidir.error instanceof ErrorMcp ? decidir.error.message : "Actualiza para recuperar el acuse."}</p>
@@ -142,8 +180,8 @@ export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
             <Label htmlFor={checkId} className="font-normal">Revisé la evidencia, la cuenta y el efecto en los saldos.</Label>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={bloqueada || !revisada || faltaExpediente(propuesta.resumen)} onClick={() =>
-              decidirUnaVez({ accion: "aprobar", id, version: propuesta.version, motivo })}>
+            <Button type="button" disabled={bloqueada || !revisada || pendientes || faltaExpediente(r)} onClick={() =>
+              decidirUnaVez({ accion: "aprobar", id, version: propuesta.version, motivo, ...confirmacion })}>
               {acciones[propuesta.resumen.accion]}
             </Button>
             <Button type="button" variant="outline" disabled={bloqueada} onClick={() =>
@@ -155,7 +193,7 @@ export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
         </div>
       ))}
       <Button type="button" size="sm" variant="outline" disabled={consulta.isFetching || decidir.isPending}
-        onClick={() => { revisar(false); escribir(""); void comprobar(); }}>Actualizar y comprobar acuse</Button>
+        onClick={actualizar}>Actualizar y comprobar acuse</Button>
     </>
   );
 }
