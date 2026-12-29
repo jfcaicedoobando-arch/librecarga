@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ExtraerCorreoDialog } from "../ExtraerCorreoDialog";
 import type { FilaCorreo } from "../correo/comun";
@@ -93,6 +94,20 @@ describe("ExtraerCorreoDialog", () => {
     expect(mocks.puertos).not.toHaveBeenCalled();
     expect(mocks.insertarTarifa).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /Cargar/ })).not.toBeInTheDocument();
+  });
+
+  it("muestra el motivo real del rechazo en lugar del mensaje genérico", async () => {
+    const motivo = "La integración de Gmail no está habilitada para esta organización";
+    const error = new FunctionsHttpError(new Response(JSON.stringify({ error: motivo }), {
+      status: 403,
+      headers: { "Content-Type": "application/json" },
+    }));
+    mocks.invoke.mockResolvedValue({ data: null, error });
+    render(<ExtraerCorreoDialog {...props()} />);
+    buscar();
+    expect(await screen.findByText(`No se pudieron leer los correos: ${motivo}`)).toBeInTheDocument();
+    expect(screen.queryByText(/El servicio en la nube rechazó la solicitud/)).not.toBeInTheDocument();
+    expect(mocks.puertos).not.toHaveBeenCalled();
   });
 
   it.each([

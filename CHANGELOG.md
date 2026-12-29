@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.154] - 2026-12-29
+
+- **Extracción de tarifas por correo.** La ventana muestra el motivo real del rechazo, como permisos insuficientes o integración no habilitada, en lugar del aviso genérico del servicio.
+
 ## [13.824.153] - 2026-12-29
 
 - **Tipo de cambio USD.** La referencia automática usa la última publicación del Diario Oficial anterior a la operación. El historial distingue la fecha de publicación, el día de aplicación y las capturas manuales. Se corrigen las referencias automáticas del 30 de junio al 29 de diciembre de 2026 sin modificar comprobantes ni pagos.
