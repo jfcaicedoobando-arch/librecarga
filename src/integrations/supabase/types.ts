@@ -956,11 +956,9 @@ export type Database = {
           origen: string
           referencia: string
           saldo: number | null
-          _fx_extremo: Json | null
-          _fx_par: Json | null
           _mcp_detalle_linea_bancaria: Json | null
         }
-        ComputedFields: "_fx_extremo" | "_fx_par" | "_mcp_detalle_linea_bancaria"
+        ComputedFields: "_mcp_detalle_linea_bancaria"
         Insert: {
           archivo: string
           autor: string
@@ -8980,84 +8978,6 @@ export type Database = {
         }
         Relationships: []
       }
-      fx_traspasos: {
-        Row: {
-          abono: string
-          actor: string
-          acuse: Json | null
-          cargo: string
-          creado: string
-          motivo: string | null
-          organization_id: string
-          peticion: string
-          reversor: string | null
-          revertido: string | null
-          solicitud: string
-          traspaso: string
-          vista: Json
-        }
-        ComputedFields: never
-        Insert: {
-          abono: string
-          actor: string
-          acuse?: Json | null
-          cargo: string
-          creado?: string
-          motivo?: string | null
-          organization_id: string
-          peticion: string
-          reversor?: string | null
-          revertido?: string | null
-          solicitud: string
-          traspaso: string
-          vista: Json
-        }
-        Update: {
-          abono?: string
-          actor?: string
-          acuse?: Json | null
-          cargo?: string
-          creado?: string
-          motivo?: string | null
-          organization_id?: string
-          peticion?: string
-          reversor?: string | null
-          revertido?: string | null
-          solicitud?: string
-          traspaso?: string
-          vista?: Json
-        }
-        Relationships: [
-          {
-            foreignKeyName: "fx_traspasos_abono_fkey"
-            columns: ["abono"]
-            isOneToOne: true
-            referencedRelation: "banco_evidencias"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fx_traspasos_cargo_fkey"
-            columns: ["cargo"]
-            isOneToOne: true
-            referencedRelation: "banco_evidencias"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fx_traspasos_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fx_traspasos_traspaso_fkey"
-            columns: ["traspaso"]
-            isOneToOne: true
-            referencedRelation: "traspasos_bancarios"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       idempotency_keys: {
         Row: {
           created_at: string
@@ -14052,83 +13972,6 @@ export type Database = {
         }
         Returns: number
       }
-      _fx_aplicar: {
-        Args: { p_clave: string; p_datos: Json; p_org: string; p_version: string }
-        Returns: Json
-      }
-      _fx_bloquear: {
-        Args: { p_abono: string; p_cargo: string; p_org: string }
-        Returns: undefined
-      }
-      _fx_decidir: {
-        Args: { p_accion: string; p_datos: Json; p_org: string }
-        Returns: Json
-      }
-      _fx_detalle: { Args: { p_id: string; p_org: string }; Returns: Json }
-      _fx_extremo: {
-        Args: {
-          e: Omit<
-            Database["public"]["Tables"]["banco_evidencias"]["Row"],
-            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
-          >
-        }
-        Returns: Json
-      }
-      _fx_lineas: {
-        Args: { p_fin: string; p_inicio: string; p_org: string }
-        Returns: {
-          archivo: string
-          autor: string
-          concepto: string
-          creado: string
-          cuenta_id: string
-          fecha: string
-          huella: string
-          id: string
-          importe: number
-          moneda: string
-          ocurrencia: number
-          organization_id: string
-          origen: string
-          referencia: string
-          saldo: number | null
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "banco_evidencias"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
-      _fx_par: {
-        Args: {
-          e: Omit<
-            Database["public"]["Tables"]["banco_evidencias"]["Row"],
-            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
-          >
-        }
-        Returns: Json
-      }
-      _fx_pares: { Args: { p_datos: Json; p_org: string }; Returns: Json }
-      _fx_periodo: {
-        Args: {
-          p_destino: string
-          p_fecha: string
-          p_org: string
-          p_origen: string
-        }
-        Returns: boolean
-      }
-      _fx_publicar: { Args: { p_par: Json }; Returns: Json }
-      _fx_reservar: {
-        Args: { p_datos: Json; p_org: string }
-        Returns: undefined
-      }
-      _fx_revertir: {
-        Args: { p_id: string; p_motivo: string; p_org: string; p_version: string }
-        Returns: Json
-      }
-      _fx_vista: { Args: { p_datos: Json; p_org: string }; Returns: Json }
       _h14_assert_actor_baja_embarque: {
         Args: { p_embarque_id: string }
         Returns: string
@@ -14398,10 +14241,6 @@ export type Database = {
         Args: { p_datos: Json; p_org: string }
         Returns: Json
       }
-      _mcp_consulta_antes_fx: {
-        Args: { p_datos: Json; p_org: string }
-        Returns: Json
-      }
       _mcp_correccion_cobro: {
         Args: { args: Json; org_: string }
         Returns: Json
@@ -14494,10 +14333,6 @@ export type Database = {
         Returns: Json
       }
       _mcp_resumen_0258: {
-        Args: { p_datos: Json; p_org: string }
-        Returns: Json
-      }
-      _mcp_resumen_antes_fx: {
         Args: { p_datos: Json; p_org: string }
         Returns: Json
       }
@@ -17233,7 +17068,6 @@ export type Database = {
         Args: { p_confirmacion: string; p_embarque_id: string }
         Returns: Json
       }
-      fx_traspaso: { Args: { p_accion: string; p_datos: Json }; Returns: Json }
       generar_expediente: { Args: { tipo_op: string }; Returns: string }
       generar_liquidacion_comision: {
         Args: {
