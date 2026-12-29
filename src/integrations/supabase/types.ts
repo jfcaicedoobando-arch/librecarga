@@ -9898,11 +9898,13 @@ export type Database = {
           persona: string
           preparar: boolean
           renovacion_de: string | null
+          rep_fiscal: boolean
           revocado: string | null
           ultimo_uso: string | null
           vence: string
+          _mcp_rep_habilitado: boolean | null
         }
-        ComputedFields: never
+        ComputedFields: "_mcp_rep_habilitado"
         Insert: {
           creado?: string
           huella: string
@@ -9914,6 +9916,7 @@ export type Database = {
           persona: string
           preparar: boolean
           renovacion_de?: string | null
+          rep_fiscal?: boolean
           revocado?: string | null
           ultimo_uso?: string | null
           vence: string
@@ -9929,6 +9932,7 @@ export type Database = {
           persona?: string
           preparar?: boolean
           renovacion_de?: string | null
+          rep_fiscal?: boolean
           revocado?: string | null
           ultimo_uso?: string | null
           vence?: string
@@ -12662,6 +12666,7 @@ export type Database = {
           actor: string
           acuse: string | null
           cancela: string | null
+          cancelacion_via_mcp: boolean
           cerrado: string | null
           creado: string
           fase: string
@@ -12682,6 +12687,7 @@ export type Database = {
           solicitado: string | null
           sustituto: string | null
           timbrado: string | null
+          timbrado_via_mcp: boolean
           version_pago: string
         }
         ComputedFields: never
@@ -12689,6 +12695,7 @@ export type Database = {
           actor: string
           acuse?: string | null
           cancela?: string | null
+          cancelacion_via_mcp?: boolean
           cerrado?: string | null
           creado?: string
           fase?: string
@@ -12709,12 +12716,14 @@ export type Database = {
           solicitado?: string | null
           sustituto?: string | null
           timbrado?: string | null
+          timbrado_via_mcp?: boolean
           version_pago: string
         }
         Update: {
           actor?: string
           acuse?: string | null
           cancela?: string | null
+          cancelacion_via_mcp?: boolean
           cerrado?: string | null
           creado?: string
           fase?: string
@@ -12735,6 +12744,7 @@ export type Database = {
           solicitado?: string | null
           sustituto?: string | null
           timbrado?: string | null
+          timbrado_via_mcp?: boolean
           version_pago?: string
         }
         Relationships: [
@@ -14503,6 +14513,15 @@ export type Database = {
       _mcp_rep_fuente_v2: {
         Args: { cuenta_: string; org_: string; original_: string }
         Returns: Json
+      }
+      _mcp_rep_habilitado: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["mcp_accesos"]["Row"],
+            Database["public"]["Tables"]["mcp_accesos"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
       }
       _mcp_rep_preparar: {
         Args: {
@@ -18155,6 +18174,20 @@ export type Database = {
           p_issuer: string
           p_prepare: boolean
           p_subject: string
+        }
+        Returns: Json
+      }
+      mcp_permiso_rep: {
+        Args: { p_acceso?: string; p_habilitado?: boolean; p_org: string }
+        Returns: Json
+      }
+      mcp_rep_contexto: {
+        Args: {
+          p_cuenta?: string
+          p_huella: string
+          p_original?: string
+          p_perfil: string
+          p_solicitud?: string
         }
         Returns: Json
       }

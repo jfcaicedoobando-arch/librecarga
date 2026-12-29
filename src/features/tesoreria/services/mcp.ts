@@ -6,11 +6,15 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { toDbJson } from "@/lib/supabase/cast";
 
-type Contract = Database & {
-  public: { Functions: {
-    mcp_erp: { Args: { p_org: string; p_accion: string; p_datos: Json }; Returns: Json };
-    mcp_permiso_rep: { Args: { p_org: string; p_acceso: string | null; p_habilitado: boolean | null }; Returns: Json };
-  } };
+// La lectura envía dos nulos explícitos. La intersección con la firma generada
+// de mcp_permiso_rep volvería a exigir valores antes de elegir una conexión.
+type Contract = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Functions"> & {
+    Functions: Omit<Database["public"]["Functions"], "mcp_permiso_rep"> & {
+      mcp_erp: { Args: { p_org: string; p_accion: string; p_datos: Json }; Returns: Json };
+      mcp_permiso_rep: { Args: { p_org: string; p_acceso: string | null; p_habilitado: boolean | null }; Returns: Json };
+    };
+  };
 };
 const cliente = z.custom<SupabaseClient<Contract>>(valor => valor === supabase && typeof supabase.rpc === "function");
 const id = z.uuid();
