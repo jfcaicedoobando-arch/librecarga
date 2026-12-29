@@ -10074,8 +10074,12 @@ export type Database = {
           version: string
           _mcp_aplicar: Json | null
           _mcp_aplicar_0220: Json | null
+          _mcp_aplicar_revision_individual: Json | null
         }
-        ComputedFields: "_mcp_aplicar" | "_mcp_aplicar_0220"
+        ComputedFields:
+          | "_mcp_aplicar"
+          | "_mcp_aplicar_0220"
+          | "_mcp_aplicar_revision_individual"
         Insert: {
           acceso: string
           acuse?: Json | null
@@ -14398,6 +14402,15 @@ export type Database = {
         }
         Returns: Json
       }
+      _mcp_aplicar_revision_individual: {
+        Args: {
+          p_s: Omit<
+            Database["public"]["Tables"]["mcp_solicitudes"]["Row"],
+            Database["public"]["Tables"]["mcp_solicitudes"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
       _mcp_cobertura_bancaria: {
         Args: { p_datos: Json; p_org: string }
         Returns: Json
@@ -14515,6 +14528,10 @@ export type Database = {
         Returns: Json
       }
       _mcp_resumen_vinculos: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      _mcp_revision_individual: {
         Args: { p_datos: Json; p_org: string }
         Returns: Json
       }
