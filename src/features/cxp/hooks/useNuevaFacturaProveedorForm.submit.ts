@@ -11,18 +11,14 @@ import {
 } from "./useNuevaFacturaProveedorForm.dup";
 
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
-import type { FacturaFormValues } from "@/features/cxp/types";
-import type { EmbarqueSeleccionado } from "@/features/cxp/types";
+import type { EmbarqueSeleccionado, FacturaFormValues } from "@/features/cxp/types";
 import { buildPayload, type PendingCfdi, type VinculoLinea } from "./useNuevaFacturaProveedorForm.helpers";
-import {
-  buildFacturaSuccessDescription,
-} from "./useNuevaFacturaProveedorForm.sideEffects";
+import { buildFacturaSuccessDescription, type VincularSafeResult } from "./useNuevaFacturaProveedorForm.sideEffects";
 import type { CfdiConceptoParsed } from "@/features/cxp/services";
 import { completarCapturaProveedor, type CapturaPendiente } from "../application/completarCapturaProveedor";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { getErrorMessage } from "@/lib/errors";
 import { prevalidarVinculosCosto } from "@/features/cxp/services/prevalidarVinculosCosto";
-import type { VincularSafeResult } from "./useNuevaFacturaProveedorForm.sideEffects";
 import type { VinculoFacturaAtomico } from "@/features/cxp/services/proveedorFacturas.crud";
 
 function accionVerFactura(id: string, onVerFactura?: (id: string) => void, label = "Ver factura") {
