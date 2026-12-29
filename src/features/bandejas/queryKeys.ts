@@ -5,6 +5,8 @@
 // rompería esas invalidaciones silenciosamente.
 export const bandejas = {
   all: ["bandeja"] as const,
+  propuestaFactura: (org: string, usuario: string, id: string) =>
+    ["bandeja", "propuesta-factura", org, usuario, id] as const,
   cxpPorCapturar: ["bandeja", "cxp-por-capturar"] as const,
   cxpPorPagar: ["bandeja", "cxp-por-pagar"] as const,
   cxpPorPagarCount: (organizationId: string | null) =>

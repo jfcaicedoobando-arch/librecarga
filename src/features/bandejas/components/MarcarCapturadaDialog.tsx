@@ -25,17 +25,25 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   embarqueId: string | null;
+  proveedorId?: string | null;
+  proveedor?: string | null;
   expediente?: string | null;
   nombreArchivo?: string | null;
   pendiente: boolean;
   onConfirm: (facturaId: string) => Promise<void> | void;
 }
 
+function alcance({ proveedorId, proveedor, expediente }: Pick<Props, "proveedorId" | "proveedor" | "expediente">) {
+  const embarque = expediente || "este embarque";
+  return proveedorId ? `de ${proveedor || "este proveedor"} en ${embarque}` : `en ${embarque}`;
+}
+
 export function MarcarCapturadaDialog({
-  open, onOpenChange, embarqueId, expediente, nombreArchivo, pendiente, onConfirm,
+  open, onOpenChange, embarqueId, proveedorId, proveedor, expediente, nombreArchivo, pendiente, onConfirm,
 }: Props) {
   const [facturaId, setFacturaId] = useState("");
-  const { data: candidatas = [], isLoading, isError, isFetching, refetch } = useFacturasVinculablesEntrante(embarqueId, open);
+  const filtro = alcance({ proveedorId, proveedor, expediente });
+  const { data: candidatas = [], isLoading, isError, isFetching, refetch } = useFacturasVinculablesEntrante(embarqueId, open, proveedorId);
 
   useEffect(() => { if (!open) setFacturaId(""); }, [open]);
 
@@ -81,8 +89,9 @@ export function MarcarCapturadaDialog({
         {candidatasDisponibles && candidatas.length === 0 && (
           <Alert variant="warning">
             <AlertDescription className="text-body-sm">
-              El embarque {expediente ?? ""} todavía no tiene facturas de proveedor capturadas.
-              Captúrala primero en el tab <strong>Costos</strong> del embarque y regresa aquí.
+              No hay facturas vigentes {filtro}.
+              {" "}Busca el folio en <strong>Compras › Facturas</strong>. Si ya existe en otro embarque,
+              revisa la asignación antes de capturar de nuevo.
             </AlertDescription>
           </Alert>
         )}
@@ -91,13 +100,13 @@ export function MarcarCapturadaDialog({
           <div className="space-y-2">
             <Label htmlFor="factura-vinculable">Selecciona la factura capturada</Label>
             <Select value={facturaId} onValueChange={setFacturaId} disabled={pendiente}>
-              <SelectTrigger id="factura-vinculable">
+              <SelectTrigger id="factura-vinculable" className="h-auto min-h-11 text-left [&>span]:line-clamp-none [&>span]:whitespace-normal">
                 <SelectValue placeholder="Elige una factura del embarque" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="max-w-[min(90vw,var(--radix-select-trigger-width))]">
                 {candidatas.map((f) => (
                   <SelectItem key={f.id} value={f.id}>
-                    <span className="truncate tabular-nums">
+                    <span className="block whitespace-normal text-left tabular-nums [overflow-wrap:anywhere]">
                       {etiquetaFacturaVinculable(f)} · {formatCurrency(f.total, f.moneda)}
                       {f.fecha_emision ? ` · ${formatDate(f.fecha_emision)}` : ""}
                     </span>
@@ -106,7 +115,7 @@ export function MarcarCapturadaDialog({
               </SelectContent>
             </Select>
             <p className="text-label text-muted-foreground">
-              Sólo se listan facturas vivas de este embarque; las canceladas quedan fuera.
+              Solo se muestran facturas vigentes {filtro}.
             </p>
           </div>
         )}

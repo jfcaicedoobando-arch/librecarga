@@ -7,11 +7,13 @@ import { DialogRegistrarPagoProveedor } from "@/features/cxp/components/DialogRe
 import { EliminarFacturaCxpDialog } from "@/features/cxp/components/EliminarFacturaCxpDialog";
 import { ActionDialogs } from "@/features/cxp/components/DialogDetallePagosProveedor.actiondialogs";
 import type { FacturaCxP } from "@/features/cxp/services";
+import { liquidadaPorAjuste, type AplicacionesFactura } from "../../domain/ajusteFactura";
 
 type ActionDialogsProps = Parameters<typeof ActionDialogs>[0];
 
 interface Props {
   factura: FacturaCxP;
+  pagos?: AplicacionesFactura;
   pagarOpen: boolean;
   setPagarOpen: (o: boolean) => void;
   editarOpen: boolean;
@@ -24,7 +26,7 @@ interface Props {
 }
 
 export function FacturaProveedorDialogs({
-  factura, pagarOpen, setPagarOpen, editarOpen, setEditarOpen,
+  factura, pagos, pagarOpen, setPagarOpen, editarOpen, setEditarOpen,
   eliminarOpen, setEliminarOpen, eliminando, onConfirmEliminar, acciones,
 }: Props) {
   return (
@@ -35,6 +37,7 @@ export function FacturaProveedorDialogs({
         factura={pagarOpen ? factura : null}
       />
       <DialogEditarFacturaProveedor
+        liquidadaPorAjuste={liquidadaPorAjuste(factura, pagos)}
         factura={editarOpen ? factura : null}
         onOpenChange={(o) => !o && setEditarOpen(false)}
       />
@@ -44,7 +47,8 @@ export function FacturaProveedorDialogs({
         isPending={eliminando}
         onConfirm={onConfirmEliminar}
       />
-      <ActionDialogs f={factura} {...acciones} />
+      <ActionDialogs f={factura} {...acciones}
+        esAjuste={pagos?.some(p => p.id === acciones.pagoAEliminar && p.es_ajuste)} />
     </>
   );
 }

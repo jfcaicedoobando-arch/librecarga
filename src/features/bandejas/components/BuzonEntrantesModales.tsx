@@ -54,15 +54,18 @@ export function BuzonEntrantesModales({
         onRechazar={acciones.onRechazar}
       />
 
-      <MarcarCapturadaDialog
-        open={Boolean(aCapturar)}
+      {aCapturar && <MarcarCapturadaDialog
+        key={aCapturar.id}
+        open
+        proveedorId={aCapturar.proveedor_id}
+        proveedor={aCapturar.proveedores?.nombre}
         onOpenChange={(v) => { if (!v) onCerrarCapturar(); }}
-        embarqueId={aCapturar?.embarque_id ?? null}
-        expediente={aCapturar?.embarques?.expediente ?? null}
-        nombreArchivo={aCapturar?.nombre_archivo ?? null}
+        embarqueId={aCapturar.embarque_id}
+        expediente={aCapturar.embarques?.expediente}
+        nombreArchivo={aCapturar.nombre_archivo}
         pendiente={capturarPendiente}
         onConfirm={onConfirmarCapturada}
-      />
+      />}
 
       <DialogNuevaFacturaProveedor
         key={entranteCaptura?.id}

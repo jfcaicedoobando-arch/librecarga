@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+## [13.824.152] - 2026-12-29
+
+- **Compras.** Permite cotejar documentos duplicados y reasignar a otro embarque una factura liquidada por ajuste. La revisión muestra el costo, los conocimientos de embarque, los contenedores y el ajuste que se conserva.
+- **Tesorería.** Documenta un pago histórico de proveedor y aplica su importe al cargo bancario verificado en una sola operación. Las remesas muestran las facturas de cada pago y el saldo que queda por vincular.
+- **Asistentes.** Cuatro consultas nuevas y tres propuestas para revisión humana en Compras y Tesorería. El expediente distingue cancelación, aprobación, saldo y forma de liquidación.
+
 ## [13.824.151] - 2026-12-29
 
 - **Compras.** Antes de guardar una factura vinculada, se verifica el proveedor de cada costo seleccionado. Si un costo pertenece a otro proveedor o le falta asignación, aparece un aviso para corregirlo antes de guardar.

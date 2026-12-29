@@ -43,6 +43,19 @@ function preparar(importes = [40, 60]) {
   return { pagos, enviar, componente, datos };
 }
 
+it("abre la factura del proveedor en un cargo sin sugerir un REP ni un cobro", async () => {
+  const { pagos, datos, enviar } = preparar([-40, -60]);
+  const cargo = { ...linea, importe: -100 };
+  libro.mockResolvedValue({ pagos: pagos.map(p => ({ ...p, tipo: "pago", monto: -p.monto, contraparte: "Naviera QA" })) });
+  render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>
+    <DistribuirEvidencia linea={cargo} datos={{ ...datos, filas: [cargo] }} cuenta="cuenta" detalle="Orden"
+      aclaracion={false} enviar={enviar} irANota={vi.fn()} />
+  </QueryClientProvider></MemoryRouter>);
+  expect(await screen.findByRole("link", { name: /Naviera QA · F0/ })).toHaveAttribute("href", "/compras/facturas/f0");
+  expect(screen.queryByText(/REP Timbrado/)).not.toBeInTheDocument();
+  expect(enviar).not.toHaveBeenCalled();
+});
+
 beforeEach(() => {
   libro.mockReset();
   vigente.mockReset().mockReturnValue(true);

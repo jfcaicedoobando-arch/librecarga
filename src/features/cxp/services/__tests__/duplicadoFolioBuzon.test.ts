@@ -11,10 +11,31 @@ const mock = await vi.hoisted(async () => {
 vi.mock("@/integrations/supabase/client", () => ({ supabase: mock.supabase }));
 
 import { buscarFacturaDuplicadaFolio } from "../proveedorFacturas";
+import { listarFacturasVinculablesEntrante } from "../facturasVinculablesEntrante";
 import { subirFacturaEntrante } from "../facturasEntrantesUpload";
 
 describe("buscarFacturaDuplicadaFolio", () => {
   beforeEach(() => { mock.tableCalls.length = 0; });
+
+  it("busca el folio entre facturas vigentes de la organización y recupera el expediente", async () => {
+    mock.setTableResult("proveedor_facturas", { data: [], error: null });
+    await buscarFacturaDuplicadaFolio("prov", "  DN-1 ", "2026-06-01", undefined, "org");
+    const args = mock.tableCalls[0].opArgs;
+    expect(args).toEqual(expect.arrayContaining([
+      ["proveedor_id", "prov"], ["organization_id", "org"], ["folio_proveedor", "DN-1"],
+      ["fecha_emision", "2026-06-01"], ["estado", "Cancelada"], ["deleted_at", null],
+    ]));
+    expect(args[0][0]).toContain("expediente");
+  });
+
+  it("filtra por embarque y proveedor en el selector de factura capturada", async () => {
+    mock.setTableResult("proveedor_facturas", { data: [], error: null });
+    await listarFacturasVinculablesEntrante("embarque", "prov");
+    const { ops, opArgs } = mock.tableCalls[0];
+    expect(opArgs.filter((_, i) => ops[i] === "eq")).toEqual([
+      ["embarque_id", "embarque"], ["proveedor_id", "prov"],
+    ]);
+  });
 
   it("devuelve el resumen de la factura existente", async () => {
     mock.setTableResult("proveedor_facturas", {

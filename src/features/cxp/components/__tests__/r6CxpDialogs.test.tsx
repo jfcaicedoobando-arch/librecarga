@@ -6,6 +6,7 @@ import type { CxpAgingRow } from "@/features/cxp/services/cxpAging";
 import { DialogEditarFacturaProveedor } from "../DialogEditarFacturaProveedor";
 import { AgingDrillDownDialog } from "../AgingDrillDownDialog";
 import { PagoProveedorFormBody } from "../PagoProveedorFormBody";
+import type { CuentaBancaria } from "@/features/tesoreria";
 
 const state = vi.hoisted(() => ({
   isErrorRow: false, hayCambios: false,
@@ -56,8 +57,11 @@ describe("R6 CxP diálogos Alert y AgingDrillDownDialog", () => {
     state.hayCambios = true;
     const { rerender } = render(<DialogEditarFacturaProveedor factura={factura} onOpenChange={vi.fn()} />);
     expect(screen.getAllByRole("status")).toHaveLength(2);
-    expect(screen.getByText(/tiene pagos por/i)).toBeVisible();
+    expect(screen.getByText(/Importe aplicado/i)).toBeVisible();
     expect(screen.getByText(/volverá a estado/i)).toBeVisible();
+    rerender(<DialogEditarFacturaProveedor factura={factura} liquidadaPorAjuste onOpenChange={vi.fn()} />);
+    expect(screen.getByText(/Ajuste histórico sin salida bancaria/i)).toBeVisible();
+    expect(screen.queryByText(/Importe aplicado/i)).not.toBeInTheDocument();
 
     state.isErrorRow = true;
     rerender(<DialogEditarFacturaProveedor factura={factura} onOpenChange={vi.fn()} />);
@@ -85,11 +89,13 @@ describe("R6 CxP diálogos Alert y AgingDrillDownDialog", () => {
     expect(footer?.className).toContain("safe-area-inset-bottom");
   });
 
-  it("PagoProveedorFormBody renderiza avisos de validación dentro de Alert con role=status", () => {
+  it.each([false, true])("PagoProveedorFormBody muestra validación y distingue el saldo actual con sobregiro=%s", (sobregiro) => {
+    // SAFE-CAST: sólo se muestran la etiqueta de la cuenta y su moneda en la alerta.
+    const cuenta = { id: "qa", banco: "Banco demo", alias: "Principal", moneda: "MXN" } as CuentaBancaria;
     render(
       <PagoProveedorFormBody
         factura={{ id: "f1", moneda: "MXN", proveedor_nombre: "Prov" } as FacturaCxP}
-        fecha="2026-10-01" setFecha={vi.fn()} onFechaInvalidChange={vi.fn()}
+        fecha="2025-01-01" setFecha={vi.fn()} onFechaInvalidChange={vi.fn()}
         metodo="Transferencia" setMetodo={vi.fn()} metodosDisponibles={["Transferencia"]}
         monto="" setMonto={vi.fn()} moneda="MXN" setMoneda={vi.fn()}
         tc="" setTc={vi.fn()} showTc={false} tcDof={null} cargandoTcDof={false} aplicarTcDof={vi.fn()}
@@ -98,7 +104,7 @@ describe("R6 CxP diálogos Alert y AgingDrillDownDialog", () => {
         notas="" setNotas={vi.fn()} montoEnMonedaFactura={0} bloqueadoPorTc={false}
         cuentas={[]} cuentasCargando={false} cuentasError={false} reintentarCuentas={vi.fn()}
         cuentaId="" setCuentaId={vi.fn()} requiereCuenta={false}
-        sobregiro={false} cuentaSeleccionada={null} saldoCuentaSeleccionada={null}
+        sobregiro={sobregiro} cuentaSeleccionada={sobregiro ? cuenta : null} saldoCuentaSeleccionada={sobregiro ? 15 : null}
         validacion={{ error: null, campoError: undefined, avisos: ["Verifica el CFDI"] }}
         impacto={null} cargandoSaldoProveedor={false}
       />,
@@ -106,5 +112,10 @@ describe("R6 CxP diálogos Alert y AgingDrillDownDialog", () => {
     const alert = screen.getByRole("status");
     expect(alert).toHaveTextContent("Revisa la factura");
     expect(alert).toHaveTextContent("Verifica el CFDI");
+    if (sobregiro) {
+      expect(screen.getByRole("alert")).toHaveTextContent("Saldo insuficiente");
+      expect(screen.getByRole("alert")).toHaveTextContent("Se valida el saldo actual del auxiliar");
+      expect(screen.getByRole("alert")).toHaveTextContent("Tesorería › Conciliación bancaria");
+    } else expect(screen.queryByText(/saldo actual del auxiliar/i)).toBeNull();
   });
 });

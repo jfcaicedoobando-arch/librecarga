@@ -23,7 +23,7 @@ interface Args {
   entrante: EntranteParaCaptura | null | undefined;
   initialEmbarqueAdHoc?: EmbarqueSeleccionado | null;
   onCerrar: () => void;
-  onCapturada?: () => void;
+  onCapturada?: (facturaId: string) => void | Promise<void>;
 }
 
 export function useCapturaEntranteWiring({
@@ -74,7 +74,7 @@ export function useCapturaEntranteWiring({
           e,
         );
       }
-      onCapturada?.();
+      await onCapturada?.(facturaId);
     },
     [entrante, capturar, onCapturada, organizationId],
   );

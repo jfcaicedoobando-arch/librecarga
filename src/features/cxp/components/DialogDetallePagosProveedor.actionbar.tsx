@@ -52,8 +52,8 @@ export function StatusActionBar({
   const hasOverflow = canEdit && (onEditar || (onCerrarSinPago && flags.puedeCerrarSinPago) || onCancelar || onEliminar);
 
   return (
-    <div className="px-6 py-3 border-b bg-accent/5 flex items-center justify-between gap-3 flex-wrap">
-      <div className="flex items-center gap-3 min-w-0">
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 items-center gap-3 empty:hidden">
         {/* El estado de aprobación ya se comunica en el stepper del encabezado;
             aquí sólo se muestra el motivo cuando fue rechazada. */}
         {f.estado_aprobacion === "rechazada" && f.motivo_rechazo && (
@@ -63,7 +63,7 @@ export function StatusActionBar({
         )}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
         {puedeAprobar && pendiente && (
           <AprobarRechazarBotones
             pending={aprobar.isPending}

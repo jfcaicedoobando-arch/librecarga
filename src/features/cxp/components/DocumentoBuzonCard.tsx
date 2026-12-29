@@ -52,14 +52,17 @@ export function DocumentoBuzonCard({ entrante, estado, mensaje, onVerArchivo, on
               <Ship className="mr-1 h-3 w-3" aria-hidden />
               {entrante.expediente ?? "Sin expediente"}
             </Badge>
-            {!entrante.xmlPath && <Badge variant="warning" size="xs">Sin XML</Badge>}
+            {entrante.propuesta ? <Badge variant="outline" size="xs">PDF extranjero</Badge>
+              : !entrante.xmlPath && <Badge variant="warning" size="xs">Sin XML</Badge>}
           </div>
           <p className="text-body-sm text-muted-foreground">
             Documento del buzón · subido el{" "}
             {entrante.creadoEn ? formatDate(entrante.creadoEn) : "—"}
             {entrante.proveedorNombre ? ` · ${entrante.proveedorNombre}` : ""}
           </p>
-          <EstadoLectura estado={estado} mensaje={mensaje} />
+          {entrante.propuesta
+            ? <p className="text-body-sm">El concepto viene del costo propuesto. Verifica la descripción y el desglose en el PDF.</p>
+            : <EstadoLectura estado={estado} mensaje={mensaje} />}
         </div>
 
         <div className="flex shrink-0 flex-wrap gap-2">

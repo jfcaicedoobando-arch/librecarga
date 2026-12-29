@@ -4,7 +4,7 @@
  * se vea por qué la lista está recortada.
  */
 import { Clock, FileCode2, Inbox } from "lucide-react";
-import { KpiCard } from "@/components/shared/KpiCard";
+import { Button } from "@/components/ui/button";
 import { DIAS_ATRASO_BUZON, type ChipBuzon } from "@/features/bandejas/domain/facturasEntrantesBuzon";
 
 interface Props {
@@ -16,36 +16,23 @@ interface Props {
   onChip: (chip: ChipBuzon) => void;
 }
 
-const ANILLO_ACTIVO = "ring-2 ring-primary ring-offset-2 ring-offset-background";
-
 export function BuzonEntrantesKpis({ total, atrasados, sinXml, chipActivo = "todos", onChip }: Props) {
-  const activo = (chip: ChipBuzon) => (chipActivo === chip ? ANILLO_ACTIVO : undefined);
+  const opciones = [
+    { id: "todos", label: "Por capturar", value: total, icon: Inbox },
+    { id: "atrasados", label: `${DIAS_ATRASO_BUZON}+ días`, value: atrasados, icon: Clock },
+    { id: "sin_xml", label: "Sin XML CFDI", value: sinXml, icon: FileCode2 },
+  ] as const;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
-      <KpiCard
-        label="Documentos por capturar"
-        value={String(total)}
-        icon={Inbox}
-        className={activo("todos")}
-        onClick={() => onChip("todos")}
-      />
-      <KpiCard
-        label={`Con ${DIAS_ATRASO_BUZON} días o más`}
-        value={String(atrasados)}
-        icon={Clock}
-        variant={atrasados > 0 ? "warning" : "default"}
-        className={activo("atrasados")}
-        onClick={() => onChip("atrasados")}
-      />
-      <KpiCard
-        label="Sin XML del CFDI"
-        value={String(sinXml)}
-        icon={FileCode2}
-        variant={sinXml > 0 ? "warning" : "default"}
-        className={activo("sin_xml")}
-        onClick={() => onChip("sin_xml")}
-      />
+    <div className="grid grid-cols-3 gap-2">
+      {opciones.map(({ id, label, value, icon: Icon }) => (
+        <Button key={id} variant="outline" aria-pressed={chipActivo === id} onClick={() => onChip(id)}
+          className="h-auto min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-label aria-pressed:border-primary aria-pressed:bg-primary/10 sm:flex-row sm:gap-2">
+          <Icon className="hidden size-4 sm:block" aria-hidden />
+          {label}
+          <span className="text-body font-semibold tabular-nums">{value}</span>
+        </Button>
+      ))}
     </div>
   );
 }

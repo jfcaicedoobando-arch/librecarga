@@ -1821,6 +1821,13 @@
       "when": 1798539503755,
       "tag": "0259_comprobacion_aplicacion_0258",
       "breakpoints": true
+    },
+    {
+      "idx": 260,
+      "version": "7",
+      "when": 1798545600000,
+      "tag": "0260_cxp_remesas",
+      "breakpoints": true
     }
   ]
 }

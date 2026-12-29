@@ -12,7 +12,7 @@ export type { PagoProveedor, PagoProveedorConMov, RegistrarPagoProveedorInput };
 
 const MOVIMIENTO_COLUMNS = "id, fecha, concepto, referencia, cargo, abono, estado_conciliacion, origen, hash_dedupe, deleted_at, cuentas_bancarias!bbva_movimientos_cuenta_bancaria_id_fkey(moneda)";
 const PAGO_PROVEEDOR_COLUMNS = `
-  id, organization_id, proveedor_factura_id, fecha_pago, monto, moneda, tipo_cambio_usd,
+  id, organization_id, proveedor_factura_id, fecha_pago, monto, monto_en_moneda_factura, moneda, tipo_cambio_usd,
   diferencia_cambiaria_mxn, metodo_pago, referencia, cuenta_bancaria_id, notas, created_by,
   created_at, updated_at, deleted_at, deleted_by, es_ajuste, es_anticipo_aplicado, lote_id,
   bbva_movimientos!bbva_movimientos_pago_proveedor_id_fkey(${MOVIMIENTO_COLUMNS}),

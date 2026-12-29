@@ -8,6 +8,8 @@ import { resetSessionCaches } from "@/lib/auth/sessionCacheRegistry";
 import { beforeEach, expect, it, vi } from "vitest";
 import { decidirPropuesta, leerBandeja, leerPropuesta } from "../../services/mcp";
 import { SolicitudesMcp } from "./SolicitudesMcp";
+import { Documentos } from "./CompararVinculos";
+import { consultarAG06, decidirAG06 } from "@/services/ag06";
 
 const mock = vi.hoisted(() => ({
   rpc: vi.fn(), abrir: vi.fn(), id: "", persona: "11111111-1111-4111-8111-111111111111",
@@ -484,6 +486,46 @@ it("muestra pendientes y abre una propuesta desde la bandeja filtrada", async ()
   fireEvent.click(await screen.findByRole("button", { name: "Actualizar lista" }));
   fireEvent.click(await screen.findByRole("button", { name: /pago · pendiente/ }));
   expect(mock.abrir).toHaveBeenLastCalledWith(id);
+});
+
+it("abre cada propuesta de compras en su propia pantalla de revisión", async () => {
+  mock.id = "bandeja";
+  const base = { cuenta, alias: "Prueba", estado: "pendiente", creada: fecha, fecha: "2026-08-21" };
+  mock.rpc.mockResolvedValue({ data: { solicitudes: [
+    { ...base, id, accion: "reasignar", factura: mock.org },
+    { ...base, id: mock.persona, accion: "factura_proveedor" },
+    { ...base, id: mock.org, accion: "pago_historico", linea: id },
+  ] } });
+  setup();
+  expect(await screen.findByRole("link", { name: /Reasignación de compra/ })).toHaveAttribute("href", "/compras/facturas/" + mock.org + "?ag06=" + id);
+  expect(screen.getByRole("link", { name: /Captura de compra/ })).toHaveAttribute("href", "/compras/buzon?ag06=" + mock.persona);
+  expect(screen.getByRole("link", { name: /Pago histórico/ })).toHaveAttribute("href",
+    "/tesoreria/conciliacion?ag06=" + mock.org + "&cuenta=" + cuenta + "&mes=2026-08&linea=" + id);
+  expect(mock.rpc).toHaveBeenCalledOnce();
+});
+
+it("enlaza la factura de proveedor y pide comprobar la orden si cambia la referencia", () => {
+  render(<MemoryRouter><Documentos moneda="USD" partida={{ referenciaCoincide: false, documentos: [{
+    tipo: "pago", pago: id, factura: id, nombreProveedor: "Naviera QA", interno: "FP-QA",
+    folio: "DEBIT-QA", monto: 6403, expediente: "ELIMP90210",
+  }] }} /></MemoryRouter>);
+  expect(screen.getByRole("link", { name: /Naviera QA · FP-QA · DEBIT-QA · ELIMP90210/ })).toHaveAttribute("href", "/compras/facturas/" + id);
+  expect(screen.queryByText(/REP/)).not.toBeInTheDocument();
+  expect(screen.getByText(/beneficiario con la orden de pago/)).toBeInTheDocument();
+});
+
+it("valida identificador, versión y acuse de compra antes de seguir", async () => {
+  await expect(consultarAG06("inválido")).rejects.toThrow();
+  expect(mock.rpc).not.toHaveBeenCalled();
+  const version = "a".repeat(64);
+  const ficha = { id, accion: "factura_proveedor", estado: "pendiente", version, resumen: {}, datos: {} };
+  mock.rpc.mockResolvedValueOnce({ data: ficha }).mockResolvedValueOnce({ data: { estado: "registrado" } });
+  await expect(consultarAG06(id)).resolves.toEqual(ficha);
+  await expect(decidirAG06(id, version, true, cuenta)).resolves.toEqual({ estado: "registrado" });
+  expect(mock.rpc).toHaveBeenLastCalledWith("ag06_propuesta", { p_id: id, p_version: version, p_accion: "aprobar", p_factura: cuenta });
+  mock.rpc.mockResolvedValueOnce({ error: { message: "MCP_ACCESO" } }).mockResolvedValueOnce({ error: { message: "caída" } });
+  await expect(consultarAG06(id)).rejects.toThrow(/venció/);
+  await expect(decidirAG06(id, version, false)).rejects.toThrow(/acuse/);
 });
 
 it("la propuesta de lote muestra el efecto real y requiere aprobación explícita", async () => {

@@ -11,12 +11,13 @@ import { CerrarFacturaSinPagoDialog } from "./CerrarFacturaSinPagoDialog";
 import { CancelarFacturaProveedorDialog } from "./CancelarFacturaProveedorDialog";
 
 export function ActionDialogs({
-  f,
+  f, esAjuste,
   pagoAEliminar, setPagoAEliminar, eliminar,
   aCerrarSinPago, setACerrarSinPago, cerrarSinPago,
   openCancel, setOpenCancel, cancelar,
 }: {
   f: FacturaCxP | null;
+  esAjuste?: boolean;
   pagoAEliminar: string | null;
   setPagoAEliminar: (v: string | null) => void;
   eliminar: ReturnType<typeof useEliminarPagoProveedor>;
@@ -32,8 +33,10 @@ export function ActionDialogs({
       <DoubleConfirmDeleteDialog
         open={!!pagoAEliminar}
         onOpenChange={(o) => { if (!o) setPagoAEliminar(null); }}
-        entityName="el pago"
-        description="El pago será eliminado y el saldo de la factura se recalculará."
+        entityName={esAjuste ? "el ajuste histórico" : "el pago"}
+        description={esAjuste
+          ? "Se eliminará el ajuste sin movimiento bancario y se recalculará el saldo pendiente de la factura."
+          : "El pago será eliminado y el saldo de la factura se recalculará."}
         finalDescription="Esta acción no se puede deshacer fácilmente."
         isPending={eliminar.isPending}
         onConfirm={async () => {

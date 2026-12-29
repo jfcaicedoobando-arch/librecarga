@@ -63,42 +63,62 @@ function FiltrosDistribucion({ filtros, cambiar, saldo, moneda }: {
 
 function EnlaceCobro({ pago, texto }: { pago: PagoLibro; texto: string }) {
   const { role } = usePermissions();
-  const url = "/facturacion/" + pago.documento_id;
+  const compra = pago.tipo === "pago";
+  const url = (compra ? "/compras/facturas/" : "/facturacion/") + pago.documento_id;
   return pago.documento_id && hasRouteAccess(role, url)
-    ? <Link className="text-primary underline" to={url + "?tab=cobros#cobro-" + pago.id}>{texto}</Link> : texto;
+    ? <Link className="text-primary underline" to={compra ? url : url + "?tab=cobros#cobro-" + pago.id}>{texto}</Link> : texto;
 }
 
 function diferente(m: Apunte, fecha: string, referencia?: string) {
   return m.fecha === fecha && referencia && m.referencia.trim().toUpperCase() !== referencia.trim().toUpperCase();
 }
 
+function DocumentosApunte({ pagos, moneda }: { pagos?: PagoLibro[]; moneda: string }) {
+  const navegable = useInRouterContext();
+  return <>{pagos?.map(p => {
+    const rep = p.tipo === "cobro" ? "REP " + (p.folio_rep || p.estado_rep || "por verificar") : null;
+    const texto = [p.contraparte, p.documento_folio, rep, formatoImporteRevision(p.monto, moneda)].filter(Boolean).join(" · ");
+    return <p key={p.id} className="break-words">{navegable ? <EnlaceCobro pago={p} texto={texto} /> : texto}</p>;
+  })}</>;
+}
+
+function AvisoReferencias({ cantidad }: { cantidad: number }) {
+  if (!cantidad) return null;
+  return <p className="text-body-sm">
+    {cantidad === 1 ? "Una referencia distinta." : cantidad + " referencias distintas."} Comprueba beneficiario y folios con la orden antes de aplicar.
+  </p>;
+}
+
+function EtiquetaApunte({ m, moneda }: { m: Apunte; moneda: string }) {
+  return (
+    <Label id={`apunte-${m.id}`} htmlFor={`dist-${m.id}`} className="block font-normal [overflow-wrap:anywhere]">
+      <span className="font-medium">{m.concepto || m.referencia}</span>
+      <span className="block tabular-nums text-muted-foreground">
+        {formatDate(m.fecha)} · Disponible {formatoImporteRevision(libre(m) / 100, moneda)}
+        {m.concepto && m.referencia && <> · Ref. <span className="font-mono">{m.referencia}</span></>}
+      </span>
+    </Label>
+  );
+}
+
 function FilaDistribucion({ m, moneda, fecha, saldo, montos, aplicar, repetido, referencia, documentos }: Pick<Props,
   "moneda" | "fecha" | "saldo" | "montos" | "aplicar" | "referencia" | "documentos"> & { m: Apunte; repetido: boolean }) {
-  const navegable = useInRouterContext();
   const valor = montos[m.id] ?? "";
   const actual = Number(valor) > 0 ? centavos(+valor) : 0;
   const disponible = Math.max(0, Math.min(libre(m), saldo + actual));
   const importe = formatoImporteRevision(disponible / 100, moneda);
   const descripcion = [m.concepto, formatDate(m.fecha), m.referencia].filter(Boolean).join(" · ");
   const invalido = importeInvalido(m, valor);
+  const salida = m.importe < 0;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
       <div className="w-full min-w-0 grow space-y-1 sm:w-52">
-        <Label id={`apunte-${m.id}`} htmlFor={`dist-${m.id}`} className="block font-normal [overflow-wrap:anywhere]">
-          <span className="font-medium">{m.concepto || m.referencia}</span>
-          <span className="block tabular-nums text-muted-foreground">
-            {formatDate(m.fecha)} · Disponible {formatoImporteRevision(libre(m) / 100, moneda)}
-            {m.concepto && m.referencia && <> · Ref. <span className="font-mono">{m.referencia}</span></>}
-          </span>
-        </Label>
-        {documentos?.get(m.id)?.map(p => {
-          const texto = [p.contraparte, p.documento_folio, "REP " + (p.folio_rep || p.estado_rep || "por verificar"),
-            formatoImporteRevision(p.monto, moneda)].filter(Boolean).join(" · ");
-          return <p key={p.id} className="break-words">{navegable ? <EnlaceCobro pago={p} texto={texto} /> : texto}</p>;
-        })}
-        {diferente(m, fecha, referencia) &&
+        <EtiquetaApunte m={m} moneda={moneda} />
+        <DocumentosApunte pagos={documentos?.get(m.id)} moneda={moneda} />
+        {!salida && diferente(m, fecha, referencia) &&
           <p>Referencia distinta. Comprueba el ordenante.</p>}
         <div className="flex flex-wrap gap-1">
+          {salida && diferente(m, fecha, referencia) && <Badge variant="outline" size="sm">Ref. distinta</Badge>}
           {repetido && <Badge variant="warning" size="sm">Importe repetido</Badge>}
           {m.fecha !== fecha && <Badge variant="outline" size="sm">Otra fecha</Badge>}
           {actual > 0 && <Badge variant="info" size="sm">Ya elegido</Badge>}
@@ -132,6 +152,7 @@ export function ListaDistribucion(props: Props) {
   const visibles = mostrarMas && !verOtros ? opciones.slice(0, exactas) : filtrar(props, filtros);
   const ids = new Set(visibles.map(m => m.id));
   const ocultos = opciones.filter(m => !!montos[m.id] && !ids.has(m.id)).length;
+  const distintas = visibles.filter(m => m.importe < 0 && diferente(m, fecha, props.referencia)).length;
   const frecuencia = new Map<number, number>();
   for (const m of opciones) frecuencia.set(libre(m), (frecuencia.get(libre(m)) ?? 0) + 1);
   return (
@@ -147,6 +168,7 @@ export function ListaDistribucion(props: Props) {
       {filtros.saldo !== null && (
         <p>Coincidencia por importe disponible. Comprueba el folio y la fecha con el soporte antes de aplicar.</p>
       )}
+      <AvisoReferencias cantidad={distintas} />
       {!visibles.length && <p>Sin coincidencias. Prueba con otro folio o quita los filtros.</p>}
       <div className="lc-ledger">
         {visibles.map(m => (

@@ -9,6 +9,8 @@ import { pendientesDeCaptura } from "../../domain/pendientesDeCaptura";
 import { useCapturaFacturaPasos } from "../../hooks/useCapturaFacturaPasos";
 import { initialValues, validateFactura } from "../../hooks/useNuevaFacturaProveedorForm.helpers";
 import type { FacturaFormValues } from "../../types";
+import { createWrapper } from "@/test/utils/queryWrapper";
+import { buscarFacturaDuplicadaFolio } from "@/features/cxp/services";
 
 // Aislamiento explícito: cualquier I/O no previsto falla localmente, nunca usa .env.
 vi.mock("@/integrations/supabase/client", () => ({
@@ -17,6 +19,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 vi.mock("../_sections/PasoDocumento", () => ({ PasoDocumento: () => <p>Documento conservado</p> }));
+vi.mock("@/features/cxp/services", () => ({ buscarFacturaDuplicadaFolio: vi.fn(async () => null) }));
 vi.mock("../_sections/PasoVinculacion", () => ({ PasoVinculacion: () => <p tabIndex={0}>Revisión final</p> }));
 vi.mock("../ProveedorCombobox", () => ({
   ProveedorCombobox: ({ value, id }: { value: string; id: string }) => <input id={id} value={value} readOnly />,
@@ -25,6 +28,11 @@ const guardar = vi.fn();
 type BodyProps = Parameters<typeof CapturaFacturaPasosBody>[0];
 
 function Harness() {
+  const [Wrapper] = useState(() => createWrapper());
+  return <Wrapper><Wizard /></Wrapper>;
+}
+
+function Wizard() {
   const [values, setValues] = useState({ ...initialValues(), provId: "p1", provNombre: "Proveedor",
     folio: "ALM-041026-01", subtotal: "1", categoriaId: "" });
   const [errors, setErrors] = useState<Partial<Record<keyof FacturaFormValues, string>>>({});
@@ -71,6 +79,31 @@ const paso = (n: number) => expect(screen.getByLabelText("Paso activo")).toHaveT
 const categoria = () => screen.getByRole("combobox", { name: "Categoría contable" });
 
 describe("captura · errores visibles sin perder datos", () => {
+  it("advierte el folio duplicado antes de guardar y enlaza la factura y el expediente", async () => {
+    vi.mocked(buscarFacturaDuplicadaFolio).mockResolvedValueOnce({
+      id: "f1", folio_interno: "FP-DEMO", folio_proveedor: "ALM-041026-01", proveedor_nombre: "Proveedor",
+      estado: "Vigente", estado_aprobacion: "aprobada", embarque_id: "e1", embarques: { expediente: "EXP-1" },
+    });
+    render(<Harness />);
+    const factura = await screen.findByRole("link", { name: "Ver FP-DEMO" });
+    expect(factura).toHaveAttribute("href", "/compras/facturas/f1");
+    expect(factura).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: /Ver expediente EXP-1/ })).toHaveAttribute("href", "/embarques/e1");
+    expect(guardar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    fireEvent.change(screen.getByLabelText(/Folio del proveedor/), { target: { value: "DN-DISTINTA" } });
+    expect(screen.queryByRole("link", { name: "Ver FP-DEMO" })).toBeNull();
+    await waitFor(() => expect(buscarFacturaDuplicadaFolio).toHaveBeenLastCalledWith(
+      "p1", "DN-DISTINTA", expect.any(String), undefined, "org",
+    ));
+  });
+
+  it("una falla de la consulta temprana no se comunica como folio disponible", async () => {
+    vi.mocked(buscarFacturaDuplicadaFolio).mockRejectedValueOnce(new Error("Sin respuesta"));
+    render(<Harness />);
+    expect(await screen.findByText(/No se pudo verificar el folio/)).toHaveTextContent("Se revisará de nuevo al guardar");
+    expect(guardar).not.toHaveBeenCalled();
+  });
   it("el pendiente de categoría del paso 1 lleva al selector visible y enfocado", async () => {
     render(<Harness />);
     paso(1);

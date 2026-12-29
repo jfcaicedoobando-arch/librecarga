@@ -1,3 +1,4 @@
+import { herramientasProveedor } from "./proveedor.ts";
 import { herramientasLote } from "./lote.ts";
 import { z } from "npm:zod@4.6.7";
 import { herramientasRep } from "./rep.ts";
@@ -87,7 +88,7 @@ const tools = [
   {
     name: "lc_buscar_factura",
     description:
-      "Usa un selector por consulta. folio para factura interna o del proveedor, folioRep para REP (P187 o P-187), uuid para factura o REP. Elige la cuenta del cobro. Revisa candidatos y siguientePagina. El estado es local. Consulta la Bóveda si faltan documentos.",
+      "Usa un selector por consulta. folio para factura interna o del proveedor, folioRep para REP (P187 o P-187), uuid para factura o REP. Elige la cuenta del cobro. Revisa candidatos y siguientePagina. Para proveedor distingue estado, aprobación y liquidación. Las canceladas no son exigibles. Consulta la Bóveda si faltan documentos.",
     schema: z
       .strictObject({
         cuenta,
@@ -146,6 +147,7 @@ const tools = [
     schema: propuesta,
     action: "preparar",
   },
+  ...herramientasProveedor,
   ...herramientasLote,
   herramientaVinculos,
   ...herramientasRep,

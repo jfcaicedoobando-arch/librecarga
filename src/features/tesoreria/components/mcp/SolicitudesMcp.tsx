@@ -1,3 +1,4 @@
+import { rutaAG06 } from "@/services/ag06";
 import { useSyncExternalStore } from "react";
 import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { SectionHeading } from "@/components/shared/SectionHeading";
@@ -10,7 +11,11 @@ import { useBandejaMcp } from "../../hooks/useSolicitudesMcp";
 import type { SesionMcp } from "../../services/mcp";
 import { RevisarMcp } from "./RevisarMcp";
 
-const etiqueta = (accion: string) => accion === "corregir_lote" ? "Corrección de lote" : accion;
+const nombres: Record<string, string> = {
+  corregir_lote: "Corrección de lote", pago_historico: "Pago histórico",
+  factura_proveedor: "Captura de compra", reasignar: "Reasignación de compra",
+};
+const etiqueta = (accion: string) => nombres[accion] ?? accion;
 
 function Bandeja({ sesion, abrir, consulta: q }: {
   sesion: SesionMcp; abrir: (id: string) => void; consulta: ReturnType<typeof useBandejaMcp>;
@@ -22,9 +27,15 @@ function Bandeja({ sesion, abrir, consulta: q }: {
       <SectionHeading as="h3" variant="subsection">{sesion.cuenta ? "Mis propuestas recientes de esta cuenta" : "Mis propuestas recientes de la empresa"}</SectionHeading>
       <p>Revisa y decide en LibreCarga. Las propuestas vencen a los 30 minutos o cuando expire su acceso.</p>
       {!q.data.solicitudes.length && <p>{sesion.cuenta ? "Sin propuestas para esta cuenta." : "Sin propuestas para esta empresa."}</p>}
-      <ul>{q.data.solicitudes.map(s => (
+      <ul>{q.data.solicitudes.map(s => {
+        const ruta = rutaAG06(s);
+        return (
         <li key={s.id}>
-          {sesion.cuenta ? (
+          {ruta ? (
+            <Button asChild variant="link" className="h-auto whitespace-normal text-left">
+              <Link to={ruta}>{s.fecha} · {etiqueta(s.accion)} · {s.estado} · {s.id.slice(0, 8)}</Link>
+            </Button>
+          ) : sesion.cuenta ? (
             <Button type="button" variant="link" className="h-auto whitespace-normal text-left" onClick={() => abrir(s.id)}>
               {s.fecha} · {etiqueta(s.accion)} · {s.estado} · {s.id.slice(0, 8)}
             </Button>
@@ -36,7 +47,7 @@ function Bandeja({ sesion, abrir, consulta: q }: {
             </Button>
           )}
         </li>
-      ))}</ul>
+      ); })}</ul>
       <Button type="button" size="sm" variant="outline" disabled={q.isFetching} onClick={() => void q.refetch()}>Actualizar lista</Button>
       <Button asChild variant="link" size="sm"><Link to="/configuracion/integraciones/mcp">Administrar accesos MCP</Link></Button>
     </>

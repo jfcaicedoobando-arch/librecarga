@@ -5,7 +5,7 @@
  * cinta de KPIs, pestañas enlazables y riel de historial).
  */
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { FileX } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { InvoiceStatus } from "@/features/contabilidad";
@@ -15,6 +15,9 @@ import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DocumentoDetalleShell } from "@/components/shared/documento/DocumentoDetalleShell";
 
+import { documentaInvoice } from "@/lib/conciliacion2027";
+import { liquidadaPorAjuste } from "../domain/ajusteFactura";
+import { ReasignarFactura } from "../components/detalle/ReasignarFactura";
 import { getErrorMessage } from "@/lib/errors";
 import { usePermissions, useDocumentTitle } from "@/hooks/shared";
 import { useRegisterBreadcrumbLabel } from "@/lib/contexts/BreadcrumbContext";
@@ -40,7 +43,10 @@ export default function FacturaProveedorDetalle() {
   useDocumentTitle("Factura de proveedor");
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const solicitud = params.get("ag06");
   const {
+    role,
     canEditFinance,
     canCapturarFacturaProveedor,
     canPagarProveedor,
@@ -101,14 +107,20 @@ export default function FacturaProveedorDetalle() {
   }
 
   const flags = computeFacturaFlags(f, canEditFactura, canPagarProveedor);
+  const kpis = buildKpisFacturaProveedor(f);
+  const pagos = pagosQ.isError ? undefined : pagosQ.data;
+  const puedeReasignar = documentaInvoice(role) && canAprobarFacturaProveedor && (solicitud !== null ||
+    (f.estado_aprobacion === "aprobada" && f.embarque_id && liquidadaPorAjuste(f, pagos)));
 
   return (
     <TooltipProvider delayDuration={150}>
       <PageContainer>
         <DocumentoDetalleShell
-          kpis={buildKpisFacturaProveedor(f)}
+          kpis={kpis}
+          className={kpis.length === 2 ? "sm:[&>.grid.grid-cols-2]:grid-cols-2" : undefined}
           header={
             <FacturaProveedorHeader
+              pagos={pagos}
               factura={f}
               actions={
                 <StatusActionBar
@@ -129,6 +141,7 @@ export default function FacturaProveedorDetalle() {
           rail={<HistorialFacturaSection key={f.id} facturaId={f.id} compacto />}
         >
           <InvoiceStatus id={f.id} kind="purchase" />
+          {puedeReasignar && <ReasignarFactura factura={f} solicitud={solicitud} />}
           <FacturaProveedorTabs
             factura={f}
             consultaPagos={pagosQ}
@@ -139,6 +152,7 @@ export default function FacturaProveedorDetalle() {
 
 
         <FacturaProveedorDialogs
+          pagos={pagos}
           factura={f}
           pagarOpen={pagarOpen}
           setPagarOpen={setPagarOpen}

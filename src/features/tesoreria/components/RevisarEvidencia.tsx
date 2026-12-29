@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useRef, useState } from "react";
+import { lazy, Suspense, type ReactNode, useId, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,16 @@ import { HistorialBancario } from "./HistorialBancario";
 import { useSoporteDeposito } from "../hooks/useExpedienteCobro";
 import { CorregirLoteCobro } from "./CorregirLoteCobro";
 import { DistribuirEvidencia } from "./DistribuirEvidencia";
+
+const PagoHistorico = lazy(() => import("./PagoHistorico"));
+
+function etiquetaClasificacion(aclaracion: boolean) {
+  return aclaracion ? "Guardar aclaración" : "Guardar clasificación";
+}
+
+function admitePago(l: Linea, distribuir: boolean, captura: boolean, aclaracion: boolean) {
+  return distribuir && captura && !aclaracion && l.importe < 0 && !!l.statementId && !!l.version;
+}
 
 interface Props {
   editar?: (sucia: boolean) => void;
@@ -131,7 +141,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
       {!relacionada && (
         <Button variant="outline" size="sm" disabled={!puedeClasificar(detalle, traspaso, aclaracion)}
           onClick={() => enviar("clasificar", { linea: l.id, versionLinea: l.versionLinea, naturaleza, soporte, aclaracion, detalle, historica })}>
-          {aclaracion ? "Guardar aclaración" : "Guardar clasificación"}
+          {etiquetaClasificacion(aclaracion)}
         </Button>
       )}
     </div>
@@ -179,8 +189,13 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
             </div>
           );
         })}
+        {admitePago(l, distribuir, capturable, aclaracion) && (
+          <Suspense fallback={<p role="status">Cargando revisión del pago…</p>}>
+            <PagoHistorico linea={l} cuenta={cuenta} moneda={datos.moneda} editar={editar} />
+          </Suspense>
+        )}
         {distribuir && (
-          <DistribuirEvidencia {...deposito.props} captura={capturable ? captura : null} editar={editar}
+          <DistribuirEvidencia {...deposito.props} cuenta={cuenta} captura={capturable ? captura : null} editar={editar}
             linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} irANota={() => nota.current?.focus()} />
         )}
         {deposito.abono && <CorregirLoteCobro linea={l} datos={datos} cuenta={cuenta} />}

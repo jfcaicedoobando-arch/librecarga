@@ -56,7 +56,7 @@ Deno.test("catálogo MCP con permisos de consulta y preparación, sin acciones f
   for (const name of [ver, estado]) assert(solo.find(x => x.name === name)?.annotations.readOnlyHint);
   assert(!solo.some(x => x.name === preparar));
   assertEquals(todas.find(x => x.name === preparar)?.annotations.readOnlyHint, false);
-  assertEquals(todas.length, 16);
+  assertEquals(todas.length, 23);
   assertEquals(toolCall(ver, { ...args, cuenta: orgHistorica }, true), null);
   assertEquals(toolCall(ver, { ...args, original: orgHistorica }, true), null);
   assertEquals(toolCall(ver, { ...args, organization_id: orgHistorica }, true), null);

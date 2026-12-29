@@ -11,20 +11,23 @@ export function Documentos({ partida: p, moneda }: { partida: Partial<PartidaMcp
   const { role } = usePermissions();
   return <>
     {p.documentos?.map(d => {
-      const url = "/facturacion/" + d.factura;
+      const compra = d.tipo === "pago";
+      const url = (compra ? "/compras/facturas/" : "/facturacion/") + d.factura;
       const rep = typeof d.folioRep === "number" ? "P" + d.folioRep : d.folioRep;
-      const etiqueta = (d.folio || "Factura") + " · REP " + (rep || d.estadoRep || "por verificar");
+      const etiqueta = compra
+        ? [d.nombreProveedor, d.interno, d.folio, d.expediente].filter(Boolean).join(" · ") || "Factura de proveedor"
+        : (d.folio || "Factura") + " · REP " + (rep || d.estadoRep || "por verificar");
       return (
         <p key={d.pago} className="flex flex-wrap justify-between gap-x-3">
           {hasRouteAccess(role, url)
-            ? <Link className="text-primary underline" to={url + "?tab=cobros#cobro-" + d.pago}>{etiqueta}</Link>
+            ? <Link className="text-primary underline" to={compra ? url : url + "?tab=cobros#cobro-" + d.pago}>{etiqueta}</Link>
             : etiqueta}
           <span className="tabular-nums">{formatoImporteRevision(d.monto, moneda)}</span>
         </p>
       );
     })}
     {p.documentosTruncados && <p>Desglose parcial. Consulta el lote antes de decidir.</p>}
-    {p.referenciaCoincide === false && <p>Referencia distinta. Comprueba el ordenante con el aviso.</p>}
+    {p.referenciaCoincide === false && <p>{p.documentos?.some(d => d.tipo === "pago") ? "Coteja el folio y el beneficiario con la orden de pago." : "Referencia distinta. Comprueba el ordenante con el aviso."}</p>}
     {p.elegible === false && <p>{p.estadoConciliacion === "Ignorado" ? "Ignorado · Revisar motivo" : "Apunte no disponible"}</p>}
   </>;
 }

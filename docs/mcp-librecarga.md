@@ -1,5 +1,14 @@
 # Conectar un asistente MCP a LibreCarga
 
+## Compras y remesas de proveedores
+
+1. **Verifica el expediente.** En `lc_buscar_factura`, distingue el estado de la factura de su aprobación. Una cancelada tiene saldo exigible cero. Abre `lc_expediente_factura_proveedor` con el identificador de la factura. Los ajustes de liquidación se muestran por separado de los pagos bancarios. Confirma folio, proveedor, fecha, BL y contenedor con `lc_consultar_embarque` y `lc_buscar_duplicados_proveedor`. Pide la página siguiente si el listado llega al límite.
+2. **Corrige el embarque.** Para una compra cubierta íntegramente con ajuste y sin pagos bancarios, usa `lc_preparar_reasignacion_factura`. Compras muestra el origen y el destino y exige comprobar el costo. Ambos embarques deben estar abiertos. Si se requiere reapertura, corresponde al responsable en el ERP. La reasignación conserva el ajuste y su historial.
+3. **Completa la documentación.** Para un PDF extranjero en el buzón con un solo costo en USD usa `lc_preparar_factura_proveedor`. Confirma fecha, tipo de cambio y folio contra el original dentro del ERP. Si el comprobante ya existe, vincúlalo al documento correspondiente. Ante una captura con acuse pendiente usa Registrar acuse. Verifica la aprobación de la factura antes del pago.
+4. **Concilia el cargo.** Consulta `lc_revisar_remesa_proveedor` con cuenta, identificador del estado, versión, línea y proveedor. La diferencia resta del importe libre del banco los pagos disponibles del mismo día. Revisa el desglose contra la orden, especialmente si se repiten montos. Detente si hay revisión pendiente, truncamiento o dudas de identidad. Sólo si el soporte confirma una omisión usa `lc_preparar_pago_historico`. Autorizarlo crea y vincula el pago en una operación. No inicia una transferencia. Consulta de nuevo el remanente y propone con `lc_preparar_vinculos` exclusivamente las partidas restantes. Verifica saldo cero y los acuses.
+
+Cada propuesta requiere una clave UUID única, la cuenta y el motivo. La persona que la preparó decide en el enlace de LibreCarga y puede recuperar su acuse con `lc_estado`. La integración debe permanecer en pausa para reasignar o registrar pagos históricos. Los controles de saldo siguen vigentes para los pagos ordinarios.
+
 ## Revisar una remesa desde la versión 1.2
 
 1. Identifica la cuenta, el periodo y la versión con `lc_cobertura_bancaria`. Usa `lc_resumen_bancario` para obtener el identificador `source_id` de la línea. Si cambió la versión, reinicia la lectura.

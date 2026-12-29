@@ -6,10 +6,10 @@ import { useQuery } from "@tanstack/react-query";
 import { cxp } from "@/features/cxp/queryKeys";
 import { listarFacturasVinculablesEntrante } from "@/features/cxp/services/facturasVinculablesEntrante";
 
-export function useFacturasVinculablesEntrante(embarqueId: string | null, enabled = true) {
+export function useFacturasVinculablesEntrante(embarqueId: string | null, enabled = true, proveedorId?: string | null) {
   return useQuery({
-    queryKey: cxp.facturasVinculablesEntrante(embarqueId),
-    queryFn: () => listarFacturasVinculablesEntrante(embarqueId as string),
+    queryKey: cxp.vinculablesProveedor(embarqueId, proveedorId),
+    queryFn: () => listarFacturasVinculablesEntrante(embarqueId as string, proveedorId),
     enabled: Boolean(embarqueId) && enabled,
   });
 }

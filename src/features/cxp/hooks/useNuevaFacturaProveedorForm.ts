@@ -12,7 +12,8 @@ import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrgFilter } from "@/hooks/shared";
 import type { CfdiParsedResponse, CfdiConceptoParsed } from "@/features/cxp/services";
 import { useCrearFacturaProveedor } from "./useFacturaProveedorMutations";
-import type { EmbarqueSeleccionado, FacturaFormValues } from "@/features/cxp/types";
+import type { EmbarqueSeleccionado, EntranteParaCaptura, FacturaFormValues } from "@/features/cxp/types";
+import { validarAntesDeCrearDesdeBuzon } from "@/features/cxp/services/propuestaFacturaBuzon";
 import { addDays, validateFactura, aplicarProveedorAValues, initialValues } from "./useNuevaFacturaProveedorForm.helpers";
 import { isFechaEmisionValida, type MonedaTc } from "./useTcDofPorFecha";
 import { aplicarCfdiParsed, aplicarPdfIaParsed } from "./useNuevaFacturaProveedorForm.applyParsed";
@@ -31,6 +32,7 @@ export function useNuevaFacturaProveedorForm(
   /** `false` = el ciclo posterior falló: el formulario NO se limpia (reintento). */
   onDone: (facturaId?: string | null) => void | boolean | Promise<void | boolean>,
   initialEmbarqueAdHoc?: EmbarqueSeleccionado | null,
+  entrante?: EntranteParaCaptura | null,
 ) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -62,11 +64,7 @@ export function useNuevaFacturaProveedorForm(
       if (k === "emision" || k === "diasCredito") {
         next.vencimiento = addDays(next.emision, Number(next.diasCredito) || 0);
       }
-      // MNY P1.1: el T/C pertenece al par anterior (USD/MXN vs EUR/MXN). Al
-      // cambiar la moneda se invalida de inmediato: la consulta al DOF es
-      // asíncrona y guardar antes usaba la tasa vieja. Con `tc` vacío la
-      // validación bloquea el guardado hasta tener la tasa del nuevo par o una
-      // captura manual. En MXN nunca se conserva una tasa extranjera oculta.
+      // El T/C pertenece al par anterior. Vaciarlo impide guardar con la tasa equivocada.
       if (k === "moneda") next.tc = "";
       return next;
     });
@@ -172,7 +170,10 @@ export function useNuevaFacturaProveedorForm(
     pendingCfdi, cfdiConceptos, conceptosAPersistir, vinculos, embarqueAdHoc,
     embarqueOrigenId: initialEmbarqueAdHoc?.embarqueId ?? null,
     cfdiDuplicado, topeVinculacion, cuadreManual, manuales,
-    validate, crearMutateAsync: crear.mutateAsync,
+    validate, crearMutateAsync: async (payload) => {
+      if (entrante) await validarAntesDeCrearDesdeBuzon(entrante, payload);
+      return crear.mutateAsync(payload);
+    },
     setFolioError: () => setErrors((e) => ({ ...e, folio: "Ya existe una factura viva con este folio y fecha para el proveedor. Si es un documento distinto, corrige el folio o la fecha de emisión." })),
     onSuccess, onPendiente: setCapturaPendiente,
     onVerFactura: (id) => navigate(`/compras/facturas/${id}`),

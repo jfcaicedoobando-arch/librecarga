@@ -9,6 +9,7 @@ import type { ConceptoSugeridoEntrante } from "@/features/cxp/services/facturasE
 import { SugerenciasListaAviso } from "./SugerenciasListaAviso";
 
 interface Props {
+  origenMcp?: boolean;
   aplicados: readonly ConceptoSugeridoEntrante[];
   descartados: readonly ConceptoSugeridoEntrante[];
   /** Sugerencias en otra moneda sin T/C DOF disponible: no se pre-marcaron. */
@@ -26,7 +27,7 @@ interface Props {
 
 export function SugerenciasOperacionesBanda({
   aplicados, descartados, sinTipoCambio = [], monedaNoSoportada = [], sinCostoCapturado, marcadosAhora,
-  errorCubiertos = false, onReintentar, onQuitarTodos, onReaplicar,
+  errorCubiertos = false, onReintentar, onQuitarTodos, onReaplicar, origenMcp,
 }: Props) {
   if (errorCubiertos) {
     return (
@@ -61,8 +62,7 @@ export function SugerenciasOperacionesBanda({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-body-sm font-medium">
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-info" aria-hidden />
-          Operaciones sugirió {aplicados.length} concepto{aplicados.length === 1 ? "" : "s"} de costo
-          {aplicados.length > 0 ? " · ya vienen marcados" : ""}
+          {origenMcp ? "La propuesta MCP incluye" : "Operaciones sugirió"} {aplicados.length} concepto{aplicados.length === 1 ? "" : "s"} de costo
         </p>
         <div className="flex gap-2">
           {marcadosAhora > 0 && (

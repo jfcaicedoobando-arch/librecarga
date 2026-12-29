@@ -36,7 +36,7 @@ export function evaluarEdicionConceptos(
   if ((Number(f.pagado) || 0) > 0) {
     return {
       puede: false,
-      motivo: "La factura ya tiene pagos aplicados. Elimina los pagos antes de editar los conceptos.",
+      motivo: "Los pagos o ajustes vigentes bloquean la edición de conceptos. Revisa su origen en la pestaña Pagos.",
     };
   }
   return { puede: true, motivo: null };

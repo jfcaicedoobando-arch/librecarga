@@ -83,12 +83,12 @@ function distribuible(datos: Bandeja, l: Linea) {
 export function DistribuirEvidencia(props: Props) {
   const { cuenta, datos, linea } = props;
   if (!distribuible(datos, linea)) return null;
-  return cuenta && linea.importe > 0 && (!datos.cierre || datos.cierre < linea.fecha)
+  return cuenta && (!datos.cierre || datos.cierre < linea.fecha)
     ? <ConLibro {...props} cuenta={cuenta} /> : <Reparto {...props} />;
 }
 
 function ConLibro(props: Props & { cuenta: string }) {
-  const libro = useCobrosDelDia(props.cuenta, props.linea.fecha);
+  const libro = useCobrosDelDia(props.cuenta, props.linea.fecha, props.linea.importe < 0 ? "pago" : "cobro");
   return <Reparto {...props} libro={libro} />;
 }
 

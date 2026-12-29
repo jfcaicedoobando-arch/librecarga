@@ -20,6 +20,7 @@ export * from "./bitacoraTesoreriaExport";
 export * from "./capturaEntrante";
 export * from "./cxpPorPagarFiltro";
 export * from "./facturasEntrantes";
+export * from "./propuestaFacturaBuzon";
 export * from "./facturasEntrantesConceptos";
 export * from "./facturasVinculablesEntrante";
 export * from "./pagoProveedorLote";

@@ -101,6 +101,7 @@ function AccionesPago(props: Props) {
   const aviso = correccionBancaria && proteccionBancaria(props);
   if (aviso) return aviso;
   const etiquetaEditar = correccionBancaria ? "Corregir cuenta o fecha" : "Editar pago";
+  const quitar = p.es_ajuste ? "Eliminar ajuste histórico" : "Eliminar pago";
   return (
       <div className="flex flex-wrap items-center gap-1 md:justify-end">
         {onEditar && !esAnticipo && !p.es_ajuste && !(correccionBancaria && esEfectivo) && (
@@ -110,13 +111,13 @@ function AccionesPago(props: Props) {
             {etiquetaEditar}
           </Button>
         )}
-          <Hint label={esAnticipo ? "Revertir aplicación de anticipo: conserva el cargo original" : "Eliminar pago"}>
+          <Hint label={esAnticipo ? "Revertir aplicación de anticipo: conserva el cargo original" : quitar}>
             <Button
               variant="ghost"
               size="icon"
               className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
               onClick={() => onEliminar(p.id)}
-              aria-label={esAnticipo ? "Revertir aplicación de anticipo" : "Eliminar pago"}
+              aria-label={esAnticipo ? "Revertir aplicación de anticipo" : quitar}
             >
               {esAnticipo ? <Undo2 className="h-3.5 w-3.5" aria-hidden /> : <Trash2 className="h-3.5 w-3.5" aria-hidden />}
             </Button>

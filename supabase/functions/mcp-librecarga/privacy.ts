@@ -1,13 +1,9 @@
+import { escalares, lecturaProveedor, select } from "./campos.ts";
 type Data = Record<string, unknown>;
 
-function select(value: unknown, fields: readonly string[]): Data {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return {};
-  return Object.fromEntries(
-    fields.filter((field) => Object.hasOwn(value, field)).map((field) => [field, (value as Data)[field]]),
-  );
-}
-
 const proposalFields = [
+  "expedienteOrigen", "expedienteDestino", "folioInterno", "folioProveedor", "importeBanco",
+  "factura", "entrante", "origen", "costo", "expediente", "proveedor", "embarque", "pendienteBanco", "remanenteBanco",
   "empresa",
   "accion",
   "cuenta",
@@ -42,11 +38,6 @@ const proposalFields = [
 
 // Sólo los campos escalares del contrato pueden cruzar el límite. Filtrar
 // también el desglose y los apuntes descartados, tanto con clave como OAuth.
-function escalares(value: unknown, keys: string[]) {
-  const fields = select(value, keys);
-  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v === null || typeof v !== "object"));
-}
-
 function partidaSegura(value: unknown) {
   const item = escalares(value, [
     "linea", "movimiento", "fecha", "fechaMovimiento", "importe", "importeBanco", "remanenteBanco",
@@ -57,12 +48,12 @@ function partidaSegura(value: unknown) {
   ]);
   const { documentos } = select(value, ["documentos"]);
   if (Array.isArray(documentos)) item.documentos = documentos.map(d =>
-    escalares(d, ["factura", "pago", "folio", "folioRep", "estadoRep", "monto"]));
+    escalares(d, ["factura", "pago", "folio", "folioRep", "estadoRep", "monto", "tipo", "interno", "expediente", "proveedor"]));
   return item;
 }
 
 function opciones(value: unknown) {
-  const out = escalares(value, ["linea", "statementId", "version", "fecha", "pendiente", "incompleta"]);
+  const out = escalares(value, ["linea", "statementId", "version", "fecha", "pendiente", "incompleta", "consultaProveedor"]);
   const { individuales, grupos, aclaraciones } = select(value, ["individuales", "grupos", "aclaraciones"]);
   if (Array.isArray(individuales)) out.individuales = individuales.map(partidaSegura);
   if (Array.isArray(aclaraciones)) out.aclaraciones = aclaraciones.map(partidaSegura);
@@ -76,6 +67,20 @@ function opciones(value: unknown) {
 }
 
 export function salidaHerramienta(name: unknown, data: Data, oauth: boolean): Data {
+  const lectura = lecturaProveedor(name, data);
+  if (lectura) return lectura;
+  if (["lc_preparar_reasignacion_factura", "lc_preparar_factura_proveedor", "lc_preparar_pago_historico", "lc_estado"].includes(String(name)) &&
+    ["reasignar", "pago_historico", "factura_proveedor"].includes(String(select(data.resumen, ["accion"]).accion))) {
+    const result = propuestaSegura(data);
+    delete (result.resumen as Data).soporte;
+    return result;
+  }
+  if (name === "lc_revisar_remesa_proveedor") {
+    const out = escalares(data, ["cuenta", "statementId", "version", "linea", "desde", "fecha", "moneda", "importeBanco",
+      "pendiente", "incompleta", "enRevision", "sumaCandidatos", "diferencia"]);
+    out.partidas = Array.isArray(data.partidas) ? data.partidas.map(partidaSegura) : [];
+    return out;
+  }
   if (name === "lc_consultar_banco" || oauth) return oauthToolOutput(name, data);
   if (name === "lc_detalle_operativo" && "posibilidades" in data)
     return { ...data, posibilidades: opciones(data.posibilidades) };
@@ -165,7 +170,7 @@ export function oauthToolOutput(name: unknown, data: Data): Data {
                 "verificadoRepEl",
                 "sustituyeA",
                 "sustituidaPor",
-                "terceroId",
+                "terceroId", "aprobacion", "liquidacion", "expediente", "embarque", "tienePDF", "proveedor",
                 "total",
                 "saldoDecimal",
                 "origen",
@@ -215,7 +220,7 @@ function propuestaSegura(data: Data) {
   const receipt = select(data.acuse, [
     "solicitud",
     "autor",
-    "responsable",
+    "responsable", "factura",
     "fecha",
     "version",
     "estado",
