@@ -77,7 +77,7 @@ function Saldos({ saldo, actualizandoSaldo, apertura, cierrePdf, cuentaId, moned
     </div>
     {cierrePdf && <div className="space-y-2 rounded-md bg-muted/40 p-3">
       <p className="font-medium">Saldos al <time dateTime={cierrePdf.fecha}>{formatDate(cierrePdf.fecha)}</time></p>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
+      <div className="grid gap-3 md:grid-cols-3">
         <div>
           <p className="text-body-sm text-muted-foreground">Cierre del PDF</p>
           <p className="text-kpi tabular-nums">{formatCurrency(cierrePdf.saldo, moneda)}</p>
@@ -139,7 +139,7 @@ export function ResumenConciliacionCards(props: Props) {
   return (
     <section className="lc-workspace space-y-4" aria-label="Saldos y filtros del auxiliar">
         <Saldos {...props} />
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] gap-2"
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2"
           role="group" aria-label="Movimientos del periodo seleccionado" aria-busy={isLoading || retrying}>
           {isLoading || !resumen
             ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
