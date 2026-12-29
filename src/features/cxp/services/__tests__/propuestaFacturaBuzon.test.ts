@@ -44,6 +44,12 @@ beforeEach(() => {
 });
 
 describe("Captura de propuesta MCP en el buzón", () => {
+  it("una propuesta de reasignación no puede abrir la captura ni leer los PDF", async () => {
+    vi.mocked(consultarAG06).mockResolvedValue({ ...propuesta, accion: "reasignar" });
+    await expect(leerPropuestaFacturaBuzon(propuesta.id, "org")).rejects.toThrow(/no corresponde/);
+    expect(mocks.entradas).not.toHaveBeenCalled();
+  });
+
   it("trae el PDF de la organización, precarga una partida y vuelve a verificar antes del alta", async () => {
     const { revision } = await leerPropuestaFacturaBuzon(propuesta.id, "org");
     expect(revision?.row.id).toBe(datos.entrante);

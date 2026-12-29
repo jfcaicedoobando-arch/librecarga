@@ -20,13 +20,13 @@ export function ActionDialogs({
   esAjuste?: boolean;
   pagoAEliminar: string | null;
   setPagoAEliminar: (v: string | null) => void;
-  eliminar: ReturnType<typeof useEliminarPagoProveedor>;
+  eliminar: Pick<ReturnType<typeof useEliminarPagoProveedor>, "isPending" | "mutateAsync">;
   aCerrarSinPago: FacturaCxP | null;
   setACerrarSinPago: (v: FacturaCxP | null) => void;
-  cerrarSinPago: ReturnType<typeof useCerrarFacturaProveedorSinPago>;
+  cerrarSinPago: Pick<ReturnType<typeof useCerrarFacturaProveedorSinPago>, "isPending" | "mutateAsync">;
   openCancel: boolean;
   setOpenCancel: (v: boolean) => void;
-  cancelar: ReturnType<typeof useCancelarFacturaProveedor>;
+  cancelar: Pick<ReturnType<typeof useCancelarFacturaProveedor>, "isPending" | "mutateAsync">;
 }) {
   return (
     <>

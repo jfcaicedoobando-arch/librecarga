@@ -53,12 +53,11 @@ describe("Detalle de factura liquidada", () => {
   it.each([true, false])("distingue el origen al editar y al abrir la confirmación para eliminar con ajuste=%s", es_ajuste => {
     const eliminar = vi.fn();
     const seleccionar = vi.fn();
-    // SAFE-CAST: sólo se lee isPending de las mutaciones. La prueba cancela sin confirmar.
-    const acciones = {
+    const acciones: Parameters<typeof FacturaProveedorDialogs>[0]["acciones"] = {
       pagoAEliminar: "a", setPagoAEliminar: seleccionar, eliminar: { isPending: false, mutateAsync: eliminar },
-      aCerrarSinPago: null, setACerrarSinPago: vi.fn(), cerrarSinPago: { isPending: false },
-      openCancel: false, setOpenCancel: vi.fn(), cancelar: { isPending: false },
-    } as Parameters<typeof FacturaProveedorDialogs>[0]["acciones"];
+      aCerrarSinPago: null, setACerrarSinPago: vi.fn(), cerrarSinPago: { isPending: false, mutateAsync: vi.fn() },
+      openCancel: false, setOpenCancel: vi.fn(), cancelar: { isPending: false, mutateAsync: vi.fn() },
+    };
     render(<FacturaProveedorDialogs factura={factura} pagos={[{ ...ajuste, es_ajuste }]} acciones={acciones}
       editarOpen setEditarOpen={vi.fn()} pagarOpen={false} setPagarOpen={vi.fn()}
       eliminarOpen={false} setEliminarOpen={vi.fn()} eliminando={false} onConfirmEliminar={vi.fn()} />);
