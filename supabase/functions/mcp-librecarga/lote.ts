@@ -5,8 +5,13 @@ const cuenta = uuid;
 export const herramientasLote = [
   {
     name: "lc_revisar_lote_cobros",
-    description: "Lista hasta 100 lotes por cuenta y fecha con enlace al auxiliar. Con lote, compara auxiliar, aplicaciones vigentes y bajas con cobros individuales. Si hay bloqueo, no prepares ni concilies. No modifica registros.",
-    schema: z.strictObject({ cuenta, fecha: z.iso.date(), lote: uuid.optional() }),
+    description: "Lista hasta 100 lotes por cuenta y fecha. Con lote compara auxiliar y aplicaciones. Añade linea, statementId y version juntos para comparar con el depósito. Sin línea, el banco queda por cotejar. Nunca compenses un ajuste por importe.",
+    schema: z.strictObject({
+      cuenta, fecha: z.iso.date(), lote: uuid.optional(),
+      linea: uuid.optional(), statementId: uuid.optional(),
+      version: z.number().int().min(1).max(2147483647).optional(),
+    }).refine(({ linea, statementId, version, lote }) =>
+      (!linea && !statementId && !version) || !!(lote && linea && statementId && version)),
     action: "consultar",
     view: "lote_cobro",
   },
@@ -36,6 +41,11 @@ export function enlacesLote(data: Record<string, unknown>, base: string) {
     url.searchParams.set("fecha", fecha.data);
     url.searchParams.set("lote", lote.data);
     url.searchParams.set("mes", fecha.data.slice(0, 7));
+    if (uuid.safeParse(item.linea).success && uuid.safeParse(item.statementId).success && Number.isInteger(item.version)) {
+      url.searchParams.set("linea", String(item.linea));
+      url.searchParams.set("statementId", String(item.statementId));
+      url.searchParams.set("version", String(item.version));
+    }
     return { ...item, url: url.href };
   };
   return Array.isArray(data.lotes) ? { ...data, lotes: data.lotes.map(enlazar) } : enlazar(data);

@@ -1,4 +1,4 @@
-import { centavos, libre, resto, type Apunte, type Linea } from "./evidencia";
+import { centavos, elegible, libre, resto, type Apunte, type Linea } from "./evidencia";
 import { repCancelado, type PagoLibro } from "./libroPagos";
 
 interface Candidato {
@@ -90,7 +90,7 @@ export function sugerirCobros(l: Linea, opciones: Apunte[], pagos: PagoLibro[], 
   const grupos: GrupoCobros[] = [];
   if (!l.versionLinea || !pagos.length) return { grupos, incompleta: false };
   const pendiente = resto(l);
-  const elegibles = opciones.filter(m => l.importe > 0 && m.importe > 0 && m.fecha === l.fecha
+  const elegibles = opciones.filter(m => elegible(m) && l.importe > 0 && m.importe > 0 && m.fecha === l.fecha
     && m.aplicado >= 0 && libre(m) > 0 && libre(m) <= pendiente);
   let incompleta = false, intentos = 0;
   for (const candidatos of porCliente(elegibles, pagos, moneda, cuenta).values()) {

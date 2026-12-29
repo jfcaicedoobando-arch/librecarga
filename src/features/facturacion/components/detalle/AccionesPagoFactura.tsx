@@ -42,7 +42,7 @@ export function AccionesPagoFactura({ pago, onEliminar, onCancelarRep, onSustitu
           <Ellipsis aria-hidden className="size-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-w-64">
+      <DropdownMenuContent align="end" side="top" updatePositionStrategy="always" collisionPadding={12} className="max-w-64">
         {abierta && <DropdownMenuLabel>Sustitución en curso</DropdownMenuLabel>}
         {sinVerificar && <DropdownMenuLabel>Estado de sustitución por verificar</DropdownMenuLabel>}
         {vigente && !pago.sustitucion && <DropdownMenuLabel className="font-normal text-muted-foreground">
@@ -66,7 +66,7 @@ export function AccionesPagoFactura({ pago, onEliminar, onCancelarRep, onSustitu
     </DropdownMenu>
     {historial && consultable && <HistorialRep key={pago.id + pago.uuid_rep} id={pago.id}
       uuid={pago.uuid_rep!} cerrar={() => setHistorial(false)} />}
-    {sustituir && <SustituirRep key={pago.id} id={pago.id} uuid={sustituir.uuid}
+    {sustituir && <SustituirRep key={pago.id} id={pago.id} uuid={sustituir.uuid} pago={pago}
       factura={pago.factura_id} folio={sustituir.folio} cerrar={() => setSustituir(null)} />}
   </div>;
 }

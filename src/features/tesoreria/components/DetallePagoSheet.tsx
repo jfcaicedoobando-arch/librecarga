@@ -94,7 +94,7 @@ function DatosPago({ data, onOpenChange, desdeAuxiliar, enlace }: Omit<Props, "r
       esAjuste={data.pago.es_ajuste}
     />
 
-    {data.tipo === "lote_cobro" && <RevisionLote lote={data.pago.id} soloConsulta={!!enlace} />}
+    {data.tipo === "lote_cobro" && <RevisionLote lote={data.pago.id} soloConsulta={!!enlace} enlace={enlace} />}
     {data.tipo === "cobro" && !data.pago.lote_id && !data.pago.es_ajuste && (
       <CorregirCuentaCobro detalle={data} />
     )}

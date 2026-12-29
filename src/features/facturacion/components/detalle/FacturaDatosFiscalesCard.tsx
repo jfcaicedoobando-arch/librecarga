@@ -11,7 +11,7 @@ import { formaPagoParaMetodo } from "@/lib/financial/formaMetodoPago";
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw, AlertTriangle, Info } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -121,15 +121,15 @@ function FacturaDatosFiscalesContenido({ factura, conceptos = [] }: Props) {
   };
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle>Configuración de timbrado</CardTitle>
+    <section className="lc-section space-y-3 lc-editor">
+      <header className="flex flex-wrap gap-y-2 flex-row items-center justify-between space-y-0">
+        <SectionHeading className="[&_h2>span]:whitespace-normal">Configuración de timbrado</SectionHeading>
         <div className="flex items-center gap-2">
           <AutoSaveIndicator estado={estado} ultimoGuardado={ultimoGuardado} />
           {estado === "error" && <Button type="button" variant="outline" size="sm" onClick={reintentar}>Reintentar guardado</Button>}
         </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      </header>
+      <div className="space-y-4">
         {avisoTC && (
           <Alert variant="destructive">
             <AlertTriangle className="h-4 w-4" aria-hidden />
@@ -170,7 +170,7 @@ function FacturaDatosFiscalesContenido({ factura, conceptos = [] }: Props) {
             <span className="text-body-sm text-muted-foreground">Fecha de emisión: {factura.fecha_emision ? formatDate(factura.fecha_emision) : "hoy"}.</span>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

@@ -19,3 +19,8 @@ REVOKE ALL ON FUNCTION public.banco_corregir_lote(uuid,uuid,jsonb) FROM PUBLIC,a
 GRANT EXECUTE ON FUNCTION public.banco_corregir_lote(uuid,uuid,jsonb) TO authenticated;
 REVOKE ALL ON FUNCTION public._ag09_historial_lote(uuid) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION public._ag09_propuesta_nc(uuid) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public._ag09_apunte(public.bbva_movimientos,numeric),
+ public._ag09_partidas(uuid,uuid,jsonb),public._ag09_aviso(public.banco_evidencias,jsonb),
+ public._ag09_reparto(uuid,uuid,jsonb,boolean),public._ag09_linea(uuid,jsonb),
+ public._ag09_comparar_lote(uuid,jsonb,jsonb),public._ag09_posibilidades(public.banco_evidencias,jsonb)
+ FROM PUBLIC,anon,authenticated,service_role;

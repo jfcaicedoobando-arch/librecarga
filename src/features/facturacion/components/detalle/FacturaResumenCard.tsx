@@ -7,7 +7,7 @@ import { tieneSaldoMonetario } from "@/lib/financial/toleranciaPago";
  * v13.351: semáforo de mora (mismo criterio que `BandejaVencidas`) y botón
  * "Enviar recordatorio" reutilizando el flujo de Cobranza.
  */
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { Mail } from "lucide-react";
 import { formatDate, formatTipoCambio } from "@/lib/formatters";
@@ -37,18 +37,18 @@ export function FacturaResumenCard({
     });
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle>Datos generales</CardTitle>
+    <section className="lc-section space-y-3">
+      <header className="flex flex-wrap gap-y-2 flex-row items-center justify-between gap-2">
+        <SectionHeading className="[&_h2>span]:whitespace-normal">Datos generales</SectionHeading>
         {mostrarRecordatorio && (
           <Button variant="outline" size="sm" onClick={onEnviarRecordatorio}>
             <Mail className="h-4 w-4 mr-1.5" />
             Enviar recordatorio
           </Button>
         )}
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      </header>
+      <div className="space-y-4">
+        <div className="lc-facts">
           <Field label="Emisión" value={factura.fecha_emision ? formatDate(factura.fecha_emision) : "—"} />
           <Field
             label="Vencimiento"
@@ -75,8 +75,8 @@ export function FacturaResumenCard({
             <p className="text-body whitespace-pre-wrap">{factura.notas}</p>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 

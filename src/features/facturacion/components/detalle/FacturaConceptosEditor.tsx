@@ -5,7 +5,7 @@
  * recálculo de subtotal/IVA/total en la factura padre.
  */
 import { Plus } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { useFacturaConceptosEditorController } from "@/features/facturacion/hooks/useFacturaConceptosEditorController";
 import { useDirtyGuard } from "@/hooks/shared/useDirtyGuard";
@@ -43,10 +43,10 @@ export function FacturaConceptosEditor({ facturaId, organizationId, clienteId, m
   const { guardDialog } = useDirtyGuard(showNew || editingId !== null);
 
   return (
-    <Card>
+    <section className="lc-section space-y-3 lc-editor">
       {guardDialog}
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Editar conceptos del borrador</CardTitle>
+      <header className="flex flex-wrap gap-y-2 flex-row items-center justify-between">
+        <SectionHeading className="[&_h2>span]:whitespace-normal">Editar conceptos del borrador</SectionHeading>
         <Button
           type="button" size="sm" variant="outline"
           onClick={() => { setShowNew(true); setDraft(EMPTY); }}
@@ -54,8 +54,8 @@ export function FacturaConceptosEditor({ facturaId, organizationId, clienteId, m
         >
           <Plus className="h-4 w-4 mr-1" /> Agregar
         </Button>
-      </CardHeader>
-      <CardContent className="space-y-2">
+      </header>
+      <div className="space-y-2">
         {conceptos.length === 0 && !showNew && (
           <p className="text-body text-muted-foreground py-4 text-center">
             Este borrador aún no tiene conceptos. Agrega al menos uno antes de timbrar.
@@ -94,7 +94,7 @@ export function FacturaConceptosEditor({ facturaId, organizationId, clienteId, m
             moneda={moneda}
           />
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

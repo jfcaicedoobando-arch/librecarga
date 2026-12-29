@@ -22,7 +22,8 @@ vi.mock("@/features/facturacion/hooks", async () => ({
 }));
 vi.mock(
   "@/features/facturacion/components/DashboardEjecutivoFacturacion",
-  () => ({ DashboardEjecutivoFacturacion: () => null }),
+  () => ({ DashboardEjecutivoFacturacion: ({ onSelect }: { onSelect: (id: string) => void }) =>
+    <button onClick={() => onSelect("por-cobrar")}>Saldo por cobrar</button> }),
 );
 vi.mock("@/features/facturacion/components/FacturacionDialogs", () => ({
   FacturacionDialogs: () => null,
@@ -51,6 +52,16 @@ function CurrentUrl() {
 }
 
 describe("Facturacion bucket URL pagination", () => {
+  it("carga el resumen sólo al solicitarlo y vuelve al trabajo con filtros intactos", () => {
+    render(<MemoryRouter initialEntries={["/facturacion?q=Naviera&page=3"]}><Facturacion /><CurrentUrl /></MemoryRouter>);
+    const resumen = screen.getByRole("button", { name: "Resumen", expanded: false });
+    expect(screen.queryByText("Saldo por cobrar")).toBeNull();
+    fireEvent.click(resumen);
+    expect(resumen).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Saldo por cobrar" }));
+    expect(resumen).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByTestId("url")).toHaveTextContent("?q=Naviera&bandeja=por-cobrar");
+  });
   it("muestra el periodo sólo en Emitidas y conserva el rango al volver", () => {
     render(
       <MemoryRouter initialEntries={["/facturacion?desde=2026-10-04&hasta=2026-10-07"]}>

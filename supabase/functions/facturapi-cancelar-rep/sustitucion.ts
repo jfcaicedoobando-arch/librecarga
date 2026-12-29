@@ -6,6 +6,7 @@ import { prepararSolicitudTimbradoIsr } from "../_shared/solicitarTimbradoIsr.ts
 import { descargarAcuseCancelacion } from "../_shared/descargarAcuse.ts";
 import { prepararSustitucion, revisionSustitucion, type Cobro } from "../_shared/documentoSustituto.ts";
 import { aplicaFiscal, calcularFiscalRep, mensajeFiscalRep } from "../_shared/fuenteFiscalRep.ts";
+import { diagnosticoRep, diagnosticoSeguimiento } from "../_shared/diagnosticoRep.ts";
 import { correspondeAcuseRep } from "../_shared/acuseSustitucionRep.ts";
 import { comprobarIdentidadRep, vigenteSustituto } from "../_shared/estadoSustitucionRep.ts";
 import { compararMxn } from "./comparativoMxn.ts";
@@ -142,7 +143,7 @@ function usaFiscal(s: Solicitud, p: Cobro, f: Factura, actual: Reserva | null) {
   return v2;
 }
 
-async function diagnostico({ db, s }: Entrada, emisor: string, p: Cobro, f: Factura, actual: Reserva | null) {
+async function cotejarFuentes({ db, s }: Entrada, emisor: string, p: Cobro, f: Factura, actual: Reserva | null) {
   const descargar = async (ruta: string) => (await db.storage.from("facturas").download(ruta)).data;
   if (!usaFiscal(s, p, f, actual)) {
     const respaldo = await descargar(p.rep_xml_backup_path);
@@ -153,8 +154,17 @@ async function diagnostico({ db, s }: Entrada, emisor: string, p: Cobro, f: Fact
   }
   const fuente = await db.rpc("rep_fuente_fiscal", { p_org: p.organization_id, p_pago: p.id, p_original: p.uuid_rep });
   if (fuente.error || !fuente.data || fuente.data.pago?.updated_at !== p.updated_at ||
-    fuente.data.factura?.uuid_fiscal !== f.uuid_fiscal || fuente.data.emisor !== emisor) throw new Error("REP_BANCO");
+    fuente.data.factura?.uuid_fiscal !== f.uuid_fiscal || fuente.data.emisor !== emisor) throw new Error("REP_ORIGEN");
   return calcularFiscalRep(p, f, emisor, fuente.data, { descargar, intento: actual?.fiscal, soporte: s.soporte });
+}
+
+function responderBloqueo(error: unknown, { s, json }: Entrada) {
+  const diagnostico = error instanceof Error && ["vista", "consultar"].includes(s.sustitucion ?? "")
+    ? diagnosticoRep(error.message, error) : undefined;
+  if (s.sustitucion === "vista" && !s.propuestaMcp && error instanceof Error && error.message === "REP_TASA") {
+    return json({ error: "REP_TASA", message: mensajeFiscalRep(error.message), diagnostico }, 409);
+  }
+  return json({ error: "sustitucion_rep", message: errorSustitucion(error, s), diagnostico }, 409);
 }
 
 export async function sustituirRep(entrada: Entrada) {
@@ -170,7 +180,7 @@ export async function sustituirRep(entrada: Entrada) {
     const actual = await db.from(tabla).select(columnas).eq("organization_id", org).eq("pago_id", id)
       .eq("original", p.uuid_rep).neq("fase", "sin_timbre").maybeSingle();
     if (actual.error) return detener("No pudimos consultar el historial. Actualiza antes de continuar.");
-    const datos = await diagnostico(entrada, sdk.facturapiOrgId, p, f, actual.data);
+    const datos = await cotejarFuentes(entrada, sdk.facturapiOrgId, p, f, actual.data);
     const { propuesta, revision, fiscal } = datos;
     if (s.propuestaMcp !== undefined && !await validarPropuestaMcp(db, p, revision, s.propuestaMcp, actual.data)) {
       return detener("Propuesta vencida o modificada. Vuelve a revisar el cobro desde LibreCarga.");
@@ -183,11 +193,11 @@ export async function sustituirRep(entrada: Entrada) {
       const comparativoMxn = await compararMxn({ ...datos, org, sdk, ruta: f.factura_xml_backup_path });
       return json({ ...vista, comparativoMxn });
     }
-    return json({ ...vista, pendiente: vista.fase === "emitiendo" ? cotejo.aviso : undefined });
+    const diagnostico = vista.fase === "bloqueada" ? diagnosticoRep("REP_BANCO")
+      : vista.fase === "coincide" ? diagnosticoRep("REP_COINCIDE")
+      : vista.fase === "preparada" ? undefined : diagnosticoSeguimiento(vista.fase, true);
+    return json({ ...vista, diagnostico, pendiente: vista.fase === "emitiendo" ? cotejo.aviso : undefined });
   } catch (error) {
-    if (s.sustitucion === "vista" && !s.propuestaMcp && error instanceof Error && error.message === "REP_TASA") {
-      return json({ error: "REP_TASA", message: mensajeFiscalRep(error.message) }, 409);
-    }
-    return detener(errorSustitucion(error, s));
+    return responderBloqueo(error, entrada);
   }
 }

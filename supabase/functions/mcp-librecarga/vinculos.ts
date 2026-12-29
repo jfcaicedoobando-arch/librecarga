@@ -15,7 +15,7 @@ const solicitud = {
 
 export const herramientaVinculos = {
   name: "lc_preparar_vinculos",
-  description: "Prepara vínculos con movimientos ya registrados para revisión humana. Usa exactos para coincidencias únicas de importe completo. Usa remesa para asignar importes positivos a saldos de una misma línea. Devuelve el enlace de aprobación en LibreCarga.",
+  description: "Prepara hasta 10 vínculos para revisión humana. Usa exactos para coincidencias únicas completas y remesa para asignar importes positivos a una misma línea. Completa primero el aviso requerido en LibreCarga. No fracciones grupos. Conserva el id para consultar el acuse.",
   action: "preparar",
   proposalAction: "vinculos",
   schema: z.strictObject({

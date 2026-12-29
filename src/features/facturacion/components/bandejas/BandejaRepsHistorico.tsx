@@ -4,7 +4,6 @@
  * buscador y descarga de PDF/XML; sin acciones de timbrado ni cancelación.
  */
 import { useCallback, useMemo, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { FileCheck2, FileDown, FileCode, SearchX } from "lucide-react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Button } from "@/components/ui/button";
@@ -97,8 +96,7 @@ function BandejaRepsHistoricoContenido({ organizationId }: { organizationId: str
       counter={contador}
     >
       {sustituto}
-      {mostrarTabla && <Card>
-        <CardContent className="p-0">
+      {mostrarTabla && <div className="lc-ledger">
           <ResponsiveDataTable
             columns={columns}
             data={paged.isStaleView ? [] : paged.rows}
@@ -151,8 +149,7 @@ function BandejaRepsHistoricoContenido({ organizationId }: { organizationId: str
               </div>
             )}
           />
-        </CardContent>
-      </Card>}
+        </div>}
     </BandejaShell>
   );
 }

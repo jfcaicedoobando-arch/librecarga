@@ -2,7 +2,6 @@
  * Bandeja "Por timbrar": borradores creados en el sistema pendientes de FacturApi.
  * Estados unificados vía `<BandejaShell />` (loading + empty + error).
  */
-import { Card, CardContent } from "@/components/ui/card";
 import { Stamp } from "lucide-react";
 import { FilteredListEmptyState } from "@/components/empty/FilteredListEmptyState";
 import { defineColumns } from "@/components/shared/DataTable";
@@ -72,8 +71,7 @@ export function BandejaPorTimbrar() {
       onClearAll={paged.resetAll}
       counter={<>Mostrando <strong className="text-foreground">{paged.filteredCount}</strong> de {totalCount} borradores</>}
     >
-      <Card>
-        <CardContent className="p-0">
+      <div className="lc-ledger">
           <ResponsiveDataTable
             columns={columns}
             data={paged.rows}
@@ -108,8 +106,7 @@ export function BandejaPorTimbrar() {
               </div>
             )}
           />
-        </CardContent>
-      </Card>
+        </div>
     </BandejaShell>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/formatters";
@@ -146,16 +146,16 @@ export function CfdiExterno(props: Props) {
       setPendiente(false);
     }
   };
-  return <Card>
-    <CardHeader>
-      <CardTitle>ERP anterior · {ingreso ? "CFDI externo verificado" : "XML por verificar"}</CardTitle>
-    </CardHeader>
-    <CardContent className="space-y-3 text-body">
+  return <section className="lc-section space-y-3">
+    <header>
+      <SectionHeading className="[&_h2>span]:whitespace-normal">ERP anterior · {ingreso ? "CFDI externo verificado" : "XML por verificar"}</SectionHeading>
+    </header>
+    <div className="space-y-3 text-body">
       <p className="text-muted-foreground">La vigencia requiere verificación manual ante el SAT.</p>
       {propuesta && <p>Bonificación propuesta de {formatCurrency(propuesta.diferencia, propuesta.moneda)} · {propuesta.motivo}.
         La propuesta no liquida el saldo.</p>}
       <fieldset disabled={pendiente} className="min-w-0 space-y-3">
-        {documentos.map(d => <div key={d.id} className="space-y-2 rounded-md border p-3">
+        {documentos.map(d => <div key={d.id} className="space-y-2 border-b py-3 last:border-0">
           <ResumenXml datos={d.resumen} />
           <p className="text-muted-foreground">{d.fuente} · Cotejo del {d.desde} al {d.corte}</p>
           {d.pendientes && <p>Faltan comprobantes por vincular. Vuelve a cotejar el ingreso cuando estén completos.</p>}
@@ -166,6 +166,6 @@ export function CfdiExterno(props: Props) {
       </fieldset>
       {pendiente && <p role="status">Revisando expediente…</p>}
       {error && <p role="alert" className="text-destructive">{error}</p>}
-    </CardContent>
-  </Card>;
+    </div>
+  </section>;
 }

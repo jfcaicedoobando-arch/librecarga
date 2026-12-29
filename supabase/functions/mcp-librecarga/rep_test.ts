@@ -93,6 +93,14 @@ for (const oauth of [true, false]) {
   });
 }
 
+Deno.test("si ya coincide no propone otra emisión y enlaza al cobro", async () => {
+  const c = cliente(true, false, datos, fuente.replaceAll("23144.70", "23141.03"));
+  const r = await c.llamar(ver, args);
+  assertEquals([r.puedePreparar, r.bloqueo, r.diagnostico.codigo], [false, "MCP_REP_COINCIDE", "REP_COINCIDE"]);
+  assertEquals(r.cobro, base + "/facturacion/" + f.uuid_fiscal + "?tab=cobros#cobro-" + id);
+  assertEquals(c.propuestas, []);
+});
+
 Deno.test("un cambio de banco o XML invalida la revisión y los datos incompletos fallan cerrados", async () => {
   const { revision } = await cliente().llamar(ver, args);
   for (const c of [cliente(true,false,{...datos,versionBanco:"c".repeat(64)}),

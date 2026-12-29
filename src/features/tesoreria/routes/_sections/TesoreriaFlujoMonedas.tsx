@@ -3,7 +3,6 @@
  */
 import { Table, TableBody, TableHeader, TableCell } from "@/components/ui/table";
 import { DetailTableHead, DetailTableRow } from "@/components/shared/DetailTable";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { cn } from "@/lib/utils";
@@ -27,18 +26,16 @@ export function TesoreriaFlujoMonedas({ flujo }: Props) {
   }));
 
   return (
-    <Card className="min-w-0">
-      <CardHeader>
-        <CardTitle>Flujo esperado 30 días por moneda</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ul className="space-y-2 md:hidden">
+    <section className="lc-ledger min-w-0">
+      <header className="mb-3">
+        <SectionHeading>Flujo esperado 30 días por moneda</SectionHeading>
+      </header>
+      <div>
+        <ul className="divide-y md:hidden">
           {renglones.map(({ moneda, cobrar, pagar, neto, netoColor }) => (
-            <li key={moneda}>
-              <Card>
-                <CardContent className="space-y-2 p-3">
+            <li key={moneda} className="space-y-2 py-3">
                   <SectionHeading as="h3" variant="subsection">{moneda}</SectionHeading>
-                  <dl className="break-words text-body tabular-nums">
+                  <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-body tabular-nums [&>dd]:text-right">
                     <dt className="text-muted-foreground">Neto</dt>
                     <dd className={cn("font-semibold", netoColor)}>{neto}</dd>
                     <dt className="text-muted-foreground">Por cobrar</dt>
@@ -46,8 +43,6 @@ export function TesoreriaFlujoMonedas({ flujo }: Props) {
                     <dt className="text-muted-foreground">Por pagar</dt>
                     <dd className="text-warning">{pagar}</dd>
                   </dl>
-                </CardContent>
-              </Card>
             </li>
           ))}
         </ul>
@@ -78,7 +73,7 @@ export function TesoreriaFlujoMonedas({ flujo }: Props) {
           </div>
           <HorizontalScrollFades overflowing={overflowing} atStart={atStart} atEnd={atEnd} />
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

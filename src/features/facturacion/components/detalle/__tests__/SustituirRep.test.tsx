@@ -29,6 +29,16 @@ describe("Sustituir REP", () => {
   beforeEach(() => { invoke.mockReset(); invalidar.mockReset(); });
   afterEach(() => { vi.unstubAllGlobals(); });
 
+  it("Escape cierra la revisión sin confirmar ni ejecutar el timbrado", async () => {
+    invoke.mockResolvedValueOnce(respuesta("preparada"));
+    await abrir();
+    fireEvent.click(await screen.findByRole("checkbox"));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "Más acciones del pago" })).toBeVisible();
+    expect(invoke).toHaveBeenCalledOnce();
+  });
+
   it("sin folio identifica el documento una sola vez", () => {
     expect(nombreRep("")).toBe("REP");
     expect(nombreRep("P21")).toBe("REP P21");
@@ -96,6 +106,13 @@ describe("Sustituir REP", () => {
       { ...base, sustitucion: "cancelar", confirmar: true, revision: "r1", sustituto: "NUEVO" },
       { ...base, sustitucion: "consultar" },
     ]);
+    invoke.mockResolvedValueOnce({ error: new Error("Acuse no verificable") });
+    fireEvent.click(screen.getByRole("button", { name: "Ver historial" }));
+    expect(await screen.findByText(/No se pudo verificar el historial/)).toBeVisible();
+    expect(invoke.mock.calls[4][1].body).toEqual({ pago_id: "cobro", uuid_actual: "NUEVO", sustitucion: "historial" });
+    fireEvent.click(screen.getByText("Cerrar", { selector: "button" }));
+    expect(await screen.findByText(/Sustitución completada/)).toBeVisible();
+    expect(invoke).toHaveBeenCalledTimes(5);
     fireEvent.click(screen.getByText("Cerrar", { selector: "button" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });

@@ -11,7 +11,8 @@ interface Props { id: string; uuid: string; cerrar: () => void }
 function Datos({ registro, uuid }: { registro: RegistroRep; uuid: string }) {
   const f = registro.fiscal;
   const decimal = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 6 });
-  return <div className="space-y-3 text-body-sm">
+  return <div className="lc-finance lc-comparison space-y-3 text-body-sm">
+    <p role="status" className="text-section">{registro.acuseVerificado ? "Sustitución completada · Acuse verificado" : "Acuse por verificar"}</p>
     <dl className="space-y-1 break-all">
       <dt className="text-muted-foreground">UUID original cancelado</dt><dd>{registro.original}</dd>
       <dt className="text-muted-foreground">UUID vigente</dt><dd>{uuid}</dd>
@@ -19,7 +20,7 @@ function Datos({ registro, uuid }: { registro: RegistroRep; uuid: string }) {
     <p>Sustitución completada el {formatDate(registro.cerrado)}</p>
     <p className="text-muted-foreground">{sinFechaFiscal}. La fecha de cierre corresponde al trámite.</p>
     {registro.acuseVerificado && <p>Acuse de cancelación verificado en el historial.</p>}
-    {f ? <div className="space-y-1 rounded-lg border p-3 tabular-nums">
+    {f ? <div className="lc-section space-y-1 tabular-nums">
       <p className="font-medium">REP vigente · Pago del {formatDate(f.fecha)}</p>
       <p>Tipo de cambio fiscal · {decimal(f.tipoCambio)} MXN por USD</p>
       <p>IVA trasladado · {decimal(f.iva)} USD · {formatCurrency(f.ivaMxn, "MXN")}</p>

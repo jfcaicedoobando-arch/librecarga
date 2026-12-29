@@ -3,7 +3,6 @@
  * Reusa los hooks de lectura/mutación y el cálculo compartido de saldo.
  */
 import { useCallback, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { usePagosFactura, useEliminarPagoFactura } from "@/features/facturacion/hooks";
@@ -111,9 +110,11 @@ export function FacturaPagosSection({
 
   return (
     <>
-      <Card>
-        <FacturaPagosHeader hayPagos={saldoDisponible && hayPagos && !esEstadoSinSaldo(estadoFactura)} liquidada={resumen.liquidada} />
-        <CardContent className="space-y-3">
+      <section className="lc-section space-y-3">
+        <FacturaPagosHeader hayPagos={saldoDisponible && hayPagos && !esEstadoSinSaldo(estadoFactura)}
+          liquidada={resumen.liquidada} pagada={estadoFactura === "Pagada"} />
+        <div className="space-y-3">
+          {saldoDisponible && <ResumenPagos resumen={resumen} moneda={moneda} conNotas={notasAplicadas.length > 0} />}
           {saldoDisponible && inconsistente && <FacturaEstadoInconsistenteAlert estadoFactura={estadoFactura} />}
           {lecturaFallida ? (
             <ErrorStateInline
@@ -138,9 +139,8 @@ export function FacturaPagosSection({
               onPreviewRep={abrirPreview}
             />
           )}
-          {saldoDisponible && <ResumenPagos resumen={resumen} moneda={moneda} conNotas={notasAplicadas.length > 0} />}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       <ConfirmActionDialog
         open={!!pagoAEliminar}

@@ -2,7 +2,6 @@ import { useEstadoCuenta } from "../hooks/useEstadoCuenta";
 import type { useAlcanceAuxiliar } from "../hooks/useAlcanceAuxiliar";
 import type { NaturalezaAuxiliar } from "../domain/alcanceConciliacion";
 import type { EstadoFiltroAuxiliar } from "../domain/conciliacionPago";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { formatCurrency } from "@/lib/formatters/numbers";
@@ -55,7 +54,7 @@ function Tarjeta({ it, seleccion }: { it: Item; seleccion: Props["seleccion"] })
   if (!seleccion) return <div>{contenido}</div>;
   const activa = it.estado === seleccion.estado && (it.sentido ?? "ambos") === seleccion.sentido;
   return <button type="button" aria-label={it.label + " " + it.valor} aria-pressed={activa}
-    className="rounded-md border p-2 text-left hover:bg-muted focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-muted"
+    className="border-l-2 border-transparent p-2 text-left hover:bg-muted focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-muted"
     onClick={() => seleccion.filtrar(it.estado, it.sentido)}>{contenido}</button>;
 }
 
@@ -83,8 +82,7 @@ export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, 
     : [];
 
   return (
-    <Card>
-      <CardContent density="compact" className="space-y-4">
+    <section className="lc-workspace space-y-4" aria-label="Saldos y filtros del auxiliar">
         <div className="grid gap-3 border-b pb-3 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <p className="text-body-sm text-muted-foreground">Saldo actual del auxiliar · Desde el saldo inicial</p>
@@ -101,13 +99,12 @@ export function ResumenConciliacionCards({ resumen, moneda, isLoading, isError, 
             {cierrePdf.lineas != null && <p className="text-body-sm">{cierrePdf.lineas} líneas del PDF verificado</p>}
           </div>}
         </div>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4" aria-busy={isLoading}>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2" aria-busy={isLoading}>
           {isLoading || !resumen
             ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
             : items.map(it => <Tarjeta key={it.label} it={it} seleccion={seleccion} />)}
         </div>
-      </CardContent>
-    </Card>
+    </section>
   );
 }
 

@@ -28,11 +28,13 @@ import { TesoreriaTcAvisos } from "./_sections/TesoreriaTcAvisos";
 import { TipoCambioFallbackBanner } from "@/features/catalogos";
 import { useExchangeRates } from "@/features/catalogos/hooks";
 
+const pendientesVisibles = (valor?: number | null) => valor != null && valor > 0 ? valor : null;
+
 export default function Tesoreria() {
   useDocumentTitle("Tesorería");
   const { data, isLoading, isError, refetch } = useResumenTesoreria();
   const pendientesQ = useMovimientosPendientes();
-  const pendientes = pendientesQ.data ?? 0;
+  const pendientes = pendientesVisibles(pendientesQ.data);
   const hoy = todayLocalISO();
   // EC-10: `esFallback` es la única señal que distingue TC oficial de respaldo.
   const { data: rates } = useExchangeRates();
@@ -51,7 +53,7 @@ export default function Tesoreria() {
   };
 
   return (
-    <PageContainer>
+    <PageContainer finance>
       <PageHeader
         title="Tesorería"
         description={`Saldo bancario, cartera y flujo esperado · saldos al ${formatFechaEs(hoy, { day: "2-digit", month: "2-digit", year: "numeric" })}`}
@@ -69,7 +71,7 @@ export default function Tesoreria() {
             <Button asChild>
               <Link to={ROUTES.TESORERIA_CONCILIACION}>
                 Conciliación
-                {pendientes > 0 ? (
+                {pendientes ? (
                   <Badge variant="warning" className="ml-2">{pendientes}</Badge>
                 ) : null}
                 <ArrowRight className="ml-2 size-4" />
@@ -102,7 +104,8 @@ export default function Tesoreria() {
             />
 
 
-            {pendientes > 0 && (
+            {pendientesQ.isError && <p role="alert">Movimientos pendientes por verificar.</p>}
+            {pendientes && (
               <Alert variant="warning">
                 <AlertTriangle className="size-4" aria-hidden />
                 <AlertDescription className="flex flex-wrap items-center gap-2">
@@ -131,12 +134,12 @@ export default function Tesoreria() {
               </Alert>
             ) : null}
 
-            <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_34rem]">
+            <div className="lc-workspace grid gap-6 2xl:grid-cols-[minmax(0,1fr)_34rem]">
               <TesoreriaFlujoChart />
               <TesoreriaFlujoMonedas flujo={data.flujo} />
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="lc-workspace grid gap-6 md:grid-cols-2">
               <TesoreriaTopCartera
                 titulo="Top 5 deudores por moneda (vencidos)"
                 items={data.top_deudores}

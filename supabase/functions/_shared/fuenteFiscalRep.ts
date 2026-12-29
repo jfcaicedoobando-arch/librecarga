@@ -11,7 +11,8 @@ const sumas = z.object({ pagosPrevios: z.number().nonnegative(), numeroPagosPrev
 const fuente = z.object({
   versionBanco: huella, versionFuente: huella, conciliado: z.boolean(), fechaDisputada: z.boolean(),
   ...sumas.shape, factura: z.object({ factura_xml_backup_path: z.string().nullable(),
-    total: z.number().positive(), fecha_emision: z.string().transform(v => v.slice(0, 10)).pipe(fecha) }),
+    // Un dato ausente llega como null al cotejo y bloquea la operación con el resto de las fechas verificadas.
+    total: z.number().positive(), fecha_emision: z.string().transform(v => v.slice(0, 10)).pipe(fecha).nullable().catch(null) }),
   dof: z.object({ fecha, fecha_publicacion_usd: fecha.nullish(), usd_mxn: z.number() }).nullable(),
 });
 const guardada = z.object({
@@ -91,7 +92,7 @@ export function publicarVistaRep(v: Propuesta["vista"]) {
 
 const mensajes: Record<string, string> = {
   REP_ACTIVO: "Ya existe una propuesta o sustitución. Consulta el estado y continúa desde el cobro en LibreCarga.",
-  REP_ORIGEN: "No se pudo cotejar el REP en esta cuenta. Verifica el UUID y los XML en Facturación y solicita aclarar la cuenta y la fecha en Tesorería. Conserva el cobro existente.",
+  REP_ORIGEN: "No se pudo verificar el origen del cobro en esta cuenta. Revisa la apertura y el periodo en Tesorería. Conserva el cobro existente.",
   REP_VERSION: "Cambió la revisión. Obtén otra vista previa antes de preparar.",
   REP_COINCIDE: "No se detectaron diferencias que justifiquen sustituir este REP.",
   REP_TASA: "Falta una tasa respaldada para la fecha de pago. Revisa el catálogo DOF o captura el tipo de cambio y la referencia de soporte.",

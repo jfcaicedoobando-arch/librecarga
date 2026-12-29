@@ -1,13 +1,4 @@
-/**
- * Card superior del módulo Facturación: 5 KPIs ejecutivos + mini
- * tendencia de 6 meses (facturado vs cobrado en MXN).
- *
- * v13.95.0 — quitamos el KPI duplicado "Por facturar" (ya vive en la alerta
- * de Hueco de Facturación) y lo reemplazamos por "Por timbrar (#)". La
- * tendencia ahora pone los meses debajo de las barras (legible) y muestra
- * "Sin datos" cuando una serie es 0 en todo el rango.
- */
-import { Card, CardContent } from "@/components/ui/card";
+import type { BandejaId } from "./bandejas/BandejaTabs";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { formatCurrency, formatCurrencyCompact, formatFechaEs } from "@/lib/formatters";
@@ -89,7 +80,9 @@ function BannerErrorKpis({ dashError, cobError, onRetry }: {
   );
 }
 
-function ListasProformasKpi() {
+interface ResumenProps { onSelect?: (id: BandejaId) => void }
+const indicador = "border-0 bg-transparent shadow-none rounded-none hover:shadow-none hover:bg-muted/40";
+function ListasProformasKpi({ onSelect }: ResumenProps) {
   const consultaProformas = useProformasListasCount();
   const proformasListas = consultaProformas.isError ? undefined : consultaProformas.data;
   const listasVariant = (proformasListas ?? 0) > 0 ? "warning" : "default";
@@ -97,7 +90,8 @@ function ListasProformasKpi() {
   return (
     <div className="space-y-2">
       <KpiCard
-        label="Listas para facturar"
+        label="Listas para facturar" className={indicador}
+        onClick={onSelect && (() => onSelect("proformas-listas"))}
         value={listasValue}
         variant={listasVariant}
         valueTooltip="Proformas aceptadas por el cliente y sin factura emitida — listas para timbrar. Se convierten desde la bandeja 'Proformas listas'."
@@ -114,7 +108,7 @@ function ListasProformasKpi() {
   );
 }
 
-export function DashboardEjecutivoFacturacion() {
+export function DashboardEjecutivoFacturacion({ onSelect }: ResumenProps) {
   const dash = useDashboardEjecutivoFacturacion();
   const cobranza = useCobranzaKpis();
   const cobranzaFilas = useCobranzaFilas();
@@ -148,39 +142,38 @@ export function DashboardEjecutivoFacturacion() {
           if (cobError) void cobranza.refetch();
         }}
       />
-      {/* 5 KPIs ejecutivos con la card canónica del UI kit. */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-        <ListasProformasKpi />
-        <KpiCard label={facturado.label} value={facturadoMes} variant={facturadoVariant} valueTooltip={facturado.hint} />
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-5">
+        <ListasProformasKpi onSelect={onSelect} />
+        <KpiCard className={indicador} label={facturado.label} value={facturadoMes} variant={facturadoVariant} valueTooltip={facturado.hint} />
         <KpiCard
           label={`Cobrado en ${mes}`}
-          value={cobradoMes}
+          className={indicador} value={cobradoMes}
           variant="success"
           valueTooltip="Pagos aplicados a facturas durante el mes en curso, en MXN equivalente. Un cero significa que aún no se registran cobros este mes."
         />
         <KpiCard
-          label="Saldo por cobrar"
+          label="Saldo por cobrar" className={indicador}
+          onClick={onSelect && (() => onSelect("por-cobrar"))}
           value={porCobrar}
           sublabel={subDivisasPorCobrar}
           valueTooltip="Saldo total pendiente de cobro de todas las facturas vivas (no sólo del mes en curso). Las facturas en USD y EUR se muestran aparte para no mezclar monedas sin tipo de cambio."
         />
-        <KpiCard label={labelVencido} value={vencido} sublabel={subDivisasVencido} variant="destructive" />
+        <KpiCard label={labelVencido} className={indicador}
+          onClick={onSelect && (() => onSelect("vencidas"))} value={vencido} sublabel={subDivisasVencido} variant="destructive" />
       </div>
 
       {tendencia.some((t) => t.facturado_mxn !== 0 || t.cobrado_mxn !== 0) && (
-        <Card>
-          <CardContent className="p-3">
-            <details>
-              <summary className="cursor-pointer rounded-sm flex min-h-11 items-center md:min-h-0 text-body-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-                Tendencia · Últimos 6 meses (MXN)
-              </summary>
-              <div className="mt-3 flex flex-col items-start gap-6 sm:flex-row">
-                <MiniSerie titulo="Facturado" data={facturadoArr} meses={meses} colorClass="bg-primary/70" />
-                <MiniSerie titulo="Cobrado" data={cobradoArr} meses={meses} colorClass="bg-success/70" />
-              </div>
-            </details>
-          </CardContent>
-        </Card>
+        <div className="lc-section">
+          <details>
+            <summary className="cursor-pointer rounded-sm flex min-h-11 items-center md:min-h-0 text-body-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+              Tendencia · Últimos 6 meses (MXN)
+            </summary>
+            <div className="mt-3 flex flex-col items-start gap-6 sm:flex-row">
+              <MiniSerie titulo="Facturado" data={facturadoArr} meses={meses} colorClass="bg-primary/70" />
+              <MiniSerie titulo="Cobrado" data={cobradoArr} meses={meses} colorClass="bg-success/70" />
+            </div>
+          </details>
+        </div>
       )}
     </div>
   );

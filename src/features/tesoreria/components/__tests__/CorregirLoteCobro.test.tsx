@@ -41,7 +41,8 @@ const linea: Linea = {
 };
 const m = { id: "m", fecha, concepto: "Lote", importe: 628.50, aplicado: 0, referencia: "lab", version: "v1" };
 const datos: Bandeja = {
-  moneda: "USD", cierre: null, filas: [linea], movimientos: [m, { ...m, id: "aj", concepto: "Redondeo", importe: -0.5 }],
+  moneda: "USD", cierre: null, filas: [linea], movimientos: [m, { ...m, id: "aj", concepto: "Redondeo", importe: -0.5,
+    estadoConciliacion: "Ignorado", ajusteElegible: true }],
 };
 const vista = {
   estado: "propuesta", version: "a".repeat(64), antes: 628.50, despues: 628, diferencia: 0.50, cartera: 0,
@@ -137,6 +138,16 @@ it("bloquea la confirmación sin soporte o cotejo y reinicia la vista al editar"
   elegir(1, "nc");
   expect(screen.queryByText(/Vista previa/)).toBeNull();
 });
+it("permite quitar el ajuste especial y no ofrece un ignorado ordinario de igual importe", () => {
+  mostrar({ ...datos, movimientos: [...datos.movimientos, { ...datos.movimientos[1], id: "ordinario",
+    concepto: "No elegible", ajusteElegible: false }] });
+  preparar();
+  expect(screen.queryByText(/No elegible/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Quitar ajuste" }));
+  expect(screen.getAllByRole("combobox")[2]).toHaveValue("");
+  expect(h.rpc).not.toHaveBeenCalled();
+});
+
 it("mantiene en aclaración sin solicitar corrección", () => {
   mostrar();
   preparar("aclaracion");

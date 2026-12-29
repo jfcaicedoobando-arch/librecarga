@@ -8,7 +8,6 @@ import { SlidersHorizontal } from "lucide-react";
 import SearchInput from "@/components/shared/SearchInput";
 import { Button } from "@/components/ui/button";
 import { badgeVariants } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
 import {
@@ -64,8 +63,7 @@ export function LibroPagosToolbar({
     </>
   );
   return (
-    <Card>
-      <CardContent density="compact" className="grid grid-cols-2 items-end gap-3 short:gap-2 lg:grid-cols-12">
+    <div className="lc-workspace grid grid-cols-2 items-end gap-3 short:gap-2 lg:grid-cols-12">
         <div className="col-span-2 min-w-0 sm:col-span-1 lg:col-span-3">
           <Label htmlFor={`${idRango}-desde`} className="mb-1 block text-body-sm font-normal text-muted-foreground">Desde</Label>
           <DatePickerMx
@@ -127,8 +125,7 @@ export function LibroPagosToolbar({
             aria-label="Buscar pagos por contraparte, folio o referencia"
           />
         </div>
-      </CardContent>
-    </Card>
+    </div>
   );
 }
 

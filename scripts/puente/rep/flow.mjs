@@ -111,7 +111,7 @@ export async function escenario({a,lc,lp,browser,pac,report},modo,canal,semilla)
       if(modo==="perdida"||modo==="ajeno"){
         await b.dialog.getByText(/Falta confirmar el timbrado/).waitFor();
         await b.page.reload({waitUntil:"domcontentloaded"});
-        await b.ver();
+        await b.ver(true);
         await actualizar();
       }
       if(modo==="ajeno"){

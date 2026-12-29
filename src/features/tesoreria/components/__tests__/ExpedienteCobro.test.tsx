@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
@@ -31,7 +32,8 @@ const datos = {
 };
 const vacio = { ...datos, historial: [], correcciones: [] };
 function Panel({ editable = true, seleccion = partidas }) {
-  const panel = useSoporteDeposito("c", linea, motivo, editable, true);
+  const [nota, anotar] = useState(motivo);
+  const panel = useSoporteDeposito("c", linea, nota, editable, anotar);
   return <>{panel.lectura}{panel.props.expediente?.(seleccion)}
     {panel.props.soportePendiente?.(seleccion) && <p>Falta aviso</p>}</>;
 }
@@ -42,6 +44,25 @@ function mostrar(editable = true, seleccion = partidas) {
   fireEvent.click(screen.getByRole("button", { name: /Expediente del depósito/ }));
 }
 beforeEach(() => { rpc.mockReset(); });
+
+it("conserva el archivo al corregir la justificación y pide un cotejo nuevo", async () => {
+  rpc.mockResolvedValue({ data: vacio });
+  mostrar();
+  const archivo = await screen.findByLabelText(/Aviso y desglose/);
+  fireEvent.change(archivo, { target: { files: [pdf] } });
+  const cotejo = screen.getByLabelText(/Cotejé el ordenante/);
+  fireEvent.click(cotejo);
+  const nota = screen.getByLabelText(/Justificación del aviso/);
+  fireEvent.change(nota, { target: { value: "" } });
+  expect(cotejo).not.toBeChecked();
+  expect(screen.getByText(/Completa la justificación/)).toBeVisible();
+  fireEvent.change(nota, { target: { value: "Corrección por correo" } });
+  expect(screen.getByText("aviso.pdf")).toBeVisible();
+  const boton = screen.getByRole("button", { name: "Guardar expediente" });
+  expect(boton).toBeDisabled();
+  fireEvent.click(cotejo);
+  expect(boton).toBeEnabled();
+});
 
 it("exige revisión expresa y guarda el aviso sin confirmar el cobro", async () => {
   rpc.mockResolvedValueOnce({ data: vacio }).mockResolvedValueOnce({ data: { ok: true } }).mockResolvedValue({ data: datos });
@@ -67,7 +88,7 @@ it("recupera una versión anterior sólo para lectura y descarga con sesión vig
   const crear = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:aviso");
   mostrar(false);
   fireEvent.click(await screen.findByText(/Versión anterior/));
-  expect(screen.getByRole("link", { name: "F-1" })).toHaveAttribute("href", "/facturacion/f1");
+  expect(screen.getByRole("link", { name: "F-1" })).toHaveAttribute("href", "/facturacion/f1?tab=cobros#cobro-p1");
   expect(screen.queryByText("Guardar expediente")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Descargar aviso" }));
   await waitFor(() => expect(click).toHaveBeenCalledOnce());

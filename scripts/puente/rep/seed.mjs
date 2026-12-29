@@ -59,7 +59,7 @@ export async function sembrar(c, actor) {
     SET LOCAL ROLE postgres;
     SELECT set_config('request.jwt.claims','{"sub":"${actor}","role":"authenticated"}',true);
     INSERT INTO public.clientes(id,organization_id,nombre,email)
-      VALUES('${c.cliente}','${org}','PRUEBA','cl-${c.cliente}@example.test');
+      VALUES('${c.cliente}','${org}','PRUEBA','cl-${c.cliente}@example.test') ON CONFLICT (id) DO NOTHING;
     INSERT INTO public.cuentas_bancarias(id,organization_id,alias,banco,moneda,saldo_inicial,fecha_saldo_inicial,activa)
       VALUES('${c.banco}','${org}','Cobro ${c.banco.slice(0,8)}','BBVA','USD',0,fecha_negocio_mx()-60,true) ON CONFLICT(id) DO NOTHING;
     INSERT INTO public.facturas(id,organization_id,cliente_id,cliente_nombre,rfc_cliente,numero,subtotal,iva,total,moneda,
@@ -94,7 +94,7 @@ export async function sembrar(c, actor) {
     INSERT INTO public.banco_evidencias(id,organization_id,cuenta_id,moneda,fecha,referencia,concepto,importe,saldo,
       archivo,huella,ocurrencia,autor,origen) VALUES('${c.linea}','${org}','${c.banco}','USD',${fechaBanco},
       'QA','Cobro de prueba',${c.deposito??c.monto},${c.deposito??c.monto},'qa.csv','${c.linea}',1,'${actor}','${c.linea}');`}
-    ${pagado?`INSERT INTO public.banco_aplicaciones(evidencia_id,movimiento_id,importe,motivo,autor,solicitud)
+    ${pagado && !c.sinVinculo?`INSERT INTO public.banco_aplicaciones(evidencia_id,movimiento_id,importe,motivo,autor,solicitud)
       VALUES('${c.linea}','${c.movimiento}',${c.monto},'Evidencia histórica del laboratorio','${actor}',gen_random_uuid());`:""}
     COMMIT;`);
   sql("lp",`BEGIN;

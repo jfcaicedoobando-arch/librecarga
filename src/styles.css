@@ -1,6 +1,7 @@
 /* Fuente Inter cargada en index.html vía <link rel="stylesheet"> con display=swap. */
 @import "./styles.dark.css";
 @import "./styles.base.css";
+@import "./styles.finance.css";
 
 @layer base {
   :root {

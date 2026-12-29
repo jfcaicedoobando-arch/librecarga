@@ -17,6 +17,8 @@ node scripts/puente/browser/apps.mjs --build lc
 bun --no-env-file scripts/puente/rep/bundle.mjs
 node scripts/puente/rep/run.mjs
 node scripts/puente/rep/run.mjs --cohorte
+node scripts/puente/rep/run.mjs --previa
+node scripts/puente/rep/run.mjs --remesas
 ```
 
 Mantén desactivados los servicios Edge generales y las tareas programadas. Los servidores locales de esta suite viven únicamente durante la ejecución. Para repetir un caso individual usa, por ejemplo, `node scripts/puente/rep/run.mjs perdida:mcp`. Cada ejecución importa casos nuevos con identificadores sintéticos.
@@ -26,6 +28,8 @@ Mantén desactivados los servicios Edge generales y las tareas programadas. Los 
 - La semilla prepara un cobro histórico con tasa uno, XML archivado, cuenta bancaria, movimiento y póliza de prueba. Para recrear el estado anterior a las validaciones actuales, la importación desactiva los dos disparadores de alta del pago en una transacción, los restaura y comprueba que ninguno quedó desactivado antes de confirmar. Todas las transiciones posteriores se efectúan por MCP o desde la interfaz.
 - El escenario MCP comprueba que dos preparaciones con la misma clave devuelven una solicitud. La interfaz requiere marcar por separado cada autorización con el teclado. Se contrastan el estado MCP, el historial visible, la relación 04, la cancelación 01 y el acuse.
 - La cohorte reproduce 16 patrones con importes ficticios y una sola cuenta. Incluye remesas de tres y seis cobros, un abono separado del mismo nominal y una discrepancia de fecha que debe impedir cualquier emisión. Las aplicaciones ya existen al empezar esta prueba.
+- `--previa` comprueba el estado anterior al vínculo. Hay 14 bloqueos bancarios (11 con diferencias de IVA), un origen no comprobado y una discrepancia de fecha de factura. Tanto las solicitudes al proveedor simulado como las aplicaciones deben quedar en cero.
+- `--remesas` parte de dos depósitos aún sin aplicar y verifica el rechazo de una preparación sin aviso. Documenta y confirma tres partidas en Chromium. Para seis, guarda el aviso, prepara con MCP y pierde la respuesta tras la decisión humana en el ERP de prueba. Recupera el acuse, verifica las aplicaciones y comprueba la recuperación fiscal por ambos caminos. `--medir` permite obtener sólo las seis medidas del formulario, también sobre la compilación anterior. Cada modo utiliza identificadores nuevos.
 - La suite compara los datos de cada pago, el movimiento, el saldo, las aplicaciones, las comisiones, la cola pausada y la póliza que devuelve el MCP de LibrePaq. No procesa el envío contable ni certifica una aceptación fiscal real.
 
 En `test-results/puente-browser/rep` quedan `resultado.json`, `cohorte.json` y capturas de datos sintéticos. El marcador `ok` requiere que las aserciones pasen y `salidas` permanezca en cero.

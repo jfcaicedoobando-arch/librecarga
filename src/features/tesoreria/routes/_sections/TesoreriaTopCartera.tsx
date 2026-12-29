@@ -4,7 +4,6 @@
  */
 import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { agingTextClass } from "@/features/tesoreria/domain/agingTone";
@@ -40,11 +39,11 @@ export function TesoreriaTopCartera({
   const monedas = [...new Set(items.map((item) => item.moneda))].sort();
   const montoClass = tono === "cobrar" ? "text-destructive" : "text-warning";
   return (
-    <Card className="flex flex-col">
-      <CardHeader>
-        <CardTitle>{titulo}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col">
+    <section className="lc-ledger flex flex-col">
+      <header className="mb-3">
+        <SectionHeading>{titulo}</SectionHeading>
+      </header>
+      <div className="flex flex-1 flex-col">
         {items.length === 0 ? (
           <EmptyStateInline density="compact" icon={Wallet} message={vacio} />
         ) : (
@@ -59,7 +58,7 @@ export function TesoreriaTopCartera({
                 className="flex items-center justify-between border-b pb-1.5 last:border-0"
               >
                 <Hint label={d.nombre}><span className="flex-1 truncate">{d.nombre}</span></Hint>
-                <span className={cn("ml-2 font-medium tabular-nums", montoClass)}>
+                <span className={cn("ml-2 whitespace-nowrap font-medium tabular-nums", montoClass)}>
                   {formatCurrency(d.saldo, d.moneda)}
                 </span>
                 <span className={cn("ml-2 w-14 text-right text-body-sm font-medium tabular-nums", agingTextClass(d.dias))}>
@@ -88,7 +87,7 @@ export function TesoreriaTopCartera({
             {verTodoLabel} <ArrowRight className="h-3 w-3" />
           </Link>
         </div>}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

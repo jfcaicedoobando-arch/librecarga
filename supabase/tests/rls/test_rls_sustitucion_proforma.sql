@@ -1,5 +1,7 @@
 -- Sustitución de una conversión de proforma. Sólo datos sintéticos.
 BEGIN;
+-- Los cobros usan la fecha de negocio de México, incluso cuando en UTC ya es mañana.
+SET LOCAL TIME ZONE 'America/Mexico_City';
 \ir _helpers.sql
 
 CREATE FUNCTION pg_temp.rechazar_cobro(factura uuid, divisa public.moneda) RETURNS void

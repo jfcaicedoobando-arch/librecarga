@@ -27,6 +27,7 @@ import { usePermissions } from "@/hooks/shared/usePermissions";
 
 export default function TesoreriaPagosProgramados() {
   useDocumentTitle("Pagos programados");
+  const { canPagarProveedor } = usePermissions();
   const { data = [], isLoading, isError, refetch } = usePagosProgramables();
 
   const [filtro, setFiltro] = useFiltroUrl("mostrar", FILTROS_BANDEJA, "todas");
@@ -86,7 +87,7 @@ export default function TesoreriaPagosProgramados() {
   };
 
   const handleEjecutar = async () => {
-    if (envioEnCursoRef.current || !facturaPago) return;
+    if (!canPagarProveedor || envioEnCursoRef.current || !facturaPago) return;
     const scope = captureAuthOperationScope();
     const clave = claveIntentoPago(facturaPago.id);
     if (!clave || (!pendiente && Object.keys(erroresPagoProgramado(form, facturaPago)).length > 0)) return;
@@ -129,7 +130,6 @@ export default function TesoreriaPagosProgramados() {
     ),
     [navigate, pathname, search],
   );
-  const { canPagarProveedor } = usePermissions();
   const columns = useMemo(
     () => buildPagosProgramadosColumns(abrirDialogoPago, abrirFactura, canPagarProveedor),
     [abrirFactura, canPagarProveedor],
@@ -138,7 +138,7 @@ export default function TesoreriaPagosProgramados() {
   // R-05: la bandeja debe ofrecer reintento si la consulta falla o se cuelga.
   if (isLoading || isError) {
     return (
-      <PageContainer width="wide">
+      <PageContainer finance width="wide">
         <PageHeader title="Pagos programados" description="Bandeja semanal de Tesorería." />
         <LoadingState
           label="Cargando pagos programados…"
@@ -151,7 +151,7 @@ export default function TesoreriaPagosProgramados() {
   }
 
   return (
-    <PageContainer width="wide">
+    <PageContainer finance width="wide">
       <PageHeader
         title="Pagos programados"
         description="Bandeja semanal de Tesorería. Agrupación por fecha programada (o vencimiento)."
@@ -179,10 +179,10 @@ export default function TesoreriaPagosProgramados() {
 
       <PagosProgramadosTablas semanas={semanas} sinFecha={sinFecha} columns={columns}
         onVerTodas={filtro !== "todas" ? () => setFiltro("todas") : undefined}
-        onEjecutarPago={abrirDialogoPago} onAbrirFactura={abrirFactura} />
+        onEjecutarPago={canPagarProveedor ? abrirDialogoPago : undefined} onAbrirFactura={abrirFactura} />
 
       <EjecutarPagoDialog
-        facturaPago={facturaPago}
+        facturaPago={canPagarProveedor ? facturaPago : null}
         onClose={() => { if (!envioEnCursoRef.current) setFacturaPago(null); }}
         cuentasCompatibles={cuentasCompatibles}
         consultaCuentas={consultaCuentas}

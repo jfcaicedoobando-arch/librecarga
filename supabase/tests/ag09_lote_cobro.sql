@@ -77,6 +77,34 @@ BEGIN
   SELECT public.banco_version_linea(e) INTO version_linea FROM public.banco_evidencias e WHERE e.id=linea;
   saldo:=public.saldo_cuenta_bancaria(cuenta);
   IF saldo<>628 THEN RAISE EXCEPTION 'El cargo ignorado debe descontarse del saldo'; END IF;
+  -- La comparación es opcional y no altera los campos de los clientes anteriores.
+  peticion:=jsonb_build_object('cuenta',cuenta,'fecha',fecha_lab,'vista','lote_cobro','lote',lote);
+  vista:=public._mcp_consulta(empresa,peticion);
+  IF vista?'diferenciaBanco' OR (vista->>'diferencia')::numeric IS DISTINCT FROM 0
+    THEN RAISE EXCEPTION 'Asignó una línea de banco implícita'; END IF;
+  peticion:=peticion||jsonb_build_object('statementId',estado,'linea',linea,'version',1);
+  respuesta:=public._mcp_consulta(empresa,peticion);
+  IF respuesta->>'bloqueo' IS DISTINCT FROM vista->>'bloqueo'
+    OR (respuesta->>'diferencia')::numeric IS DISTINCT FROM 0
+    OR (respuesta->>'diferenciaBanco')::numeric IS DISTINCT FROM 0.50
+    OR (respuesta->>'importeBanco')::numeric IS DISTINCT FROM 628
+    OR (respuesta->>'remanenteBanco')::numeric IS DISTINCT FROM 628
+    OR respuesta#>>'{ajustes,0,movimiento}' IS DISTINCT FROM ajuste::text
+    OR respuesta#>>'{ajustes,0,ajusteElegible}' IS DISTINCT FROM 'true'
+    OR respuesta#>>'{ajustes,0,estadoConciliacion}' IS DISTINCT FROM 'Ignorado'
+    THEN RAISE EXCEPTION 'No distingue el cuadre de lote del cotejo bancario'; END IF;
+  BEGIN
+    PERFORM public._mcp_consulta(empresa,peticion-'linea');
+    RAISE EXCEPTION 'Comparó sin renglón elegido';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_DATOS' THEN RAISE; END IF; END;
+  BEGIN
+    PERFORM public._mcp_consulta(empresa,peticion||'{"version":2}');
+    RAISE EXCEPTION 'Comparó con una versión distinta';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_VERSION' THEN RAISE; END IF; END;
+  BEGIN
+    PERFORM public._mcp_consulta(empresa,peticion||jsonb_build_object('linea',gen_random_uuid()));
+    RAISE EXCEPTION 'Comparó con una línea ajena';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   SET LOCAL ROLE authenticated;
   peticion:=jsonb_build_object('accion','previsualizar','cuenta',cuenta,'pago',pago,'ajuste',ajuste,'tratamiento','nc',
     'motivo','Bonificación por diferencia confirmada en el desglose del cliente');

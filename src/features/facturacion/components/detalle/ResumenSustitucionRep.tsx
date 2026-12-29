@@ -13,7 +13,7 @@ function ComparacionImportes({ v }: { v: VistaRep }) {
   const diferencia = sumarMontos([v.recibido, -v.anterior]);
   const sentido = diferencia === 0 ? "Los importes coinciden."
     : diferencia < 0 ? "El cobro es menor que el REP." : "El cobro es mayor que el REP.";
-  return <div className="grid gap-2 rounded-lg border p-3 tabular-nums wrap-anywhere sm:grid-cols-2">
+  return <div className="lc-section grid gap-2 tabular-nums wrap-anywhere sm:grid-cols-2">
     {v.comparativoMxn ? <ComparativoPagoMxn datos={v.comparativoMxn} vista={v} /> : <>
       <div><p className="text-label text-muted-foreground">REP original</p>
         <strong>{formatCurrency(v.anterior, v.moneda)}</strong></div>
@@ -56,22 +56,22 @@ function IdentificadorRep({ tipo, uuid, folio }: { tipo: "original" | "sustituto
 
 export function ComparacionRep({ v }: { v: VistaRep }) {
   return <div className="space-y-2">
-    <p role="status" className="rounded-lg bg-muted p-3 text-body-sm">
+    <p role="status" className="border-l-2 border-primary pl-3 text-body-sm">
       {instruccionRep(v)}
       {v.fase === "emitiendo" && v.pendiente && <strong className="mt-1 block">{v.pendiente}</strong>}
     </p>
-    <SeguimientoFiscal vista={v} />
+    {v.fiscal && <RevisionFiscalRep fiscal={v.fiscal} />}
     <ComparacionImportes v={v} />
     <p className="text-body-sm">{formatDate(v.fecha)} · Parcialidad {v.parcialidad} · Aplicado {formatCurrency(v.aplicado, v.divisa)}
       {" · "}Saldo {formatCurrency(v.saldo, v.divisa)}</p>
     {!v.comparativoMxn && <p className="text-body-sm">Equivalencia {v.equivalencia} {v.divisa} por {v.moneda}</p>}
-    {v.fiscal && <RevisionFiscalRep fiscal={v.fiscal} />}
+    <SeguimientoFiscal vista={v} />
   </div>;
 }
 
 export function IdentificadoresRep({ v, folio, nuevo }: { v: VistaRep; folio: string; nuevo?: string | null }) {
-  return <dl className="grid gap-2 text-body-sm">
-    {!v.sustituto && <div><dt className="text-muted-foreground">Factura pagada</dt><dd className="select-all text-balance wrap-anywhere font-mono">{v.factura}</dd></div>}
+  return <dl className="lc-section grid gap-2 text-body-sm">
+    {!v.sustituto && <div><dt className="text-muted-foreground">UUID de la factura</dt><dd className="select-all text-balance wrap-anywhere font-mono">{v.factura}</dd></div>}
     <IdentificadorRep key={v.original} tipo="original" uuid={v.original} folio={folio} />
     {v.sustituto && <IdentificadorRep key={v.sustituto} tipo="sustituto" uuid={v.sustituto} folio={nuevo} />}
   </dl>;

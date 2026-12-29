@@ -35,6 +35,7 @@ function resolverTcFacturaNc(moneda: string, tcRaw: unknown): number {
 interface FacturaDetalleBodyProps {
   factura: FacturaDetalle;
   canEdit: boolean;
+  puedeRevisarRep?: boolean;
   puedeEditarBorrador: boolean;
   conceptosVivos: ConceptosVivos;
   onRegistrarPago: () => void;
@@ -54,7 +55,8 @@ function accionesDeOrigen(props: FacturaDetalleBodyProps, canEdit: boolean, vige
       editable={canEdit && !props.saldoError} saldo={props.saldo ?? 0} />
   );
 
-  return { externo, panel, editableNativo: canEdit && !externo, soloLectura: !vigente || !!externo };
+  const revisarRep = canEdit && props.puedeRevisarRep === true;
+  return { externo, panel, revisarRep, editableNativo: canEdit && !externo, soloLectura: !vigente || !!externo };
 }
 
 export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
@@ -65,7 +67,7 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
   const { data: pagos, isLoading: cargandoPagos, isError: errorPagos } = usePagosFactura(factura.id);
   const { data: notasCredito, isLoading: cargandoNotas, isError: errorNotas } = useNotasCreditoDeFactura(factura.id);
 
-  const { externo, panel, editableNativo, soloLectura } = accionesDeOrigen(props, canEdit, vigente);
+  const { externo, panel, revisarRep, editableNativo, soloLectura } = accionesDeOrigen(props, canEdit, vigente);
 
   const tabs: DocumentoTabItem[] = [
     {
@@ -140,7 +142,7 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
           {panel}
           <VigenciaFactura factura={factura} />
           {!externo && <PropuestaRepMcp pagos={pagos} cargando={cargandoPagos} error={errorPagos} organizacion={factura.organization_id}
-            factura={factura.id} editable={canEdit} />}
+            factura={factura.id} editable={revisarRep} />}
           <FacturaPagosSection
             facturaId={factura.id}
             facturaNumero={factura.numero}
@@ -191,6 +193,6 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
   ];
 
   return <ContextoExterno.Provider value={externo}>
-    <DocumentoTabs key={`${factura.organization_id}:${factura.id}:${vigente}`} tabs={tabs} />
+    <DocumentoTabs key={`${factura.organization_id}:${factura.id}:${vigente}`} className="lc-workspace" tabs={tabs} />
   </ContextoExterno.Provider>;
 }

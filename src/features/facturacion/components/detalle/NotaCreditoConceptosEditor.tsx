@@ -107,7 +107,7 @@ export function NotaCreditoConceptosEditor(props: Props) {
       </div>
       <div className="space-y-2">
         {conceptos.map((c, i) => (
-          <fieldset key={getKey(c)} className="grid min-w-0 grid-cols-12 gap-2 items-end border rounded-md p-2">
+          <fieldset key={getKey(c)} className="grid min-w-0 grid-cols-12 gap-2 items-end border-t py-3">
             <legend className="px-1 text-body-sm font-medium">Concepto {i + 1}</legend>
             <div className="col-span-12 sm:col-span-5 space-y-1">
               <Label htmlFor={`nc-descripcion-${i}`} size="sm">Descripción</Label>

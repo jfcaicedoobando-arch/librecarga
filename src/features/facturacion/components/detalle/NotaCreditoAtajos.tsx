@@ -38,7 +38,7 @@ export function NotaCreditoAtajos(props: Props) {
   const pctValido = Number.isFinite(pct) && pct > 0 && pct <= 100;
 
   return (
-    <div className="rounded-md border bg-muted/30 p-3 space-y-3">
+    <div className="lc-section space-y-3">
       <p className="text-body font-medium leading-none">¿Qué se acredita?</p>
 
       <div className="flex flex-wrap items-end gap-2">

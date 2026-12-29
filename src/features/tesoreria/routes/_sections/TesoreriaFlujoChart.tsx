@@ -1,3 +1,4 @@
+import { SectionHeading } from "@/components/shared/SectionHeading";
 /**
  * Curva de flujo proyectado embebida en el dashboard de Tesorería (12 semanas)
  * con enlace a la vista completa de 90 días.
@@ -5,7 +6,6 @@
 import { lazy, Suspense } from "react";
 import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartSkeleton } from "@/components/shared/ChartSkeleton";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { getErrorMessage } from "@/lib/errors";
@@ -20,10 +20,10 @@ export function TesoreriaFlujoChart() {
   const { data, isLoading, error, refetch } = useFlujoProyectado(90);
 
   return (
-    <Card className="min-w-0">
-      <CardHeader>
+    <section className="lc-ledger min-w-0">
+      <header className="mb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>Flujo de caja proyectado</CardTitle>
+          <SectionHeading>Flujo de caja proyectado</SectionHeading>
           <Link
             to={ROUTES.TESORERIA_FLUJO}
             className="inline-flex items-center gap-1 text-body-sm text-accent hover:underline"
@@ -31,8 +31,8 @@ export function TesoreriaFlujoChart() {
             Ver 90 días <ArrowRight className="h-3 w-3" />
           </Link>
         </div>
-      </CardHeader>
-      <CardContent>
+      </header>
+      <div>
         {error ? (
           <ErrorStateInline message={getErrorMessage(error)} onRetry={() => refetch()} />
         ) : isLoading || !data ? (
@@ -42,7 +42,7 @@ export function TesoreriaFlujoChart() {
             <GraficoFlujoProyectado semanas={data.semanas} saldoDisponible={data.saldo_inicial_disponible} />
           </Suspense>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

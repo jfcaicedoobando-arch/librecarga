@@ -69,7 +69,7 @@ export function ConceptosMobileList({ conceptos, moneda, inferirTipoIva }: ViewP
         const importe = c.importe ?? c.total ?? 0;
         const tipoIva = inferirTipoIva(c);
         return (
-          <div key={i} className="rounded-lg border p-3">
+          <div key={i} className="border-t py-3">
             <div className="flex items-start justify-between gap-2">
               <p className="text-body font-medium">{descripcion}</p>
               <IvaCell tipo={tipoIva} />

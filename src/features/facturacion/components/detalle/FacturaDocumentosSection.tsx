@@ -4,7 +4,6 @@
  * detalle de facturas recibidas (v13.350.0).
  */
 import { FileCode2, FileText, ShieldCheck } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useDescargarCfdi } from "@/features/facturacion/hooks/useDescargarCfdi";
@@ -25,7 +24,7 @@ interface FilaProps {
 
 function DocumentoRow({ label, icon, disponible, etiquetaAccion, onAccion }: FilaProps) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
+    <div className="flex items-center justify-between gap-3 border-b py-2 last:border-0">
       <div className="flex min-w-0 items-center gap-3">
         <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-label font-bold text-primary">
           {icon}
@@ -60,8 +59,8 @@ export function FacturaDocumentosSection({ factura }: Props) {
   const acuse = factura.acuse_cancelacion_xml ?? null;
 
   return (
-    <Card>
-      <CardContent className="space-y-3 pt-6">
+    <section className="lc-section space-y-3">
+      <div className="space-y-3">
         <SectionHeading as="h2" variant="overline" className="border-b pb-2">
           Documentos del CFDI
         </SectionHeading>
@@ -95,7 +94,7 @@ export function FacturaDocumentosSection({ factura }: Props) {
             Los archivos fiscales se generan al timbrar la factura.
           </p>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

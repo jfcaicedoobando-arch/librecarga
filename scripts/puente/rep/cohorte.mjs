@@ -56,3 +56,32 @@ export async function cohorte(entorno) {
   assert.equal(report.casos.filter(c=>c.estado==="finalizada"&&c.intentos===1&&c.cancelaciones===1&&c.acuse).length,15);
   assert.equal(report.casos.filter(c=>c.estado==="sin_intento"&&c.intentos===0&&c.cancelaciones===0).length,1);
 }
+
+// Misma distribución de incidencias que el grupo de auditoría. El primer
+// recibo se consulta desde una cuenta sin ese origen. El segundo tiene una
+// fecha de XML diferente. Todas las cuentas e identidades son ficticias.
+export async function antesDelVinculo({a,lc,report}) {
+  const cuenta=randomUUID();
+  const casos=Array.from({length:16},(_,i)=>({
+    ...caso(i>=13?"tasa":"omitido",a.fecha),sinVinculo:true,banco:i===0?randomUUID():cuenta,
+  }));
+  const fechaXml=sql("lc","SELECT fecha_negocio_mx()-3");
+  casos[1].xmlFactura=casos[1].xmlFactura.replace(a.fecha+"T08",fechaXml+"T08");
+  for(const c of casos) await sembrar(c,a.actor);
+  const previo=c=>lc("lc_previsualizar_sustitucion_rep",{cuenta,original:c.original});
+  await assert.rejects(previo(casos[0]),/origen del cobro/i);
+  await assert.rejects(previo(casos[1]),/fecha de emisión/i);
+  for(const c of casos.slice(2)) {
+    const v=await previo(c);
+    assert.equal(v.bloqueo,"MCP_REP_BANCO");
+    assert.equal(v.puedePreparar,false);
+    assert.equal(v.conciliado,false);
+    assert(v.fiscal.diferencias.includes("tipoCambio"));
+    report.casos.push({bloqueo:v.bloqueo,iva:v.fiscal.diferencias.includes("iva")});
+  }
+  assert.equal(report.casos.length,14);
+  assert.equal(report.casos.filter(x=>x.iva).length,11);
+  assert.equal(report.pac.length,0);
+  assert.equal(sql("lc",`SELECT count(*) FROM banco_aplicaciones a JOIN banco_evidencias e
+    ON e.id=a.evidencia_id WHERE e.cuenta_id='${cuenta}'`),"0");
+}

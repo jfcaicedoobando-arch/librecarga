@@ -28,7 +28,8 @@ describe("FacturaPagosMobileCard", () => {
       </QueryClientProvider>,
     );
     expect(screen.getByText("REF-1")).toBeInTheDocument();
-    expect(screen.getAllByText(/500\.00/)).toHaveLength(2);
+    expect(screen.getByText("Recibido y aplicado")).toBeVisible();
+    expect(screen.getByText("MXN 500.00")).toBeVisible();
   });
 
   it("conserva el importe íntegro y permite que las acciones pasen a otra línea", () => {

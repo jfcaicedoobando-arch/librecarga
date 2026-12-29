@@ -6,7 +6,7 @@
  * v13.823.240 — Agrega acción "Cancelar REP" para pagos con complemento vigente.
  */
 import { AccionesPagoFactura } from "./AccionesPagoFactura";
-import { Suspense, useMemo } from "react";
+import { createContext, Suspense, useContext, useMemo } from "react";
 import { useContenedorEstrecho } from "@/hooks/shared/useContenedorEstrecho";
 import { CobroEnTesoreria } from "@/features/tesoreria";
 import { Hint } from "@/components/shared/Hint";
@@ -19,6 +19,7 @@ import { FORMAS_PAGO_SAT, labelDeCatalogo } from "@/constants/catalogosSAT";
 import { PagoRepCell } from "./PagoRepCell";
 import { FacturaPagosMobileCard } from "./FacturaPagosMobileCard";
 import { esPagoAnulado } from "@/lib/financial/saldoFactura";
+import { referenciasAbonos } from "../../domain/referenciasAbonos";
 
 export interface PagoRow {
   id: string;
@@ -61,11 +62,19 @@ function importeClase(p: PagoRow) {
   return esPagoAnulado(p) ? "text-muted-foreground line-through" : "font-medium";
 }
 
+type Referencias = ReturnType<typeof referenciasAbonos>;
+const ReferenciasContext = createContext<Referencias>([]);
+
+function VinculoTesoreria(props: React.ComponentProps<typeof CobroEnTesoreria>) {
+  const referencias = useContext(ReferenciasContext);
+  return <CobroEnTesoreria {...props} referencias={referencias} />;
+}
+
 function detalleCobro(p: PagoRow, { organizationId, facturaNumero, soloLectura, facturaId }: Omit<Props, "pagos">) {
   if (!organizationId || !facturaNumero || soloLectura || esPagoAnulado(p)
     || p.organization_id !== organizationId || p.factura_id !== facturaId) return null;
   return <Suspense fallback={null}>
-    <CobroEnTesoreria org={organizationId} folio={facturaNumero} pago={p.id}
+    <VinculoTesoreria org={organizationId} folio={facturaNumero} pago={p.id} factura={facturaId}
       cuenta={p.cuenta_bancaria_id} lote={p.lote_id} />
   </Suspense>;
 }
@@ -147,6 +156,7 @@ export function FacturaPagosTabla(props: Props) {
   const { pagos, facturaId, facturaNumero, organizationId, clienteNombre, rfcCliente, moneda,
     canEdit, soloLectura, onEliminar, onCancelarRep, onPreviewRep, onSustituir } = props;
   const { medir, estrecho } = useContenedorEstrecho(928);
+  const referencias = useMemo(() => referenciasAbonos(pagos, organizationId, facturaId), [pagos, organizationId, facturaId]);
   // Mantener estables las celdas preserva el foco y los menús al refrescar los datos.
   const columns = useMemo(() => columnas({
     facturaId, facturaNumero, organizationId, clienteNombre, rfcCliente, moneda,
@@ -155,7 +165,8 @@ export function FacturaPagosTabla(props: Props) {
     canEdit, soloLectura, onEliminar, onCancelarRep, onPreviewRep, onSustituir]);
 
   return (
-    <div ref={medir} className="min-w-0">
+    <div ref={medir} className="lc-ledger min-w-0">
+      <ReferenciasContext value={referencias}>
       <ResponsiveDataTable
         preferCards={estrecho}
         tableClassName="w-full"
@@ -173,6 +184,7 @@ export function FacturaPagosTabla(props: Props) {
           />
         )}
       />
+      </ReferenciasContext>
     </div>
   );
 }

@@ -18,10 +18,10 @@ export function FacturasExportMenu({ acciones, rangoInvertido }: {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button ref={exportarRef} variant="outline" className="shrink-0 gap-2">
-            <Download className="size-4" />
-            <span>{acciones.exportando ? "Exportando…" : "Exportar"}</span>
-            <ChevronDown className="size-4 opacity-60" />
+          <Button ref={exportarRef} variant="outline" className="shrink-0 gap-2 max-sm:size-11 max-sm:p-0">
+            <Download className="size-4" aria-hidden />
+            <span className="max-sm:sr-only">{acciones.exportando ? "Exportando…" : "Exportar"}</span>
+            <ChevronDown className="hidden size-4 opacity-60 sm:block" aria-hidden />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">

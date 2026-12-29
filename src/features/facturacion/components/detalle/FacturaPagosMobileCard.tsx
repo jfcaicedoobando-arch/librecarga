@@ -5,7 +5,7 @@
  */
 import { AccionesPagoFactura } from "./AccionesPagoFactura";
 import type { PagoRow } from "./FacturaPagosTabla";
-import { MoneyCell } from "@/components/shared/MoneyCell";
+import { esPagoAnulado } from "@/lib/financial/saldoFactura";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { FORMAS_PAGO_SAT, labelDeCatalogo } from "@/constants/catalogosSAT";
 import { PagoRepCell } from "./PagoRepCell";
@@ -26,11 +26,17 @@ interface Props {
   onPreviewRep: (id: string, label: string) => void;
 }
 
+function montoUnico(row: PagoRow, moneda: string, aplicado: number) {
+  return !esPagoAnulado(row) && row.moneda === moneda && Number(row.monto) === aplicado;
+}
+
 export function FacturaPagosMobileCard({
   row, detalleCobro, facturaId, organizationId, clienteNombre, rfcCliente, monedaFactura, canEdit, soloLectura,
   onEliminar, onCancelarRep, onPreviewRep, onSustituir,
 }: Props) {
-  const anulado = row.estado_rep === "Cancelado";
+  const anulado = esPagoAnulado(row);
+  const aplicado = anulado ? 0 : Number(row.monto_aplicado_factura);
+  const coincide = montoUnico(row, monedaFactura, aplicado);
   return (
     <div className="min-w-0 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -38,21 +44,18 @@ export function FacturaPagosMobileCard({
         {anulado && <div className="text-label text-muted-foreground">Anulado</div>}
         <div className="text-body-sm text-muted-foreground">{labelDeCatalogo(FORMAS_PAGO_SAT, row.forma_pago)}</div>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <MoneyCell
-          label="Recibido"
-          value={formatCurrency(Number(row.monto), row.moneda)}
-          highlight={!anulado}
-          className="sm:flex-1"
-          valueClassName="whitespace-normal wrap-anywhere overflow-visible text-clip"
-        />
-        <MoneyCell
-          label="Aplicado"
-          className="sm:flex-1"
-          valueClassName="whitespace-normal wrap-anywhere overflow-visible text-clip"
-          value={formatCurrency(anulado ? 0 : Number(row.monto_aplicado_factura), monedaFactura)}
-        />
-      </div>
+      <dl className="flex flex-col gap-y-1 text-body-sm tabular-nums">
+        <div className="flex flex-wrap justify-between gap-x-2">
+          <dt className="text-muted-foreground">{coincide ? "Recibido y aplicado" : "Recibido"}</dt>
+          <dd className={`whitespace-normal wrap-anywhere overflow-visible ${anulado ? "line-through" : "font-semibold"}`}>
+            {formatCurrency(Number(row.monto), row.moneda)}
+          </dd>
+        </div>
+        {!coincide && <div className="flex flex-wrap justify-between gap-x-2">
+          <dt className="text-muted-foreground">Aplicado</dt>
+          <dd className="whitespace-normal wrap-anywhere overflow-visible font-semibold">{formatCurrency(aplicado, monedaFactura)}</dd>
+        </div>}
+      </dl>
       {(row.referencia || detalleCobro) && <div className="wrap-anywhere text-body-sm">
         {row.referencia && <p className="font-medium">{row.referencia}</p>}
         {detalleCobro}

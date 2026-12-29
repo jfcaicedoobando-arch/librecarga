@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+## [13.824.150] - 2026-12-29
+
+- **Tesorería.** La conciliación separa la lista y el detalle del depósito. Puedes volver al movimiento, identificar cobros por factura y REP, comprobar el aviso de una remesa y comparar un lote con el banco sin compensar ajustes ignorados.
+- **Asistentes y MCP.** Consulta coincidencias por renglón y revisa las partidas de una propuesta con sus documentos. Si se interrumpe una decisión, comprueba el acuse antes de continuar.
+- **Facturación.** Las bandejas y el detalle de Cobros comparten la presentación de Tesorería. La revisión del REP distingue los estados de la factura, el abono y el trámite fiscal e identifica fechas en conflicto.
+
 ## [13.824.149] - 2026-12-28
 
 - **Tesorería.** La conciliación permite revisar el mes, los movimientos desde el saldo inicial o todo el histórico. El libro de pagos distingue cobros vigentes e históricos y separa los importes por moneda. Puedes abrir el lote exacto desde la consulta.

@@ -22,7 +22,7 @@ export function LibroPagosKpis({ totales, pagos, isLoading, isError }: Props) {
 
   return (
     <div className="space-y-2">
-      {desglose && <section className="space-y-1 rounded-lg border p-3 text-body-sm tabular-nums wrap-anywhere" aria-label="Moneda de origen">
+      {desglose && <section className="lc-ledger space-y-1 border-b pb-3 text-body-sm tabular-nums wrap-anywhere" aria-label="Moneda de origen">
         <p className="font-medium">{desglose.conteo}</p>
         {desglose.totales.map(linea => <p key={linea}>{linea}</p>)}
       </section>}

@@ -5,7 +5,6 @@ import { tieneSaldoMonetario } from "@/lib/financial/toleranciaPago";
  */
 import { useMemo } from "react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
-import { Card, CardContent } from "@/components/ui/card";
 import { AlarmClock } from "lucide-react";
 import { defineColumns } from "@/components/shared/DataTable";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
@@ -126,8 +125,7 @@ export function BandejaVencidas() {
         </>
       )}
     >
-      <Card>
-        <CardContent className="p-0">
+      <div className="lc-ledger">
           <ResponsiveDataTable
             columns={columns}
             data={paged.rows}
@@ -167,8 +165,7 @@ export function BandejaVencidas() {
               );
             }}
           />
-        </CardContent>
-      </Card>
+        </div>
     </BandejaShell>
   );
 }

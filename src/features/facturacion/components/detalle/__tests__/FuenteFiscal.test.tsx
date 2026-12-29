@@ -9,6 +9,7 @@ it("separa la vigencia de la factura de la del REP y nunca sustituye la fecha de
   expect(screen.getByText(/Vigencia sin confirmar/)).toBeVisible();
   rerender(<VigenciaFactura factura={{ ...factura, uuid_estatus_sat: "Vigente", uuid_verificado_fecha: "ilegible" }} />);
   expect(screen.getByText(sinFechaFiscal)).toBeVisible();
+  expect(screen.getByText(/CFDI de la factura/)).toHaveTextContent("Vigencia sin confirmar");
   rerender(<VigenciaFactura factura={{ ...factura, uuid_estatus_sat: "Cancelado", uuid_verificado_fecha: "2026-12-28T23:03:00+00:00" }} />);
   expect(screen.getByText(/Consulta al SAT registrada/)).toHaveTextContent(/28.12.2026.*17:03/);
   expect(screen.getByText(/CFDI de la factura/)).toHaveTextContent("Cancelado");

@@ -70,6 +70,12 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANCO_REVISAR' THEN RAISE; END IF;
   END;
   PERFORM public.banco_expediente_cobro(linea,'guardar',confirmado);
+  -- Un lote de dos cobros sigue siendo una sola partida del auxiliar.
+  -- Hasta que el usuario elige el aviso, la ruta genérica también se bloquea.
+  BEGIN
+    PERFORM public.banco_operar(cuenta,'confirmar',peticion);
+    RAISE EXCEPTION 'Se confirmó el lote indivisible sin fijar su aviso';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'LC_BANCO_AVISO' THEN RAISE; END IF; END;
   PERFORM public.banco_expediente_cobro(linea,'guardar',confirmado);
   vista:=public.banco_expediente_cobro(linea,'consultar','{}');
   IF jsonb_array_length(vista->'historial')<>1 OR jsonb_array_length(vista#>'{historial,0,desglose}')<>2

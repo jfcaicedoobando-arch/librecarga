@@ -2,7 +2,8 @@ import { assert, assertEquals, assertNotEquals, assertRejects } from "https://de
 import { pagoUsd, facturaUsd, facturaXml, repXml } from "../_shared/repFiscal.fixture.ts";
 import { original } from "../_shared/repSustitucion.fixture.ts";
 import { calcularFiscalRep } from "../_shared/fuenteFiscalRep.ts";
-import { cuenta, id } from "./handler.fixture.ts";
+import { base as dominio, cuenta, id, request } from "./handler.fixture.ts";
+import { mcp } from "./handler.ts";
 import { conRep } from "./rep.ts";
 
 const pago = { ...pagoUsd, id, organization_id: cuenta, factura_id: facturaUsd.uuid_fiscal,
@@ -60,6 +61,8 @@ Deno.test("MCP diagnostica antes de vincular. Bloquea cambios de evidencia y fec
   Object.assign(t.raw, { conciliado: false, movimiento: null, abono: null });
   const sinBanco = (await t.vista()).data;
   assertEquals([sinBanco?.puedePreparar, sinBanco?.bloqueo], [false, "MCP_REP_BANCO"]);
+  assertEquals(sinBanco?.diagnostico, { codigo: "REP_BANCO", campo: "conciliado", origen: "Aplicaciones bancarias",
+    accion: "Revisar abono", destino: "cobro" });
   assertEquals((await t.proponer(sinBanco?.revision)).error, "MCP_REP_BANCO");
   t.raw.fechaDisputada = true;
   assertEquals((await t.vista()).error, "MCP_REP_FECHA");
@@ -89,3 +92,42 @@ Deno.test("respaldo manual con precisión y fuente obligatorias queda congelado 
   assertEquals(otra.fiscal.calculo.tipoCambio, soporte.tipoCambio);
   assertEquals(otra.fiscal.calculo.fuente, "Soporte · " + soporte.referencia);
 });
+
+async function cotejarFechas(registro: string | null, oauth: boolean, xml: string, acceso = true) {
+  const fuente = { ...datos, pago: { ...pago, fecha_pago: "2026-08-26" },
+    factura: { ...factura, fecha_emision: registro }, dof: { fecha: "2026-08-25", usd_mxn: 17 } };
+  const invoke = conRep(async (_h, operacion, args) => {
+    if (operacion === "contexto") return { data: { preparar: false } };
+    assertEquals([operacion, args.vista], ["consultar", "rep_fuente"]);
+    return acceso ? { data: fuente } : { data: null, error: "MCP_REP_ORIGEN" };
+  }, async ruta => {
+    assert(acceso);
+    return new Blob([ruta === factura.factura_xml_backup_path ? xml : repXml.replace("2026-08-14", "2026-08-26")]);
+  });
+  const req = request("tools/call", { name: "lc_previsualizar_sustitucion_rep", arguments: base });
+  const respuesta = await mcp(req, invoke, dominio, oauth
+    ? { write: false, profileId: id, challenge: "Bearer", tools: t => t } : undefined);
+  const { result } = await respuesta.json();
+  assert(result.isError);
+  for (const privado of [".xml", "facturapi_rep_id", "versionBanco", "rfc_cliente", "revision", "xmlFactura"]) {
+    assert(!JSON.stringify(result).includes(privado), privado);
+  }
+  return result.structuredContent;
+}
+
+for (const oauth of [true, false]) {
+  Deno.test("P26 · fechas cotejadas sin preparar y P3 · sin acceso a otras cuentas · OAuth " + oauth, async () => {
+    const xml = facturaXml.replace("2026-08-01", "2026-08-24");
+    for (const registro of ["2026-08-21", null]) {
+      const r = await cotejarFechas(registro, oauth, xml);
+      assertEquals(r.error, "MCP_REP_FECHA_FACTURA");
+      assertEquals(r.diagnostico.fechas, { registro, xml: "2026-08-24", cobro: "2026-08-26" });
+      assertEquals(r.cobro, dominio + "/facturacion/" + pago.factura_id + "?tab=cobros#cobro-" + pago.id);
+    }
+    const otra = await cotejarFechas("2026-08-21", oauth, xml.replace(factura.uuid_fiscal, cuenta));
+    assertEquals([otra.error, otra.diagnostico.fechas, otra.cobro], ["MCP_REP_IDENTIDAD", undefined, undefined]);
+    const p3 = await cotejarFechas("2026-08-10", oauth, xml, false);
+    assertEquals(p3.diagnostico, { codigo: "REP_ORIGEN", accion: "Revisar cobro" });
+    assertEquals([p3.cobro, p3.pago, p3.movimiento, p3.documento], [undefined, undefined, undefined, undefined]);
+  });
+}

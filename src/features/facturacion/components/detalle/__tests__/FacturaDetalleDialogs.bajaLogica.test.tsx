@@ -23,9 +23,9 @@ type Props = ComponentProps<typeof FacturaDetalleView>;
 function props(deleted_at?: string | null): Props {
   const factura = { id: "f1", numero: "F-1", deleted_at, estado: "Emitida", total: 100, moneda: "MXN", uuid_fiscal: "uuid", fecha_emision: "2026-10-03", fecha_vencimiento: "2026-10-30" } as FacturaDetalle;
   return {
-    factura, canEdit: true, puedeEmitir: true, flags: deriveFacturaFlags(factura, true, { saldo: 100, pagosRepPendientes: 1 }),
+    factura, permisos: { canEdit: true, puedeEmitir: true, puedeRevisarRep: true }, flags: deriveFacturaFlags(factura, true, { saldo: 100, pagosRepPendientes: 1 }),
     acuse: {} as Props["acuse"], eliminando: false, conceptosVivos: [], pagoRepPendiente: { id: "p1" } as Props["pagoRepPendiente"],
-    timbrarRep: { mutate: vi.fn() } as unknown as Props["timbrarRep"], handleDownload: vi.fn(), onEliminar: vi.fn(), volverHref: "/facturacion", volverLabel: "Volver", saldo: 100,
+    timbrarRep: { mutate: vi.fn() } as unknown as Props["timbrarRep"], handleDownload: vi.fn(), onEliminar: vi.fn(), volver: { href: "/facturacion", label: "Volver" }, saldo: 100,
     dialogs: Object.fromEntries(["Pago", "Timbrar", "Enviar", "Sustituir", "Cancelar", "Eliminar", "Consultar", "Recordatorio", "Refacturar"].flatMap((name) => [[name[0].toLowerCase() + name.slice(1) + "Open", true], ["set" + name + "Open", vi.fn()]])) as Props["dialogs"],
   };
 }

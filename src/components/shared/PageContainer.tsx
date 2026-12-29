@@ -21,6 +21,8 @@ export interface PageContainerProps extends HTMLAttributes<HTMLDivElement> {
    *  Introducido en Sprint 2 (v13.302.1) de la auditoría UI/UX.
    */
   width?: "default" | "wide";
+  /** Activa el ritmo de los expedientes financieros y mide el espacio tras el menú. */
+  finance?: boolean;
 }
 
 export function PageContainer({
@@ -28,6 +30,7 @@ export function PageContainer({
   className,
   noSpacing = false,
   width = "default",
+  finance = false,
   ...rest
 }: PageContainerProps) {
   return (
@@ -39,6 +42,7 @@ export function PageContainer({
         "mx-auto w-full p-4 sm:p-6 short:sm:p-4",
         width === "wide" ? "max-w-[1720px]" : "max-w-screen-2xl",
         !noSpacing && "space-y-6 short:space-y-4",
+        finance && "lc-finance",
         className,
       )}
     >

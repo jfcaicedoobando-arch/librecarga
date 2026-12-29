@@ -54,7 +54,7 @@ export function ConceptoRow({
     );
   }
   return (
-    <div className="grid grid-cols-12 gap-2 items-center border rounded-md p-2">
+    <div className="grid grid-cols-12 gap-2 items-center border-t py-3">
       <div className="col-span-3 truncate">
         <p className="text-body font-medium truncate">{row.descripcion}</p>
         <p className="text-body-sm text-muted-foreground font-mono">SAT {row.clave_sat}</p>
@@ -101,7 +101,7 @@ export function FormRow({ draft, setDraft, onCancel, onSave, busy, tipoOriginal 
   const patchTipoIva = (v: TipoIvaConcepto) =>
     patch(v === "no_objeto" ? { tipo_iva: v, tasa_ret_isr: 0, tasa_ret_iva: 0 } : { tipo_iva: v });
   return (
-    <div className="grid grid-cols-12 gap-2 items-end border rounded-md p-2 bg-muted/30">
+    <div className="grid grid-cols-12 gap-2 items-end border-t py-3 bg-muted/30">
       <div className="col-span-6">
         <Label size="sm" htmlFor="concepto-descripcion">Descripción</Label>
         <Input id="concepto-descripcion" value={draft.descripcion} onChange={(e) => patch({ descripcion: e.target.value })} />

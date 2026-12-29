@@ -1,8 +1,10 @@
 import { MemoryRouter } from "react-router";
 import IntegracionesEmpresa from "@/features/admin/routes/admin-org/IntegracionesEmpresa";
 import AsistentesMcp from "../../routes/AsistentesMcp";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
+import { tesoreria } from "../../queryKeys";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { resetSessionCaches } from "@/lib/auth/sessionCacheRegistry";
 import { beforeEach, expect, it, vi } from "vitest";
 import { decidirPropuesta, leerBandeja, leerPropuesta } from "../../services/mcp";
 import { SolicitudesMcp } from "./SolicitudesMcp";
@@ -36,8 +38,8 @@ const acuse = {
   responsable: mock.persona, version: "version-ok", pago: id, movimiento: id, vinculo: id,
 };
 
-function setup(opciones: { accesos?: boolean; cuenta?: string } = {}) {
-  const client = new QueryClient();
+function setup(opciones: { accesos?: boolean; cuenta?: string; client?: QueryClient } = {}) {
+  const client = opciones.client ?? new QueryClient();
   const app = () => <MemoryRouter><QueryClientProvider client={client}>{opciones.accesos ? <AsistentesMcp /> :
     <SolicitudesMcp cuenta={opciones.cuenta ?? cuenta} />}</QueryClientProvider></MemoryRouter>;
   const view = render(app());
@@ -85,6 +87,17 @@ it("separa la propuesta registrada en Tesorería de la referencia contable duran
   expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle"]);
 });
 
+it("una lectura con estado anterior no reactiva una solicitud registrada", async () => {
+  mock.rpc.mockResolvedValueOnce({ data: { ...propuesta, acuse } }).mockResolvedValue({ data: propuesta });
+  setup();
+  await screen.findByText("Propuesta registrada en LibreCarga");
+  fireEvent.click(screen.getByRole("button", { name: "Actualizar y comprobar acuse" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/último acuse confirmado/);
+  expect(screen.getByText("Propuesta registrada en LibreCarga")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Rechazar" })).toBeNull();
+  expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle", "detalle"]);
+});
+
 it("muestra las asignaciones y el remanente de la remesa antes de devolverla", async () => {
   const remesa = {
     ...propuesta,
@@ -130,9 +143,148 @@ it("una respuesta perdida se recupera consultando el acuse, sin repetir la escri
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(screen.getByRole("button", { name: "Registrar cobro y vincular" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("recuperar el acuse");
+  expect(screen.queryByRole("button", { name: "Registrar cobro y vincular" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Devolver" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Actualizar y comprobar acuse" }));
   await screen.findByText("Propuesta registrada en LibreCarga");
   expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle", "aprobar", "detalle"]);
+});
+
+it.each(["vigente", "desactualizado", "faltante"])("coteja avisos distintos por depósito si el segundo está %s", async estadoAviso => {
+  const base = { fecha, fechaMovimiento: fecha, importe: 250, importeBanco: 250, disponible: 250,
+    remanenteBanco: 0, remanenteAuxiliar: 0, elegible: true, requiereAviso: true };
+  const partidas = [
+    { ...base, linea: id, movimiento: id, avisoId: id, versionAviso: 2, estadoAviso: "vigente" },
+    { ...base, linea: cuenta, movimiento: cuenta, avisoId: estadoAviso === "faltante" ? null : cuenta,
+      versionAviso: 4, estadoAviso },
+  ];
+  mock.rpc.mockResolvedValue({ data: { ...propuesta, resumen: {
+    ...propuesta.resumen, accion: "vinculos", modo: "exactos", requiereAviso: true, estadoAviso: "vigente", partidas,
+  } } });
+  setup();
+  fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Verificado" } });
+  fireEvent.click(screen.getByRole("checkbox"));
+  const confirmar = screen.getByRole("button", { name: "Confirmar vínculos" });
+  expect(screen.getByText("Aviso vigente · versión 2")).toBeVisible();
+  expect(screen.getAllByText(/Disponible en el auxiliar · MXN 250.00/)).toHaveLength(2);
+  if (estadoAviso === "vigente") {
+    expect(screen.getByText("Aviso vigente · versión 4")).toBeVisible();
+    expect(confirmar).toBeEnabled();
+  } else {
+    expect(confirmar).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Completar expediente" })).toHaveAttribute("href",
+      "/tesoreria/conciliacion?cuenta=" + cuenta + "&mes=2026-10&linea=" + cuenta);
+  }
+  expect(mock.rpc).toHaveBeenCalledOnce();
+});
+
+it("recupera seis vínculos en el mes y el lector, incluso si una lectura posterior falla", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const movimientos = Array.from({ length: 6 }, (_, i) => id.slice(0, -1) + i);
+  const partidas = movimientos.map((movimiento, i) => ({
+    linea: id, movimiento, fecha, fechaMovimiento: fecha, importe: 100, importeBanco: 600,
+    remanenteBanco: 0, remanenteAuxiliar: 0, elegible: true, documentos: [
+      { factura: id, pago: movimiento, folio: "F" + (955 + i), folioRep: i + 28, monto: 100 },
+    ],
+  }));
+  const remesa = { ...propuesta, resumen: {
+    ...propuesta.resumen, accion: "vinculos", modo: "remesa", requiereAviso: true, avisoId: id, versionAviso: 3,
+    estadoAviso: "vigente", partidas, remanenteRemesa: 0,
+  } };
+  const vinculos = partidas.map((p, i) => ({ linea: id, movimiento: p.movimiento, importe: 100, id: p.movimiento,
+    documentos: i === 0 ? [{ ...p.documentos[0], folioRep: "P28" }] : undefined }));
+  const mes = vi.fn().mockResolvedValueOnce([]).mockResolvedValue(vinculos);
+  const lector = vi.fn().mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("sin red")).mockResolvedValue(vinculos);
+  const clave = tesoreria.evidencias(cuenta, "2026-08");
+  const quitarMes = new QueryObserver(client, { queryKey: clave, queryFn: mes }).subscribe(() => {});
+  const quitarLector = new QueryObserver(client, { queryKey: tesoreria.vinculosPdfAll, queryFn: lector }).subscribe(() => {});
+  mock.rpc.mockResolvedValueOnce({ data: remesa }).mockRejectedValueOnce(new Error("mensaje privado"))
+    .mockResolvedValue({ data: { ...remesa, acuse: { ...acuse, vinculos } } });
+  setup({ client });
+  expect(await screen.findByRole("link", { name: "F955 · REP P28" })).toHaveAttribute("href",
+    "/facturacion/" + id + "?tab=cobros#cobro-" + movimientos[0]);
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Comprobado" } });
+  fireEvent.click(screen.getByRole("checkbox"));
+  const confirmar = screen.getByRole("button", { name: "Confirmar vínculos" });
+  fireEvent.click(confirmar);
+  fireEvent.click(confirmar);
+  expect(await screen.findByRole("alert")).not.toHaveTextContent("mensaje privado");
+  fireEvent.click(screen.getByRole("button", { name: "Actualizar y comprobar acuse" }));
+  expect(await screen.findByText("6 vínculos registrados")).toBeVisible();
+  expect(screen.getByRole("link", { name: "F955 · REP P28" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "F960 · REP P33" })).toBeVisible();
+  fireEvent.click(await screen.findByRole("button", { name: "Actualizar conciliación" }));
+  await waitFor(() => expect(client.getQueryData(tesoreria.vinculosPdfAll)).toEqual(vinculos));
+  expect(client.getQueryData(clave)).toEqual(vinculos);
+  expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle", "aprobar", "detalle"]);
+  quitarMes();
+  quitarLector();
+});
+
+it("conserva la suspensión si falla la lectura y exige revisar de nuevo si sigue pendiente", async () => {
+  mock.rpc.mockResolvedValueOnce({ data: propuesta }).mockRejectedValueOnce(new Error("sin respuesta"))
+    .mockRejectedValueOnce(new Error("sin consulta")).mockResolvedValue({ data: propuesta });
+  setup();
+  fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Probado" } });
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Registrar cobro y vincular" }));
+  await screen.findByText(/Decisión suspendida/);
+  fireEvent.click(screen.getByRole("button", { name: "Actualizar y comprobar acuse" }));
+  await screen.findByText(/No se puede consultar/);
+  expect(screen.queryByRole("button", { name: "Rechazar" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Actualizar y comprobar acuse" }));
+  expect(await screen.findByRole("checkbox")).not.toBeChecked();
+  expect(screen.getByRole("button", { name: "Registrar cobro y vincular" })).toBeDisabled();
+  expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle", "aprobar", "detalle", "detalle"]);
+});
+
+it.each([false, true])("coordina pestañas sin repetir la decisión cuando el bloqueo está disponible = %s", async disponible => {
+  const previo = Object.getOwnPropertyDescriptor(navigator, "locks");
+  const request = vi.fn(async (_nombre: string, _opciones: unknown, accion: (lock: object | null) => unknown) =>
+    accion(disponible ? {} : null));
+  Object.defineProperty(navigator, "locks", { configurable: true, value: { request } });
+  try {
+    mock.rpc.mockResolvedValueOnce({ data: propuesta }).mockResolvedValue({ data: { ...propuesta, acuse } });
+    setup();
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Verificado" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Registrar cobro y vincular" }));
+    if (!disponible) {
+      await screen.findByText(/Decisión suspendida/);
+      expect(screen.queryByRole("button", { name: "Rechazar" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Actualizar y comprobar acuse" }));
+    }
+    await screen.findByText("Propuesta registrada en LibreCarga");
+    expect(request).toHaveBeenCalledWith("lc-mcp-" + id, { ifAvailable: true }, expect.any(Function));
+    expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle", disponible ? "aprobar" : "detalle"]);
+  } finally {
+    if (previo) Object.defineProperty(navigator, "locks", previo);
+    else Reflect.deleteProperty(navigator, "locks");
+  }
+});
+
+it("descarta una decisión tardía tras cambiar la sesión, sin volver a escribir", async () => {
+  let resolver!: (respuesta: unknown) => void;
+  mock.rpc.mockResolvedValueOnce({ data: propuesta })
+    .mockImplementationOnce(() => new Promise(resolve => { resolver = resolve; }))
+    .mockResolvedValue({ error: { message: "MCP_ACCESO" } });
+  setup();
+  fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Verificado" } });
+  fireEvent.click(screen.getByRole("button", { name: "Devolver" }));
+  await screen.findByText(/Enviando decisión/);
+  await act(async () => { resetSessionCaches(); });
+  await screen.findByText(/No se puede consultar/);
+  await act(async () => { resolver({ data: { ...propuesta, acuse } }); });
+  expect(screen.queryByText(/Propuesta registrada/)).toBeNull();
+  expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle", "devolver", "detalle"]);
+});
+
+it("descarta un acuse recuperado de otra solicitud, versión o persona", async () => {
+  const s = { org: mock.org, persona: mock.persona, cuenta };
+  for (const cambio of [{ solicitud: cuenta }, { version: "otra" }, { responsable: cuenta }, { autor: cuenta }]) {
+    mock.rpc.mockResolvedValueOnce({ data: { ...propuesta, acuse: { ...acuse, ...cambio } } });
+    await expect(leerPropuesta(s, id)).rejects.toThrow(/acuse/);
+  }
 });
 
 it("cambiar de empresa elimina la propuesta de pantalla y comprueba el acceso otra vez", async () => {
@@ -237,7 +389,8 @@ it("comprueba el autor, la cuenta y la versión del acuse y traduce los rechazos
   mock.rpc.mockResolvedValueOnce({ data: { ...propuesta, acuse: { ...acuse, version: "anterior" } } });
   await expect(decidirPropuesta(sesion, { id, version: "actual", motivo: "prueba", accion: "aprobar" })).rejects.toThrow("acuse");
   for (const [message, texto] of [["MCP_VENCIDA", "venció"], ["MCP_PERIODO", "cerrado"], ["MCP_EXISTENTE", "vincularlo"],
-    ["MCP_REVISAR", "saldos"], ["LC_CAMBIO", "saldos"], ["MCP_ACCESO", "permiso"]]) {
+    ["MCP_REVISAR", "saldos"], ["LC_CAMBIO", "saldos"], ["MCP_ACCESO", "permiso"],
+    ["MCP_IGNORADO", "ignorado"], ["MCP_AVISO", "expediente"]]) {
     mock.rpc.mockResolvedValueOnce({ error: { message } });
     await expect(leerBandeja(sesion)).rejects.toThrow(texto);
   }

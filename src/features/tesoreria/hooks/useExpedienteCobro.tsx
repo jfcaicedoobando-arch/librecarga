@@ -23,9 +23,10 @@ export function useExpedienteCobro(cuenta: string, l: Linea) {
   return { abierto, abrir, consulta, pendiente };
 }
 
-export function useSoporteDeposito(cuenta: string, linea: Linea, motivo: string, distribuir: boolean, captura: boolean) {
+export function useSoporteDeposito(cuenta: string, linea: Linea, motivo: string, editable: boolean,
+  anotar: (nota: string) => void) {
   const panel = useExpedienteCobro(cuenta, linea);
-  const abono = linea.importe > 0 && distribuir && !linea.revision?.historica && captura;
+  const abono = linea.importe > 0 && editable && !linea.revision?.historica;
   return {
     lectura: linea.importe > 0 && !abono && <ExpedienteCobro panel={panel} linea={linea} />,
     abono,
@@ -34,7 +35,7 @@ export function useSoporteDeposito(cuenta: string, linea: Linea, motivo: string,
       soportePendiente: panel.pendiente,
       avisoId: panel.consulta.data?.historial[0]?.id,
       expediente: (partidas: PartidaCobro[]) =>
-        <ExpedienteCobro panel={panel} linea={linea} partidas={partidas} motivo={motivo} />,
+        <ExpedienteCobro panel={panel} linea={linea} partidas={partidas} motivo={motivo} anotar={anotar} />,
     } : {},
   };
 }

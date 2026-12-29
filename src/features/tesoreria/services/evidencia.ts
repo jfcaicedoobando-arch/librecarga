@@ -6,6 +6,8 @@ import { toDbJson } from "@/lib/supabase/cast";
 import { bandeja, contrapartes, type AccionBanco } from "../domain/evidencia";
 
 const erroresBanco: Record<string, string> = {
+  LC_BANCO_AVISO: "Completa el expediente del depósito con el desglose de los cobros y el aviso vigente.",
+  LC_BANCO_IGNORADO: "Apunte ignorado. Revisa el motivo en el auxiliar antes de continuar.",
   LC_BANCO_CUENTA_MONEDA:
     "La moneda de la cuenta cambió. Revisa la cuenta original antes de comparar sus importes.",
   LC_BANCO_REVISAR:

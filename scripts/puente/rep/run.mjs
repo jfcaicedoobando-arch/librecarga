@@ -1,6 +1,7 @@
 import { iniciar, sembrar } from "./seed.mjs";
 import { escenario } from "./flow.mjs";
-import { cohorte } from "./cohorte.mjs";
+import { antesDelVinculo, cohorte } from "./cohorte.mjs";
+import { remesas } from "./remesas.mjs";
 import { pac } from "./pac.mjs";
 import { edge,conectar } from "./runtime.mjs";
 import { caso } from "./cases.mjs";
@@ -12,6 +13,8 @@ import path from "node:path";
 
 const legacy = process.argv.includes("--legacy");
 const grupo = process.argv.includes("--cohorte");
+const previa = process.argv.includes("--previa");
+const reparto = process.argv.includes("--remesas") || process.argv.includes("--medir");
 const report = { legacy, salidas:0, ui:[], mcp:[], pac:[], casos:[] };
 const stops=[];
 try {
@@ -40,7 +43,9 @@ try {
     await b.close();
     assert.equal(previo.puedePreparar,false);
     assert.equal(report.pac.length,0);
-  } else if (grupo) await cohorte({a,lc,lp,browser,pac:sim,report});
+  } else if (previa) await antesDelVinculo({a,lc,report});
+  else if (reparto) await remesas({a,lc,lp,browser,pac:sim,report},process.argv.includes("--medir"));
+  else if (grupo) await cohorte({a,lc,lp,browser,pac:sim,report});
   else {
     const list=process.argv.slice(2);
     const suite=["omitido:mcp","tasa:directo","mixto:mcp","perdida:mcp","rechazo:directo","ajeno:mcp",
@@ -58,6 +63,7 @@ try {
   const errors=[];
   for(const close of stops.reverse())try {await close();} catch(e){errors.push(e);}
   if(errors.length)report.ok=false;
-  writeFileSync(path.join(out,"rep",legacy?"anterior.json":grupo?"cohorte.json":"resultado.json"),JSON.stringify(report,null,2));
+  const archivo=legacy?"anterior":reparto?"remesas":previa?"previa":grupo?"cohorte":"resultado";
+  writeFileSync(path.join(out,"rep",archivo+".json"),JSON.stringify(report,null,2));
   if(errors.length)throw new AggregateError(errors);
 }

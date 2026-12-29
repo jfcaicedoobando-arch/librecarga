@@ -10,7 +10,7 @@
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, X, UserCog, User } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { FieldGridSkeleton } from "@/components/shared/skeletons";
 import {
@@ -76,15 +76,14 @@ export function FacturaReceptorCard({ clienteId, clienteNombre, rfcFactura }: Pr
   const todoOk = rfcOk && cpOk && regimenOk && usoOk;
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between space-y-0 gap-3">
+    <section className="lc-section space-y-3">
+      <header className="flex flex-wrap gap-y-2 flex-row items-start justify-between space-y-0 gap-3">
         <div className="min-w-0">
-          <CardTitle className="flex items-center gap-2">
-            <User className="h-4 w-4 text-muted-foreground" /> Receptor
-          </CardTitle>
+          <SectionHeading icon={<User aria-hidden className="size-4 text-muted-foreground" />}>Receptor
+          </SectionHeading>
           <Link
             to={`/clientes/${clienteId}`}
-            className="text-body font-medium text-accent hover:underline block truncate mt-1"
+            className="text-body font-medium text-primary hover:underline block wrap-anywhere mt-1"
           >
             {toTitleCase(clienteNombre)}
           </Link>
@@ -96,19 +95,19 @@ export function FacturaReceptorCard({ clienteId, clienteNombre, rfcFactura }: Pr
             </Link>
           </Button>
         )}
-      </CardHeader>
-      <CardContent>
+      </header>
+      <div>
         {isLoading ? (
           <FieldGridSkeleton fields={4} cols={4} />
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="lc-facts">
             <Row label="RFC" ok={rfcOk} value={rfc} missingLabel="Falta RFC" />
             <Row label="Código postal" ok={cpOk} value={cp} missingLabel="Falta CP" />
             <Row label="Régimen fiscal" ok={regimenOk} value={labelRegimen(regimen)} missingLabel="Falta régimen" />
             <Row label="Uso CFDI por defecto" ok={usoOk} value={labelUsoCfdi(usoDefault)} missingLabel="Sin default" />
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

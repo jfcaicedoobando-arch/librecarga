@@ -27,7 +27,7 @@ export function FormularioConexionMcp({ credencial, ocupado, lleno, emitir, copi
   }
 
   return (
-  <section className="space-y-3 rounded-md border p-4" aria-labelledby="conectar-mcp">
+  <section className="lc-section lc-editor space-y-3" aria-labelledby="conectar-mcp">
     <SectionHeading id="conectar-mcp" as="h2" variant="section">Conectar asistente</SectionHeading>
     <p>El acceso dura 7 días desde su emisión y aplica a las cuentas de esta empresa. Las propuestas se revisan en Tesorería.</p>
     <p className="break-all text-muted-foreground">{servidor}</p>
