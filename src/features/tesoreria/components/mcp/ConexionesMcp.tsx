@@ -13,21 +13,13 @@ import { usePermisosRepMcp } from "../../hooks/usePermisosRepMcp";
 import { FormularioConexionMcp } from "./FormularioConexionMcp";
 import { PermisoRepMcp } from "./PermisoRepMcp";
 
-const etiquetas: Record<AccesoMcp["estado"], string> = {
-  pendiente: "Pendiente de conexión",
-  conectada: "Conectado",
-  por_vencer: "Vence en menos de 24 horas",
-  expirada: "Expirado",
-  revocada: "Revocado o sin permiso",
-};
-
-const variantes: Record<AccesoMcp["estado"], BadgeProps["variant"]> = {
-  pendiente: "neutral",
-  conectada: "success",
-  por_vencer: "warning",
-  expirada: "destructive",
-  revocada: "neutral",
-};
+const estados = {
+  pendiente: { etiqueta: "Pendiente de conexión", variante: "neutral" },
+  conectada: { etiqueta: "Conectado", variante: "success" },
+  por_vencer: { etiqueta: "Vence en menos de 24 horas", variante: "warning" },
+  expirada: { etiqueta: "Expirado", variante: "destructive" },
+  revocada: { etiqueta: "Revocado o sin permiso", variante: "neutral" },
+} satisfies Record<AccesoMcp["estado"], { etiqueta: string; variante: BadgeProps["variant"] }>;
 
 type Confirmacion = { anterior: AccesoMcp; reemplazo?: AccesoMcp };
 type Credencial = Awaited<ReturnType<typeof crearAcceso>>;
@@ -35,10 +27,11 @@ const esActivo = (a: AccesoMcp) => a.estado !== "expirada" && a.estado !== "revo
 const conexionesActivas = (datos?: { accesos: AccesoMcp[] }) => datos?.accesos.filter(esActivo) ?? [];
 
 function ConexionDatos({ acceso }: { acceso: AccesoMcp }) {
+  const { etiqueta, variante } = estados[acceso.estado];
   return (
     <div className="min-w-0 space-y-1 break-words">
       <p className="font-medium">{acceso.nombre} · {acceso.id.slice(0, 8)}</p>
-      <Badge variant={variantes[acceso.estado]}>{etiquetas[acceso.estado]}</Badge>
+      <Badge variant={variante}>{etiqueta}</Badge>
       <p>{acceso.preparar ? "Consulta y preparación" : "Solo consulta"} · {acceso.modo === "oauth" ? "OAuth" : "Clave manual"}</p>
       <p className="text-muted-foreground">
         Emitido {formatFechaHora(acceso.creado)} · Vence {formatFechaHora(acceso.vence)}
