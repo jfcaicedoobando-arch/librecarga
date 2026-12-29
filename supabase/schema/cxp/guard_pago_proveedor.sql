@@ -1,17 +1,15 @@
--- Fuente canónica de public.guard_pago_proveedor (dominio cxp).
--- Última migración que la define: 20260917035459 (MNY P1.3, la aplicación de
--- anticipo entre monedas se valúa con la paridad DOF del día de aplicación).
--- D4 (v13.823.382): la fecha del pago se valida aquí (requerida, no futura y
--- no anterior a la emisión de la factura) y NO cuenta como "sólo metadato",
--- así que un UPDATE directo tampoco puede moverla fuera de rango.
+-- Espejo de drizzle/migrations/0264_pago_proveedor_fecha_libre.sql.
+-- La fecha del pago puede ser anterior a la emisión de la factura.
 -- Grants anclados (H6, migración 20260723223436).
 -- Regla: cualquier cambio a esta función debe actualizar este archivo
 -- en el mismo PR (ver supabase/schema/README.md).
 
-CREATE OR REPLACE FUNCTION public.guard_pago_proveedor() RETURNS trigger
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
-    AS $$
+CREATE OR REPLACE FUNCTION public.guard_pago_proveedor()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $$
 DECLARE
   v_fact_moneda public.moneda;
   v_fact_tc     numeric;
@@ -66,13 +64,6 @@ BEGIN
     RAISE EXCEPTION 'LC_PAGO_PROV_FACTURA_NO_VIVA: la factura de proveedor está % y no admite pagos',
       CASE WHEN v_fact_deleted IS NOT NULL THEN 'en la papelera' ELSE 'Cancelada' END
       USING ERRCODE = '23514';
-  END IF;
-  -- D4: nunca antes de la emisión de la factura (mismo canon que el lote y
-  -- que programar_pago_proveedor).
-  IF v_fact_emision IS NOT NULL AND NEW.fecha_pago < v_fact_emision THEN
-    RAISE EXCEPTION 'LC_PAGO_FECHA_PREVIA_EMISION: la fecha del pago (%) es anterior a la emisión de la factura (%)',
-      NEW.fecha_pago, v_fact_emision
-      USING ERRCODE = '22023';
   END IF;
   -- MNY P1.3: una APLICACIÓN DE ANTICIPO se valúa con la paridad DOF del día
   -- de la aplicación (contrato documentado en docs/flujo-anticipos-proveedor.md).

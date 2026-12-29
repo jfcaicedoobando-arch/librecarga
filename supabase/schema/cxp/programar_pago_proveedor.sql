@@ -1,14 +1,11 @@
--- Fuente canónica. Espejo 1:1 de la migración v13.823.32 (ola de pulido CxP/cotización→embarque/CRM).
--- Al modificar: edita ESTE archivo y genera la migración con el mismo cuerpo.
+-- Espejo de drizzle/migrations/0264_pago_proveedor_fecha_libre.sql.
+-- La fecha del pago puede ser anterior a la emisión de la factura.
 
-CREATE OR REPLACE FUNCTION public.programar_pago_proveedor(
-  p_factura_id uuid,
-  p_fecha date DEFAULT NULL
-)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
+CREATE OR REPLACE FUNCTION public.programar_pago_proveedor(p_factura_id uuid, p_fecha date DEFAULT NULL::date)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
 AS $$
 DECLARE
   v_uid      uuid := auth.uid();
@@ -43,10 +40,6 @@ BEGIN
     RAISE EXCEPTION 'LC_CXP_CANCELADA: no se puede programar el pago de una factura cancelada' USING ERRCODE = 'P0001';
   END IF;
 
-  IF p_fecha IS NOT NULL AND v_factura.fecha_emision IS NOT NULL AND p_fecha < v_factura.fecha_emision THEN
-    RAISE EXCEPTION 'LC_CXP_FECHA_PROGRAMADA_INVALIDA: la fecha programada (%) no puede ser anterior a la emisión (%)',
-      p_fecha, v_factura.fecha_emision USING ERRCODE = 'P0001';
-  END IF;
 
   UPDATE public.proveedor_facturas
      SET fecha_programada_pago = p_fecha, updated_at = now()
