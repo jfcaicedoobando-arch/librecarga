@@ -1,0 +1,121 @@
+import { useId, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { formatFechaHoraTexto } from "@/lib/formatters";
+import type { DetalleFx, PropuestaFx, VistaFx } from "../domain/traspasoHistorico";
+import type { DecisionFx } from "../services/traspasoHistorico";
+import { ResumenTraspasoHistorico } from "./ResumenTraspasoHistorico";
+
+interface Acciones {
+  decidir: (decision: DecisionFx) => void;
+  editar?: (sucia: boolean) => void;
+  volver: () => void;
+}
+
+function Motivo({ revertir, autorizar, editar }: {
+  revertir?: boolean; autorizar: (motivo: string) => void; editar: Acciones["editar"];
+}) {
+  const id = useId();
+  const [motivo, escribir] = useState("");
+  const [revisado, revisar] = useState(false);
+  const valido = motivo.trim().length >= 20;
+  return (
+    <>
+      <div className="space-y-1">
+        <Label htmlFor={id}>{revertir ? "Motivo de la reversión" : "Motivo del registro"}</Label>
+        <Textarea id={id} rows={2} maxLength={400} value={motivo} aria-describedby={id + "-ayuda"}
+          onChange={e => { escribir(e.target.value); revisar(false); editar?.(true); }} />
+        <p className="text-body-sm text-muted-foreground" id={id + "-ayuda"}>Describe el motivo con 20 a 400 caracteres.</p>
+      </div>
+      <Confirmacion revertir={revertir} marcado={revisado} marcar={revisar} />
+      <Button type="button" className="h-auto whitespace-normal" variant={revertir ? "destructive" : "default"}
+        disabled={!revisado || !valido} onClick={() => autorizar(motivo.trim())}>
+        {revertir ? "Confirmar reversión conjunta" : "Registrar y vincular ambos movimientos"}
+      </Button>
+    </>
+  );
+}
+
+function Confirmacion({ marcado, marcar, revertir }: {
+  marcado: boolean; marcar: (v: boolean) => void; revertir?: boolean;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-start gap-2">
+      <Checkbox id={id} checked={marcado} onCheckedChange={v => marcar(v === true)} />
+      <Label htmlFor={id} className="font-normal leading-snug">
+        {revertir ? "Verifiqué el efecto en ambos saldos y quiero revertir el registro completo con sus dos vínculos."
+          : "Verifiqué ambas cuentas, la referencia y los importes. La transferencia ya ocurrió y falta registrarla."}
+      </Label>
+    </div>
+  );
+}
+
+function DecisionPropuesta({ propuesta, decidir }: Pick<Acciones, "decidir"> & { propuesta: PropuestaFx }) {
+  const [autorizada, autorizar] = useState(false);
+  const [rechazo, rechazar] = useState(false);
+  return (
+    <>
+      <p className="whitespace-pre-wrap"><strong>Motivo</strong> · {propuesta.resumen.motivo}</p>
+      <p>Propuesta de IA · vence {formatFechaHoraTexto(propuesta.vence)}</p>
+      {rechazo ? (
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="destructive" onClick={() => decidir({ accion: "rechazar", propuesta })}>Confirmar rechazo</Button>
+          <Button type="button" variant="outline" onClick={() => rechazar(false)}>Volver a revisar</Button>
+        </div>
+      ) : (
+        <>
+          <Confirmacion marcado={autorizada} marcar={autorizar} />
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" disabled={!autorizada} onClick={() => decidir({ accion: "aprobar", propuesta })}>Autorizar traspaso histórico</Button>
+            <Button type="button" variant="outline" onClick={() => { autorizar(false); rechazar(true); }}>Rechazar propuesta</Button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+export function DecisionTraspasoHistorico({ vista, propuesta, decidir, editar, volver }: Acciones & {
+  vista: VistaFx; propuesta?: PropuestaFx;
+}) {
+  const [clave] = useState(() => crypto.randomUUID());
+  return (
+    <>
+      <p>Los importes provienen de los dos estados de cuenta. Al confirmar, se registran y vinculan el cargo y el abono sin enviar dinero.</p>
+      <ResumenTraspasoHistorico par={vista} efecto="Tras registrar" />
+      {vista.aviso && <p role="status" className="text-warning">{vista.aviso}</p>}
+      {propuesta ? <DecisionPropuesta propuesta={propuesta} decidir={decidir} /> : (
+        <>
+          <Motivo editar={editar} autorizar={motivo => decidir({ accion: "registrar", vista, clave, motivo })} />
+          <Button type="button" variant="outline" onClick={volver}>Volver sin registrar</Button>
+        </>
+      )}
+    </>
+  );
+}
+
+export function RegistroTraspasoHistorico({ detalle, decidir, editar, volver, cerrado }: Acciones & {
+  detalle: DetalleFx; cerrado?: boolean;
+}) {
+  const [revirtiendo, revisar] = useState(false);
+  const vigente = detalle.estado === "registrado";
+  return (
+    <>
+      <p className="font-medium">{detalle.folio} · {vigente ? "Traspaso registrado" : "Traspaso revertido"}</p>
+      <ResumenTraspasoHistorico par={detalle} efecto={revirtiendo ? "Tras revertir" : undefined} />
+      {detalle.aviso && <p role="status" className="text-warning">{detalle.aviso}</p>}
+      {vigente && !cerrado && !detalle.aviso && (revirtiendo ? (
+        <>
+          <p>Se retirarán los dos apuntes del auxiliar y se liberarán ambos vínculos. Los estados de cuenta se conservan. La transferencia bancaria seguirá vigente.</p>
+          <Motivo revertir editar={editar} autorizar={motivo => decidir({ accion: "revertir", detalle, motivo })} />
+          <Button type="button" variant="outline" onClick={() => { revisar(false); volver(); }}>Conservar traspaso</Button>
+        </>
+      ) : (
+        <Button type="button" variant="outline" onClick={() => revisar(true)}>Revisar reversión</Button>
+      ))}
+    </>
+  );
+}

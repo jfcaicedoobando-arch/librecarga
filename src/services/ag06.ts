@@ -32,6 +32,9 @@ export function decidirAG06(id: string, version: string, aprobar: boolean, factu
 export function rutaAG06({ id, accion, cuenta, fecha, factura, linea }: {
   id: string; accion: string; cuenta: string; fecha: string; factura?: string | null; linea?: string | null;
 }) {
+  if (accion === "traspaso_historico" && linea) {
+    return "/tesoreria/conciliacion?" + new URLSearchParams({ cuenta, mes: fecha.slice(0, 7), linea, fx: id });
+  }
   const params = new URLSearchParams({ ag06: id });
   if (accion === "reasignar" && factura) return "/compras/facturas/" + factura + "?" + params;
   if (accion === "factura_proveedor") return "/compras/buzon?" + params;

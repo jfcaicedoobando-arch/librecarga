@@ -1863,6 +1863,20 @@
       "when": 1798569109176,
       "tag": "0265_pago_proveedor_fecha_libre_2",
       "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "7",
+      "when": 1798570800000,
+      "tag": "0266_traspasos_historicos",
+      "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1798570801000,
+      "tag": "0267_mcp_traspasos_historicos",
+      "breakpoints": true
     }
   ]
 }

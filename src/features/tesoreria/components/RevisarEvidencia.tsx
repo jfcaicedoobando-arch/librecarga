@@ -9,12 +9,13 @@ import { RevertirVinculo } from "./RevertirVinculo";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  bajaVinculada, fechaHistorica, naturalezas, resto, soportes,
+  estadoRevision, naturalezas, soportes,
   type AccionBanco, type Bandeja, type Linea,
 } from "../domain/evidencia";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { EncabezadoRevision } from "./ResumenRevisionBancaria";
 import { TraspasoBanco } from "./ControlBanco";
+import { TraspasoHistorico } from "./TraspasoHistorico";
 import { HistorialBancario } from "./HistorialBancario";
 import { useSoporteDeposito } from "../hooks/useExpedienteCobro";
 import { CorregirLoteCobro } from "./CorregirLoteCobro";
@@ -34,22 +35,10 @@ interface Props {
   ocupado: boolean;
   enviar: (tipo: AccionBanco, datos: object) => void | Promise<boolean>;
 }
-const periodoCerrado = (datos: Bandeja, linea: Linea) => !!datos.cierre && linea.fecha <= datos.cierre;
 const opcionales = (linea: Linea) => ({
   historica: !!linea.revision?.historica,
   relacionada: !!linea.revision?.contraparte,
 });
-
-function estadoRevision(datos: Bandeja, linea: Linea, ocupado: boolean, historica: boolean) {
-  const baja = bajaVinculada(linea);
-  const cerrado = periodoCerrado(datos, linea);
-  const completa = linea.vinculos.length > 0 && !resto(linea) && !baja;
-  const previaAlInicio = fechaHistorica(datos, linea.fecha);
-  const distribuible = !baja && !previaAlInicio && !completa;
-  const apertura = previaAlInicio ? datos.corte : null;
-  const requiereAclaracion = linea.revision?.aclaracion && distribuible && !historica && !cerrado;
-  return { baja, cerrado, completa, apertura, distribuir: distribuible && !historica, requiereAclaracion, bloqueado: ocupado || cerrado };
-}
 
 function MarcaHistorica({ apertura, manual, asignar, bloqueada, traspaso, abono }: {
   apertura?: string | null; manual: boolean; asignar: (valor: boolean) => void; bloqueada: boolean;
@@ -159,6 +148,8 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
         </Alert>
       )}
       <HistorialBancario linea={l} moneda={datos.moneda} cuenta={cuenta} movimientos={datos.movimientos} />
+      <TraspasoHistorico cuenta={cuenta} linea={l} moneda={datos.moneda} cerrado={cerrado} ocupado={ocupado} editar={editar}>
+      {divisas => <>
       {deposito.lectura}
       <fieldset disabled={bloqueado} className="min-w-0 space-y-3">
         <legend className="sr-only">Acciones de revisión bancaria</legend>
@@ -182,17 +173,19 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
             </div>
           );
         })}
-        {admitePago(l, distribuir, capturable, aclaracion) && (
+        {!divisas && admitePago(l, distribuir, capturable, aclaracion) && (
           <Suspense fallback={<p role="status">Cargando revisión del pago…</p>}>
             <PagoHistorico linea={l} cuenta={cuenta} moneda={datos.moneda} editar={editar} />
           </Suspense>
         )}
         {distribuir && (
-          <DistribuirEvidencia {...deposito.props} cuenta={cuenta} captura={capturable ? captura : null} editar={editar}
+          <DistribuirEvidencia {...deposito.props} cuenta={cuenta} captura={capturable && !divisas ? captura : null} editar={editar}
             linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} irANota={() => nota.current?.focus()} />
         )}
         {deposito.abono && <CorregirLoteCobro linea={l} datos={datos} cuenta={cuenta} />}
       </fieldset>
+      </>}
+      </TraspasoHistorico>
     </div>
   );
 }

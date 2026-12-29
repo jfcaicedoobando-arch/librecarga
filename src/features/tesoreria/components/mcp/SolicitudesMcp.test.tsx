@@ -495,12 +495,15 @@ it("abre cada propuesta de compras en su propia pantalla de revisión", async ()
     { ...base, id, accion: "reasignar", factura: mock.org },
     { ...base, id: mock.persona, accion: "factura_proveedor" },
     { ...base, id: mock.org, accion: "pago_historico", linea: id },
+    { ...base, id: cuenta, accion: "traspaso_historico", linea: mock.persona },
   ] } });
   setup();
   expect(await screen.findByRole("link", { name: /Reasignación de compra/ })).toHaveAttribute("href", "/compras/facturas/" + mock.org + "?ag06=" + id);
   expect(screen.getByRole("link", { name: /Captura de compra/ })).toHaveAttribute("href", "/compras/buzon?ag06=" + mock.persona);
   expect(screen.getByRole("link", { name: /Pago histórico/ })).toHaveAttribute("href",
     "/tesoreria/conciliacion?ag06=" + mock.org + "&cuenta=" + cuenta + "&mes=2026-08&linea=" + id);
+  expect(screen.getByRole("link", { name: /Traspaso histórico/ })).toHaveAttribute("href",
+    "/tesoreria/conciliacion?cuenta=" + cuenta + "&mes=2026-08&linea=" + mock.persona + "&fx=" + cuenta);
   expect(mock.rpc).toHaveBeenCalledOnce();
 });
 

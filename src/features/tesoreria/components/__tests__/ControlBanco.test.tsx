@@ -392,7 +392,7 @@ it("pide motivo distinto para separar un traspaso e identifica la orden y ambas 
   rpc.mockResolvedValueOnce({ data: { ...bandeja, filas: [{ ...linea, revision }] } });
   mostrar();
   await detalle();
-  expect(screen.getByText(/Contraparte en BBVA MXN/)).toHaveTextContent("20.0000 MXN por USD");
+  expect(screen.getByText(/Contraparte en BBVA MXN/)).toHaveTextContent("20.00000000 MXN por USD");
   const separar = boton(/Separar traspaso/);
   expect(separar).toBeDisabled();
   motivo();

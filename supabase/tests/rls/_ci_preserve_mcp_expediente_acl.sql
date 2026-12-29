@@ -17,3 +17,15 @@ REVOKE EXECUTE ON FUNCTION public._mcp_consulta_0258(uuid,jsonb),
 REVOKE EXECUTE ON FUNCTION public.ag06_reasignar(uuid,uuid,uuid,text,text,uuid),
   public.ag06_pago_historico(uuid,jsonb,text,uuid,boolean),
   public.ag06_propuesta(uuid,text,text,uuid) FROM service_role;
+
+-- El alta histórica sólo se opera a través de la RPC del usuario autorizado.
+REVOKE ALL ON TABLE public.fx_traspasos FROM authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION public._mcp_consulta_antes_fx(uuid,jsonb),
+  public._mcp_resumen_antes_fx(uuid,jsonb), public._fx_publicar(jsonb),
+  public._fx_reservar(uuid,jsonb), public._fx_decidir(uuid,text,jsonb),
+  public._fx_proteger(), public._fx_lineas(uuid,date,date), public._fx_extremo(public.banco_evidencias),
+  public._fx_periodo(uuid,date,uuid,uuid), public._fx_par(public.banco_evidencias),
+  public._fx_pares(uuid,jsonb), public._fx_vista(uuid,jsonb), public._fx_bloquear(uuid,uuid,uuid),
+  public._fx_detalle(uuid,uuid), public._fx_aplicar(uuid,jsonb,text,uuid), public._fx_revertir(uuid,uuid,text,text)
+  FROM authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION public.fx_traspaso(text,jsonb) FROM service_role;

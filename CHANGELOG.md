@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.158] - 2026-12-29
+
+- **Tesorería · Traspasos históricos.** Conciliación compara los dos estados verificados de BBVA y muestra los importes en pesos y dólares, el tipo implícito y los saldos resultantes. La persona responsable puede registrar o revertir conjuntamente ambos movimientos con justificación. Se conserva la validación de saldo del traspaso ordinario.
+- **MCP de LibreCarga.** Permite revisar parejas, previsualizar, preparar propuestas individuales y consultar el acuse de ambos lados. La decisión permanece en LibreCarga.
+
 ## [13.824.157] - 2026-12-29
 
 - **Fecha de pago a proveedor en pago programado y corrección bancaria.** Al ejecutar un pago programado y al corregir un pago desde la conciliación bancaria ya se acepta una fecha anterior a la emisión de la factura. Se siguen rechazando la fecha vacía o futura, el periodo cerrado, la fecha de apertura de la cuenta, la moneda, la evidencia bancaria y el saldo.

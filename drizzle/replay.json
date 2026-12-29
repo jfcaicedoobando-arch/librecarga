@@ -2048,8 +2048,7 @@
       "0257_comprobacion_aplicacion_0256.sql"
     ],
     "scope": "isolated-ci"
-  }
-,
+  },
   {
     "file": "0258_conciliacion_repartos.sql",
     "sha256": "1b40d8071b483a0150f92db465330e608575b0cadd8df64ad9861178ccafcb53",
@@ -2111,6 +2110,22 @@
     "sha256": "589abbf7009a57cd5ffd68abcb7d1f678cda7042851efb1c899a7072dd3d4a78",
     "replays": [
       "0265_pago_proveedor_fecha_libre_2.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0266_traspasos_historicos.sql",
+    "sha256": "1efd623cf2875783f09329ab47fef4dbdaf133035f08835eeac95c06f39b0565",
+    "replays": [
+      "0266_traspasos_historicos.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0267_mcp_traspasos_historicos.sql",
+    "sha256": "caec8ca23f5d8f06dc8cd3c572527bcf55b3a1cc417d1bcbb2d11ea83fa1f36f",
+    "replays": [
+      "0267_mcp_traspasos_historicos.sql"
     ],
     "scope": "isolated-ci"
   }

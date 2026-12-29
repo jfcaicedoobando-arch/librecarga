@@ -1,7 +1,5 @@
--- Fuente canónica de public.registrar_pago_proveedor_lote (dominio cxp).
--- Última migración que la define: 20260825000200 (BL-03, guard de vida por
--- renglón; ACUMULATIVA sobre 20260825000100 BL-02 idempotencia, que a su vez
--- re-emite el cuerpo final de Ola 12 vía 20260824060000).
+-- Espejo de drizzle/migrations/0264_pago_proveedor_fecha_libre.sql.
+-- La fecha del pago puede ser anterior a la emisión de la factura.
 -- Regla: cualquier cambio a esta función debe actualizar este archivo
 -- en el mismo PR (ver supabase/schema/README.md).
 -- v13.718.0 (Ola 8): la autorización de rol financiero se evalúa por
@@ -15,7 +13,7 @@ CREATE OR REPLACE FUNCTION public.registrar_pago_proveedor_lote(p_payload jsonb)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$
+AS $$
 DECLARE
   v_uid uuid := auth.uid();
   v_org uuid;
@@ -87,7 +85,25 @@ BEGIN
     IF (v_cached ? 'organization_id') AND (v_cached->>'organization_id')::uuid IS DISTINCT FROM v_org THEN
       RAISE EXCEPTION 'LC_LOTE_PROVEEDOR_OTRA_ORG: La llave de idempotencia pertenece a otra organización.' USING ERRCODE = '42501';
     END IF;
-    RETURN (v_cached->>'lote_id')::uuid;
+    v_lote_id := (v_cached->>'lote_id')::uuid;
+    IF NOT EXISTS (
+      SELECT 1 FROM public.pagos_proveedor_lote l
+      WHERE l.id = v_lote_id AND l.organization_id = v_org AND l.deleted_at IS NULL
+        AND ROW(l.proveedor_id, l.fecha_pago, l.moneda, l.monto_total, l.tipo_cambio_usd,
+                l.metodo_pago, l.referencia, l.cuenta_bancaria_id, l.notas)
+            IS NOT DISTINCT FROM
+            ROW(v_proveedor_id, v_fecha, v_moneda, round(v_importe,2), v_tc,
+                v_metodo, v_referencia, v_cuenta_id, v_notas)
+    ) OR (
+      SELECT jsonb_agg(jsonb_build_array(p.proveedor_factura_id, p.monto) ORDER BY p.proveedor_factura_id, p.monto)
+      FROM public.pagos_proveedor p WHERE p.lote_id = v_lote_id AND p.deleted_at IS NULL
+    ) IS DISTINCT FROM (
+      SELECT jsonb_agg(jsonb_build_array(r.factura_id, round(r.monto,2)) ORDER BY r.factura_id, r.monto)
+      FROM jsonb_to_recordset(p_payload->'renglones') AS r(factura_id uuid, monto numeric)
+    ) THEN
+      RAISE EXCEPTION 'LC_PAGO_INTENTO_DISTINTO: La solicitud ya registró un lote diferente.';
+    END IF;
+    RETURN v_lote_id;
   END IF;
 
   -- Ola 11 · RFE-02/RNF-03: misma regla que el pago individual.
@@ -183,10 +199,6 @@ BEGIN
         USING ERRCODE = '42501';
     END IF;
 
-    IF v_fecha < v_fecha_emision THEN
-      RAISE EXCEPTION 'LC_LOTE_FECHA_PREVIA_EMISION: La fecha del pago es anterior a la emisión de una de las facturas del lote.'
-        USING ERRCODE = '42501';
-    END IF;
 
     v_total := v_total + ROUND((v_renglon->>'monto')::numeric, 2);
     v_n := v_n + 1;
@@ -208,6 +220,10 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF v_cuenta_id IS NOT NULL AND (v_fecha >= v_cuenta.fecha_saldo_inicial OR v_cuenta.fecha_saldo_inicial IS NULL)
+     AND round(v_total, 2) > public.saldo_cuenta_bancaria(v_cuenta_id) THEN
+    RAISE EXCEPTION 'LC_CUENTA_SALDO_INSUFICIENTE: Saldo insuficiente en la cuenta seleccionada.';
+  END IF;
   INSERT INTO public.pagos_proveedor_lote
     (organization_id, proveedor_id, fecha_pago, moneda, monto_total, tipo_cambio_usd,
      metodo_pago, referencia, cuenta_bancaria_id, notas, created_by)
@@ -259,7 +275,7 @@ BEGIN
 
   RETURN v_lote_id;
 END;
-$function$;
+$$;
 
 REVOKE ALL ON FUNCTION public.registrar_pago_proveedor_lote(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.registrar_pago_proveedor_lote(jsonb) TO authenticated, service_role;

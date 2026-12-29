@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { formatDate, formatTipoCambio } from "@/lib/formatters";
+import { formatDate } from "@/lib/formatters";
 import type { AccionBanco, Bandeja, Linea } from "../domain/evidencia";
 import { formatoImporteRevision as monto } from "../domain/import/importesRevision";
 import { useContrapartes } from "../hooks/useRevisionMes";
@@ -74,7 +74,7 @@ export function TraspasoBanco(props: TraspasoProps) {
       <p>
         Contraparte en {actual.otraCuenta} · {actual.otraFecha ? formatDate(actual.otraFecha) : "—"} ·{" "}
         {monto(actual.otroImporte ?? null, actual.otraMoneda ?? "")}
-        {actual.tipo_cambio ? " · " + formatTipoCambio(actual.tipo_cambio) + " MXN por USD" : ""}
+        {actual.tipo_cambio ? " · " + actual.tipo_cambio.toFixed(8) + " MXN por USD" : ""}
       </p>
       <Button
         type="button"
@@ -109,21 +109,24 @@ function ElegirContraparte({ cuenta, linea, moneda, motivo, enviar }: TraspasoPr
   const SIN_ELEGIR = "__none__";
   return (
     <div className="space-y-2">
-      <p>Comprueba ambas cuentas contra la orden. Relacionarlas conserva los saldos y los vínculos con el auxiliar.</p>
-      <div className="space-y-1">
+      <p>Relacionar sólo identifica las dos líneas del banco. Conserva los saldos y los vínculos con el auxiliar.</p>
+      <div className="min-w-0 space-y-1">
         <Label htmlFor={selectId}>Contraparte del traspaso</Label>
         <Select value={elegida || SIN_ELEGIR} onValueChange={(v) => { elegir(v === SIN_ELEGIR ? "" : v); indicar(""); }}>
-          <SelectTrigger id={selectId}><SelectValue placeholder="Selecciona el otro movimiento" /></SelectTrigger>
-          <SelectContent>
+          <SelectTrigger id={selectId} className="h-auto min-h-10 w-full min-w-0 whitespace-normal text-left [&>span]:line-clamp-none [&>span]:[overflow-wrap:anywhere]"><SelectValue placeholder="Selecciona el otro movimiento" /></SelectTrigger>
+          <SelectContent className="max-w-[calc(100vw-2rem)]">
             <SelectItem value={SIN_ELEGIR}>Selecciona el otro movimiento</SelectItem>
             {opciones.data.map((x) => (
-              <SelectItem key={x.id} value={x.id + x.versionLinea}>
+              <SelectItem key={x.id} value={x.id + x.versionLinea} className="whitespace-normal [overflow-wrap:anywhere]">
                 {x.cuenta} · {formatDate(x.fecha)} · {monto(x.importe, x.moneda)} · {x.referencia} {x.concepto}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
+      {candidata && <p className="text-body-sm [overflow-wrap:anywhere]">
+        Referencia de la contraparte · <span className="font-mono">{candidata.referencia || "Sin referencia"}</span>
+      </p>}
       {cambio && (
         <div className="space-y-1">
           <Label htmlFor={tcId}>Tipo de cambio documentado (MXN por USD)</Label>

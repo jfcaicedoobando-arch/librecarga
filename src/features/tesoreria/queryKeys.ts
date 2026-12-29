@@ -1,4 +1,6 @@
 export const tesoreria = {
+  traspasoHistorico: (cuenta: string, linea: string, version: string, solicitud: string) =>
+    ["tesoreria", "traspaso-historico", cuenta, linea, version, solicitud] as const,
   pagoHistorico: (org: string, usuario: string | null, generacion: number, propuesta: string,
     origen: { cuenta: string; linea: string; version?: string; documento?: number | null; resto: number }) =>
     ["tesoreria", "pago-historico", org, usuario, generacion, propuesta, origen] as const,

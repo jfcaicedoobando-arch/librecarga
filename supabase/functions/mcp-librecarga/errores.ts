@@ -3,9 +3,18 @@ import { ConflictoFechasRep, diagnosticoRep } from "../_shared/diagnosticoRep.ts
 import { enlacesRep } from "./rep.ts";
 import { z } from "npm:zod@4.6.7";
 
-export function safeError(code?: string) {
-  const fiscal = code?.startsWith("MCP_REP_") && mensajeFiscalRep(code.slice(4));
-  if (fiscal) return fiscal;
+const erroresFx = new Map([
+  ["LC_FX_REVISAR", "Vuelve a consultar el par y comprueba ambas evidencias en Tesorería."],
+  ["LC_FX_EXISTENTE", "Ya hay un movimiento posible. Comprueba los dos auxiliares antes de continuar."],
+  ["LC_FX_AMBIGUA", "No hay una coincidencia única. Revisa las dos cuentas en Tesorería."],
+  ["LC_FX_PERIODO", "Comprueba la fecha y que ambas cuentas tengan el periodo abierto."],
+  ["LC_FX_DATOS", "Verifica la cuenta, las líneas y los datos del traspaso."],
+  ["LC_FX_ACCESO", "Verifica tus permisos para revisar este traspaso en LibreCarga."],
+]);
+
+export function safeError(code = "") {
+  const mensaje = code.startsWith("MCP_REP_") ? mensajeFiscalRep(code.slice(4)) : erroresFx.get(code);
+  if (mensaje) return mensaje;
   switch (code) {
     case "MCP_AVISO":
       return "Completa el expediente de la remesa en Tesorería y verifica el aviso de las partidas actuales.";
@@ -54,6 +63,7 @@ function detalleRep(code: string, base: string, datos?: DiagnosticoFiscal) {
 
 export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal) {
   const known = [
+    ...erroresFx.keys(),
     "MCP_REP_TASA", "MCP_REP_FECHA", "MCP_REP_XML", "MCP_REP_PARCIALIDAD",
     "MCP_REP_IDENTIDAD", "MCP_REP_PERFIL", "MCP_REP_IMPUESTOS",
     "MCP_REP_RETENCIONES", "MCP_REP_REPARTO", "MCP_REP_FECHA_FACTURA", "MCP_REP_TOTALES",

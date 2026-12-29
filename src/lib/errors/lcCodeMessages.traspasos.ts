@@ -4,6 +4,21 @@
  * Se consume desde `lcCodeMessages.ts` (índice).
  */
 export const LC_CODE_MESSAGES_TRASPASOS: Record<string, string> = {
+  LC_FX_ACCESO:
+    "No se pudo acceder al traspaso. Verifica la empresa seleccionada, tus permisos y los estados de cuenta vigentes.",
+  LC_FX_AMBIGUA:
+    "Hay más de una coincidencia o faltan datos para identificar el par. Compara las fechas, referencias e importes en ambas cuentas.",
+  LC_FX_CONTRATO_MCP:
+    "La versión de la integración MCP es incompatible con los traspasos históricos. Solicita una revisión técnica.",
+  LC_FX_DATOS:
+    "Revisa las cuentas, las fechas y los movimientos seleccionados. Para registrar o revertir el traspaso, escribe un motivo de 20 a 400 caracteres.",
+  LC_FX_EXISTENTE:
+    "Ya existe un registro que podría corresponder a este traspaso. Revisa ambos auxiliares para evitar duplicarlo.",
+  LC_FX_PERIODO:
+    "Verifica que la fecha sea anterior a hoy, que ambas cuentas estén abiertas en esa fecha, que el periodo siga abierto y que la sincronización esté en pausa.",
+  LC_FX_REVISAR:
+    "Los datos cambiaron. Vuelve a consultar el traspaso en Tesorería. Revisa el estado del cargo y del abono antes de continuar.",
+
   LC_TRASPASO_COMISION_INVALIDA:
     "La comisión del traspaso no es válida. Debe ser mayor o igual a cero.",
   LC_TRASPASO_CUENTA_INACTIVA: "La cuenta bancaria seleccionada está inactiva.",

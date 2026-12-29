@@ -7278,6 +7278,435 @@ BEGIN
   RETURN greatest(flete, coalesce(tarifa.minimo, 0)) / p_cantidad_original;
 END;
 $$;
+CREATE FUNCTION public._fx_aplicar(p_org uuid, p_datos jsonb, p_version text, p_clave uuid) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE pet text; f public.fx_traspasos; actor_id uuid:=auth.uid(); motivo text:=btrim(p_datos->>'motivo');
+ vista jsonb; salida jsonb; entrada jsonb; lado text; e public.banco_evidencias; m public.bbva_movimientos;
+ tr uuid; folio text; tc numeric; res jsonb; concepto text:='Traspaso histórico entre cuentas propias';
+BEGIN
+ IF actor_id IS NULL OR p_org IS NULL OR public.org_scope() IS DISTINCT FROM p_org THEN RAISE EXCEPTION 'LC_FX_ACCESO' USING ERRCODE='42501'; END IF;
+ IF p_clave IS NULL OR p_version IS NULL OR jsonb_typeof(p_datos->'motivo') IS DISTINCT FROM 'string'
+   OR length(motivo) NOT BETWEEN 20 AND 400 THEN RAISE EXCEPTION 'LC_FX_DATOS'; END IF;
+ pet:=encode(sha256(convert_to(jsonb_build_array(p_org,actor_id,p_datos->>'cuenta',p_datos->>'linea',
+   p_datos->>'contraparte',p_version,motivo)::text,'UTF8')),'hex');
+ PERFORM pg_advisory_xact_lock(hashtextextended('fx:'||p_clave,0));
+ SELECT * INTO f FROM public.fx_traspasos x WHERE x.solicitud=p_clave;
+ IF FOUND THEN
+   IF f.organization_id IS DISTINCT FROM p_org OR f.actor<>actor_id OR f.peticion<>pet OR f.acuse IS NULL
+   THEN RAISE EXCEPTION 'LC_FX_REVISAR'; END IF;
+   RETURN f.acuse;
+ END IF;
+ PERFORM public._fx_bloquear(p_org,(p_datos->>'linea')::uuid,(p_datos->>'contraparte')::uuid);
+ vista:=public._fx_vista(p_org,p_datos);
+ IF vista->>'version' IS DISTINCT FROM p_version OR EXISTS(SELECT FROM public.traspasos_bancarios t WHERE t.client_request_id=p_clave)
+ THEN RAISE EXCEPTION 'LC_FX_REVISAR'; END IF;
+ salida:=vista->'origen'; entrada:=vista->'destino'; tc:=(vista->>'tipoCambio')::numeric;
+ folio:=public.siguiente_folio_traspaso(p_org);
+ -- El cargo y el abono ya ocurrieron. Tomar los importes del banco sin
+ -- reconstruirlos con un TC de cuatro decimales ni inventar comisiones.
+ INSERT INTO public.traspasos_bancarios(organization_id,folio,cuenta_origen_id,cuenta_destino_id,fecha,
+   monto_origen,moneda_origen,monto_destino,moneda_destino,tipo_cambio,comision,concepto,referencia,created_by,client_request_id)
+ VALUES(p_org,folio,(salida->>'cuenta')::uuid,(entrada->>'cuenta')::uuid,(vista->>'fecha')::date,
+   (salida->>'importe')::numeric,(salida->>'moneda')::public.moneda,(entrada->>'importe')::numeric,(entrada->>'moneda')::public.moneda,
+   CASE WHEN salida->>'moneda'='USD' THEN tc ELSE 1::numeric/tc END,0,concepto,vista->>'referencia',actor_id,p_clave) RETURNING id INTO tr;
+ FOREACH lado IN ARRAY ARRAY['origen','destino'] LOOP
+   SELECT * INTO STRICT e FROM public.banco_evidencias x WHERE x.organization_id=p_org AND x.id=(vista->lado->>'linea')::uuid;
+   INSERT INTO public.bbva_movimientos(organization_id,cuenta_bancaria_id,fecha,concepto,referencia,
+     cargo,abono,hash_dedupe,estado_conciliacion,conciliado_por,conciliado_at,importado_por,traspaso_id)
+   VALUES(p_org,e.cuenta_id,e.fecha,concepto||' · '||folio,e.referencia,greatest(0,-e.importe),greatest(0,e.importe),
+     'traspaso-'||tr||'-'||lado,'Conciliado',actor_id,now(),actor_id,tr) RETURNING * INTO m;
+   PERFORM public.banco_operar(e.cuenta_id,'confirmar',jsonb_build_object('solicitud',p_clave,
+    'partidas',jsonb_build_array(jsonb_build_object('linea',e.id,'movimiento',m.id,'importe',abs(e.importe),
+      'version',(SELECT b.xmin::text FROM public.bbva_movimientos b WHERE b.id=m.id),'motivo',motivo,
+      'versionLinea',public.banco_version_linea(e),'versionSaldo',public.banco_version_saldo(m,0)))));
+ END LOOP;
+ PERFORM public.banco_operar((salida->>'cuenta')::uuid,'traspasar',jsonb_build_object(
+   'linea',salida->'linea','contraparte',entrada->'linea','detalle',motivo,'tipoCambio',tc,
+   'versionLinea',(SELECT public.banco_version_linea(b) FROM public.banco_evidencias b WHERE b.id=(salida->>'linea')::uuid),
+   'versionOtra',(SELECT public.banco_version_linea(b) FROM public.banco_evidencias b WHERE b.id=(entrada->>'linea')::uuid)));
+ INSERT INTO public.fx_traspasos(traspaso,organization_id,cargo,abono,solicitud,actor,peticion,vista)
+ VALUES(tr,p_org,(salida->>'linea')::uuid,(entrada->>'linea')::uuid,p_clave,actor_id,pet,vista);
+ res:=public._fx_detalle(p_org,tr);
+ IF (res#>>'{origen,pendiente}')::numeric<>0 OR (res#>>'{destino,pendiente}')::numeric<>0
+    OR (res#>>'{origen,saldo}')::numeric IS DISTINCT FROM (salida->>'proyectado')::numeric
+    OR (res#>>'{destino,saldo}')::numeric IS DISTINCT FROM (entrada->>'proyectado')::numeric
+ THEN RAISE EXCEPTION 'LC_FX_REVISAR'; END IF;
+ UPDATE public.fx_traspasos SET acuse=res WHERE traspaso=tr;
+ INSERT INTO public.bitacora_actividad(organization_id,usuario_id,accion,modulo,entidad_id,entidad_nombre,detalles)
+ VALUES(p_org,actor_id,'registrar_traspaso_historico','tesoreria',tr,folio,jsonb_build_object('motivo',motivo,'acuse',res,'vista',vista));
+ RETURN res;
+END $$;
+CREATE FUNCTION public._fx_bloquear(p_org uuid, p_cargo uuid, p_abono uuid) RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+BEGIN
+ IF auth.uid() IS NULL OR p_org IS NULL OR public.org_scope() IS DISTINCT FROM p_org
+   OR NOT EXISTS(SELECT FROM public.organization_members m WHERE m.organization_id=p_org AND m.user_id=auth.uid()
+     AND m.role::text IN ('admin','admin_org','tesorero','contador') FOR SHARE)
+ THEN RAISE EXCEPTION 'LC_FX_ACCESO' USING ERRCODE='42501'; END IF;
+ PERFORM l.org FROM public.lp_connections l WHERE l.org=p_org AND l.conciliacion_2027
+   AND l.state='paused' AND l.history_month IS NULL FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'LC_FX_PERIODO'; END IF;
+ -- Mismo orden por cuenta que banco_operar y registrar_traspaso_bancario.
+ PERFORM c.id FROM public.cuentas_bancarias c WHERE c.organization_id=p_org AND c.id IN
+   (SELECT b.cuenta_id FROM public.banco_evidencias b WHERE b.organization_id=p_org AND b.id IN(p_cargo,p_abono))
+   ORDER BY c.id FOR UPDATE;
+ PERFORM d.id FROM public.banco_estados d JOIN public.banco_versiones v ON v.estado_id=d.id AND v.version=d.version
+   JOIN public.banco_evidencias e ON e.cuenta_id=d.cuenta_id AND d.digest=e.origen AND e.organization_id=p_org
+   WHERE d.organization_id=p_org AND e.id IN(p_cargo,p_abono) ORDER BY d.id FOR SHARE OF d,v,e;
+END $$;
+CREATE FUNCTION public._fx_decidir(p_org uuid, p_accion text, p_datos jsonb) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE s public.mcp_solicitudes; k public.mcp_accesos; actor uuid:=auth.uid();
+ estado text; resultado jsonb; actual jsonb; fin timestamptz;
+BEGIN
+ SELECT * INTO s FROM public.mcp_solicitudes x WHERE x.id=(p_datos->>'id')::uuid AND x.org=p_org
+   AND x.persona=actor AND x.datos->>'accion'='traspaso_historico' FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'LC_FX_ACCESO' USING ERRCODE='42501'; END IF;
+ SELECT * INTO k FROM public.mcp_accesos a WHERE a.id=s.acceso AND a.org=p_org AND a.persona=actor
+   AND a.revocado IS NULL AND a.preparar FOR SHARE;
+ IF NOT FOUND OR k.perfil IS DISTINCT FROM public._mcp_perfil(p_org,actor)
+ THEN RAISE EXCEPTION 'LC_FX_ACCESO' USING ERRCODE='42501'; END IF;
+ fin:=least(s.vence,k.vence);
+ estado:=coalesce(s.acuse->>'estado',CASE WHEN fin<=clock_timestamp() THEN 'vencida' ELSE 'pendiente' END);
+ IF p_accion='propuesta' THEN
+   IF estado='pendiente' THEN
+     BEGIN
+       actual:=public._mcp_resumen(p_org,s.datos);
+       IF actual IS DISTINCT FROM s.resumen THEN estado:='desactualizada'; END IF;
+     EXCEPTION WHEN raise_exception OR invalid_parameter_value THEN estado:='desactualizada'; END;
+   END IF;
+   RETURN jsonb_build_object('id',s.id,'version',s.version,'accion','traspaso_historico','estado',estado,
+     'resumen',s.resumen,'acuse',s.acuse,'vence',fin);
+ END IF;
+ IF p_datos->>'version' IS DISTINCT FROM s.version THEN RAISE EXCEPTION 'MCP_REVISAR'; END IF;
+ IF s.acuse IS NOT NULL THEN
+   IF estado='registrada' AND p_accion='aprobar' THEN RETURN s.acuse->'resultado'; END IF;
+   IF estado='rechazada' AND p_accion='rechazar' THEN RETURN '{"estado":"rechazada"}'::jsonb; END IF;
+   RAISE EXCEPTION 'MCP_REVISAR';
+ END IF;
+ IF estado<>'pendiente' THEN RAISE EXCEPTION 'MCP_REVISAR'; END IF;
+ IF p_accion='rechazar' THEN
+   estado:='rechazada';
+ ELSIF p_accion='aprobar' THEN
+   actual:=public._mcp_resumen(p_org,s.datos);
+   IF actual IS DISTINCT FROM s.resumen OR fin<=clock_timestamp() THEN RAISE EXCEPTION 'MCP_REVISAR'; END IF;
+   resultado:=public._fx_aplicar(p_org,s.datos,actual->>'version',s.id);
+   IF resultado->>'estado' IS DISTINCT FROM 'registrado' OR fin<=clock_timestamp() THEN RAISE EXCEPTION 'MCP_REVISAR'; END IF;
+   estado:='registrada';
+ ELSE RAISE EXCEPTION 'LC_FX_DATOS'; END IF;
+ UPDATE public.mcp_solicitudes SET acuse=jsonb_build_object('solicitud',s.id,'fecha',clock_timestamp(),
+   'autor',s.persona,'responsable',actor,'version',s.version,'estado',estado)
+   || CASE WHEN resultado IS NULL THEN '{}'::jsonb ELSE jsonb_build_object(
+     'traspaso',resultado->'traspaso','folio',resultado->'folio','resultado',resultado) END
+  WHERE id=s.id AND acuse IS NULL;
+ IF NOT FOUND THEN RAISE EXCEPTION 'MCP_REVISAR'; END IF;
+ RETURN coalesce(resultado,'{"estado":"rechazada"}'::jsonb);
+END $$;
+CREATE FUNCTION public._fx_detalle(p_org uuid, p_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE f public.fx_traspasos; t public.traspasos_bancarios; lado text; par jsonb; e public.banco_evidencias;
+ m public.bbva_movimientos; saldo numeric; previo numeric; aplicacion numeric; foto jsonb:='[]'; aviso text;
+BEGIN
+ SELECT * INTO f FROM public.fx_traspasos x WHERE x.organization_id=p_org AND x.traspaso=p_id;
+ IF NOT FOUND THEN RAISE EXCEPTION 'LC_FX_ACCESO' USING ERRCODE='42501'; END IF;
+ SELECT * INTO STRICT t FROM public.traspasos_bancarios x WHERE x.organization_id=p_org AND x.id=p_id;
+ IF f.revertido IS NULL AND NOT public._fx_periodo(p_org,t.fecha,t.cuenta_origen_id,t.cuenta_destino_id)
+ THEN aviso:='Revisa el periodo, las aperturas y la pausa de sincronización.'; END IF;
+ par:=(f.vista-'version')||jsonb_build_object('cuenta',t.cuenta_origen_id,'linea',f.cargo,'contraparte',f.abono,
+   'traspaso',t.id,'folio',t.folio,'estado',CASE WHEN f.revertido IS NULL THEN 'registrado' ELSE 'revertido' END);
+ FOREACH lado IN ARRAY ARRAY['origen','destino'] LOOP
+   SELECT * INTO STRICT e FROM public.banco_evidencias x WHERE x.organization_id=p_org AND x.id=(par->lado->>'linea')::uuid;
+   SELECT * INTO STRICT m FROM public.bbva_movimientos x WHERE x.organization_id=p_org AND x.traspaso_id=t.id AND x.cuenta_bancaria_id=e.cuenta_id;
+   saldo:=public.saldo_cuenta_bancaria(e.cuenta_id);
+   previo:=CASE WHEN f.revertido IS NULL THEN saldo-e.importe ELSE saldo END;
+   SELECT coalesce(sum(CASE WHEN a.reverso IS NULL THEN a.importe ELSE -a.importe END),0) INTO aplicacion
+     FROM public.banco_aplicaciones a WHERE a.evidencia_id=e.id;
+   IF f.revertido IS NULL THEN
+     IF m.deleted_at IS NOT NULL OR m.abono-m.cargo<>e.importe OR aplicacion<>abs(e.importe)
+       OR NOT EXISTS(SELECT FROM public._fx_lineas(p_org,t.fecha,t.fecha) b
+        JOIN public.banco_estados d ON d.cuenta_id=b.cuenta_id AND d.digest=b.origen AND d.organization_id=p_org
+        WHERE b.id=e.id AND d.id=(par->lado->>'statementId')::uuid AND d.version=(par->lado->>'version')::int)
+     THEN aviso:='Cambió el soporte bancario. Revisa ambas cuentas.'; END IF;
+     IF previo<least(0,saldo) THEN aviso:='La cuenta destino ya utilizó los fondos del traspaso.'; END IF;
+   END IF;
+   par:=jsonb_set(par,ARRAY[lado],(par->lado)||jsonb_build_object('saldo',saldo,'proyectado',previo,
+     'movimiento',m.id,'pendiente',abs(e.importe)-aplicacion));
+   foto:=foto||jsonb_build_array(public.banco_version_linea(e),m.hash_dedupe);
+ END LOOP;
+ par:=par||jsonb_build_object('aviso',aviso);
+ RETURN par||jsonb_build_object('version',encode(sha256(convert_to(jsonb_build_array(p_org,par,foto)::text,'UTF8')),'hex'));
+END $$;
+CREATE FUNCTION public._fx_extremo(e public.banco_evidencias) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+ SELECT jsonb_build_object('cuenta',c.id,'alias',c.alias,'moneda',e.moneda,'linea',e.id,'importe',abs(e.importe),
+   'statementId',d.id,'version',d.version,'pendiente',abs(e.importe)-coalesce((
+    SELECT sum(CASE WHEN a.reverso IS NULL THEN a.importe ELSE -a.importe END)
+    FROM public.banco_aplicaciones a WHERE a.evidencia_id=e.id),0))
+ FROM public.cuentas_bancarias c JOIN public.banco_estados d ON d.cuenta_id=c.id AND d.organization_id=c.organization_id
+ WHERE d.digest=e.origen AND c.id=e.cuenta_id AND c.organization_id=e.organization_id
+$$;
+CREATE FUNCTION public._fx_lineas(p_org uuid, p_inicio date, p_fin date) RETURNS SETOF public.banco_evidencias
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $_$
+ SELECT e.* FROM public.banco_evidencias e
+ JOIN public.cuentas_bancarias c ON c.id=e.cuenta_id AND c.organization_id=p_org
+   AND c.moneda::text=e.moneda AND c.activa AND c.deleted_at IS NULL
+   AND upper(btrim(c.banco)) ~ '^BBVA( |$)'
+ JOIN public.banco_estados d ON d.cuenta_id=c.id AND d.organization_id=p_org AND d.moneda=e.moneda
+   AND d.digest=e.origen AND d.motivo_retiro IS NULL AND e.fecha BETWEEN d.desde AND d.hasta
+ JOIN public.banco_versiones v ON v.estado_id=d.id AND v.version=d.version AND v.estado='verified'
+ WHERE e.organization_id=p_org AND e.fecha BETWEEN p_inicio AND p_fin AND e.moneda IN ('USD','MXN')
+   AND e.referencia ~ '^[0-9]+[.]0177[.]01$'
+   AND e.concepto=CASE WHEN e.importe<0 THEN 'E62 TRASPASO ENTRE CUENTAS' ELSE 'E57 TRASPASO ENTRE CUENTAS' END
+   AND (SELECT count(*)=1 AND bool_and(l.date=e.fecha AND l.amount=e.importe
+       AND l.reference=e.referencia AND l.description=e.concepto) FROM
+     jsonb_to_recordset(v.lectura->'lines') l(id uuid,date date,amount numeric,reference text,description text) WHERE l.id=e.id)
+$_$;
+CREATE FUNCTION public._fx_par(e public.banco_evidencias) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE
+ grupo uuid[]; otro public.banco_evidencias; sale public.banco_evidencias; entra public.banco_evidencias;
+ a jsonb; b jsonb; tc numeric; ficha public.fx_traspasos; folio text;
+ estado text:='disponible'; aviso text; apuntes int; ref text:=e.referencia;
+ candidatos uuid[]; previo uuid;
+BEGIN
+ SELECT array_agg(x.id ORDER BY x.id) INTO grupo FROM public._fx_lineas(e.organization_id,e.fecha,e.fecha) x
+   WHERE x.referencia=ref;
+ IF cardinality(grupo)=2 THEN
+   SELECT * INTO otro FROM public.banco_evidencias x WHERE x.id=ANY(grupo) AND x.id<>e.id
+     AND x.organization_id=e.organization_id AND x.cuenta_id<>e.cuenta_id
+     AND sign(x.importe)<>sign(e.importe) AND x.moneda<>e.moneda;
+ END IF;
+ IF otro.id IS NULL THEN
+   IF cardinality(grupo)=2 AND EXISTS(SELECT FROM public.banco_evidencias x WHERE x.id=ANY(grupo)
+     AND x.id<>e.id AND x.moneda=e.moneda) THEN RETURN NULL; END IF;
+   RETURN jsonb_build_object('cuenta',e.cuenta_id,'linea',e.id,'contraparte',NULL,'fecha',e.fecha,
+     'referencia',ref,'origen',public._fx_extremo(e),'destino',NULL,'tipoCambio',NULL,
+     'estado',CASE WHEN cardinality(grupo)=1 THEN 'parcial' ELSE 'ambiguo' END,
+     'aviso','Se necesita una sola salida y una sola entrada con la misma fecha y referencia.');
+ END IF;
+ IF e.importe<0 THEN sale:=e; entra:=otro; ELSE sale:=otro; entra:=e; END IF;
+ a:=public._fx_extremo(sale); b:=public._fx_extremo(entra);
+ tc:=round(CASE WHEN sale.moneda='USD' THEN entra.importe/-sale.importe ELSE -sale.importe/entra.importe END,8);
+ SELECT * INTO ficha FROM public.fx_traspasos f WHERE f.organization_id=e.organization_id AND f.cargo=sale.id AND f.abono=entra.id;
+ -- También cuentan los ignorados. No generar una segunda salida o entrada
+ -- por no encontrar un vínculo al PDF o por estar sin conciliar.
+ SELECT count(DISTINCT m.cuenta_bancaria_id) INTO apuntes FROM public.bbva_movimientos m
+   WHERE m.organization_id=e.organization_id AND m.deleted_at IS NULL
+   AND ((m.cuenta_bancaria_id=sale.cuenta_id AND m.cargo=-sale.importe AND abs(m.fecha-e.fecha)<=4)
+     OR (m.cuenta_bancaria_id=entra.cuenta_id AND m.abono=entra.importe AND abs(m.fecha-e.fecha)<=4)
+     OR (m.cuenta_bancaria_id IN (sale.cuenta_id,entra.cuenta_id) AND btrim(m.referencia)=ref));
+ -- Una transferencia puede haber sido capturada en una fecha contigua. Su
+ -- identidad exige ambas cuentas y ambos importes. Dos apuntes sueltos de
+ -- terceros, aunque coincidan, jamás acreditan que exista tal transferencia.
+ SELECT array_agg(t.id ORDER BY t.id) INTO candidatos FROM public.traspasos_bancarios t
+   WHERE t.organization_id=e.organization_id AND t.deleted_at IS NULL AND t.estado='Registrado'
+     AND t.cuenta_origen_id=sale.cuenta_id AND t.cuenta_destino_id=entra.cuenta_id
+     AND t.moneda_origen::text=sale.moneda AND t.moneda_destino::text=entra.moneda
+     AND t.monto_origen=-sale.importe AND t.monto_destino=entra.importe
+     AND (btrim(t.referencia)=ref OR abs(t.fecha-e.fecha)<=4);
+ IF ficha.traspaso IS NOT NULL THEN
+   SELECT t.folio INTO folio FROM public.traspasos_bancarios t WHERE t.id=ficha.traspaso AND t.organization_id=e.organization_id;
+   estado:=CASE WHEN ficha.revertido IS NULL THEN 'registrado' ELSE 'revertido' END;
+   previo:=ficha.traspaso;
+ ELSIF cardinality(candidatos)=1 THEN
+   previo:=candidatos[1];
+   SELECT t.folio INTO folio FROM public.traspasos_bancarios t WHERE t.id=previo AND t.organization_id=e.organization_id;
+   estado:='existente'; aviso:='Ya hay un traspaso con ambas cuentas e importes. Revisa su fecha y las aplicaciones.';
+ ELSIF cardinality(candidatos)>1 OR apuntes=2 OR EXISTS(
+   SELECT FROM public.traspasos_bancarios t WHERE t.organization_id=e.organization_id AND t.deleted_at IS NULL
+     AND t.estado='Registrado' AND (t.cuenta_origen_id IN(sale.cuenta_id,entra.cuenta_id)
+       OR t.cuenta_destino_id IN(sale.cuenta_id,entra.cuenta_id)) AND btrim(t.referencia)=ref) THEN
+   estado:='ambiguo'; aviso:='Existen registros coincidentes. Hay que verificar su origen y la contraparte.';
+ ELSIF apuntes=1 OR (a->>'pendiente')::numeric<>-sale.importe OR (b->>'pendiente')::numeric<>entra.importe THEN
+   estado:='parcial'; aviso:='Hay un movimiento o vínculo previo. Revisa las dos cuentas.';
+ ELSIF NOT public._fx_periodo(e.organization_id,e.fecha,sale.cuenta_id,entra.cuenta_id) THEN
+   estado:='bloqueado'; aviso:='Revisa el periodo, las aperturas y la pausa de sincronización.';
+ ELSIF tc NOT BETWEEN 5 AND 40 OR
+   (sale.moneda='USD' AND round(-sale.importe*tc,2)<>entra.importe) OR
+   (sale.moneda='MXN' AND (round(entra.importe*tc,2)<>-sale.importe OR round(-sale.importe/tc,2)<>entra.importe)) THEN
+   estado:='ambiguo'; aviso:='No se reproducen los dos importes al centavo con una paridad de hasta ocho decimales.';
+ ELSIF EXISTS (SELECT FROM unnest(grupo) g(id) CROSS JOIN LATERAL (
+    SELECT * FROM public.banco_revision r WHERE r.evidencia_id=g.id ORDER BY r.id DESC LIMIT 1
+   ) u WHERE u.historica OR u.aclaracion OR u.contraparte IS NOT NULL OR u.naturaleza NOT IN ('Traspaso','Por identificar')) THEN
+   estado:='ambiguo'; aviso:='Revisa la clasificación o la contraparte previa.';
+ END IF;
+ RETURN jsonb_build_object('cuenta',e.cuenta_id,'linea',e.id,'contraparte',otro.id,'fecha',e.fecha,'referencia',ref,
+   'origen',a,'destino',b,'tipoCambio',tc,'estado',estado,'traspaso',previo,'folio',folio,'aviso',aviso);
+END $$;
+CREATE FUNCTION public._fx_pares(p_org uuid, p_datos jsonb) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE cuenta uuid:=(p_datos->>'cuenta')::uuid; linea uuid:=(p_datos->>'linea')::uuid;
+ inicio date:=(p_datos->>'inicio')::date; fin date:=(p_datos->>'fin')::date; pares jsonb;
+BEGIN
+ IF inicio IS NULL OR fin IS NULL OR fin-inicio NOT BETWEEN 0 AND 365 THEN RAISE EXCEPTION 'LC_FX_DATOS'; END IF;
+ IF NOT EXISTS(SELECT FROM public.cuentas_bancarias c WHERE c.id=cuenta AND c.organization_id=p_org
+   AND c.activa AND c.deleted_at IS NULL) THEN RAISE EXCEPTION 'LC_FX_ACCESO' USING ERRCODE='42501'; END IF;
+ WITH filas AS MATERIALIZED (
+   SELECT public._fx_par(x) par,x.fecha,x.id FROM public._fx_lineas(p_org,inicio,fin) x
+   WHERE x.cuenta_id=cuenta AND (linea IS NULL OR x.id=linea) ORDER BY x.fecha,x.id LIMIT 101
+ )
+ SELECT coalesce(jsonb_agg(par ORDER BY fecha,id),'[]') INTO pares FROM filas WHERE par IS NOT NULL;
+ RETURN jsonb_build_object('pares',pares-100,'truncado',jsonb_array_length(pares)>100);
+EXCEPTION WHEN invalid_text_representation OR invalid_datetime_format OR datetime_field_overflow THEN RAISE EXCEPTION 'LC_FX_DATOS';
+END $$;
+CREATE FUNCTION public._fx_periodo(p_org uuid, p_fecha date, p_origen uuid, p_destino uuid) RETURNS boolean
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+ SELECT p_fecha<public.fecha_negocio_mx() AND p_fecha>coalesce(public.cierre_periodo_fecha(p_org),'-infinity'::date)
+   AND EXISTS(SELECT FROM public.lp_connections l WHERE l.org=p_org AND l.conciliacion_2027
+     AND l.state='paused' AND l.history_month IS NULL AND p_fecha>=l.cutoff)
+   AND (SELECT count(*)=2 FROM public.cuentas_bancarias c WHERE c.organization_id=p_org
+     AND c.id IN(p_origen,p_destino) AND c.activa AND c.deleted_at IS NULL AND c.fecha_saldo_inicial<=p_fecha)
+$$;
+CREATE FUNCTION public._fx_proteger() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE llave uuid; linea uuid; baja boolean:=false;
+BEGIN
+ IF TG_TABLE_NAME='banco_revision' OR TG_TABLE_NAME='banco_aplicaciones' THEN
+   linea:=NEW.evidencia_id;
+   IF EXISTS (SELECT FROM public.fx_traspasos f WHERE linea IN (f.cargo,f.abono) AND f.revertido IS NULL)
+   THEN RAISE EXCEPTION 'LC_FX_REVISAR'; END IF;
+   RETURN NEW;
+ END IF;
+ IF TG_TABLE_NAME='traspasos_bancarios' THEN
+   llave:=OLD.id;
+   IF TG_OP='UPDATE' THEN
+     baja:=OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL AND NEW.estado='Cancelado';
+   END IF;
+ ELSE
+   IF TG_OP<>'DELETE' AND NEW.traspaso_id IS NOT NULL AND
+     (TG_OP='INSERT' OR OLD.traspaso_id IS DISTINCT FROM NEW.traspaso_id)
+     AND EXISTS(SELECT FROM public.fx_traspasos f WHERE f.traspaso=NEW.traspaso_id)
+   THEN RAISE EXCEPTION 'LC_FX_REVISAR'; END IF;
+   IF TG_OP='INSERT' THEN RETURN NEW; END IF;
+   llave:=OLD.traspaso_id;
+   IF TG_OP='UPDATE' THEN baja:=OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL; END IF;
+ END IF;
+ IF llave IS NOT NULL AND EXISTS(SELECT FROM public.fx_traspasos f WHERE f.traspaso=llave
+   AND (f.revertido IS NULL OR NOT baja))
+ THEN RAISE EXCEPTION 'LC_FX_REVISAR'; END IF;
+ IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+ RETURN NEW;
+END $$;
+CREATE FUNCTION public._fx_publicar(p_par jsonb) RETURNS jsonb
+    LANGUAGE sql IMMUTABLE STRICT
+    SET search_path TO ''
+    AS $$
+ SELECT (p_par - 'referencia') || jsonb_build_object('referenciaCoincide',
+   p_par->>'contraparte' IS NOT NULL AND p_par->>'estado' IN ('disponible','registrado','revertido','existente'))
+$$;
+CREATE FUNCTION public._fx_reservar(p_org uuid, p_datos jsonb) RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE ids uuid[]; i uuid; es_fx boolean:=p_datos->>'accion'='traspaso_historico';
+BEGIN
+ SELECT array_agg(DISTINCT id ORDER BY id) INTO ids FROM (
+   SELECT (partida->>'linea')::uuid AS id
+     FROM jsonb_array_elements(coalesce(p_datos->'partidas',jsonb_build_array(p_datos))) partida
+   UNION ALL SELECT (p_datos->>'contraparte')::uuid WHERE es_fx
+ ) t WHERE id IS NOT NULL;
+ IF ids IS NULL THEN RETURN; END IF;
+ FOREACH i IN ARRAY ids LOOP
+   PERFORM pg_advisory_xact_lock(hashtextextended('fx:'||p_org||':'||i,0));
+ END LOOP;
+ IF EXISTS (
+   SELECT FROM public.mcp_solicitudes s JOIN public.mcp_accesos a ON a.id=s.acceso AND a.org=s.org
+    WHERE s.org=p_org AND s.acuse IS NULL AND least(s.vence,a.vence)>clock_timestamp() AND a.revocado IS NULL
+      AND (es_fx OR s.datos->>'accion'='traspaso_historico')
+      AND ((s.datos->>'accion'='traspaso_historico' AND (s.datos->>'contraparte')::uuid=ANY(ids))
+        OR EXISTS (SELECT FROM jsonb_array_elements(coalesce(s.datos->'partidas',jsonb_build_array(s.datos))) prev
+                    WHERE (prev->>'linea')::uuid=ANY(ids)))
+ ) THEN RAISE EXCEPTION 'MCP_EXISTENTE'; END IF;
+END $$;
+CREATE FUNCTION public._fx_revertir(p_org uuid, p_id uuid, p_version text, p_motivo text) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE f public.fx_traspasos; v jsonb; lado text; a public.banco_aplicaciones; motivo_texto text:=btrim(p_motivo);
+ req uuid:=gen_random_uuid(); res jsonb;
+BEGIN
+ IF p_motivo IS NULL OR length(motivo_texto) NOT BETWEEN 20 AND 400 OR p_version IS NULL
+ THEN RAISE EXCEPTION 'LC_FX_DATOS'; END IF;
+ SELECT * INTO f FROM public.fx_traspasos x WHERE x.organization_id=p_org AND x.traspaso=p_id FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'LC_FX_ACCESO' USING ERRCODE='42501'; END IF;
+ PERFORM public._fx_bloquear(p_org,f.cargo,f.abono);
+ v:=public._fx_detalle(p_org,p_id);
+ IF f.revertido IS NOT NULL OR v->>'version' IS DISTINCT FROM p_version OR v->>'aviso' IS NOT NULL
+ THEN RAISE EXCEPTION 'LC_FX_REVISAR'; END IF;
+ UPDATE public.fx_traspasos SET revertido=now(),reversor=auth.uid(),motivo=motivo_texto WHERE traspaso=p_id;
+ FOREACH lado IN ARRAY ARRAY['origen','destino'] LOOP
+   SELECT * INTO STRICT a FROM public.banco_aplicaciones x WHERE x.evidencia_id=(v->lado->>'linea')::uuid
+     AND x.movimiento_id=(v->lado->>'movimiento')::uuid AND x.solicitud=f.solicitud AND x.reverso IS NULL;
+   PERFORM public.banco_operar((v->lado->>'cuenta')::uuid,'revertir',jsonb_build_object('solicitud',req,
+     'partidas',jsonb_build_array(jsonb_build_object('vinculo',a.id,'motivo',motivo_texto))));
+ END LOOP;
+ PERFORM public.banco_operar((v#>>'{origen,cuenta}')::uuid,'separar',jsonb_build_object('linea',f.cargo,
+   'contraparte',f.abono,'detalle',motivo_texto,
+   'versionLinea',(SELECT public.banco_version_linea(b) FROM public.banco_evidencias b WHERE b.id=f.cargo)));
+ PERFORM public.cancelar_traspaso_bancario(p_id,motivo_texto);
+ res:=public._fx_detalle(p_org,p_id);
+ IF (res#>>'{origen,pendiente}')::numeric<>(v#>>'{origen,importe}')::numeric
+    OR (res#>>'{destino,pendiente}')::numeric<>(v#>>'{destino,importe}')::numeric
+    OR (res#>>'{origen,saldo}')::numeric IS DISTINCT FROM (v#>>'{origen,proyectado}')::numeric
+    OR (res#>>'{destino,saldo}')::numeric IS DISTINCT FROM (v#>>'{destino,proyectado}')::numeric
+    OR EXISTS(SELECT FROM public.bbva_movimientos b WHERE b.traspaso_id=p_id AND b.deleted_at IS NULL)
+ THEN RAISE EXCEPTION 'LC_FX_REVISAR'; END IF;
+ INSERT INTO public.bitacora_actividad(organization_id,usuario_id,accion,modulo,entidad_id,entidad_nombre,detalles)
+ VALUES(p_org,auth.uid(),'revertir_traspaso_historico','tesoreria',p_id,v->>'folio',jsonb_build_object('motivo',motivo_texto,'antes',v,'acuse',res));
+ RETURN res;
+END $$;
+CREATE FUNCTION public._fx_vista(p_org uuid, p_datos jsonb) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE
+ dia date; e public.banco_evidencias; par jsonb; x public.banco_evidencias; lado text; saldo numeric; foto jsonb:='[]';
+BEGIN
+ SELECT fecha INTO dia FROM public.banco_evidencias WHERE organization_id=p_org AND id=(p_datos->>'linea')::uuid
+   AND cuenta_id=(p_datos->>'cuenta')::uuid;
+ SELECT * INTO e FROM public._fx_lineas(p_org,dia,dia) l WHERE l.id=(p_datos->>'linea')::uuid;
+ IF e.id IS NULL THEN RAISE EXCEPTION 'LC_FX_ACCESO' USING ERRCODE='42501'; END IF;
+ par:=public._fx_par(e);
+ IF par IS NULL OR par->>'contraparte' IS NULL OR (par->>'contraparte')::uuid IS DISTINCT FROM (p_datos->>'contraparte')::uuid
+   OR par->>'estado'='ambiguo' THEN RAISE EXCEPTION 'LC_FX_AMBIGUA'; END IF;
+ IF par->>'estado'='bloqueado' THEN RAISE EXCEPTION 'LC_FX_PERIODO'; END IF;
+ IF par->>'estado' IS DISTINCT FROM 'disponible' THEN RAISE EXCEPTION 'LC_FX_EXISTENTE'; END IF;
+ FOREACH lado IN ARRAY ARRAY['origen','destino'] LOOP
+   SELECT * INTO STRICT x FROM public.banco_evidencias b WHERE b.organization_id=p_org AND b.id=(par->lado->>'linea')::uuid;
+   saldo:=public.saldo_cuenta_bancaria(x.cuenta_id);
+   IF saldo IS NULL THEN RAISE EXCEPTION 'LC_FX_ACCESO' USING ERRCODE='42501'; END IF;
+   par:=jsonb_set(par,ARRAY[lado],(par->lado)||jsonb_build_object('saldo',saldo,'proyectado',saldo+x.importe));
+   foto:=foto||jsonb_build_array(public.banco_version_linea(x),
+     (SELECT c.fecha_saldo_inicial FROM public.cuentas_bancarias c WHERE c.id=x.cuenta_id));
+ END LOOP;
+ IF (par#>>'{origen,proyectado}')::numeric<0 THEN
+   par:=par||jsonb_build_object('aviso','El saldo del auxiliar quedará negativo. El banco ya ejecutó la operación. Revisa los ingresos pendientes.');
+ END IF;
+ RETURN par||jsonb_build_object('version',encode(sha256(convert_to(
+    jsonb_build_array(p_org,par,foto,public.cierre_periodo_fecha(p_org),
+      (SELECT l.cutoff FROM public.lp_connections l WHERE l.org=p_org))::text,'UTF8')),'hex'));
+EXCEPTION WHEN invalid_text_representation THEN RAISE EXCEPTION 'LC_FX_DATOS';
+END $$;
 CREATE FUNCTION public._garantia_congelar_monto_trg() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'public'
@@ -10219,24 +10648,17 @@ CREATE FUNCTION public._mcp_consulta(p_org uuid, p_datos jsonb) RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO ''
     AS $$
-DECLARE r jsonb;docs jsonb;
+DECLARE r jsonb;
 BEGIN
- IF p_datos->>'vista' IN ('embarque','expediente_proveedor','duplicados_proveedor') THEN
-   RETURN public._ag06_consulta(p_org,p_datos);
- ELSIF p_datos->>'vista'='remesa_proveedor' THEN RETURN public._ag06_remesa(p_org,p_datos); END IF;
- r:=public._mcp_consulta_0258(p_org,p_datos);
- IF NOT (p_datos?'vista') AND p_datos ?| ARRAY['folio','uuid','folioRep'] AND jsonb_typeof(r->'documentos')='array' THEN
-  SELECT coalesce(jsonb_agg(CASE WHEN d->>'accion'='pago' THEN d||public._ag06_factura(p_org,(d->>'id')::uuid)
-    ELSE d END ORDER BY n),'[]') INTO docs FROM jsonb_array_elements(r->'documentos') WITH ORDINALITY x(d,n);
-  r:=r||jsonb_build_object('documentos',docs);
-  IF (r->>'ambiguo')::boolean AND EXISTS(SELECT FROM jsonb_array_elements(docs) d WHERE d->>'accion'='pago' AND d->>'uuid' IS NULL)
-   THEN r:=r||'{"siguientePaso":"verificar_proveedor_folio_y_embarque"}'::jsonb; END IF;
- END IF;
- IF p_datos?'posibilidades' AND EXISTS(SELECT FROM public.banco_evidencias e WHERE e.id=(p_datos->>'linea')::uuid
-  AND e.organization_id=p_org AND e.importe<0) THEN
-  r:=jsonb_set(r,'{posibilidades,consultaProveedor}','true');
- END IF;
- RETURN r;
+ CASE p_datos->>'vista'
+ WHEN 'traspasos' THEN
+   r:=public._fx_pares(p_org,p_datos);
+   RETURN jsonb_set(r,'{pares}',coalesce((SELECT jsonb_agg(public._fx_publicar(p) ORDER BY n)
+     FROM jsonb_array_elements(r->'pares') WITH ORDINALITY t(p,n)),'[]'::jsonb));
+ WHEN 'vista_traspaso' THEN RETURN public._fx_publicar(public._fx_vista(p_org,p_datos));
+ WHEN 'detalle_traspaso' THEN RETURN public._fx_publicar(public._fx_detalle(p_org,(p_datos->>'traspaso')::uuid));
+ ELSE RETURN public._mcp_consulta_antes_fx(p_org,p_datos);
+ END CASE;
 END $$;
 CREATE FUNCTION public._mcp_consulta_0220(p_org uuid, p_datos jsonb) RETURNS jsonb
     LANGUAGE plpgsql
@@ -10319,6 +10741,29 @@ BEGIN
      IF p_datos ?| ARRAY['folio','folioRep','uuid'] THEN RETURN public._mcp_documentos(p_org,p_datos); END IF;
      RETURN public._mcp_consulta_0220(p_org,p_datos);
  END CASE;
+END $$;
+CREATE FUNCTION public._mcp_consulta_antes_fx(p_org uuid, p_datos jsonb) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE r jsonb;docs jsonb;
+BEGIN
+ IF p_datos->>'vista' IN ('embarque','expediente_proveedor','duplicados_proveedor') THEN
+   RETURN public._ag06_consulta(p_org,p_datos);
+ ELSIF p_datos->>'vista'='remesa_proveedor' THEN RETURN public._ag06_remesa(p_org,p_datos); END IF;
+ r:=public._mcp_consulta_0258(p_org,p_datos);
+ IF NOT (p_datos?'vista') AND p_datos ?| ARRAY['folio','uuid','folioRep'] AND jsonb_typeof(r->'documentos')='array' THEN
+  SELECT coalesce(jsonb_agg(CASE WHEN d->>'accion'='pago' THEN d||public._ag06_factura(p_org,(d->>'id')::uuid)
+    ELSE d END ORDER BY n),'[]') INTO docs FROM jsonb_array_elements(r->'documentos') WITH ORDINALITY x(d,n);
+  r:=r||jsonb_build_object('documentos',docs);
+  IF (r->>'ambiguo')::boolean AND EXISTS(SELECT FROM jsonb_array_elements(docs) d WHERE d->>'accion'='pago' AND d->>'uuid' IS NULL)
+   THEN r:=r||'{"siguientePaso":"verificar_proveedor_folio_y_embarque"}'::jsonb; END IF;
+ END IF;
+ IF p_datos?'posibilidades' AND EXISTS(SELECT FROM public.banco_evidencias e WHERE e.id=(p_datos->>'linea')::uuid
+  AND e.organization_id=p_org AND e.importe<0) THEN
+  r:=jsonb_set(r,'{posibilidades,consultaProveedor}','true');
+ END IF;
+ RETURN r;
 END $$;
 CREATE FUNCTION public._mcp_correccion_cobro(org_ uuid, args jsonb) RETURNS jsonb
     LANGUAGE plpgsql STABLE
@@ -11107,24 +11552,22 @@ END $$;
 CREATE FUNCTION public._mcp_resumen(p_org uuid, p_datos jsonb) RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO ''
-    AS $$
-DECLARE tipo text:=p_datos->>'accion'; c public.cuentas_bancarias; r jsonb;
+    AS $_$
+DECLARE r jsonb;
 BEGIN
- IF tipo IS NULL OR tipo NOT IN ('reasignar','pago_historico','factura_proveedor') THEN
-   RETURN public._mcp_resumen_0258(p_org,p_datos);
+ IF p_datos->>'accion' IS DISTINCT FROM 'traspaso_historico' THEN
+   RETURN public._mcp_resumen_antes_fx(p_org,p_datos);
  END IF;
- SELECT * INTO c FROM public.cuentas_bancarias b WHERE b.id=(p_datos->>'cuenta')::uuid AND b.organization_id=p_org
-  AND b.deleted_at IS NULL AND b.activa AND b.moneda::text IN ('MXN','USD');
- IF NOT FOUND OR coalesce(length(trim(p_datos->>'motivo')),0) NOT BETWEEN 20 AND 400 THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
- IF tipo='reasignar' THEN
-  r:=public._ag06_reasignacion(p_org,(p_datos->>'factura')::uuid,(p_datos->>'destino')::uuid,(p_datos->>'costo')::uuid);
- ELSIF tipo='pago_historico' THEN
-  r:=public._ag06_pago_resumen(p_org,p_datos);
- ELSE r:=public._ag06_captura(p_org,p_datos); END IF;
- IF r IS NULL THEN RAISE EXCEPTION 'MCP_REVISAR'; END IF;
- RETURN r||jsonb_build_object('cuenta',c.id,'accion',tipo,'motivo',btrim(p_datos->>'motivo'),
-   'fecha',coalesce(r->>'fecha',(SELECT f.fecha_emision::text FROM public.proveedor_facturas f WHERE f.organization_id=p_org AND f.id=(p_datos->>'factura')::uuid)));
-END $$;
+ IF p_datos-ARRAY['accion','cuenta','linea','contraparte','revision','motivo','clave']<>'{}'::jsonb
+   OR (p_datos->>'clave')::uuid IS NULL OR jsonb_typeof(p_datos->'motivo') IS DISTINCT FROM 'string'
+   OR char_length(btrim(p_datos->>'motivo')) NOT BETWEEN 20 AND 400
+   OR coalesce(p_datos->>'revision','') !~ '^[0-9a-f]{64}$'
+ THEN RAISE EXCEPTION 'LC_FX_DATOS'; END IF;
+ r:=public._fx_vista(p_org,p_datos);
+ IF r->>'estado' IS DISTINCT FROM 'disponible' OR r->>'version' IS DISTINCT FROM p_datos->>'revision'
+ THEN RAISE EXCEPTION 'LC_FX_REVISAR'; END IF;
+ RETURN r||jsonb_build_object('accion','traspaso_historico','motivo',btrim(p_datos->>'motivo'));
+END $_$;
 CREATE FUNCTION public._mcp_resumen_0220(p_org uuid, p_datos jsonb) RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -11245,6 +11688,27 @@ BEGIN
       WHERE e.id=(v->>'linea')::uuid AND e.organization_id=p_org))),true);
  END IF;
  RETURN v;
+END $$;
+CREATE FUNCTION public._mcp_resumen_antes_fx(p_org uuid, p_datos jsonb) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE tipo text:=p_datos->>'accion'; c public.cuentas_bancarias; r jsonb;
+BEGIN
+ IF tipo IS NULL OR tipo NOT IN ('reasignar','pago_historico','factura_proveedor') THEN
+   RETURN public._mcp_resumen_0258(p_org,p_datos);
+ END IF;
+ SELECT * INTO c FROM public.cuentas_bancarias b WHERE b.id=(p_datos->>'cuenta')::uuid AND b.organization_id=p_org
+  AND b.deleted_at IS NULL AND b.activa AND b.moneda::text IN ('MXN','USD');
+ IF NOT FOUND OR coalesce(length(trim(p_datos->>'motivo')),0) NOT BETWEEN 20 AND 400 THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ IF tipo='reasignar' THEN
+  r:=public._ag06_reasignacion(p_org,(p_datos->>'factura')::uuid,(p_datos->>'destino')::uuid,(p_datos->>'costo')::uuid);
+ ELSIF tipo='pago_historico' THEN
+  r:=public._ag06_pago_resumen(p_org,p_datos);
+ ELSE r:=public._ag06_captura(p_org,p_datos); END IF;
+ IF r IS NULL THEN RAISE EXCEPTION 'MCP_REVISAR'; END IF;
+ RETURN r||jsonb_build_object('cuenta',c.id,'accion',tipo,'motivo',btrim(p_datos->>'motivo'),
+   'fecha',coalesce(r->>'fecha',(SELECT f.fecha_emision::text FROM public.proveedor_facturas f WHERE f.organization_id=p_org AND f.id=(p_datos->>'factura')::uuid)));
 END $$;
 CREATE FUNCTION public._mcp_resumen_vinculos(p_org uuid, p_datos jsonb) RETURNS jsonb
     LANGUAGE plpgsql
@@ -19121,7 +19585,7 @@ BEGIN
  SELECT f.* INTO factura FROM public.proveedor_facturas f WHERE f.id=pago.proveedor_factura_id AND f.organization_id=org_id
    AND f.deleted_at IS NULL AND f.estado<>'Cancelada' AND f.estado_aprobacion='aprobada' FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'LC_PAGO_INCOMPATIBLE'; END IF;
- IF p_fecha IS NULL OR p_fecha<factura.fecha_emision OR greatest(pago.fecha_pago,p_fecha)>public.fecha_negocio_mx()
+ IF p_fecha IS NULL OR greatest(pago.fecha_pago,p_fecha)>public.fecha_negocio_mx()
    OR (p_fecha<>pago.fecha_pago AND (pago.moneda<>'MXN' OR factura.moneda<>'MXN'))
    THEN RAISE EXCEPTION 'LC_PAGO_FECHA'; END IF;
  IF EXISTS(SELECT FROM public.embarques e WHERE e.id=factura.embarque_id
@@ -31125,10 +31589,9 @@ BEGIN
       USING ERRCODE = 'P0001';
   END IF;
   IF p_fecha IS NULL
-     OR (v_factura.fecha_emision IS NOT NULL AND p_fecha < v_factura.fecha_emision)
      OR p_fecha > public.fecha_negocio_mx() THEN
-    RAISE EXCEPTION 'LC_PAGO_FECHA_INVALIDA: la fecha del pago (%) debe estar entre la emisión (%) y hoy (%).',
-      p_fecha, v_factura.fecha_emision, public.fecha_negocio_mx() USING ERRCODE = 'P0001';
+    RAISE EXCEPTION 'LC_PAGO_FECHA_INVALIDA: la fecha del pago (%) no puede ser futura a hoy (%).',
+      p_fecha, public.fecha_negocio_mx() USING ERRCODE = 'P0001';
   END IF;
   -- La valuación del pago es explícita: no se copia silenciosamente del documento.
   IF v_factura.moneda <> 'MXN'::public.moneda AND
@@ -33962,6 +34425,39 @@ BEGIN
   RETURN public._cerrar_embarque_confirmado(p_embarque_id, true);
 END;
 $$;
+CREATE FUNCTION public.fx_traspaso(p_accion text, p_datos jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+DECLARE empresa uuid:=public.org_scope(); actor uuid:=auth.uid(); datos jsonb;
+BEGIN
+ IF auth.role() IS DISTINCT FROM 'authenticated' OR actor IS NULL OR empresa IS NULL
+   OR public.conciliacion_habilitada(empresa) IS NOT TRUE
+   OR public.has_any_role_in_org_exact(actor,ARRAY['contador','tesorero','admin','admin_org']::public.app_role[],empresa) IS NOT TRUE
+ THEN RAISE EXCEPTION 'LC_FX_ACCESO' USING ERRCODE='42501'; END IF;
+ IF jsonb_typeof(p_datos) IS DISTINCT FROM 'object' OR octet_length(p_datos::text)>4096 THEN RAISE EXCEPTION 'LC_FX_DATOS'; END IF;
+ CASE p_accion
+ WHEN 'pares' THEN RETURN public._fx_pares(empresa,p_datos);
+ WHEN 'vista' THEN RETURN public._fx_vista(empresa,p_datos);
+ WHEN 'detalle' THEN RETURN public._fx_detalle(empresa,(p_datos->>'traspaso')::uuid);
+ WHEN 'propuesta','aprobar','rechazar' THEN RETURN public._fx_decidir(empresa,p_accion,p_datos);
+ WHEN 'registrar' THEN
+   datos:=p_datos||jsonb_build_object('accion','traspaso_historico');
+   IF p_datos-ARRAY['cuenta','linea','contraparte','revision','motivo','clave']<>'{}'::jsonb
+     OR (p_datos->>'clave')::uuid IS NULL OR jsonb_typeof(p_datos->'motivo') IS DISTINCT FROM 'string'
+     OR char_length(btrim(p_datos->>'motivo')) NOT BETWEEN 20 AND 400
+     OR coalesce(p_datos->>'revision','') !~ '^[0-9a-f]{64}$'
+   THEN RAISE EXCEPTION 'LC_FX_DATOS'; END IF;
+   PERFORM public._fx_reservar(empresa,datos);
+   RETURN public._fx_aplicar(empresa,datos,datos->>'revision',(datos->>'clave')::uuid);
+ WHEN 'revertir' THEN
+   IF jsonb_typeof(p_datos->'motivo') IS DISTINCT FROM 'string' OR char_length(btrim(p_datos->>'motivo')) NOT BETWEEN 20 AND 400
+     OR coalesce(p_datos->>'revision','') !~ '^[0-9a-f]{64}$'
+   THEN RAISE EXCEPTION 'LC_FX_DATOS'; END IF;
+   RETURN public._fx_revertir(empresa,(p_datos->>'traspaso')::uuid,p_datos->>'revision',btrim(p_datos->>'motivo'));
+ ELSE RAISE EXCEPTION 'LC_FX_DATOS'; END CASE;
+EXCEPTION WHEN invalid_text_representation OR invalid_datetime_format THEN RAISE EXCEPTION 'LC_FX_DATOS';
+END $_$;
 CREATE FUNCTION public.garantia_auto_materializar() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -35414,13 +35910,6 @@ BEGIN
     RAISE EXCEPTION 'LC_PAGO_PROV_FACTURA_NO_VIVA: la factura de proveedor está % y no admite pagos',
       CASE WHEN v_fact_deleted IS NOT NULL THEN 'en la papelera' ELSE 'Cancelada' END
       USING ERRCODE = '23514';
-  END IF;
-  -- D4: nunca antes de la emisión de la factura (mismo canon que el lote y
-  -- que programar_pago_proveedor).
-  IF v_fact_emision IS NOT NULL AND NEW.fecha_pago < v_fact_emision THEN
-    RAISE EXCEPTION 'LC_PAGO_FECHA_PREVIA_EMISION: la fecha del pago (%) es anterior a la emisión de la factura (%)',
-      NEW.fecha_pago, v_fact_emision
-      USING ERRCODE = '22023';
   END IF;
   -- MNY P1.3: una APLICACIÓN DE ANTICIPO se valúa con la paridad DOF del día
   -- de la aplicación (contrato documentado en docs/flujo-anticipos-proveedor.md).
@@ -39818,7 +40307,7 @@ BEGIN
     'solicitudes',coalesce((SELECT jsonb_agg(to_jsonb(q)) FROM (
       SELECT x.id,x.creada,x.cuenta,c.alias,x.resumen->>'accion' AS accion,x.resumen->>'fecha' AS fecha,
   CASE WHEN x.datos->>'accion'='reasignar' THEN x.datos->>'factura' END AS factura,
-  CASE WHEN x.datos->>'accion'='pago_historico' THEN x.datos->>'linea' END AS linea,
+  CASE WHEN x.datos->>'accion' IN ('pago_historico','traspaso_historico') THEN x.datos->>'linea' END AS linea,
         coalesce(x.acuse->>'estado',CASE WHEN x.vence<=clock_timestamp() THEN 'vencida'
         WHEN k.revocado IS NOT NULL OR k.perfil<>perfil THEN 'revocada' ELSE 'pendiente' END) AS estado
       FROM public.mcp_solicitudes x JOIN public.mcp_accesos k ON k.id=x.acceso
@@ -39828,7 +40317,7 @@ BEGIN
     ) q),'[]'));
  END IF;
  SELECT * INTO s FROM public.mcp_solicitudes x WHERE x.id=id_req AND x.org=p_org AND x.persona=actor AND x.cuenta=cuenta FOR UPDATE;
- IF NOT FOUND OR p_accion NOT IN ('detalle','aprobar','rechazar','devolver') OR s.datos->>'accion' IN ('reasignar','pago_historico','factura_proveedor') OR p_accion IS NULL
+ IF NOT FOUND OR p_accion NOT IN ('detalle','aprobar','rechazar','devolver') OR s.datos->>'accion' IN ('reasignar','pago_historico','factura_proveedor','traspaso_historico') OR p_accion IS NULL
  THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
  IF p_accion<>'detalle' AND s.version IS DISTINCT FROM p_datos->>'version' THEN RAISE EXCEPTION 'MCP_REVISAR'; END IF;
  IF s.acuse IS NULL THEN
@@ -39962,6 +40451,7 @@ BEGIN
    IF FOUND THEN
      IF s.datos IS DISTINCT FROM p_datos OR s.acceso<>a.id THEN RAISE EXCEPTION 'MCP_CLAVE'; END IF;
    ELSE
+     PERFORM public._fx_reservar(a.org,p_datos);
      res:=public._mcp_resumen(a.org,p_datos);
      IF EXISTS (
        SELECT FROM public.mcp_solicitudes x JOIN public.mcp_accesos k ON k.id=x.acceso
@@ -39984,7 +40474,10 @@ BEGIN
  ELSE RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
  RETURN jsonb_build_object('id',s.id,'cuenta',s.cuenta,'fecha',s.resumen->>'fecha','vence',s.vence,
    'version',s.version,'estado',coalesce(s.acuse->>'estado',CASE WHEN s.vence<=clock_timestamp() THEN 'vencida' ELSE 'pendiente' END),
-   'acuse',s.acuse,'resumen',s.resumen);
+   'acuse',CASE WHEN s.datos->>'accion'='traspaso_historico' AND s.acuse ? 'resultado'
+     THEN jsonb_set(s.acuse,'{resultado}',public._fx_publicar(s.acuse->'resultado')) ELSE s.acuse END,
+   'resumen',CASE WHEN s.datos->>'accion'='traspaso_historico'
+     THEN public._fx_publicar(s.resumen) ELSE s.resumen END);
 END $$;
 CREATE FUNCTION public.mcp_validar_propuesta_rep(p_solicitud uuid, p_org uuid, p_pago uuid, p_original uuid, p_revision text) RETURNS boolean
     LANGUAGE plpgsql SECURITY DEFINER
@@ -43287,10 +43780,6 @@ BEGIN
   END IF;
   IF v_factura.estado = 'Cancelada'::estado_proveedor_factura THEN
     RAISE EXCEPTION 'LC_CXP_CANCELADA: no se puede programar el pago de una factura cancelada' USING ERRCODE = 'P0001';
-  END IF;
-  IF p_fecha IS NOT NULL AND v_factura.fecha_emision IS NOT NULL AND p_fecha < v_factura.fecha_emision THEN
-    RAISE EXCEPTION 'LC_CXP_FECHA_PROGRAMADA_INVALIDA: la fecha programada (%) no puede ser anterior a la emisión (%)',
-      p_fecha, v_factura.fecha_emision USING ERRCODE = 'P0001';
   END IF;
   UPDATE public.proveedor_facturas
      SET fecha_programada_pago = p_fecha, updated_at = now()
@@ -47270,10 +47759,6 @@ BEGIN
     RAISE EXCEPTION 'LC_PAGO_FECHA_FUTURA: la fecha del pago (%) no puede ser futura', p_fecha_pago
       USING ERRCODE = '22023';
   END IF;
-  IF v_emision IS NOT NULL AND p_fecha_pago < v_emision THEN
-    RAISE EXCEPTION 'LC_PAGO_FECHA_PREVIA_EMISION: la fecha del pago (%) es anterior a la emisión de la factura (%)',
-      p_fecha_pago, v_emision USING ERRCODE = '22023';
-  END IF;
   BEGIN
     INSERT INTO public.pagos_proveedor (
       organization_id, proveedor_factura_id, fecha_pago, monto, moneda,
@@ -47460,10 +47945,6 @@ BEGIN
     -- el trigger convertir_monto_pago_a_factura convierte con ese TC.
     IF v_moneda_factura <> v_moneda AND (v_tc IS NULL OR v_tc <= 0) THEN
       RAISE EXCEPTION 'LC_LOTE_FACTURA_MONEDA: La factura está en % y el lote en %; captura el tipo de cambio o retira la factura del lote.', v_moneda_factura, v_moneda
-        USING ERRCODE = '42501';
-    END IF;
-    IF v_fecha < v_fecha_emision THEN
-      RAISE EXCEPTION 'LC_LOTE_FECHA_PREVIA_EMISION: La fecha del pago es anterior a la emisión de una de las facturas del lote.'
         USING ERRCODE = '42501';
     END IF;
     v_total := v_total + ROUND((v_renglon->>'monto')::numeric, 2);
@@ -55292,6 +55773,23 @@ CREATE TABLE public.folio_secuencias (
     ultimo_numero bigint DEFAULT 0 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
+CREATE TABLE public.fx_traspasos (
+    traspaso uuid NOT NULL,
+    organization_id uuid NOT NULL,
+    cargo uuid NOT NULL,
+    abono uuid NOT NULL,
+    solicitud uuid NOT NULL,
+    actor uuid NOT NULL,
+    peticion text NOT NULL,
+    vista jsonb NOT NULL,
+    acuse jsonb,
+    creado timestamp with time zone DEFAULT now() NOT NULL,
+    revertido timestamp with time zone,
+    reversor uuid,
+    motivo text,
+    CONSTRAINT fx_traspasos_check CHECK ((cargo <> abono)),
+    CONSTRAINT fx_traspasos_check1 CHECK ((num_nonnulls(revertido, reversor, motivo) = ANY (ARRAY[0, 3])))
+);
 CREATE TABLE public.idempotency_keys (
     key uuid NOT NULL,
     organization_id uuid NOT NULL,
@@ -57024,6 +57522,10 @@ ALTER TABLE public.facturas
     ADD CONSTRAINT facturas_totales_consistentes CHECK ((abs((total - (((subtotal + iva) - COALESCE(ret_isr, (0)::numeric)) - COALESCE(ret_iva, (0)::numeric)))) <= 0.01)) NOT VALID;
 ALTER TABLE ONLY public.folio_secuencias
     ADD CONSTRAINT folio_secuencias_pkey PRIMARY KEY (organization_id, tipo);
+ALTER TABLE ONLY public.fx_traspasos
+    ADD CONSTRAINT fx_traspasos_pkey PRIMARY KEY (traspaso);
+ALTER TABLE ONLY public.fx_traspasos
+    ADD CONSTRAINT fx_traspasos_solicitud_key UNIQUE (solicitud);
 ALTER TABLE ONLY public.idempotency_keys
     ADD CONSTRAINT idempotency_keys_pkey PRIMARY KEY (key, organization_id, user_id);
 ALTER TABLE ONLY public.intentos_nota_credito_isr
@@ -57278,6 +57780,9 @@ CREATE UNIQUE INDEX embarques_expediente_org_unico ON public.embarques USING btr
 CREATE INDEX facturapi_webhook_por_procesar ON public.facturapi_webhook_eventos USING btree (procesamiento_disponible_en, id) WHERE (procesamiento_estado = ANY (ARRAY['procesando'::text, 'reintentable'::text]));
 CREATE UNIQUE INDEX facturas_numero_org_unico ON public.facturas USING btree (organization_id, numero) WHERE ((deleted_at IS NULL) AND (numero IS NOT NULL));
 CREATE UNIQUE INDEX facturas_uuid_fiscal_unico ON public.facturas USING btree (organization_id, uuid_fiscal) WHERE ((uuid_fiscal IS NOT NULL) AND (deleted_at IS NULL));
+CREATE UNIQUE INDEX fx_abono ON public.fx_traspasos USING btree (abono);
+CREATE UNIQUE INDEX fx_cargo ON public.fx_traspasos USING btree (cargo);
+CREATE INDEX fx_empresa ON public.fx_traspasos USING btree (organization_id);
 CREATE INDEX idx_aa_anticipo ON public.anticipos_aplicaciones USING btree (anticipo_id) WHERE (deleted_at IS NULL);
 CREATE INDEX idx_aa_factura ON public.anticipos_aplicaciones USING btree (proveedor_factura_id) WHERE (deleted_at IS NULL);
 CREATE INDEX idx_aa_org ON public.anticipos_aplicaciones USING btree (organization_id) WHERE (deleted_at IS NULL);
@@ -57721,6 +58226,10 @@ CREATE TRIGGER cxc_version_refacturaciones AFTER INSERT OR DELETE OR UPDATE ON p
 CREATE TRIGGER demora_generacion_costo BEFORE INSERT OR UPDATE OF demora_calculo_superado ON public.conceptos_costo FOR EACH ROW EXECUTE FUNCTION public._demora_guardar_generacion();
 CREATE TRIGGER demora_generacion_venta BEFORE INSERT OR UPDATE OF demora_calculo_superado ON public.conceptos_venta FOR EACH ROW EXECUTE FUNCTION public._demora_guardar_generacion();
 CREATE TRIGGER embarques_set_fechas_originales BEFORE INSERT ON public.embarques FOR EACH ROW EXECUTE FUNCTION public.set_embarque_fechas_originales();
+CREATE TRIGGER fx_proteger_aplicacion BEFORE INSERT ON public.banco_aplicaciones FOR EACH ROW EXECUTE FUNCTION public._fx_proteger();
+CREATE TRIGGER fx_proteger_apunte BEFORE INSERT OR DELETE OR UPDATE ON public.bbva_movimientos FOR EACH ROW EXECUTE FUNCTION public._fx_proteger();
+CREATE TRIGGER fx_proteger_par BEFORE INSERT ON public.banco_revision FOR EACH ROW EXECUTE FUNCTION public._fx_proteger();
+CREATE TRIGGER fx_proteger_traspaso BEFORE DELETE OR UPDATE ON public.traspasos_bancarios FOR EACH ROW EXECUTE FUNCTION public._fx_proteger();
 CREATE TRIGGER lp_advance_amount BEFORE UPDATE OF estado ON public.anticipos_proveedor FOR EACH ROW EXECUTE FUNCTION public.lp_check_advance_balance();
 CREATE TRIGGER lp_advance_date BEFORE INSERT OR UPDATE OF fecha, cuenta_bancaria_id, anticipo_proveedor_id, deleted_at ON public.bbva_movimientos FOR EACH ROW WHEN ((new.anticipo_proveedor_id IS NOT NULL)) EXECUTE FUNCTION public.lp_check_advance_balance();
 CREATE TRIGGER lp_change AFTER INSERT OR DELETE OR UPDATE ON public.anticipos_aplicaciones FOR EACH ROW EXECUTE FUNCTION public.lp_capture();
@@ -58675,6 +59184,14 @@ ALTER TABLE ONLY public.facturas
     ADD CONSTRAINT facturas_sustituida_por_fkey FOREIGN KEY (sustituida_por) REFERENCES public.facturas(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.facturas
     ADD CONSTRAINT facturas_sustituye_a_fkey FOREIGN KEY (sustituye_a) REFERENCES public.facturas(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.fx_traspasos
+    ADD CONSTRAINT fx_traspasos_abono_fkey FOREIGN KEY (abono) REFERENCES public.banco_evidencias(id);
+ALTER TABLE ONLY public.fx_traspasos
+    ADD CONSTRAINT fx_traspasos_cargo_fkey FOREIGN KEY (cargo) REFERENCES public.banco_evidencias(id);
+ALTER TABLE ONLY public.fx_traspasos
+    ADD CONSTRAINT fx_traspasos_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE ONLY public.fx_traspasos
+    ADD CONSTRAINT fx_traspasos_traspaso_fkey FOREIGN KEY (traspaso) REFERENCES public.traspasos_bancarios(id);
 ALTER TABLE ONLY public.seguros_embarque
     ADD CONSTRAINT insurance_pf_same_org_fk FOREIGN KEY (proveedor_factura_id, organization_id) REFERENCES public.proveedor_facturas(id, organization_id) ON DELETE RESTRICT;
 ALTER TABLE ONLY public.seguros_embarque
@@ -59641,6 +60158,8 @@ CREATE POLICY fiscal_revision_scope ON public.cotizacion_revisiones_fiscales AS 
 CREATE POLICY fiscal_revision_scope ON public.embarque_revisiones_fiscales AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
 ALTER TABLE public.folio_secuencias ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "folio_secuencias lectura org" ON public.folio_secuencias FOR SELECT TO authenticated USING ((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)));
+ALTER TABLE public.fx_traspasos ENABLE ROW LEVEL SECURITY;
+CREATE POLICY fx_traspasos_scope ON public.fx_traspasos AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (false);
 CREATE POLICY "gestionar credenciales facturapi de su org" ON public.facturapi_credenciales TO authenticated USING ((public.rls_tenant_scope_ok(organization_id) AND (organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['admin'::public.app_role, 'admin_org'::public.app_role, 'super_admin'::public.app_role, 'contador'::public.app_role], organization_id))) WITH CHECK ((public.rls_tenant_scope_ok(organization_id) AND (organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['admin'::public.app_role, 'admin_org'::public.app_role, 'super_admin'::public.app_role, 'contador'::public.app_role], organization_id)));
 ALTER TABLE public.idempotency_keys ENABLE ROW LEVEL SECURITY;
 CREATE POLICY intento_isr_scope ON public.intentos_timbrado_isr AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
@@ -60141,6 +60660,20 @@ GRANT ALL ON FUNCTION public._fecha_entrega_efectiva(p_embarque uuid, p_org uuid
 REVOKE ALL ON FUNCTION public._flete_unitario_revalidacion(p_tarifa_id uuid, p_org uuid, p_peso numeric, p_volumen numeric, p_cantidad_original numeric) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._flete_unitario_revalidacion(p_tarifa_id uuid, p_org uuid, p_peso numeric, p_volumen numeric, p_cantidad_original numeric) TO authenticated;
 GRANT ALL ON FUNCTION public._flete_unitario_revalidacion(p_tarifa_id uuid, p_org uuid, p_peso numeric, p_volumen numeric, p_cantidad_original numeric) TO service_role;
+REVOKE ALL ON FUNCTION public._fx_aplicar(p_org uuid, p_datos jsonb, p_version text, p_clave uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_bloquear(p_org uuid, p_cargo uuid, p_abono uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_decidir(p_org uuid, p_accion text, p_datos jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_detalle(p_org uuid, p_id uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_extremo(e public.banco_evidencias) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_lineas(p_org uuid, p_inicio date, p_fin date) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_par(e public.banco_evidencias) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_pares(p_org uuid, p_datos jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_periodo(p_org uuid, p_fecha date, p_origen uuid, p_destino uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_proteger() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_publicar(p_par jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_reservar(p_org uuid, p_datos jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_revertir(p_org uuid, p_id uuid, p_version text, p_motivo text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._fx_vista(p_org uuid, p_datos jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._garantia_congelar_monto_trg() TO authenticated;
 GRANT ALL ON FUNCTION public._garantia_congelar_monto_trg() TO service_role;
 GRANT ALL ON FUNCTION public._garantia_fechas_requeridas_trg() TO authenticated;
@@ -60232,6 +60765,7 @@ REVOKE ALL ON FUNCTION public._mcp_cobertura_bancaria(p_org uuid, p_datos jsonb)
 REVOKE ALL ON FUNCTION public._mcp_consulta(p_org uuid, p_datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_consulta_0220(p_org uuid, p_datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_consulta_0258(p_org uuid, p_datos jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._mcp_consulta_antes_fx(p_org uuid, p_datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_correccion_cobro(org_ uuid, args jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_detalle_bancario(p_org uuid, p_datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_detalle_linea_bancaria(e public.banco_evidencias) FROM PUBLIC;
@@ -60252,6 +60786,7 @@ REVOKE ALL ON FUNCTION public._mcp_rep_preparar(a public.mcp_accesos, d jsonb) F
 REVOKE ALL ON FUNCTION public._mcp_resumen(p_org uuid, p_datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_resumen_0220(p_org uuid, p_datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_resumen_0258(p_org uuid, p_datos jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._mcp_resumen_antes_fx(p_org uuid, p_datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._mcp_resumen_vinculos(p_org uuid, p_datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._movimiento_original_anticipo_aplicado(p_pago_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._movimiento_original_anticipo_aplicado(p_pago_id uuid) TO authenticated;
@@ -61269,6 +61804,8 @@ GRANT ALL ON FUNCTION public.fn_admin_platform_stats() TO service_role;
 REVOKE ALL ON FUNCTION public.forzar_cierre_embarque(p_embarque_id uuid, p_confirmacion text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.forzar_cierre_embarque(p_embarque_id uuid, p_confirmacion text) TO authenticated;
 GRANT ALL ON FUNCTION public.forzar_cierre_embarque(p_embarque_id uuid, p_confirmacion text) TO service_role;
+REVOKE ALL ON FUNCTION public.fx_traspaso(p_accion text, p_datos jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.fx_traspaso(p_accion text, p_datos jsonb) TO authenticated;
 REVOKE ALL ON FUNCTION public.garantia_auto_materializar() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.garantia_auto_materializar() TO authenticated;
 GRANT ALL ON FUNCTION public.garantia_auto_materializar() TO service_role;

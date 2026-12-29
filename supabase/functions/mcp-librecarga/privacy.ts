@@ -1,4 +1,5 @@
 import { escalares, lecturaProveedor, select } from "./campos.ts";
+import { salidaTraspaso } from "./traspaso.ts";
 type Data = Record<string, unknown>;
 
 const proposalFields = [
@@ -66,8 +67,12 @@ function opciones(value: unknown) {
   return out;
 }
 
+function lecturaEspecial(name: unknown, data: Data) {
+  return salidaTraspaso(name, data) ?? lecturaProveedor(name, data);
+}
+
 export function salidaHerramienta(name: unknown, data: Data, oauth: boolean): Data {
-  const lectura = lecturaProveedor(name, data);
+  const lectura = lecturaEspecial(name, data);
   if (lectura) return lectura;
   if (["lc_preparar_reasignacion_factura", "lc_preparar_factura_proveedor", "lc_preparar_pago_historico", "lc_estado"].includes(String(name)) &&
     ["reasignar", "pago_historico", "factura_proveedor"].includes(String(select(data.resumen, ["accion"]).accion))) {
