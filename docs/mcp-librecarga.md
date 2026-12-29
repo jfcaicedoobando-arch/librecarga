@@ -83,6 +83,12 @@ Con los envíos pausados, usa `lc_previsualizar_correccion_cobro` indicando `cue
 
 ### Sustituir un REP por diferencias de importe, conversión o IVA
 
+La vista previa de LibreCarga y `lc_previsualizar_sustitucion_rep` consultan el servicio de verificación del SAT con los datos del XML del REP original. En un CFDI de pago el total del comprobante es cero aunque el depósito tenga otro importe. Para repetir la consulta en MCP vuelve a pedir la vista previa. El resultado se muestra en `vigenciaSat` y se mantiene separado del estado de la factura y de la revisión de los importes.
+
+- Comprueba que `original` coincida con el UUID del REP. Revisa `estado`, `cancelabilidad`, `estatusCancelacion` y `consultadoEl` (UTC). Un REP vigente puede tener una solicitud de cancelación en proceso.
+- Si aparece `No verificable`, vuelve a consultar o verifica el comprobante en el portal del SAT. En ambiente de pruebas aparece `Pruebas` y no se hace una consulta externa. Si el SAT indica que el original ya está cancelado, no se encontró, no es cancelable o su cancelación está en proceso, revisa el caso con Contabilidad antes de continuar.
+- `puedePreparar` se refiere al cotejo del cobro y a las diferencias fiscales. La consulta de vigencia no sincroniza registros, reserva folios ni autoriza timbrados o cancelaciones.
+
 1. Localiza el cobro con `lc_buscar_factura`. Usa `lc_previsualizar_sustitucion_rep` con `cuenta` y `original`. En una factura en USD cobrada en USD se comparan los dos XML aunque coincidan los importes. La equivalencia entre los documentos es uno. El tipo de cambio expresa los pesos por dólar en la fecha del pago. Revisa la parcialidad, el saldo, la fuente de la tasa, las bases, el IVA y los totales en pesos. Continúa sólo si `puedePreparar` es verdadero.
 2. Con permiso de preparación y tras revisar la diferencia, llama a `lc_preparar_sustitucion_rep` con los mismos datos, la `revision` recibida y una `clave` UUID única. El servidor vuelve a cotejar los importes. Conserva la `solicitud`. Reutiliza la clave solo para recuperar el mismo intento. La propuesta dura hasta 30 minutos, limitada por el vencimiento del acceso.
 3. Abre `enlaceRevision` en la factura y selecciona **Revisar sustitución** en **Cobros**. El revisor autorizado comprueba la vigencia fiscal, valida los importes y decide en LibreCarga si timbra el sustituto. Después de validar el XML, revisa ambos UUID y decide por separado si solicita cancelar el original. El enlace nunca autoriza estas acciones. Si el intento ya está en curso, usa **Actualizar estado** en el ERP.

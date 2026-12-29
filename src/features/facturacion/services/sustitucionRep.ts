@@ -42,8 +42,18 @@ export interface ComparativoMxn {
   original: { ivaMxn: number; ivaUsd: number; equivalencia: number } | null;
   estimacion: { base: number; tasa: number; ivaUsd: number; antes: string; ivaMxn: number } | null;
 }
+const vigenciaSat = z.object({
+  original: z.string().min(1),
+  fuente: z.literal("SAT"),
+  estado: z.enum(["Vigente", "Cancelado", "No encontrado", "No verificable", "Pruebas"]),
+  cancelabilidad: z.enum(["Cancelable sin aceptación", "Cancelable con aceptación", "No cancelable"]).nullable(),
+  estatusCancelacion: z.enum(["En proceso", "Solicitud rechazada", "Cancelado con aceptación",
+    "Cancelado sin aceptación", "Cancelado por plazo vencido", "Plazo vencido"]).nullable(),
+  consultadoEl: z.iso.datetime({ offset: true }).nullable(),
+});
 export interface VistaRep {
   fase: keyof typeof requiereSustituto;
+  vigenciaSat?: z.infer<typeof vigenciaSat>;
   fiscal?: ComparativoFiscalRep;
   comparativoMxn?: ComparativoMxn;
   pendiente?: string;
@@ -66,6 +76,17 @@ function faseVerificable({ fase, original, sustituto }: VistaRep) {
   if (typeof fase !== "string" || !Object.hasOwn(requiereSustituto, fase)) return false;
   if (!requiereSustituto[fase]) return sustituto == null;
   return typeof sustituto === "string" && sustituto.trim().length > 0 && sustituto.trim().toUpperCase() !== original;
+}
+
+// Una consulta del SAT corresponde sólo al original. Nunca sirve para validar el sustituto.
+function cotejarVigencia(vista: VistaRep) {
+  if (vista.vigenciaSat === undefined) return vista;
+  const sat = vigenciaSat.safeParse(vista.vigenciaSat);
+  if (!sat.success || sat.data.original.toUpperCase() !== vista.original ||
+    (!sat.data.consultadoEl && !["No verificable", "Pruebas"].includes(sat.data.estado))) {
+    throw new Error("No se pudo validar la consulta del SAT para el REP original. Vuelve a consultar.");
+  }
+  return { ...vista, vigenciaSat: sat.data };
 }
 
 async function falloSustitucion(error: unknown, confirmar: boolean): Promise<never> {
@@ -92,5 +113,5 @@ export async function solicitarSustitucion(id: string, uuid: string, accion: Acc
   if (!data?.revision || data.original !== original || !faseVerificable(data)) {
     throw new Error("Actualiza el historial del pago antes de continuar.");
   }
-  return data;
+  return cotejarVigencia(data);
 }

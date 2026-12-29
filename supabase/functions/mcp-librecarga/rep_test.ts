@@ -1,6 +1,7 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { factura, fuente, nuevo, original, pago } from "../_shared/repSustitucion.fixture.ts";
 import { prepararSustitucion, revisionSustitucion } from "../_shared/documentoSustituto.ts";
+import { type consultarVigenciaRep, type VigenciaRep, vigenciaNoVerificable } from "../_shared/vigenciaRep.ts";
 import { base, cuenta, id, request } from "./handler.fixture.ts";
 import { mcp, type Invoke } from "./handler.ts";
 import { listTools, toolCall } from "./tools.ts";
@@ -19,8 +20,14 @@ const tracking = { pago: id, documento: f.uuid_fiscal, original, sustituto: null
   recibido: pago.monto, moneda: "MXN", conciliado: true, movimiento: id, abono: pago.monto,
   solicitud: id, vence: "2030-01-01T00:00:00Z", estadoPropuesta: "pendiente", acuse: "privado/acuse.xml" };
 
-function cliente(write = true, oauth = false, origen: object = datos, xml = fuente) {
+const vigente: VigenciaRep = { original, fuente: "SAT", estado: "Vigente", cancelabilidad: "Cancelable sin aceptación",
+  estatusCancelacion: null, consultadoEl: "2026-12-29T13:01:00.000Z" };
+const reales = { ...datos, pago: { ...cobro, ambiente: "live" } };
+
+function cliente(write = true, oauth = false, origen: object = datos, xml = fuente,
+  consultar: typeof consultarVigenciaRep = entrada => Promise.resolve(vigenciaNoVerificable(entrada.original))) {
   const llamadas: string[] = [];
+  const consultas: Parameters<typeof consultarVigenciaRep>[0][] = [];
   const propuestas: Record<string, unknown>[] = [];
   const rpc: Invoke = async (_hash, action, data) => {
     if (action === "contexto") return { data: { preparar: write } };
@@ -38,22 +45,26 @@ function cliente(write = true, oauth = false, origen: object = datos, xml = fuen
     llamadas.push("xml");
     assert([cobro.rep_xml_backup_path, cuenta + "/rep/" + original + ".xml"].includes(ruta));
     return new Blob([xml]);
+  }, entrada => {
+    consultas.push(entrada);
+    return consultar(entrada);
   });
   async function llamar(name: string, argumentos: object) {
     const res = await mcp(request("tools/call", { name, arguments: argumentos }), invoke, base,
       oauth ? { write, profileId: id, challenge: "Bearer", tools: t => t } : undefined);
     const body = await res.json();
-    for (const secreto of ["rep_xml_backup_path", "privado", "rfc_cliente", f.rfc_cliente, "facturapi_rep_id", "versionBanco", "CLIENTE PRUEBA"]) {
+    for (const secreto of ["rep_xml_backup_path", "privado", "rfc_cliente", f.rfc_cliente, "GODE561231GR8", "facturapi_rep_id", "versionBanco", "CLIENTE PRUEBA"]) {
       assert(!JSON.stringify(body).includes(secreto), secreto);
     }
     return body.error ?? body.result.structuredContent;
   }
-  return { llamar, llamadas, propuestas };
+  return { llamar, llamadas, propuestas, consultas };
 }
 
 Deno.test("catálogo MCP con permisos de consulta y preparación, sin acciones fiscales", () => {
   const solo = listTools(false), todas = listTools(true);
   for (const name of [ver, estado]) assert(solo.find(x => x.name === name)?.annotations.readOnlyHint);
+  assertEquals(todas.filter(t => t.annotations.openWorldHint).map(t => t.name), [ver]);
   assert(!solo.some(x => x.name === preparar));
   assertEquals(todas.find(x => x.name === preparar)?.annotations.readOnlyHint, false);
   assertEquals(todas.length, 29);
@@ -61,7 +72,7 @@ Deno.test("catálogo MCP con permisos de consulta y preparación, sin acciones f
   assertEquals(toolCall(ver, { ...args, original: orgHistorica }, true), null);
   assertEquals(toolCall(ver, { ...args, organization_id: orgHistorica }, true), null);
   for (const name of [ver, estado, preparar, "lc_timbrar_rep", "lc_cancelar_rep"]) {
-    for (const campo of ["confirmar", "pago", "monto", "ruta", "accion", "vista", "organizacion", "sustitucion"]) {
+    for (const campo of ["confirmar", "pago", "monto", "ruta", "accion", "vista", "organizacion", "sustitucion", "vigenciaSat", "emisor", "receptor"]) {
       const input = name === preparar ? { ...args, clave: id, revision: "0".repeat(64) } : args;
       assertEquals(toolCall(name, { ...input, [campo]: "inyectado" }, true), null);
     }
@@ -69,6 +80,14 @@ Deno.test("catálogo MCP con permisos de consulta y preparación, sin acciones f
 });
 
 for (const oauth of [true, false]) {
+  Deno.test("la vista consulta el SAT con la identidad del XML sin publicar RFC · OAuth " + oauth, async () => {
+    const c = cliente(false, oauth, reales, fuente, () => Promise.resolve({ ...vigente, crudo: "privado" }));
+    const r = await c.llamar(ver, args);
+    assertEquals(c.consultas, [{ original, ambiente: "live", emisor: "GODE561231GR8", receptor: f.rfc_cliente }]);
+    assertEquals([r.vigenciaSat, r.avisoSat, r.puedePreparar], [vigente, null, true]);
+    assertEquals(c.llamadas, ["rep_fuente", "xml"]);
+  });
+
   Deno.test("vista, revisión humana y acuse local sin llamar al PAC · " + (oauth ? "OAuth" : "clave"), async () => {
     const solo = cliente(false, oauth);
     const previa = await solo.llamar(ver, args);
@@ -89,9 +108,36 @@ for (const oauth of [true, false]) {
     assertEquals(cierre.acuse.sha256.length,64);
     assertEquals(cierre.orgAcuse,undefined);
     assertEquals(c.llamadas, ["rep_fuente","xml","proponer_rep","rep_estado"]);
+    assertEquals(c.consultas, []);
+    assertEquals(c.propuestas[0].vigenciaSat, undefined);
     assertEquals(c.propuestas.length,1);
   });
 }
+
+Deno.test("cada lectura consulta de nuevo sin alterar la revisión ni otorgar autorización fiscal", async () => {
+  const resultados: VigenciaRep[] = [vigente, { ...vigente, estado: "Cancelado", cancelabilidad: null },
+    { ...vigente, estatusCancelacion: "En proceso" }, { ...vigente, cancelabilidad: "No cancelable" },
+    { ...vigente, original: nuevo }];
+  const c = cliente(true, false, reales, fuente, () => {
+    const siguiente = resultados.shift();
+    return siguiente ? Promise.resolve(siguiente) : Promise.reject(new Error("privado"));
+  });
+  const previa = await c.llamar(ver, args);
+  for (const estado of ["Cancelado", "Vigente", "Vigente", "No verificable", "No verificable"]) {
+    const r = await c.llamar(ver, args);
+    assertEquals([r.revision, r.puedePreparar, r.vigenciaSat.original, r.vigenciaSat.estado], [previa.revision, true, original, estado]);
+    assert(r.avisoSat.includes("autorizar"));
+    if (estado === "No verificable") assertEquals([r.vigenciaSat.consultadoEl, r.vigenciaSat.cancelabilidad], [null, null]);
+  }
+  assertEquals(c.consultas.length, 6);
+  assertEquals(c.propuestas, []);
+});
+
+Deno.test("un XML que no coincide con el REP impide la consulta externa", async () => {
+  const c = cliente(false, false, reales, fuente.replace(original, nuevo));
+  assertEquals((await c.llamar(ver, args)).error, "MCP_REP_ORIGEN");
+  assertEquals(c.consultas, []);
+});
 
 Deno.test("si ya coincide no propone otra emisión y enlaza al cobro", async () => {
   const c = cliente(true, false, datos, fuente.replaceAll("23144.70", "23141.03"));
@@ -120,6 +166,7 @@ Deno.test("sólo un identificador de empresa válido y la ruta de esa empresa pe
       rep_xml_backup_path: (org === cuenta ? orgHistorica : org) + "/rep/" + original + ".xml" } });
     assertEquals((await c.llamar(ver, args)).error, "MCP_REP_ORIGEN");
     assertEquals(c.llamadas, ["rep_fuente"]);
+    assertEquals(c.consultas, []);
   }
   const moderno = cliente(true, false, { ...datos, pago: { ...cobro, organization_id: cuenta,
     rep_xml_backup_path: cuenta + "/rep/" + original + ".xml" } });

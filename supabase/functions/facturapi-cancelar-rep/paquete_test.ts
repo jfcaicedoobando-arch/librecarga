@@ -21,6 +21,7 @@ for (const funcion of ["facturapi-cancelar-rep", "facturapi-emitir-rep", "factur
     await revisar(new URL("index.ts", carpeta), carpeta.href, visitados);
     const usa = (nombre: string) => visitados.has(new URL("../_shared/" + nombre, import.meta.url).href);
     assertEquals(usa("documentoSustituto.ts"), ["facturapi-cancelar-rep", "mcp-librecarga"].includes(funcion));
+    assertEquals(usa("vigenciaRep.ts"), ["facturapi-cancelar-rep", "mcp-librecarga"].includes(funcion));
     assertEquals(usa("importeRep.ts"), funcion !== "facturapi-cancelar");
     assertEquals(usa("descargarAcuse.ts"), ["facturapi-cancelar", "facturapi-cancelar-rep"].includes(funcion));
   });

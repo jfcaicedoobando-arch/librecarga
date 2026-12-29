@@ -131,11 +131,14 @@ Deno.test("La vista entrega solo el comparativo público. Consultar un intento n
   };
   try {
     const vista = await (await ejecutar("vista")).json();
+    assertEquals(vista.vigenciaSat, { original: cobro.uuid_rep, fuente: "SAT", estado: "Pruebas",
+      cancelabilidad: null, estatusCancelacion: null, consultadoEl: null });
     assertEquals([vista.fase, vista.revision, vista.comparativoMxn?.cpVigente], ["preparada", revision, "06100"]);
     assertEquals(vista.comparativoMxn.estimacion.ivaMxn, 3191.86);
     assert(!/simulada|xml|tax_id|perfil|GODE|SUST:1|payload/i.test(JSON.stringify(vista)));
     abierto = true;
     const consulta = await (await ejecutar("consultar")).json();
+    assertEquals(consulta.vigenciaSat, undefined);
     assertEquals([consulta.fase, consulta.comparativoMxn, consulta.sustituto], ["emitiendo", undefined, null]);
     assertStringIncludes(consulta.pendiente, "cobro");
     assertEquals(eventos, ["rep", "factura", "perfil", "rep", "recuperar"]);
