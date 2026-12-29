@@ -12580,6 +12580,7 @@ export type Database = {
           fase: string
           fiscal: Json | null
           folio: number | null
+          folio_original: string | null
           id: string
           organization_id: string
           original: string
@@ -12606,6 +12607,7 @@ export type Database = {
           fase?: string
           fiscal?: Json | null
           folio?: number | null
+          folio_original?: string | null
           id?: string
           organization_id: string
           original: string
@@ -12631,6 +12633,7 @@ export type Database = {
           fase?: string
           fiscal?: Json | null
           folio?: number | null
+          folio_original?: string | null
           id?: string
           organization_id?: string
           original?: string

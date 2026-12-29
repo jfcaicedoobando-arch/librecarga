@@ -2040,5 +2040,13 @@
       "0256_mcp_consulta_erp.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0257_comprobacion_aplicacion_0256.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0257_comprobacion_aplicacion_0256.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

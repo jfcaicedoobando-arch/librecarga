@@ -1800,6 +1800,13 @@
       "when": 1798501398354,
       "tag": "0256_mcp_consulta_erp",
       "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1798507891023,
+      "tag": "0257_comprobacion_aplicacion_0256",
+      "breakpoints": true
     }
   ]
 }
