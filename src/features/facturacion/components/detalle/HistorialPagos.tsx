@@ -91,7 +91,7 @@ function HistorialFiscal(props: Props & { organizationId: string }) {
     {avisos}
     {/* La ventana pertenece al cobro, aunque la tabla cambie a tarjetas o se refresque la fila. */}
     <FacturaPagosTabla {...props} pagos={pagos} onSustituir={abrir} />
-    {abierto?.uuid_rep && <SustituirRep id={abierto.id} factura={props.facturaId} uuid={abierto.uuid_rep}
+    {abierto?.uuid_rep && <SustituirRep id={abierto.id} factura={props.facturaId} uuid={abierto.uuid_rep} pago={abierto}
       seguimiento={intento && intento.original.toUpperCase() === abierto.uuid_rep.toUpperCase() ? intento : undefined}
       folio={[abierto.serie_rep, abierto.folio_rep].join("")} cerrar={() => abrir(null)} />}
   </>;

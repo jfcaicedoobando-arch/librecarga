@@ -12,18 +12,20 @@ import { formatCurrency } from "@/lib/formatters";
 import { useRevisionLote } from "../hooks/useRevisionLote";
 import type { DatosLote } from "../services/revisionLote";
 import { ResumenLote } from "./ResumenLote";
+import type { DestinoLote } from "../domain/enlaceLote";
 
-export function RevisionLote({ lote, soloConsulta = false }: { lote: string; soloConsulta?: boolean }) {
+type Props = { lote: string; soloConsulta?: boolean; enlace?: DestinoLote | null };
+export function RevisionLote({ lote, soloConsulta = false, enlace }: Props) {
   const { role } = usePermissions();
   const { user } = useAuth();
   const { organizationId } = useOrgFilter();
   const piloto = usePilotoBancario();
   if (!user || !organizationId || !revisaBanco(role) || piloto !== true) return null;
   const scope = [organizationId, user.id, role, lote].join("/");
-  return <Panel key={scope} scope={scope} lote={lote} soloConsulta={soloConsulta} />;
+  return <Panel key={scope} scope={scope} lote={lote} soloConsulta={soloConsulta} enlace={enlace} />;
 }
 
-function Panel({ scope, lote, soloConsulta }: { scope: string; lote: string; soloConsulta: boolean }) {
+function Panel({ scope, lote, soloConsulta, enlace }: Props & { scope: string }) {
   const { q, confirmar } = useRevisionLote(scope, lote);
   const vista = q.data;
   if (q.isError || confirmar.isError) return (
@@ -33,11 +35,13 @@ function Panel({ scope, lote, soloConsulta }: { scope: string; lote: string; sol
     </div>
   );
   if (!vista) return <p role="status">Comparando el lote con el auxiliar…</p>;
-  if (vista.bajas === 0 && vista.diferencia === 0) return null;
+  if (enlace && (vista.cuenta !== enlace.cuenta || vista.movimiento !== enlace.movimiento || vista.fecha !== enlace.fecha)) {
+    return <p role="alert">El lote dejó de coincidir con el auxiliar de la cuenta.</p>;
+  }
   return (
-    <section aria-label="Corrección del lote" className="space-y-3 rounded-lg border bg-muted/40 p-3">
+    <section aria-label="Corrección del lote" className="lc-section space-y-3">
       {confirmar.data && <p role="status">Corrección registrada en bitácora · {formatCurrency(confirmar.data.actual, vista.moneda)}</p>}
-      <ResumenLote vista={vista} />
+      <ResumenLote vista={vista} deposito={enlace?.deposito} />
       {!soloConsulta && !vista.bloqueo && !confirmar.data && <Confirmar key={vista.revision} ocupado={confirmar.isPending || q.isFetching}
         vista={vista} enviar={motivo => confirmar.mutate({ vista, motivo })} />}
     </section>

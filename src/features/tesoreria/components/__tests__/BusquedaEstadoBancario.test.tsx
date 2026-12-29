@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import type { Linea } from "../../domain/evidencia";
 import { BandejaEvidencia } from "../BandejaEvidencia";
+import { useNavegacionBancaria } from "../../hooks/useNavegacionBancaria";
+import { useState } from "react";
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/services/conciliacion2027", () => ({ clienteConciliacion: () => ({ rpc }) }));
@@ -73,8 +75,35 @@ it("oculta el detalle de otra línea durante la búsqueda sin perder la nota al 
   fireEvent.change(nota, { target: { value: "Pendiente de cotejar" } });
   buscar("ref-b");
   expect(nota).not.toBeVisible();
-  buscar("");
+  fireEvent.click(screen.getByRole("button", { name: "Mostrar línea" }));
   expect(nota).toBeVisible();
   expect(nota).toHaveValue("Pendiente de cotejar");
+  expect(rpc).toHaveBeenCalledTimes(1);
+});
+
+function Ruta() {
+  const [seleccion, cambiar] = useState("REF-57");
+  const navegacion = useNavegacionBancaria("cuenta", "2026-08", seleccion, cambiar);
+  return <>
+    {navegacion.guardDialog}
+    <BandejaEvidencia cuenta="cuenta" periodo="2026-08" linea={seleccion} navegacion={navegacion} />
+  </>;
+}
+
+it("abre la línea 57 en la segunda página y protege el borrador antes de volver al renglón", async () => {
+  const filas = Array.from({ length: 60 }, (_, i) => orden("REF-" + (i + 1), -10));
+  rpc.mockReset().mockResolvedValue({ data: { filas, moneda: "USD", cierre: null, movimientos: [] } });
+  render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><Ruta /></QueryClientProvider></MemoryRouter>);
+  const seleccionada = await screen.findByRole("button", { name: /Detalle del .*REF-57$/ });
+  expect(seleccionada).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByText("Página 2 de 2")).toBeVisible();
+  fireEvent.change(screen.getByLabelText(/Justificación, orden/), { target: { value: "Borrador" } });
+  fireEvent.click(screen.getByRole("button", { name: /Cerrar detalle/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Seguir capturando" }));
+  expect(screen.getByLabelText(/Justificación, orden/)).toHaveValue("Borrador");
+  fireEvent.click(screen.getByRole("button", { name: /Cerrar detalle/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Salir sin guardar" }));
+  await waitFor(() => expect(document.getElementById(seleccionada.id)).toHaveFocus());
+  expect(screen.getByText("Página 2 de 2")).toBeVisible();
   expect(rpc).toHaveBeenCalledTimes(1);
 });

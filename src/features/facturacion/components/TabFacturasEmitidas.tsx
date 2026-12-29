@@ -4,7 +4,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { hoyMx } from "@/lib/date/mx";
 import { FILTRO_ANCHO } from "@/lib/ui/filterWidths";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { useRowSelection } from "@/components/shared/dataTable/useRowSelection";
@@ -53,6 +52,7 @@ export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: Factu
   const hayFiltros = Boolean(f.search || chips.length);
   const primarySlot = (
     <>
+      {f.periodo}
       <Select value={f.filterEstado} onValueChange={(v) => f.setFilter("estado", v)}>
         <SelectTrigger className={FILTRO_ANCHO.mdAuto} aria-label="Estado de la factura">
           <SelectValue placeholder="Estado" />
@@ -94,14 +94,14 @@ export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: Factu
 
   return (
     <>
-      <Card>
-        <CardContent className="p-4 space-y-3">
-          <p className="text-body-sm text-muted-foreground">
+      <div className="space-y-3">
+          <p className="sr-only text-body-sm text-muted-foreground md:not-sr-only">
             Historial de facturas de todos los estados, incluidos borradores y por timbrar.
           </p>
-          <div className="flex flex-wrap gap-3 items-start">
-            <div className="flex-1 min-w-[240px]">
+          <div className="flex flex-wrap gap-2 items-start">
+            <div className="min-w-0 flex-1 md:min-w-[240px]">
               <UnifiedFiltersBar
+                className="max-md:[&>div:first-child>div:first-child]:min-w-0"
                 search={f.search}
                 onSearchChange={f.setSearch}
                 searchPlaceholder="Buscar factura o cliente…"
@@ -132,8 +132,7 @@ export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: Factu
               {" · "}{t.totalFacturas} facturas con los filtros actuales
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
 
       {!f.rangoInvertido && (
         <>
@@ -145,8 +144,7 @@ export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: Factu
             onMarked={selection.remove}
           />
 
-          <Card>
-            <CardContent className="p-0">
+          <div className="lc-ledger">
               <ResponsiveDataTable
                 columns={columnsConSeleccion}
                 data={t.data}
@@ -184,8 +182,7 @@ export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: Factu
                   />
                 )}
               />
-            </CardContent>
-          </Card>
+            </div>
 
           {!consultaPendiente && <FacturasEmitidasFooter facturas={t.facturasFiltradas} />}
         </>

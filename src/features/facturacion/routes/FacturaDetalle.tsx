@@ -83,6 +83,7 @@ export default function FacturaDetalle() {
       factura={factura}
       canEdit={canEdit}
       puedeEmitir={puedeEmitir}
+      puedeRevisarRep={controller.puedeRevisarRep}
       flags={flags}
       acuse={controller.acuse}
       eliminando={controller.eliminando}

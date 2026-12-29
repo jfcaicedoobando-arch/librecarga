@@ -1,5 +1,17 @@
 # Conectar un asistente MCP a LibreCarga
 
+## Revisar una remesa desde la versión 1.2
+
+1. Identifica la cuenta, el periodo y la versión con `lc_cobertura_bancaria`. Usa `lc_resumen_bancario` para obtener el identificador `source_id` de la línea. Si cambió la versión, reinicia la lectura.
+2. Para investigar un abono usa `lc_detalle_operativo` con `cuenta`, `statementId`, `version`, `linea` y `posibilidades: true`. En `lc_consultar_banco` puedes añadir los mismos parámetros a la consulta por cuenta y fechas. Omitir la ampliación conserva la consulta habitual. La paginación del estado es independiente de las opciones de la línea.
+3. Distingue las coincidencias exactas de `individuales`, `grupos` y `aclaraciones`. Compara los identificadores de cliente, pago, factura y movimiento aunque el importe se repita. Comprueba el ordenante si difiere la referencia. Un registro ignorado queda para revisión. Si `incompleta` es verdadero o falta el desglose, acota en el auxiliar antes de decidir. Se buscan hasta 12 candidatos por cliente, 16 384 combinaciones en total y cinco grupos. Nunca deduzcas que falta registrar un cobro a partir de una lista vacía.
+4. Para un lote usa `lc_revisar_lote_cobros` con cuenta, fecha, lote y los tres campos del estado verificado (`linea`, `statementId`, `version`). `diferencia` compara auxiliar con aplicaciones. `diferenciaBanco` es la comparación independiente con el depósito. Sin línea, el banco sigue por cotejar. Un ajuste del mismo importe no autoriza compensarlo.
+5. Si se requiere aviso, completa primero el expediente en Tesorería. El PDF se conserva en el ERP. Para una remesa usa `lc_preparar_vinculos` con una sola línea, importes positivos y hasta diez partidas. Una operación mayor se revisa junta en el ERP. La propuesta fija la evidencia y la versión vigentes. `MCP_AVISO` y `MCP_IGNORADO` requieren revisión en Tesorería. Una persona autorizada decide en LibreCarga.
+6. Conserva la clave del intento de preparación. Si ya hay identificador de solicitud, recupera el resultado con `lc_estado` y ese identificador. Si todavía se desconoce, el contrato de preparación admite recuperar el mismo intento con los mismos datos y clave. No automatices reenvíos ni generes otra clave ante un resultado incierto. Un acuse de vínculo no equivale a una incorporación contable.
+7. Abre el enlace al cobro o usa `lc_buscar_factura` con un único selector. `lc_previsualizar_sustitucion_rep` y `lc_consultar_sustitucion_rep` son consultas. Comprueba el origen del bloqueo en la factura y las fechas disponibles. Timbrar y solicitar la cancelación del original son decisiones separadas en el ERP.
+
+### Configurar el acceso
+
 En el menú de Configuración, abre **Asistentes de IA y MCP** y comprueba la empresa y el RFC. Este acceso se administra por persona y empresa. Para administrarlo necesitas un rol financiero habilitado y una empresa con el piloto de conciliación activo.
 
 1. Escribe un nombre para identificar al asistente y elige si puede preparar propuestas. La configuración inicial permite consultar.

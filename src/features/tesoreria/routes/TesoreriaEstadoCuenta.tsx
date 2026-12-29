@@ -13,7 +13,6 @@ import { AsyncBoundary } from "@/components/shared/states/AsyncBoundary";
 import { KpiGridSkeleton } from "@/components/shared/skeletons";
 import { CuentasBancariasEmptyState } from "@/features/tesoreria/components/CuentasBancariasEmptyState";
 import { Landmark } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -112,7 +111,7 @@ export default function TesoreriaEstadoCuenta() {
   const { enlace, pago, cerrarPago, aviso, setRefPago } = usePagoEnlace(busqueda, cuentaId, consulta);
 
   return (
-    <PageContainer>
+    <PageContainer finance width="wide">
       <PageHeader
         title="Estado de cuenta"
         description="Consulta los movimientos del auxiliar y el saldo del periodo seleccionado"
@@ -136,10 +135,10 @@ export default function TesoreriaEstadoCuenta() {
         <AsyncBoundary isLoading={cargandoCuentas} isError={errorCuentas} onRetry={recargarCuentas}
           skeleton={<KpiGridSkeleton count={3} heightClass="h-32" desktopCols={3} />}
           errorTitle="No se pudieron cargar las cuentas bancarias">
-          <Card><CardContent density="compact">
+          <section className="lc-workspace">
             <CuentasBancariasEmptyState puedeAdministrar={canAdminCuentasBancarias}
               onAdministrar={() => navigate("/tesoreria/cuentas")} />
-          </CardContent></Card>
+          </section>
         </AsyncBoundary>
       ) : (
         <>
@@ -159,13 +158,11 @@ export default function TesoreriaEstadoCuenta() {
         <p role="status" className="text-body-sm">No se pudo verificar el lote para esta cuenta y fecha.</p>
       )}
       {!cuentaId ? (
-        <Card>
-          <CardContent density="compact">
+        <section className="lc-workspace">
             <EmptyStateInline icon={Landmark} message={cuentaSolicitada
               ? "Esta cuenta ya no está disponible. Selecciona otra."
               : "Selecciona una cuenta para ver su estado de cuenta."} />
-          </CardContent>
-        </Card>
+          </section>
       ) : (
         <EstadoCuentaExtracto consulta={consulta} visibles={visibles}
           resetKey={`${cuentaId}:${rango.desde}:${rango.hasta}:${texto}:${tipo}`}

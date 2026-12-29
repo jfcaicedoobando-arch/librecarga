@@ -4,7 +4,7 @@
  */
 import { useMemo, useState } from "react";
 import { FileMinus } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useNotasCreditoDeFactura } from "@/features/facturacion/hooks/useNotasCreditoDeFactura";
 import { usePagosFactura } from "@/features/facturacion/hooks";
 import { useTimbrarNotaCredito, useCancelarNotaCredito } from "@/features/facturacion/hooks/useNotaCreditoFacturapi";
@@ -66,17 +66,16 @@ export function FacturaNotasCreditoSeccion(props: Props) {
   );
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="flex items-center gap-2">
-          <FileMinus className="h-4 w-4 text-muted-foreground" /> Notas de crédito
+    <section className="lc-section space-y-3">
+      <header className="flex flex-wrap gap-y-2 flex-row items-center justify-between space-y-0">
+        <SectionHeading icon={<FileMinus aria-hidden className="size-4 text-muted-foreground" />}>Notas de crédito
           {!isLoading && !isError && (
             <span className="text-body-sm text-muted-foreground font-normal">({notas.length})</span>
           )}
-        </CardTitle>
+        </SectionHeading>
         <NuevaNotaCreditoButton canEdit={canEdit} saldo={saldoFactura} saldoError={saldoError} onCrear={() => setOpenCrear(true)} />
-      </CardHeader>
-      <CardContent className="space-y-3">
+      </header>
+      <div className="space-y-3">
         {isError ? (
           <ErrorStateInline
             title="No se pudieron cargar las notas de crédito"
@@ -116,7 +115,7 @@ export function FacturaNotasCreditoSeccion(props: Props) {
             />
           </>
         )}
-      </CardContent>
+      </div>
 
       <FacturaNotasCreditoModales
         canEdit={canEdit}
@@ -163,6 +162,6 @@ export function FacturaNotasCreditoSeccion(props: Props) {
           },
         }}
       />
-    </Card>
+    </section>
   );
 }

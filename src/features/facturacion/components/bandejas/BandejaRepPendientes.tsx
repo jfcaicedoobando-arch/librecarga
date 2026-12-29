@@ -5,7 +5,6 @@
  * múltiple para timbrar varios REP en una sola pasada.
  */
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { ReceiptText } from "lucide-react";
 import { FilteredListEmptyState } from "@/components/empty/FilteredListEmptyState";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
@@ -134,8 +133,7 @@ function BandejaRepPendientesContenido({ organizationId }: { organizationId: str
           if (ids === selection.selectedIds) await timbrarSeleccion(ids);
         }}
       />
-      <Card>
-        <CardContent className="p-0">
+      <div className="lc-ledger">
           <ResponsiveDataTable
             columns={columns}
             data={paged.isStaleView ? [] : paged.rows}
@@ -149,7 +147,7 @@ function BandejaRepPendientesContenido({ organizationId }: { organizationId: str
               />
             }
             rowKey={(r) => r.id}
-            getRowHref={(r) => `/facturacion/${r.factura_id}`}
+            getRowHref={(r) => `/facturacion/${r.factura_id}?tab=cobros#cobro-${r.id}`}
             getRowAriaLabel={(r) => `Abrir factura ${r.factura_numero}`}
             rowSelection={selection.rowSelection}
             onRowSelectionChange={selection.onRowSelectionChange}
@@ -183,8 +181,7 @@ function BandejaRepPendientesContenido({ organizationId }: { organizationId: str
               </div>
             )}
           />
-        </CardContent>
-      </Card>
+        </div>
     </BandejaShell>
   );
 }

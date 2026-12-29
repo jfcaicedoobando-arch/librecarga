@@ -1,6 +1,7 @@
-import { notifyError } from "@/lib/ui/appFeedback";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { tesoreria } from "../queryKeys";
+import { consultaTesoreria, tesoreria } from "../queryKeys";
 import { decidirPropuesta, leerBandeja, leerConexiones, leerPropuesta, type DecisionMcp, type SesionMcp, type SesionAccesoMcp } from "../services/mcp";
 
 export function useConexionesMcp(sesion: SesionAccesoMcp) {
@@ -11,26 +12,93 @@ export function useConexionesMcp(sesion: SesionAccesoMcp) {
 }
 
 export function useBandejaMcp(s: SesionMcp, enabled = true) {
+  const scope = captureAuthDataScope();
   return useQuery({
-    queryKey: tesoreria.mcp(s.org, s.persona, s.cuenta, "bandeja"),
-    queryFn: () => leerBandeja(s), enabled, retry: false, gcTime: 0,
+    queryKey: consultaTesoreria(tesoreria.mcp(s.org, s.persona, s.cuenta, "bandeja"), scope),
+    queryFn: async () => {
+      const datos = await leerBandeja(s);
+      scope.assertCurrent();
+      return datos;
+    }, enabled, retry: false, gcTime: 0,
+  });
+}
+
+// La lectura de detalle toma el mismo bloqueo de fila que la decisión. Si se perdió
+// la respuesta, sólo esta lectura permite volver a revisar una propuesta pendiente.
+async function enviar(s: SesionMcp, decision: DecisionMcp, validar: () => void) {
+  if (!navigator.locks) return decidirPropuesta(s, decision);
+  return navigator.locks.request("lc-mcp-" + decision.id, { ifAvailable: true }, lock => {
+    if (!lock) throw new Error("Hay otra revisión en curso. Comprueba el acuse.");
+    validar();
+    return decidirPropuesta(s, decision);
   });
 }
 
 export function useDetalleMcp(s: SesionMcp, id: string) {
   const client = useQueryClient();
-  const queryKey = tesoreria.mcp(s.org, s.persona, s.cuenta, id);
+  const scope = captureAuthDataScope();
+  const queryKey = consultaTesoreria(tesoreria.mcp(s.org, s.persona, s.cuenta, id), scope);
+  const [lecturas, estado] = useState<"listas" | "actualizando" | "incompletas">("listas");
+  const enviado = useRef(false);
+  const actualizado = useRef("");
   const consulta = useQuery({
-    queryKey, queryFn: () => leerPropuesta(s, id), retry: false, gcTime: 0,
-  });
-  const decidir = useMutation({
-    onError: error => notifyError(undefined, { title: "Comprueba el acuse de la propuesta", error }),
-    mutationFn: (decision: DecisionMcp) => decidirPropuesta(s, decision),
-    retry: false,
-    onSuccess: data => {
-      client.setQueryData(queryKey, data);
-      void client.invalidateQueries({ queryKey: tesoreria.all });
+    queryKey, retry: false, gcTime: 0, refetchOnMount: "always",
+    queryFn: async () => {
+      scope.assertCurrent();
+      const datos = await leerPropuesta(s, id);
+      scope.assertCurrent();
+      return datos;
     },
   });
-  return { consulta, decidir };
+  const decidir = useMutation({
+    mutationFn: async (decision: DecisionMcp) => {
+      scope.assertCurrent();
+      const resultado = await enviar(s, decision, scope.assertCurrent);
+      scope.assertCurrent();
+      return resultado;
+    },
+    retry: false,
+    onSuccess: data => {
+      if (!scope.isCurrent()) return;
+      actualizado.current = id;
+      client.setQueryData(queryKey, data);
+      void actualizar();
+    },
+  });
+  function decidirUnaVez(decision: DecisionMcp) {
+    if (enviado.current || consulta.isFetching || consulta.data?.acuse || !scope.isCurrent()) return;
+    enviado.current = true;
+    decidir.mutate(decision);
+  }
+  async function comprobar() {
+    if (decidir.isPending || consulta.isFetching) return;
+    const respuesta = await consulta.refetch();
+    if (scope.isCurrent() && respuesta.isSuccess && !respuesta.data.acuse &&
+        respuesta.data.version === decidir.variables?.version) {
+      enviado.current = false;
+      decidir.reset();
+    }
+  }
+  const actualizar = useCallback(async () => {
+    const sesion = captureAuthDataScope();
+    estado("actualizando");
+    try {
+      await client.invalidateQueries({
+        queryKey: tesoreria.all,
+        // El detalle ya contiene el acuse validado. No volver a consultarlo
+        // ni sustituirlo por un error de una lectura secundaria.
+        predicate: q => q.queryKey[1] !== "mcp" || q.queryKey[5] === "bandeja",
+      }, { throwOnError: true });
+      if (sesion.isCurrent()) estado("listas");
+    } catch {
+      if (sesion.isCurrent()) estado("incompletas");
+    }
+  }, [client]);
+  const acuse = consulta.data?.acuse;
+  useEffect(() => {
+    if (!acuse || actualizado.current === acuse.solicitud) return;
+    actualizado.current = acuse.solicitud;
+    void actualizar();
+  }, [acuse, actualizar]);
+  return { consulta, decidir, decidirUnaVez, comprobar, lecturas, actualizar };
 }

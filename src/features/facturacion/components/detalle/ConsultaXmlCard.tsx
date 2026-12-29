@@ -8,11 +8,11 @@ import { formatCurrency } from "@/lib/formatters/numbers";
 import type { ConsultarFacturapiXml } from "@/features/facturacion/services/facturapi";
 import { ConsultaSatBadge } from "./ConsultaSatBadge";
 
-function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+export function CampoConsulta({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="flex justify-between gap-2 text-body">
+    <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-body">
       <span className="text-muted-foreground">{label}</span>
-      <span className={mono ? "font-mono text-body-sm truncate max-w-[60%]" : "font-medium"}>{value}</span>
+      <span className={mono ? "select-all wrap-anywhere font-mono text-body-sm" : "font-medium"}>{value}</span>
     </div>
   );
 }
@@ -31,20 +31,20 @@ export function ConsultaXmlCard({ xml }: { xml: ConsultarFacturapiXml | null | u
     );
   }
   return (
-    <div className="rounded-lg border p-3 space-y-2">
-      <div className="flex items-center justify-between gap-2">
+    <div className="lc-section space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-body-sm font-semibold text-muted-foreground uppercase">XML de la factura</div>
         <ConsultaSatBadge estatus={xml.estatus_sat} />
       </div>
-      <Row label="UUID" value={xml.uuid ?? "—"} mono />
-      <Row label="RFC emisor" value={xml.rfc_emisor ?? "—"} />
-      <Row label="RFC receptor" value={xml.rfc_receptor ?? "—"} />
-      <Row
+      <CampoConsulta label="UUID" value={xml.uuid ?? "—"} mono />
+      <CampoConsulta label="RFC emisor" value={xml.rfc_emisor ?? "—"} />
+      <CampoConsulta label="RFC receptor" value={xml.rfc_receptor ?? "—"} />
+      <CampoConsulta
         label="Total"
         value={xml.total == null ? "—" : formatCurrency(xml.total, xml.moneda ?? "MXN")}
       />
-      <Row label="Fecha de timbrado" value={xml.fecha ?? "—"} />
-      <Row label="Folio" value={xml.folio ? `${xml.serie ?? ""}${xml.folio}` : "—"} />
+      <CampoConsulta label="Emisión en XML" value={xml.fecha ?? "—"} />
+      <CampoConsulta label="Folio" value={xml.folio ? `${xml.serie ?? ""}${xml.folio}` : "—"} />
       {xml.sat_detalle && (
         <p className="text-body-sm text-muted-foreground pt-1 border-t">{xml.sat_detalle}</p>
       )}

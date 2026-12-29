@@ -42,6 +42,7 @@ interface FacturaDetalleViewProps {
   factura: FacturaDetalle;
   canEdit: boolean;
   puedeEmitir: boolean;
+  puedeRevisarRep?: boolean;
   flags: FacturaFlags;
   acuse: ReturnType<typeof useAcuseCancelacion>;
   eliminando: boolean;
@@ -93,7 +94,7 @@ export function FacturaDetalleView(props: FacturaDetalleViewProps) {
   const abrirSiVigente = (setter: (v: boolean) => void) => () => { if (vigente) setter(true); };
 
   return (
-    <PageContainer>
+    <PageContainer finance>
       <InvoiceStatus id={factura.id} kind="sale" />
       <DocumentoDetalleShell
         kpis={buildKpisFactura(factura, props.saldo, props.totalPagado)}
@@ -151,6 +152,7 @@ export function FacturaDetalleView(props: FacturaDetalleViewProps) {
       >
         <FacturaDetalleBody
           factura={factura}
+          puedeRevisarRep={props.puedeRevisarRep}
           canEdit={canEdit && vigente}
           puedeEditarBorrador={puedeEditarBorrador}
           conceptosVivos={conceptosVivos}

@@ -2,6 +2,7 @@ import { z } from "npm:zod@4.6.7";
 import { prepararSustitucion, revisionSustitucion } from "../_shared/documentoSustituto.ts";
 import { aplicaFiscal, calcularFiscalRep, diferenciaRep, mensajeFiscalRep, publicarVistaRep } from "../_shared/fuenteFiscalRep.ts";
 import { correspondeAcuseRep } from "../_shared/acuseSustitucionRep.ts";
+import { ConflictoFechasRep, diagnosticoRep, diagnosticoSeguimiento } from "../_shared/diagnosticoRep.ts";
 import type { Invoke } from "./handler.ts";
 
 // Algunas empresas históricas usan identificadores PostgreSQL sin bits de versión RFC.
@@ -61,6 +62,14 @@ type Datos = Record<string, unknown>;
 type Descargar = (ruta: string) => Promise<Blob | null>;
 const fallo = (error = "MCP_REP_ORIGEN") => ({ data: null, error });
 
+function revisarAntesDePreparar(conciliado: boolean, diferencia: boolean) {
+  if (!conciliado) return { bloqueo: "MCP_REP_BANCO", diagnostico: diagnosticoRep("REP_BANCO"),
+    siguientePaso: "Vincular el abono al cobro existente en Tesorería" };
+  if (!diferencia) return { bloqueo: "MCP_REP_COINCIDE", diagnostico: diagnosticoRep("REP_COINCIDE"),
+    siguientePaso: mensajeFiscalRep("REP_COINCIDE") };
+  return {};
+}
+
 async function resumen(datos: Datos, raw: unknown, descargar: Descargar) {
   const { pago, factura, emisor, versionBanco, movimiento, abono, conciliado } = fuente.parse(raw);
   const ruta = pago.rep_xml_backup_path;
@@ -81,10 +90,11 @@ async function resumen(datos: Datos, raw: unknown, descargar: Descargar) {
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   const claveVista = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
   const { anterior, recibido } = propuesta.vista;
+  const diferencia = diferenciaRep(propuesta.vista);
   const vista = { ...publicarVistaRep(propuesta.vista), movimiento, abono, conciliado, pago: pago.id, documento: pago.factura_id,
     diferenciaRepMenosCobro: (Math.round(anterior * 100) - Math.round(recibido * 100)) / 100,
-    revision: claveVista, puedePreparar: conciliado && diferenciaRep(propuesta.vista),
-    ...(!conciliado ? { bloqueo: "MCP_REP_BANCO", siguientePaso: "Vincular el abono al cobro existente en Tesorería" } : {}),
+    revision: claveVista, puedePreparar: conciliado && diferencia,
+    ...revisarAntesDePreparar(conciliado, diferencia),
     relacion: "04", motivo: "01" };
   return { vista, revision, versionBanco, actualizado: pago.updated_at, fiscal };
 }
@@ -121,6 +131,7 @@ async function seguimiento(resp: Awaited<ReturnType<Invoke>>, datos: Datos, desc
   const completo = acuse && r.xmlArchivado && r.conciliado && r.estadoRep === "Timbrado" &&
     r.sustituto?.toUpperCase() === r.repActual?.toUpperCase();
   return { data: { ...r, acuse, fuenteRep: "Registro local · sin fecha de verificación", verificadoRepEl: null,
+    diagnostico: diagnosticoSeguimiento(r.fase, r.conciliado),
     requiereRevisionHumana: !completo, siguientePaso: siguientePaso(r, !!completo) } };
 }
 
@@ -148,7 +159,15 @@ export function conRep(invoke: Invoke, descargar: Descargar): Invoke {
       const origen = await invoke(hash, "consultar", { cuenta: datos.cuenta, original: datos.original, vista: "rep_fuente", v2: true });
       const error = errorOrigen(origen);
       if (error) return error;
-      const { vista, revision, versionBanco, actualizado, fiscal } = await resumen(datos, origen.data, descargar);
+      const resultado = await resumen(datos, origen.data, descargar).catch((e: unknown) => {
+        if (!preparar && e instanceof ConflictoFechasRep) {
+          const { pago } = fuente.parse(origen.data);
+          return { conflicto: e, documento: pago.factura_id, pago: pago.id };
+        }
+        throw e;
+      });
+      if ("conflicto" in resultado) return { ...fallo("MCP_REP_FECHA_FACTURA"), diagnosticoFiscal: resultado };
+      const { vista, revision, versionBanco, actualizado, fiscal } = resultado;
       if (!preparar) return { data: vista };
       const bloqueo = validarRevision(vista, datos);
       if (bloqueo) return fallo(bloqueo);

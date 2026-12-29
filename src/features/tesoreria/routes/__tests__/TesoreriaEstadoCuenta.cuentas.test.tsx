@@ -41,7 +41,8 @@ describe("N03/N04 · estado de cuenta sin cuentas", () => {
     const data = { cuenta_id: cuenta, moneda: "USD", desde: "2026-08-01", hasta: fecha, movimientos: [fila],
       saldo_inicial: 10, saldo_final: 110, total_entradas: 100, total_salidas: 0, cobertura_historica: "completa" };
     const base = "?cuenta=" + cuenta + "&mes=2026-08&tipo=entradas&q=Entrada";
-    const pagina = <MemoryRouter initialEntries={[base + "&fecha=" + fecha + "&lote=" + lote]}>
+    const version = mobile ? "&statementId=" + cuenta + "&linea=" + lote + "&version=7" : "";
+    const pagina = <MemoryRouter initialEntries={[base + "&fecha=" + fecha + "&lote=" + lote + version]}>
       <TooltipProvider><TesoreriaEstadoCuenta /><ConsultaVisible /></TooltipProvider>
     </MemoryRouter>;
     mock.estado.mockReturnValue({ data: { ...data, movimientos: [{ ...fila, fecha: "2026-08-30" }] } });
@@ -58,6 +59,7 @@ describe("N03/N04 · estado de cuenta sin cuentas", () => {
     actualizar();
     expect(mock.pago.mock.lastCall?.[0]).toMatchObject({ ref_pago: { tipo: "lote_cobro", id: lote },
       enlace: { lote, cuenta, fecha, movimiento: "m" } });
+    if (mobile) expect(mock.pago.mock.lastCall?.[0].enlace.deposito).toEqual({ statementId: cuenta, linea: lote, version: 7 });
     act(() => mock.pago.mock.lastCall?.[0].onOpenChange(false));
     expect(screen.getByLabelText("Fechas en la dirección").textContent).toBe(base);
   });

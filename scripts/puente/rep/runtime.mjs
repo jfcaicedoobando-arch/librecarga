@@ -74,7 +74,19 @@ export async function conectar(key, port, actor, report, stops) {
   await send("notifications/initialized",{});
   const listado=await send("tools/list",{});
   assert.ok(!listado.tools.some(t=>/timbrar|cancelar|autorizar/.test(t.name)));
+  // La misma persona de prueba puede consumir dos consultas por preparación.
+  // Dosificar el recorrido antes de enviar, sin repetir solicitudes ni alterar la cuota.
+  const consultas=[];
   return async(name,args)=>{
+    if (lc) {
+      const costo=name.startsWith("lc_preparar_")?2:1;
+      while (consultas.length+costo>60) {
+        const espera=consultas[0]+61000-Date.now();
+        if (espera>0) await new Promise(resolve=>setTimeout(resolve,espera));
+        consultas.shift();
+      }
+      for(let i=0;i<costo;i++) consultas.push(Date.now());
+    }
     const res = await send("tools/call",{name,arguments:args});
     const data = res.structuredContent;
     report.mcp.push({name, error:res.isError===true, fase:data?.fase, estado:data?.estadoPropuesta,

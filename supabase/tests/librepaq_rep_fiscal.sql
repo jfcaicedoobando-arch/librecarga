@@ -240,12 +240,23 @@ BEGIN
  -- Caso 09. Dos remesas (3 y 6 cobros) y un abono del mismo nominal. Cada
  -- vínculo se confirma por el RPC bancario y se lee por ambos canales.
  DECLARE i integer; n integer; partidas jsonb; lote jsonb; recibos uuid[]; folios uuid[];
+  doc uuid:=gen_random_uuid(); abonos jsonb; aviso uuid;
  BEGIN
+  INSERT INTO public.banco_originales(cuenta_id,digest,contenido,archivo,autor)
+    VALUES(ct,'qa-remesas','prueba','remesas.pdf',actor_);
+  INSERT INTO public.banco_estados(id,organization_id,cuenta_id,digest,moneda,desde,hasta,destino,rfc,enlace,version,entregada)
+    VALUES(doc,o,ct,'qa-remesas','USD',dia,dia,'empresa','AAA010101AAA',sha256(convert_to('simulada','UTF8')),1,1);
+  SELECT jsonb_agg(jsonb_build_object('id',gen_random_uuid(),'date',dia,'amount',valor*100))
+    INTO abonos FROM unnest(ARRAY[3,6,1]) valor;
+  INSERT INTO public.banco_versiones(estado_id,version,origen,estado,lectura,autor,acuse)
+    VALUES(doc,1,'manual','verified',jsonb_build_object('opening',0,'closing',1000,'credits',1000,
+      'debits',0,'creditCount',3,'debitCount',0,'lines',abonos),actor_,now());
   FOREACH n IN ARRAY ARRAY[3,6,1] LOOP
-   partidas:='[]'; recibos:='{}'; folios:='{}'; ev:=gen_random_uuid();
+   partidas:='[]'; recibos:='{}'; folios:='{}';
+   SELECT x.id INTO STRICT ev FROM jsonb_to_recordset(abonos) x(id uuid,amount numeric) WHERE x.amount=100*n;
    INSERT INTO public.banco_evidencias(id,organization_id,cuenta_id,moneda,fecha,referencia,concepto,importe,
      saldo,archivo,huella,ocurrencia,autor,origen)
-   VALUES(ev,o,ct,'USD',dia,'REMESA-'||n,'Laboratorio',100*n,100*n,'test.csv','remesa-'||n,1,actor_,'qa-rep');
+   VALUES(ev,o,ct,'USD',dia,'REMESA-'||n,'Laboratorio',100*n,100*n,'remesas.pdf','remesa-'||n,1,actor_,'qa-remesas');
    FOR i IN 1..n LOOP
     f:=gen_random_uuid(); u:=gen_random_uuid(); original_:=gen_random_uuid();
     INSERT INTO public.facturas(id,organization_id,cliente_id,cliente_nombre,numero,subtotal,iva,total,moneda,
@@ -271,6 +282,8 @@ BEGIN
       PERFORM public.conciliar_movimiento_pago(mov,'cxc',pago_);
     END IF;
     partidas:=partidas||jsonb_build_object('linea',ev,'movimiento',mov,'importe',100,
+      'versionLinea',(SELECT public.banco_version_linea(b) FROM public.banco_evidencias b WHERE b.id=ev),
+      'versionSaldo',(SELECT public.banco_version_saldo(m,0) FROM public.bbva_movimientos m WHERE m.id=mov),
       'motivo','Desglose documentado','version',(SELECT xmin::text FROM public.bbva_movimientos WHERE id=mov));
     recibos:=array_append(recibos,pago_); folios:=array_append(folios,original_);
    END LOOP;
@@ -279,6 +292,17 @@ BEGIN
      PERFORM public.banco_operar(ct,'confirmar',jsonb_set(lote,'{partidas,0,importe}','101'));
      RAISE EXCEPTION 'Excedió lo disponible';
    EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'LC_BANCO_EXCESO' THEN RAISE; END IF; END;
+   IF n>1 THEN
+     BEGIN
+       PERFORM public.banco_operar(ct,'confirmar',lote);
+       RAISE EXCEPTION 'Remesa fiscal confirmada sin aviso';
+     EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'LC_BANCO_AVISO' THEN RAISE; END IF; END;
+     PERFORM public.banco_expediente_cobro(ev,'guardar',jsonb_build_object('version',1,
+       'versionLinea',partidas#>>'{0,versionLinea}','partidas',partidas,'motivo','Cotejo del reparto en USD',
+       'archivo',encode(convert_to('%PDF-1.4 aviso sintético %%EOF','UTF8'),'base64')));
+     aviso:=(public.banco_expediente_cobro(ev,'consultar','{}')#>>'{historial,0,id}')::uuid;
+     lote:=lote||jsonb_build_object('avisoId',aviso);
+   END IF;
    PERFORM public.banco_operar(ct,'confirmar',lote);
    PERFORM public.banco_operar(ct,'confirmar',lote);
    IF (SELECT sum(importe) FROM public.banco_aplicaciones WHERE evidencia_id=ev) IS DISTINCT FROM n*100

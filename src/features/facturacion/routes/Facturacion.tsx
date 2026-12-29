@@ -17,7 +17,7 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
-import { FilePlus2 } from "lucide-react";
+import { ChartColumn, FilePlus2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -29,6 +29,7 @@ import { FacturacionBandejasTabs } from "@/features/facturacion/components/bande
 import type { BandejaId } from "@/features/facturacion/components/bandejas/BandejaTabs";
 import { useFacturacionPageController, useFacturacionDateRange } from "@/features/facturacion/hooks";
 import { usePermissions, useDocumentTitle } from "@/hooks/shared";
+import { useIsMobile } from "@/hooks/shared/useIsMobile";
 import { buildFacturaColumns } from "./facturacionColumns";
 
 const LEGACY_TAB_REDIRECTS: Record<string, string> = {
@@ -59,6 +60,8 @@ export default function Facturacion() {
 
   const { canEmitirFactura } = usePermissions();
   const [openFacturaManual, setOpenFacturaManual] = useState(false);
+  const [mostrarResumen, setMostrarResumen] = useState(false);
+  const movil = useIsMobile();
 
   const { setRango, limpiar: limpiarRango, desdeIso, hastaIso } = useFacturacionDateRange();
 
@@ -107,27 +110,37 @@ export default function Facturacion() {
 
   if (redirectTo) return <Navigate to={redirectTo} replace />;
 
+  const periodo = activeBandeja === "emitidas" && (
+    <PeriodoFiscalSelector desdeIso={desdeIso} hastaIso={hastaIso} onChange={setRango} />
+  );
   return (
-    <PageContainer width="wide">
+    <PageContainer width="wide" finance>
       <TooltipProvider delayDuration={150}>
         <PageHeader
           title="Facturación"
-          description="Panel fiscal: CFDI, complemento de pagos (REP) y cartera de clientes"
           actions={
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              {activeBandeja === "emitidas" && (
-                <PeriodoFiscalSelector desdeIso={desdeIso} hastaIso={hastaIso} onChange={setRango} />
-              )}
+              <Button variant="ghost" aria-label="Resumen" aria-expanded={mostrarResumen} aria-controls="resumen-facturacion"
+                className="max-sm:size-11 max-sm:p-0"
+                onClick={() => setMostrarResumen(prev => !prev)}>
+                <ChartColumn aria-hidden className="size-4" /> <span className="hidden sm:inline">Resumen</span>
+              </Button>
+              {!movil && periodo}
               {canEmitirFactura && (
-                <Button className="w-full sm:w-auto" onClick={() => setOpenFacturaManual(true)}>
-                  <FilePlus2 className="size-4 mr-2" /> Nueva factura manual
+                <Button aria-label="Nueva factura manual" className="max-sm:size-11 max-sm:p-0" onClick={() => setOpenFacturaManual(true)}>
+                  <FilePlus2 aria-hidden className="size-4" /> <span className="hidden sm:inline">Nueva factura manual</span>
                 </Button>
               )}
             </div>
           }
         />
 
-        <DashboardEjecutivoFacturacion />
+        <div id="resumen-facturacion" hidden={!mostrarResumen}>
+          {mostrarResumen && <DashboardEjecutivoFacturacion onSelect={(bandeja) => {
+            setActiveBandeja(bandeja);
+            setMostrarResumen(false);
+          }} />}
+        </div>
 
         {/* v13.425.1 — el guard global se quitó: sólo la bandeja "Emitidas"
             depende de esta query y ya pinta su propio error/reintento.
@@ -138,6 +151,7 @@ export default function Facturacion() {
             emitidas={{
               filtros: {
                 search, setSearch,
+                periodo: movil ? periodo : null,
                 filterEstado, filterCliente, setFilter,
                 fechaDesde: desdeIso ?? "", setFechaDesde,
                 fechaHasta: hastaIso ?? "", setFechaHasta,

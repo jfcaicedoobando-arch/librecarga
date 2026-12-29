@@ -2,7 +2,6 @@ import { useState } from "react";
 import { EstadoVinculoMovimiento } from "./EstadoVinculoMovimiento";
 import type { VinculoPdfMovimiento } from "../hooks/useVinculosPdfPorMovimiento";
 import { EyeOff, Trash2 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,9 +56,9 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
 
   if (!movimiento) {
     return (
-      <Card><CardContent className="p-6 text-center text-body text-muted-foreground">
+      <p className="lc-section text-center text-body text-muted-foreground">
         Selecciona un movimiento de la izquierda para ver candidatos a conciliar.
-      </CardContent></Card>
+      </p>
     );
   }
 
@@ -110,8 +109,8 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
     </Button>
   );
   return (
-    <Card>
-      <CardContent className="p-4 space-y-3">
+    <section className="lc-workspace">
+      <div className="space-y-3">
         <KpiCard
           label={`${formatDate(movimiento.fecha)} · ${esCargo ? "Cargo" : "Abono"}`}
           value={`${esCargo ? "−" : "+"} ${formatCurrency(monto, moneda)}`}
@@ -143,7 +142,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
         )}
 
         {movimiento.estado_conciliacion === "Ignorado" && eliminarManual}
-      </CardContent>
+      </div>
 
       <DetallePagoSheet
         ref_pago={verPago ? refPago : null}
@@ -190,6 +189,6 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
         isPending={eliminar.isPending}
         onConfirm={onEliminar}
       />
-    </Card>
+    </section>
   );
 }

@@ -13,7 +13,7 @@
  * footer con Subtotal · IVA · Total dentro del mismo card, evitando la
  * card separada "Totales" que fragmentaba la lectura.
  */
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Receipt } from "lucide-react";
 import type { TipoIvaConcepto } from "@/features/facturacion/services/conceptosFacturaCrud";
 import { formatCurrency } from "@/lib/formatters";
@@ -93,13 +93,12 @@ export function FacturaConceptosTable({ snapshot, moneda, conceptos: propConcept
 
   if (conceptos.length === 0) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Receipt className="h-4 w-4 text-muted-foreground" /> Desglose de conceptos
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+      <section className="lc-section space-y-3">
+        <header>
+          <SectionHeading icon={<Receipt aria-hidden className="size-4 text-muted-foreground" />}>Desglose de conceptos
+          </SectionHeading>
+        </header>
+        <div>
           <div className="flex flex-col items-center justify-center py-8 text-center text-muted-foreground">
             <Receipt className="h-8 w-8 mb-2 opacity-50" />
             <p className="text-body">Esta factura no incluye un desglose detallado.</p>
@@ -108,19 +107,18 @@ export function FacturaConceptosTable({ snapshot, moneda, conceptos: propConcept
           {mostrarTotales && (
             <TotalesFooter {...totalesRet} subtotal={subtotal!} iva={iva!} total={total!} moneda={moneda} />
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Receipt className="h-4 w-4 text-muted-foreground" /> Desglose de conceptos
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <section className="lc-section space-y-3">
+      <header>
+        <SectionHeading icon={<Receipt aria-hidden className="size-4 text-muted-foreground" />}>Desglose de conceptos
+        </SectionHeading>
+      </header>
+      <div>
         <ConceptosMobileList
           conceptos={conceptos}
           moneda={moneda}
@@ -136,7 +134,7 @@ export function FacturaConceptosTable({ snapshot, moneda, conceptos: propConcept
         {mostrarTotales && (
           <TotalesFooter {...totalesRet} subtotal={subtotal!} iva={iva!} total={total!} moneda={moneda} />
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

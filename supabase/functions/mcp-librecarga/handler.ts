@@ -1,15 +1,15 @@
-import { safeError, failure } from "./errores.ts";
+import { safeError, failure, type DiagnosticoFiscal } from "./errores.ts";
 import { listTools, toolCall, withLinks } from "./tools.ts";
-import { oauthToolOutput } from "./privacy.ts";
+import { salidaHerramienta } from "./privacy.ts";
 import type { OAuthAccess } from "./oauth.ts";
 
 type Data = Record<string, unknown>;
-type Result = { data: Data | null; error?: string };
+type Result = { data: Data | null; error?: string; diagnosticoFiscal?: DiagnosticoFiscal };
 export type Invoke = (hash: string, action: string, args: Data) => Promise<Result>;
 const modern = "2026-07-28";
 const legacy = "2025-11-25";
 const versions = [modern, legacy, "2025-06-18", "2025-03-26"];
-const serverInfo = { name: "librecarga", version: "1.1.0" };
+const serverInfo = { name: "librecarga", version: "1.2.0" };
 const capabilities = { tools: {} };
 const MAX_BYTES = 16_384;
 
@@ -187,13 +187,13 @@ async function dispatchTool(params: Data, { write, digest, invoke, base, oauth }
   if (code || !response.data)
     return result({
       isError: true,
-      structuredContent: failure(code),
+      structuredContent: failure(code, base, response.diagnosticoFiscal),
       content: [{ type: "text", text: safeError(typeof code === "string" ? code : undefined) }],
       ...(oauth && code === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } } : {}),
     });
   await invoke(digest, "conectado", {}).catch(() => undefined);
   const output = withLinks(
-    oauth || params.name === "lc_consultar_banco" ? oauthToolOutput(params.name, response.data) : response.data,
+    salidaHerramienta(params.name, response.data, !!oauth),
     base,
   );
   return result({ structuredContent: output, content: [{ type: "text", text: JSON.stringify(output) }] });

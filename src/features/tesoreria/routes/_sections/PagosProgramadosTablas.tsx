@@ -2,8 +2,8 @@
  * Bandeja de tablas por semana + "sin fecha" de pagos programados.
  * Extraído de `TesoreriaPagosProgramados` para bajar su tamaño/complejidad.
  */
+import { useIsMobile } from "@/hooks/shared";
 import { Inbox } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { type ColumnDef } from "@/components/shared/DataTable";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
@@ -24,14 +24,14 @@ interface Props {
   sinFecha: FacturaProgramable[];
   columns: ColumnDef<FacturaProgramable, unknown>[];
   onVerTodas?: () => void;
-  onEjecutarPago: (f: FacturaProgramable) => void;
+  onEjecutarPago?: (f: FacturaProgramable) => void;
   /** MNY-P2.5: navegar a la factura de Compras (aprobar o programar fecha). */
   onAbrirFactura: (f: FacturaProgramable) => void;
 }
 
 interface AccionesProps {
   r: FacturaProgramable;
-  onEjecutarPago: (f: FacturaProgramable) => void;
+  onEjecutarPago?: (f: FacturaProgramable) => void;
   onAbrirFactura: (f: FacturaProgramable) => void;
 }
 
@@ -55,7 +55,10 @@ function AccionesFactura({ r, onEjecutarPago, onAbrirFactura }: AccionesProps) {
       </div>
     );
   }
-  return r.fecha_programada_pago ? (
+  if (r.fecha_programada_pago && !onEjecutarPago) {
+    return <ToneBadge tone="neutral" size="sm">Sólo Tesorería / Admin (SoD)</ToneBadge>;
+  }
+  return r.fecha_programada_pago && onEjecutarPago ? (
     <Button size="sm" variant="outline" onClick={() => onEjecutarPago(r)}>
       <Wallet className="h-3.5 w-3.5 mr-1.5" /> Registrar pago
     </Button>
@@ -104,11 +107,24 @@ function MobileCardFactura({ r, onEjecutarPago, onAbrirFactura }: AccionesProps)
   );
 }
 
+function Totales({ semana }: { semana: SemanaPagosProgramados }) {
+  return (
+    <div className="flex flex-wrap gap-x-6 gap-y-1 py-2">
+      <span className="text-overline font-bold text-muted-foreground">Totales</span>
+      {Object.entries(semana.totalesPorMoneda).map(([moneda, total]) => (
+        <span key={moneda} className="text-body font-semibold tabular-nums">
+          {formatCurrency(total, moneda)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function PagosProgramadosTablas({ semanas, sinFecha, columns, onVerTodas, onEjecutarPago, onAbrirFactura }: Props) {
+  const movil = useIsMobile();
   if (semanas.length === 0 && sinFecha.length === 0) {
     return (
-      <Card>
-        <CardContent className="p-0">
+      <div className="lc-ledger">
           <EmptyState
             icon={Inbox}
             title={onVerTodas ? "Sin pagos con este filtro" : "Sin pagos para mostrar"}
@@ -117,60 +133,45 @@ export function PagosProgramadosTablas({ semanas, sinFecha, columns, onVerTodas,
               : "Las facturas de proveedor con fecha de vencimiento o programada aparecerán aquí."}
             primaryAction={onVerTodas ? { label: "Ver todas las pendientes", onClick: onVerTodas } : undefined}
           />
-        </CardContent>
-      </Card>
+        </div>
     );
   }
 
   return (
-    <div className="space-y-8">
+    <div className="lc-workspace">
       {semanas.map((s) => (
-        <section key={s.semanaKey}>
-          <SectionHeading variant="overline" className="mb-3 px-1">
+        <section className="lc-section" key={s.semanaKey}>
+          <SectionHeading variant="section" className="mb-3 px-1">
             Semana del {formatDate(s.semanaInicio)} al {formatDate(s.semanaFin)}
           </SectionHeading>
-          <Card>
-            <CardContent className="p-0">
-              <ResponsiveDataTable
-                columns={columns}
-                data={s.facturas}
-                rowKey={(r) => r.id}
-                density={TABLE_DENSITY.embebida}
-                hoverable={false}
-                mobileCard={(r) => <MobileCardFactura r={r} onEjecutarPago={onEjecutarPago} onAbrirFactura={onAbrirFactura} />}
-                footer={() => (
-                  // VT-30: el footer se renderiza dentro de <TableFooter>; un <div>
-                  // suelto era HTML inválido y el fondo solo cubría ~40% del
-                  // ancho. Fila con colspan = todas las columnas → fondo 100%.
-                  <TableRow className="bg-muted/30 hover:bg-muted/30">
-                    <TableCell colSpan={columns.length}>
-                      <div className="flex flex-wrap gap-x-6 gap-y-1 py-2">
-                        <span className="text-overline font-bold text-muted-foreground">Totales:</span>
-                        {Object.entries(s.totalesPorMoneda).map(([moneda, total]) => (
-                          <span key={moneda} className="text-body font-semibold tabular-nums">
-                            {formatCurrency(total, moneda)}
-                          </span>
-                        ))}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )}
-              />
-            </CardContent>
-          </Card>
+          <div className="lc-ledger">
+            <ResponsiveDataTable
+              columns={columns}
+              data={s.facturas}
+              rowKey={(r) => r.id}
+              density={TABLE_DENSITY.embebida}
+              hoverable={false}
+              mobileCard={(r) => <MobileCardFactura r={r} onEjecutarPago={onEjecutarPago} onAbrirFactura={onAbrirFactura} />}
+              footer={() => movil ? <Totales semana={s} /> : (
+                <TableRow className="bg-muted/30 hover:bg-muted/30">
+                  <TableCell colSpan={columns.length}><Totales semana={s} /></TableCell>
+                </TableRow>
+              )}
+            />
+          </div>
         </section>
       ))}
 
       {sinFecha.length > 0 && (
-        <section>
-          <SectionHeading variant="overline" className="mb-3 px-1">
+        <section className="lc-section">
+          <SectionHeading variant="section" className="mb-3 px-1">
             Sin fecha de pago ({sinFecha.length})
           </SectionHeading>
-          <Card>
-            <CardContent className="p-0">
-              <ResponsiveDataTable columns={columns} data={sinFecha} rowKey={(r) => r.id} density={TABLE_DENSITY.embebida} hoverable={false} mobileCard={(r) => <MobileCardFactura r={r} onEjecutarPago={onEjecutarPago} onAbrirFactura={onAbrirFactura} />} />
-            </CardContent>
-          </Card>
+          <div className="lc-ledger">
+            <ResponsiveDataTable columns={columns} data={sinFecha} rowKey={(r) => r.id} density={TABLE_DENSITY.embebida}
+              hoverable={false} mobileCard={(r) =>
+                <MobileCardFactura r={r} onEjecutarPago={onEjecutarPago} onAbrirFactura={onAbrirFactura} />} />
+          </div>
         </section>
       )}
     </div>

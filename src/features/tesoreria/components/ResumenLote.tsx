@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import type { DatosLote } from "../services/revisionLote";
+import type { DepositoLote } from "../domain/enlaceLote";
+import { DepositoSolicitado } from "./DepositoSolicitado";
 
 const bloqueos = {
   equilibrado: "El importe del auxiliar coincide con las aplicaciones vigentes.",
@@ -50,10 +52,10 @@ function Aplicacion({ fila, moneda, bloqueo }: {
   );
 }
 
-export function ResumenLote({ vista: v }: { vista: DatosLote }) {
+export function ResumenLote({ vista: v, deposito }: { vista: DatosLote; deposito?: DepositoLote }) {
   const monto = (n: number) => formatCurrency(n, v.moneda);
   return (
-    <div className="space-y-2 text-body-sm">
+    <div className="lc-comparison space-y-2 text-body-sm">
       <SectionHeading as="h3" variant="subsection">Revisión del lote · {formatDate(v.fecha)}</SectionHeading>
       <p>{v.banco} · Original {monto(v.original)}</p>
       <dl className="grid grid-cols-[1fr_auto] gap-1 tabular-nums">
@@ -61,6 +63,8 @@ export function ResumenLote({ vista: v }: { vista: DatosLote }) {
         <dt>Aplicaciones vigentes</dt><dd className="text-right">{monto(v.vigente)}</dd>
         <dt className="font-medium">{v.diferencia > 0 ? "Exceso del auxiliar" : "Diferencia"}</dt><dd className="text-right font-semibold">{monto(v.diferencia)}</dd>
       </dl>
+      {deposito ? <DepositoSolicitado vista={v} deposito={deposito} /> :
+        <p className="text-muted-foreground">Banco por cotejar. Abre el depósito en Conciliación para comparar el importe del lote con el PDF.</p>}
       {v.bajas > 0 && <>
         <p>Las bajas dejaron de formar parte del lote. Cada reemplazo es un cobro individual y se cuenta una sola vez.</p>
         <RemesasLote key={v.revision} vista={v} />
@@ -71,7 +75,7 @@ export function ResumenLote({ vista: v }: { vista: DatosLote }) {
         const filas = v.aplicaciones.filter(a => a.baja === baja);
         if (!filas.length) return null;
         return (
-          <details key={String(baja)} className="rounded-md border bg-background px-3">
+          <details key={String(baja)} className="border-t">
             <summary className="cursor-pointer py-3 font-medium">{baja ? "Bajas y reemplazos" : "Aplicaciones vigentes"} ({filas.length})</summary>
             <ul>{filas.map(fila => <Aplicacion key={fila.pago} fila={fila} moneda={v.moneda} bloqueo={v.bloqueo} />)}</ul>
           </details>

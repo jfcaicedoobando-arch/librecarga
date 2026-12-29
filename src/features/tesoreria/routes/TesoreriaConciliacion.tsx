@@ -25,6 +25,7 @@ export default function TesoreriaConciliacion() {
       linea={cuenta && mes === periodo ? linea ?? undefined : undefined}
       cambiarCuenta={(id) => { void cambiarVista({ cuenta: id, linea: null }); }}
       cambiarPeriodo={(ym) => { void cambiarVista({ mes: ym, linea: null, alcance: null }); }}
+      cambiarLinea={(id) => { void cambiarVista({ mes: periodo, linea: id || null }); }}
     />
   );
 }

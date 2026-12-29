@@ -32,12 +32,12 @@ function EnlacePropuesta({ pagos, organizacion, factura, editable }: Props & { p
   }
   if (!editable) return <p role="status">Solicita a Contabilidad que revise la propuesta de sustitución.</p>;
   const clave = [organizacion, factura, solicitud.data, pago.id].join("/");
-  return <Revision key={clave} solicitud={solicitud.data} id={pago.id} factura={factura}
+  return <Revision key={clave} solicitud={solicitud.data} id={pago.id} factura={factura} pago={pago}
     folio={[pago.serie_rep, pago.folio_rep].join("")} uuid={pago.uuid_rep} />;
 }
 
-function Revision({ solicitud, id, factura, folio, uuid }: {
-  solicitud: string; id: string; factura: string; folio: string; uuid: string;
+function Revision({ solicitud, id, factura, folio, uuid, pago }: {
+  solicitud: string; id: string; factura: string; folio: string; uuid: string; pago: PagoRow;
 }) {
   // El canje refresca la fila. La confirmación pertenece al UUID abierto, nunca al nuevo.
   const [original] = useState({ uuid, folio });
@@ -45,7 +45,7 @@ function Revision({ solicitud, id, factura, folio, uuid }: {
   const [finalizada, finalizar] = useState(false);
   if (!finalizada && original.uuid !== uuid) return <p role="status">Cambió el REP. Consulta el historial del cobro.</p>;
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 p-3">
+    <div className="lc-section mb-3 flex flex-wrap items-center justify-between gap-3">
       {finalizada ? <p role="status">Se completó la sustitución del {nombreRep(original.folio)}. Consulta el historial del cobro.</p> : <>
       <div>
         <p className="text-body-sm font-medium">Propuesta del asistente · {nombreRep(original.folio)}</p>
@@ -53,7 +53,7 @@ function Revision({ solicitud, id, factura, folio, uuid }: {
       </div>
       <Button type="button" variant="outline" onClick={() => abrir(true)}>Revisar sustitución</Button>
       </>}
-      {abierta && <SustituirRep id={id} uuid={original.uuid} factura={factura}
+      {abierta && <SustituirRep id={id} uuid={original.uuid} factura={factura} pago={pago}
         propuestaMcp={solicitud} folio={original.folio} cerrar={() => abrir(false)} alFinalizar={() => finalizar(true)} />}
     </div>
   );

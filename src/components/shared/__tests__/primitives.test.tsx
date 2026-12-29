@@ -6,6 +6,13 @@ import { ErrorState } from "@/components/shared/states/ErrorState";
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 
 describe("<PageContainer />", () => {
+  it("limita la densidad financiera al área que la solicita", () => {
+    const { rerender } = render(<PageContainer finance data-testid="pc">Tesorería</PageContainer>);
+    expect(screen.getByTestId("pc")).toHaveClass("lc-finance");
+    rerender(<PageContainer data-testid="pc">Clientes</PageContainer>);
+    expect(screen.getByTestId("pc")).not.toHaveClass("lc-finance");
+  });
+
   it("aplica padding y max-width estándar", () => {
     render(<PageContainer data-testid="pc">child</PageContainer>);
     const el = screen.getByTestId("pc");

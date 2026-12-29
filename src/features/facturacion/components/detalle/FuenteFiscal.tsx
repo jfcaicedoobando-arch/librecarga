@@ -13,8 +13,8 @@ export function VigenciaFactura({ factura }: {
   const estado = factura.uuid_estatus_sat?.trim();
   const fuente = fecha.success
     ? "Consulta al SAT registrada el " + formatFechaHoraTexto(fecha.data) + " (CDMX)" : sinFechaFiscal;
-  return <section aria-label="Vigencia fiscal de la factura" className="rounded-lg border p-3 text-body-sm">
-    <p className="font-medium">CFDI de la factura · {estado && estado !== "Error" ? estado : "Vigencia sin confirmar"}</p>
+  return <section aria-label="Vigencia fiscal de la factura" className="lc-section text-body-sm">
+    <p className="font-medium">CFDI de la factura · {fecha.success && estado && estado !== "Error" ? estado : "Vigencia sin confirmar"}</p>
     <p className="text-muted-foreground">{fuente}</p>
     <p>El estado de la factura es independiente del cobro y de sus complementos de pago.</p>
   </section>;
@@ -28,7 +28,7 @@ function estadoAcuse(fase: VistaRep["fase"]) {
 }
 
 export function SeguimientoFiscal({ vista: v }: { vista: VistaRep }) {
-  return <section aria-label="Cobro y trámite fiscal" className="space-y-1 rounded-lg border p-3 text-body-sm">
+  return <section aria-label="Cobro y trámite fiscal" className="lc-section space-y-1 text-body-sm">
     <p>Cobro registrado · {v.fiscal
       ? v.fiscal.conciliado ? "Abono conciliado" : "Abono por validar"
       : "Revisa la conciliación del movimiento en Tesorería"}</p>

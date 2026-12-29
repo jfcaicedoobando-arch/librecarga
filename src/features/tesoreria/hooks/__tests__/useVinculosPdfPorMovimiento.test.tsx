@@ -23,7 +23,7 @@ vi.mock("../../services/mcp", () => ({
 
 vi.mock("@/lib/auth/authOperationScope", () => ({
   captureAuthDataScope: () => ({
-    userId: "actor", organizationId: "org", generation: 1, role: mocks.role, assertCurrent: mocks.assertCurrent,
+    userId: "actor", organizationId: "org", generation: 1, role: mocks.role, assertCurrent: mocks.assertCurrent, isCurrent: () => true,
   }),
 }));
 vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: () => ({ role: mocks.role }) }));
@@ -59,7 +59,7 @@ describe("vínculos al PDF por movimiento", () => {
     mocks.rpc.mockImplementation(async (rpc: string) => rpc === "banco_operar"
       ? { data: { moneda: "USD", cierre: null, filas: [], movimientos: [], fechasLotePendiente: revisar() } }
       : { data: [fila] });
-    mocks.aprobar.mockResolvedValue({ id: "propuesta", acuse: { estado: "registrada" } });
+    mocks.aprobar.mockResolvedValue({ id: "propuesta", acuse: { estado: "registrada", solicitud: "propuesta" } });
     const mesActivo = renderHook(() => useRevisionMes(cuenta, mes), { wrapper });
     const propuesta = renderHook(() => useDetalleMcp(sesion, "propuesta"), { wrapper });
     await waitFor(() => expect(mesActivo.result.current.q.data?.fechasLotePendiente).toEqual(["2026-08-31"]));

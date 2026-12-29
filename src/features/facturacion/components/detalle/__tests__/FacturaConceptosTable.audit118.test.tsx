@@ -8,6 +8,12 @@ const live = { descripcion: "Servicio", cantidad: 1, precio_unitario: 100, total
   tipo_iva: "gravado_16" as const, tasa_ret_isr: 0.1, tasa_ret_iva: 0.04, monto_ret_isr: 10, monto_ret_iva: 4 };
 
 describe("AUD118: retenciones del documento emitido", () => {
+  it("conserva el total de la factura cuando no hay desglose ni snapshot", () => {
+    render(<FacturaConceptosTable moneda="USD" snapshot={null} conceptos={[]} subtotal={100} iva={16} total={116} />);
+    expect(screen.getByRole("heading", { name: "Desglose de conceptos" })).toBeVisible();
+    expect(screen.getByText(/Consulta el PDF/)).toBeVisible();
+    expect(screen.getByText(formatCurrency(116, "USD"))).toBeVisible();
+  });
   it("explica ambas tasas/importes por línea y resta ambas retenciones en totales", () => {
     render(<FacturaConceptosTable snapshot={null} moneda="MXN" conceptos={[live]} subtotal={100} iva={16} total={102} retIsr={10} retIva={4} />);
     expect(screen.getAllByText(/Ret\. ISR 10%:/)).toHaveLength(2);

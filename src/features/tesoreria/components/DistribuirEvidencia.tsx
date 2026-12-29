@@ -4,12 +4,13 @@ import { Progress } from "@/components/ui/progress";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatDate } from "@/lib/formatters";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
-import { centavos, fechaHistorica, libre, resto, type AccionBanco, type Bandeja, type Linea } from "../domain/evidencia";
+import { centavos, elegible, fechaHistorica, libre, resto, type AccionBanco, type Bandeja, type Linea } from "../domain/evidencia";
 import { useRepartoCobros, type ParametrosReparto } from "../hooks/useRepartoCobros";
 import { useCobrosDelDia } from "../hooks/useCobrosDelDia";
 import { GruposCobros, SaldosDistribucion } from "./GruposCobros";
 import { AyudaApunte } from "./AyudaApunte";
 import { ListaDistribucion } from "./ListaDistribucion";
+import { LoteContraDeposito } from "./LoteContraDeposito";
 
 function etiqueta(total: number, saldo: number, cantidad: number, importe: number, moneda: string) {
   if (!total) return "Confirmar distribución";
@@ -27,7 +28,7 @@ function Resumen({ linea, total, saldo, cantidad, moneda }: {
   const porcentaje = Math.min(100, Math.floor((total + vinculado) * 1000 / importe) / 10);
   const monto = (valor: number) => formatoImporteRevision(valor / 100, moneda);
   return (
-    <div className="sticky top-16 z-10 space-y-2 rounded-md border bg-background p-2 tabular-nums shadow-sm">
+    <div className="space-y-2 border-y py-2 tabular-nums">
       <p className="font-medium [overflow-wrap:anywhere]">
         {formatDate(linea.fecha)}{linea.referencia && <span className="font-mono"> · Ref. {linea.referencia}</span>}
         {" · "}{linea.importe < 0 ? "Cargo" : "Abono"} {monto(importe)}
@@ -91,25 +92,44 @@ function ConLibro(props: Props & { cuenta: string }) {
   return <Reparto {...props} libro={libro} />;
 }
 
+function puedeCapturar(total: number, invalida: boolean, exactas: number, excluido: boolean, grupos: number) {
+  return !exactas && !invalida && !total && !excluido && !grupos;
+}
+
 function Reparto(props: Props & { libro?: ReturnType<typeof useCobrosDelDia> }) {
   const { linea: l, datos, enviar, detalle, captura, expediente, libro, irANota, aclaracion } = props;
   // Los filtros sólo cambian la vista. El reparto y los bloqueos usan la lista completa.
   const { opciones, montos, sugerencia, opcionesGrupo, cambio, partidas, total, saldo, disponible,
-    faltaSoporte, invalida, invalido, sinConfirmar, sugerir, manual, limpiar, confirmar } = useRepartoCobros(props);
+    faltaSoporte, invalida, invalido, sinConfirmar, sugerir, manual, limpiar, confirmar, documentos,
+    requiereAviso, incompleto, mixto } = useRepartoCobros(props);
   const coincide = (m: (typeof opciones)[number]) => m.fecha === l.fecha && libre(m) === resto(l);
   const primeras = opciones.filter(coincide);
-  const puedeCrear = !primeras.length && !invalida && !total;
+  const excluidos = datos.movimientos.filter(m => !elegible(m) && m.fecha === l.fecha && Math.sign(m.importe) === Math.sign(l.importe));
+  const puedeCrear = puedeCapturar(total, invalida, primeras.length, excluidos.some(coincide), opcionesGrupo.grupos.length);
   return (
-    <section className="space-y-3 rounded-md border p-3" aria-label="Vincular con el auxiliar">
+    <section className="lc-section space-y-3" aria-label="Vincular con el auxiliar">
       <SectionHeading as="h3" variant="subsection">Vincular con el auxiliar</SectionHeading>
       <p className="font-medium [overflow-wrap:anywhere]">{l.concepto}</p>
       <Resumen linea={l} total={total} saldo={saldo} cantidad={partidas.length} moneda={datos.moneda} />
       <AvisoLote datos={datos} linea={l} />
+      <LoteContraDeposito linea={l} documentos={documentos} opciones={opciones}
+        movimientos={datos.movimientos} moneda={datos.moneda} />
+      {excluidos.length > 0 && <aside aria-label="Apuntes excluidos del reparto" className="space-y-1">
+        {excluidos.map(m => (
+          <p key={m.id} className="break-words">
+            <strong>{m.estadoConciliacion === "Ignorado" ? "Ignorado · Revisar motivo" : "Fuera de la selección"}</strong>
+            {" · "}{m.concepto} · {formatoImporteRevision(m.importe, datos.moneda)}
+            {m.motivoIgnorar && " · " + m.motivoIgnorar}
+            {coincide(m) && m.referencia !== l.referencia && " · Referencia distinta. Comprueba el ordenante."}
+          </p>
+        ))}
+      </aside>}
       <p className="tabular-nums">Pendiente actual del PDF {formatoImporteRevision(resto(l) / 100, datos.moneda)}</p>
       <p>Revisa la referencia y la contraparte antes de elegir uno o varios apuntes.</p>
       {libro?.isError && <p role="status">No se pudo consultar el libro de pagos. Revisa los apuntes manualmente.</p>}
       <GruposCobros {...opcionesGrupo} moneda={datos.moneda} seleccion={sugerencia} elegir={sugerir} />
       {cambio && <p role="alert">Cambió el grupo. Revisa los cobros y vuelve a seleccionarlos.</p>}
+      {incompleto && <p role="alert">Un apunte dejó de estar disponible. Limpia el reparto y vuelve a revisar las partidas.</p>}
       {Object.values(montos).some(Boolean) && (
         <Button type="button" size="sm" variant="ghost" onClick={limpiar}>Limpiar reparto</Button>
       )}
@@ -117,17 +137,17 @@ function Reparto(props: Props & { libro?: ReturnType<typeof useCobrosDelDia> }) 
       {opciones.length ? (
         <ListaDistribucion opciones={[...primeras, ...opciones.filter(m => !coincide(m))]} exactas={primeras.length}
           fecha={l.fecha} saldo={saldo} moneda={datos.moneda} montos={montos}
-          aplicar={manual} />
+          aplicar={manual} referencia={l.referencia} documentos={documentos} />
       ) : (
         <p>Sin apuntes disponibles. Comprueba la cuenta y la fecha o registra una aclaración.</p>
       )}
       <SaldosDistribucion saldo={saldo} disponible={disponible} moneda={datos.moneda} />
-      {expediente?.(partidas)}
-      {faltaSoporte && <p role="status">Completa el expediente para vincular el grupo.</p>}
+      {mixto ? <p role="alert">El aviso de remesa solo admite cobros. Separa los apuntes de otro tipo.</p> : expediente?.(partidas)}
+      {faltaSoporte && !mixto && <p role="status">Completa el expediente para vincular el grupo.</p>}
       <Avisos invalida={invalido} aclaracion={aclaracion} faltaNota={total > 0 && !detalle.trim()} irANota={irANota} />
       <Button type="button" className="h-auto min-h-11 max-w-full whitespace-normal"
         disabled={invalida || sinConfirmar}
-        onClick={() => void confirmar(() => enviar("confirmar", { modo: "remesa", partidas, ...(sugerencia && { expediente: true, avisoId: props.avisoId }) }))}
+        onClick={() => void confirmar(() => enviar("confirmar", { modo: "remesa", partidas, ...(requiereAviso && { expediente: true, avisoId: props.avisoId }) }))}
       >
         {etiqueta(total, saldo, partidas.length, l.importe, datos.moneda)}
       </Button>

@@ -72,6 +72,7 @@ export function EstadoIgnorado({
   return (
     <>
       <StatusBadge domain="conciliacion" status="Ignorado" />
+      <p className="text-body-sm">Revisa el motivo antes de reactivar. El apunte se conserva en el historial y queda fuera de las propuestas de vínculo.</p>
       {motivo ? <p className="text-body-sm text-muted-foreground">Motivo: {motivo}</p> : null}
       <Button variant="outline" size="sm" onClick={onReactivar} className="w-full">
         Reactivar (volver a Pendiente)

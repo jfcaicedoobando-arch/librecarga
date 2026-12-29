@@ -1,4 +1,8 @@
 import { useState } from "react";
+import { Link, useInRouterContext } from "react-router";
+import { usePermissions } from "@/hooks/shared/usePermissions";
+import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
+import type { PagoLibro } from "../domain/libroPagos";
 import SearchInput from "@/components/shared/SearchInput";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,14 +23,17 @@ type Props = {
   saldo: number;
   montos: Record<string, string>;
   aplicar: (id: string, valor: string) => void;
+  referencia?: string;
+  documentos?: Map<string, PagoLibro[]>;
 };
 
-function filtrar({ opciones, montos, fecha }: Props, filtros: Filtros) {
+function filtrar({ opciones, montos, fecha, documentos }: Props, filtros: Filtros) {
   return opciones.filter(m =>
     (!filtros.fecha || m.fecha === fecha) &&
     (!filtros.elegidos || Number(montos[m.id]) > 0) &&
     (filtros.saldo === null || libre(m) === filtros.saldo) &&
-    coincideBusquedaBancaria(filtros.texto, libre(m) / 100, m.concepto, m.referencia, formatDate(m.fecha)),
+    coincideBusquedaBancaria(filtros.texto, libre(m) / 100, m.concepto, m.referencia, formatDate(m.fecha),
+      ...(documentos?.get(m.id) ?? []).map(p => [p.documento_folio, p.contraparte, p.folio_rep].join(" "))),
   );
 }
 
@@ -54,8 +61,20 @@ function FiltrosDistribucion({ filtros, cambiar, saldo, moneda }: {
   );
 }
 
-function FilaDistribucion({ m, moneda, fecha, saldo, montos, aplicar, repetido }: Pick<Props,
-  "moneda" | "fecha" | "saldo" | "montos" | "aplicar"> & { m: Apunte; repetido: boolean }) {
+function EnlaceCobro({ pago, texto }: { pago: PagoLibro; texto: string }) {
+  const { role } = usePermissions();
+  const url = "/facturacion/" + pago.documento_id;
+  return pago.documento_id && hasRouteAccess(role, url)
+    ? <Link className="text-primary underline" to={url + "?tab=cobros#cobro-" + pago.id}>{texto}</Link> : texto;
+}
+
+function diferente(m: Apunte, fecha: string, referencia?: string) {
+  return m.fecha === fecha && referencia && m.referencia.trim().toUpperCase() !== referencia.trim().toUpperCase();
+}
+
+function FilaDistribucion({ m, moneda, fecha, saldo, montos, aplicar, repetido, referencia, documentos }: Pick<Props,
+  "moneda" | "fecha" | "saldo" | "montos" | "aplicar" | "referencia" | "documentos"> & { m: Apunte; repetido: boolean }) {
+  const navegable = useInRouterContext();
   const valor = montos[m.id] ?? "";
   const actual = Number(valor) > 0 ? centavos(+valor) : 0;
   const disponible = Math.max(0, Math.min(libre(m), saldo + actual));
@@ -72,6 +91,13 @@ function FilaDistribucion({ m, moneda, fecha, saldo, montos, aplicar, repetido }
             {m.concepto && m.referencia && <> · Ref. <span className="font-mono">{m.referencia}</span></>}
           </span>
         </Label>
+        {documentos?.get(m.id)?.map(p => {
+          const texto = [p.contraparte, p.documento_folio, "REP " + (p.folio_rep || p.estado_rep || "por verificar"),
+            formatoImporteRevision(p.monto, moneda)].filter(Boolean).join(" · ");
+          return <p key={p.id} className="break-words">{navegable ? <EnlaceCobro pago={p} texto={texto} /> : texto}</p>;
+        })}
+        {diferente(m, fecha, referencia) &&
+          <p>Referencia distinta. Comprueba el ordenante.</p>}
         <div className="flex flex-wrap gap-1">
           {repetido && <Badge variant="warning" size="sm">Importe repetido</Badge>}
           {m.fecha !== fecha && <Badge variant="outline" size="sm">Otra fecha</Badge>}
@@ -122,10 +148,11 @@ export function ListaDistribucion(props: Props) {
         <p>Coincidencia por importe disponible. Comprueba el folio y la fecha con el soporte antes de aplicar.</p>
       )}
       {!visibles.length && <p>Sin coincidencias. Prueba con otro folio o quita los filtros.</p>}
-      <div className="max-h-[min(50vh,24rem)] overflow-auto overscroll-contain px-1">
+      <div className="lc-ledger">
         {visibles.map(m => (
           <FilaDistribucion key={m.id} m={m} moneda={moneda} fecha={fecha} saldo={saldo} montos={montos}
-            aplicar={aplicar} repetido={(frecuencia.get(libre(m)) ?? 0) > 1} />
+            aplicar={aplicar} repetido={(frecuencia.get(libre(m)) ?? 0) > 1}
+            documentos={props.documentos} referencia={props.referencia} />
         ))}
       </div>
       {mostrarMas && (

@@ -14,8 +14,14 @@ import { calcularSaldoFactura, esPagoAnulado } from "@/lib/financial/saldoFactur
 import { deriveFacturaFlags } from "@/features/facturacion/domain/facturaFlags";
 import { usePermissions } from "@/hooks/shared";
 
+function usePermisosFactura() {
+  const { canEdit, canRegistrarCobro, canEmitirFactura, role } = usePermissions();
+  const puedeRevisarRep = canEmitirFactura || role === "ejecutivo_cobranza";
+  return { canEdit, canRegistrarCobro, canEmitirFactura, puedeRevisarRep };
+}
+
 export function useFacturaDetalleController(id: string | undefined) {
-  const { canEdit, canRegistrarCobro, canEmitirFactura } = usePermissions();
+  const { canEdit, canRegistrarCobro, canEmitirFactura, puedeRevisarRep } = usePermisosFactura();
   const { data: factura, isLoading, error, refetch } = useFactura(id);
   const acuse = useAcuseCancelacion(factura);
   const pagosQuery = usePagosFactura(id);
@@ -55,6 +61,7 @@ export function useFacturaDetalleController(id: string | undefined) {
 
   return {
     canEdit, puedeEmitir: canEmitirFactura, factura, isLoading: isLoading || saldoCargando, error, refetch, acuse, flags,
+    puedeRevisarRep,
     pagoRepPendiente, handleDownload, eliminar, eliminando,
     conceptosVivos, timbrarRep, saldo, totalPagado,
     saldoError, refetchSaldo,

@@ -45,7 +45,7 @@ export function useApuntesHistorialBancario(cuenta: string, desde?: string, hast
   });
 }
 
-export function useRevisionMes(cuenta: string, mes: string, lineaInicial?: string) {
+export function useRevisionMes(cuenta: string, mes: string, lineaInicial?: string, filtroInicial = "") {
   const cliente = useQueryClient();
   const sesion = captureAuthDataScope();
   const q = useQuery({
@@ -60,7 +60,7 @@ export function useRevisionMes(cuenta: string, mes: string, lineaInicial?: strin
     retry: false,
   });
   const [seleccion, setSeleccion] = useState(lineaInicial ?? "");
-  const [filtro, setFiltro] = useState("");
+  const [filtro, setFiltro] = useState(filtroInicial);
   const [marcados, marcar] = useState<string[]>([]);
   const descargar = useMutation({
     onError: (error) => sesion.isCurrent() && notifyError(undefined, { title: "No se pudo descargar el original bancario", error }),

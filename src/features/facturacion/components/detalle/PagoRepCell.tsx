@@ -156,9 +156,11 @@ export function PagoRepCell({
     const label = `${serieRep ?? ""}${folioRep}`;
     return (
       <div role="group" aria-label={`Documentos del REP ${label}`} className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-2">
+        <span className="text-body-sm">REP emitido</span>
         <CfdiEstadoBadge tono="timbrada" mono className="max-w-full shrink-0 whitespace-nowrap">
           {label}
         </CfdiEstadoBadge>
+        <span className="w-full whitespace-normal text-label text-muted-foreground">Registro local · vigencia SAT por verificar</span>
         <div className="flex flex-wrap items-center gap-0.5 sm:gap-2">
           <Hint label="Previsualizar PDF del REP">
             <Button

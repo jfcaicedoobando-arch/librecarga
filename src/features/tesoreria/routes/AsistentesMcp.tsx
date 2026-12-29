@@ -12,10 +12,10 @@ export default function AsistentesMcp() {
   const { organizationId: org } = useOrgActiva();
   const { user } = useAuth();
   return (
-    <PageContainer>
+    <PageContainer finance>
       <PageHeader title="Asistentes de IA y MCP" description="Administra las conexiones de la empresa activa."
         actions={<Button asChild variant="outline"><Link to="/tesoreria/conciliacion?mcp=bandeja">Ir a propuestas de IA</Link></Button>} />
-      {org && user ? <ConexionesMcp key={org + "/" + user.id} sesion={{ org, persona: user.id }} /> : <p>Selecciona una empresa.</p>}
+      {org && user ? <div className="lc-workspace"><ConexionesMcp key={org + "/" + user.id} sesion={{ org, persona: user.id }} /></div> : <p>Selecciona una empresa.</p>}
     </PageContainer>
   );
 }

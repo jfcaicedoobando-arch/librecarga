@@ -86,11 +86,17 @@ export const bandeja = z.object({
       version: z.string(),
       versionSaldo: z.string().optional(),
       repeticiones: z.number().optional(),
+      estadoConciliacion: z.enum(["Pendiente", "Ignorado", "Conciliado"]).nullish(),
+      motivoIgnorar: z.string().nullish(), tipoRegistro: z.string().nullish(),
+      elegible: z.boolean().optional(), motivoElegibilidad: z.string().nullish(),
+      disponible: z.number().optional(), ajusteElegible: z.boolean().optional(),
+      cobros: z.number().int().nonnegative().optional(),
     }),
   ),
   filas: z.array(
     base.extend({
       archivo: z.string(),
+      statementId: z.guid().nullish(), version: z.number().int().positive().nullish(),
       ocurrencia: z.number(),
       saldo: z.number().nullable(),
       versionLinea: z.string().optional(),
@@ -111,7 +117,7 @@ export const bandeja = z.object({
         })
         .nullable(),
       vinculos: z.array(
-        z.object({ id: z.string(), movimiento: z.string(), importe: z.number(), motivo: z.string() }),
+        z.object({ id: z.string(), movimiento: z.string(), importe: z.number(), motivo: z.string(), cobros: z.number().int().nonnegative().optional() }),
       ),
     }),
   ),
@@ -122,6 +128,7 @@ export type Apunte = Bandeja["movimientos"][number];
 export const centavos = (n: number) => Math.round(Math.abs(n) * 100);
 export const resto = (l: Linea) => centavos(l.importe) - l.vinculos.reduce((a, v) => a + centavos(v.importe), 0);
 export const libre = (m: Apunte) => centavos(m.importe) - centavos(m.aplicado);
+export const elegible = (m: Apunte) => m.elegible !== false && m.estadoConciliacion !== "Ignorado";
 export const fechaHistorica = (d: Pick<Bandeja, "corte">, fecha: string) => !!d.corte && fecha < d.corte;
 // La baja del apunte no revierte la aplicación. Conservar el importe reservado hasta
 // la reversión humana. Un vínculo ya revertido sólo forma parte del historial.
@@ -136,12 +143,14 @@ export const etiquetaEstado = (estado: string) => {
   return estado;
 };
 const exacta = (x: Linea | Apunte) => JSON.stringify([x.fecha, x.importe, x.referencia.trim().toLowerCase()]);
+const individual = (m: Apunte) => elegible(m) && (m.cobros ?? 0) < 2 && m.tipoRegistro !== "lote_cobro";
 function permiteExacta(linea: Linea, op: Apunte[], frecuencia: number | undefined, cierre: string | null) {
   return (
     op.length === 1 &&
     frecuencia === 1 &&
     !!linea.referencia.trim() &&
     op[0].aplicado === 0 &&
+    individual(op[0]) &&
     (op[0].repeticiones ?? 1) === 1 &&
     !linea.revision?.historica &&
     !linea.vinculos.length &&

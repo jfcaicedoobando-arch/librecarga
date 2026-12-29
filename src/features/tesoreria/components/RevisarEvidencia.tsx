@@ -22,6 +22,7 @@ import { CorregirLoteCobro } from "./CorregirLoteCobro";
 import { DistribuirEvidencia } from "./DistribuirEvidencia";
 
 interface Props {
+  editar?: (sucia: boolean) => void;
   captura?: ReactNode;
   cuenta: string;
   datos: Bandeja;
@@ -43,7 +44,7 @@ function estadoRevision(datos: Bandeja, linea: Linea, ocupado: boolean, historic
   const distribuible = !baja && !previaAlInicio && !completa;
   const apertura = previaAlInicio ? datos.corte : null;
   const requiereAclaracion = linea.revision?.aclaracion && distribuible && !historica && !cerrado;
-  return { baja, cerrado, completa, apertura, distribuible, requiereAclaracion, bloqueado: ocupado || cerrado };
+  return { baja, cerrado, completa, apertura, distribuir: distribuible && !historica, requiereAclaracion, bloqueado: ocupado || cerrado };
 }
 
 function MarcaHistorica({ apertura, manual, asignar, bloqueada, traspaso, abono }: {
@@ -93,7 +94,7 @@ function permiteCaptura(cerrado: boolean, relacionada: boolean, traspaso: boolea
   return !cerrado && !relacionada && !traspaso;
 }
 
-export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, captura }: Props) {
+export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, captura, editar }: Props) {
   const natId = useId();
   const sopId = useId();
   const aclId = useId();
@@ -107,35 +108,34 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
   const [detalle, anotar] = useState(anterior.detalle);
   const { relacionada } = previas;
   const traspaso = naturaleza === "Traspaso";
-  const { baja, cerrado, completa, apertura, distribuible, requiereAclaracion, bloqueado } = estadoRevision(datos, l, ocupado, historica);
-  const distribuir = distribuible && !historica;
+  const { baja, cerrado, completa, apertura, distribuir, requiereAclaracion, bloqueado } = estadoRevision(datos, l, ocupado, historica);
   const capturable = permiteCaptura(cerrado, relacionada, traspaso);
-  const deposito = useSoporteDeposito(cuenta, l, detalle, distribuir, capturable);
+  const deposito = useSoporteDeposito(cuenta, l, detalle, distribuir && capturable, anotar);
   const formulario = (
-    <div className="space-y-3">
+    <div className="lc-editor space-y-3">
       <p className="font-medium">Clasificación y soporte</p>
       <p className="text-muted-foreground">Identifica la operación y su soporte. El despacho evalúa el tratamiento fiscal en LibrePaq.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="space-y-1">
           <Label htmlFor={natId}>Naturaleza</Label>
-          <Select disabled={relacionada} value={naturaleza} onValueChange={setNaturaleza}>
+          <Select disabled={relacionada} value={naturaleza} onValueChange={v => { editar?.(true); setNaturaleza(v); }}>
             <SelectTrigger id={natId}><SelectValue /></SelectTrigger>
             <SelectContent>{naturalezas.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="space-y-1">
           <Label htmlFor={sopId}>Soporte</Label>
-          <Select disabled={relacionada} value={soporte} onValueChange={setSoporte}>
+          <Select disabled={relacionada} value={soporte} onValueChange={v => { editar?.(true); setSoporte(v); }}>
             <SelectTrigger id={sopId}><SelectValue /></SelectTrigger>
             <SelectContent>{soportes.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="flex items-end gap-2 pb-2">
-          <Checkbox id={aclId} disabled={relacionada} checked={aclaracion} onCheckedChange={(v) => aclarar(v === true)} />
+          <Checkbox id={aclId} disabled={relacionada} checked={aclaracion} onCheckedChange={(v) => { editar?.(true); aclarar(v === true); }} />
           <Label htmlFor={aclId} className="font-normal">En aclaración</Label>
         </div>
       </div>
-      <MarcaHistorica apertura={apertura} manual={historica} asignar={asignarHistorica}
+      <MarcaHistorica apertura={apertura} manual={historica} asignar={v => { editar?.(true); asignarHistorica(v); }}
         bloqueada={relacionada || !!l.vinculos.length} traspaso={traspaso} abono={l.importe > 0} />
       <NotaRevision ref={nota} detalle={detalle} anotar={anotar} />
       {traspaso && !historica && !cerrado && (
@@ -150,7 +150,11 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
     </div>
   );
   return (
-    <div className="min-w-0 space-y-3 rounded-md border p-3 text-body-sm">
+    <div className="min-w-0 space-y-3 text-body-sm" onChangeCapture={e => {
+      if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== "search")) {
+        editar?.(true);
+      }
+    }}>
       <Encabezado linea={l} datos={datos} />
       {requiereAclaracion &&
         <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
@@ -169,7 +173,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
       <fieldset disabled={bloqueado} className="min-w-0 space-y-3">
         <legend className="sr-only">Acciones de revisión bancaria</legend>
         {completa ? (
-          <details className="rounded-md border p-3">
+          <details className="lc-section">
             <summary className="flex min-h-11 cursor-pointer items-center font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0">Revisar clasificación y soporte</summary>
             <div className="mt-3">{formulario}</div>
           </details>
@@ -189,7 +193,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
           );
         })}
         {distribuir && (
-          <DistribuirEvidencia {...deposito.props} captura={capturable ? captura : null}
+          <DistribuirEvidencia {...deposito.props} captura={capturable ? captura : null} editar={editar}
             linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} irANota={() => nota.current?.focus()} />
         )}
         {deposito.abono && <CorregirLoteCobro linea={l} datos={datos} cuenta={cuenta} />}

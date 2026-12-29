@@ -6,6 +6,8 @@
 import { useId } from "react";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { Select, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectContent, SelectValue } from "@/components/ui/select";
+import { useIsMobile } from "@/hooks/shared/useIsMobile";
 import { useHuecoFacturacionCount } from "@/features/facturacion/hooks";
 import { useBandejaConteos } from "@/features/facturacion/hooks/useBandejas";
 import { useProformasListasCount } from "@/features/facturacion/hooks/useProformasListas";
@@ -59,16 +61,17 @@ function badgeClass(tone: Def["tone"]): string {
   return "bg-muted text-muted-foreground";
 }
 
-type BadgeConteosMap = Record<Exclude<BandejaId, "emitidas" | "notas" | "reps">, number>;
+type BadgeConteosMap = Partial<Record<BandejaId, number>>;
+const groups: GroupId[] = ["preparar", "cobrar", "historico"];
 
 function useBandejaBadgeConteos() {
   const { data: conteos, isError, isFetching, refetch } = useBandejaConteos();
   const hueco = useHuecoFacturacionCount();
-  const { data: proformasListasCount = 0 } = useProformasListasCount();
+  const proformas = useProformasListasCount();
 
   const counts: BadgeConteosMap = {
     "embarques-sin-factura": hueco.data ?? 0,
-    "proformas-listas": proformasListasCount,
+    "proformas-listas": proformas.data,
     "por-timbrar": conteos?.porTimbrar ?? 0,
     "por-cobrar": conteos?.porCobrar ?? 0,
     "vencidas": conteos?.vencidas ?? 0,
@@ -76,29 +79,50 @@ function useBandejaBadgeConteos() {
   };
   return {
     counts,
-    error: isError || hueco.isError,
-    tieneDatoAnterior: isError ? conteos !== undefined : hueco.data !== undefined,
-    actualizando: isFetching || hueco.isFetching,
+    error: isError || hueco.isError || proformas.isError,
+    tieneDatoAnterior: isError ? conteos !== undefined : hueco.isError ? hueco.data !== undefined : proformas.data !== undefined,
+    actualizando: isFetching || hueco.isFetching || proformas.isFetching,
     reintentar: () => {
       if (isError) void refetch();
       if (hueco.isError) void hueco.refetch();
+      if (proformas.isError) void proformas.refetch();
     },
   };
 }
 
-export function BandejaTabs({ activeBandeja, onSelect }: {
+interface Props {
   activeBandeja: BandejaId;
   onSelect: (id: BandejaId) => void;
-}) {
+}
+
+function SelectorBandeja({ activeBandeja, onSelect, counts }: Props & { counts: BadgeConteosMap }) {
+  return <Select value={activeBandeja} onValueChange={value => {
+    const opcion = DEFS.find(d => d.id === value);
+    if (opcion) onSelect(opcion.id);
+  }}>
+    <SelectTrigger aria-label="Bandeja de facturación" className="min-h-11 md:hidden"><SelectValue /></SelectTrigger>
+    <SelectContent>
+      {groups.map(group => <SelectGroup key={group}>
+        <SelectLabel>{GROUP_LABELS[group]}</SelectLabel>
+        {DEFS.filter(d => d.group === group).map(d => <SelectItem key={d.id} value={d.id}>
+          {d.label}{counts[d.id] ? " · " + counts[d.id] : ""}
+        </SelectItem>)}
+      </SelectGroup>)}
+    </SelectContent>
+  </Select>;
+}
+
+export function BandejaTabs({ activeBandeja, onSelect }: Props) {
   const { counts, error, tieneDatoAnterior, actualizando, reintentar } = useBandejaBadgeConteos();
-  const groups: GroupId[] = ["preparar", "cobrar", "historico"];
+  const movil = useIsMobile();
   const ayudaId = useId();
 
   const activeGroup = DEFS.find((d) => d.id === activeBandeja)?.group ?? "preparar";
   const definiciones = DEFS.filter((d) => d.group === activeGroup);
   return (
-    <div className="space-y-0.5">
-      <div className="flex flex-wrap gap-1 px-1 pt-1" aria-label="Etapa de facturación">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+      {movil && <SelectorBandeja activeBandeja={activeBandeja} onSelect={onSelect} counts={counts} />}
+      <div className="hidden flex-wrap gap-1 md:flex" role="group" aria-label="Etapa de facturación">
         {groups.map((group) => (
           <Button
             key={group}
@@ -112,9 +136,9 @@ export function BandejaTabs({ activeBandeja, onSelect }: {
           </Button>
         ))}
       </div>
-      <TabsList variant="underline" aria-label={`Bandejas de ${GROUP_LABELS[activeGroup]}`} className="flex h-auto flex-wrap items-stretch gap-2 border-b-0 px-1">
+      <TabsList variant="underline" aria-label={`Bandejas de ${GROUP_LABELS[activeGroup]}`} className="hidden h-auto flex-wrap items-stretch gap-2 border-b-0 px-1 md:flex">
         {definiciones.map((d) => {
-          const count = d.id === "emitidas" || d.id === "notas" || d.id === "reps" ? 0 : counts[d.id];
+          const count = counts[d.id];
           return (
             <TabsTrigger
               key={d.id}
@@ -137,7 +161,7 @@ export function BandejaTabs({ activeBandeja, onSelect }: {
       </TabsList>
       {definiciones.map((d) => d.hint && (
         <p key={d.id} id={`${ayudaId}-${d.id}`}
-          className={d.id === activeBandeja ? "px-3 text-body-sm text-muted-foreground" : "sr-only"}>
+          className={d.id === activeBandeja ? "sr-only w-full text-body-sm text-muted-foreground md:not-sr-only md:pb-2" : "sr-only"}>
           {d.hint}
         </p>
       ))}

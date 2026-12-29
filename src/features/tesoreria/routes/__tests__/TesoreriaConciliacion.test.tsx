@@ -11,7 +11,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, within, waitFor } from "@testing-library/react";
 import { BrowserRouter, MemoryRouter } from "react-router";
 import { NuqsAdapter } from "nuqs/adapters/react-router/v8";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
@@ -138,7 +138,20 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     });
   });
 
-  it("conserva la línea tras crear un cargo, reconoce el apunte y exige confirmar el vínculo aparte", () => {
+  it("protege la vuelta al cobro que inició la revisión y conserva el ancla", () => {
+    const from = "/facturacion/11111111-1111-4111-8111-111111111111?tab=cobros#cobro-22222222-2222-4222-8222-222222222222";
+    permiso.mockReturnValue({ role: "contador" });
+    const pagina = (origen: string) => <NuqsTestingAdapter><MemoryRouter initialEntries={[{ pathname: "/tesoreria/conciliacion", state: { from: origen } }]}>
+      <TooltipProvider><TesoreriaConciliacion /></TooltipProvider>
+    </MemoryRouter></NuqsTestingAdapter>;
+    const vista = render(pagina(from));
+    expect(screen.getByRole("link", { name: "Volver al cobro" })).toHaveAttribute("href", from);
+    vista.unmount();
+    render(pagina("//externo.invalid" + from));
+    expect(screen.queryByRole("link", { name: "Volver al cobro" })).toBeNull();
+  });
+
+  it("conserva la línea tras crear un cargo, reconoce el apunte y exige confirmar el vínculo aparte", async () => {
     verificarEmpresa.mockReturnValue(true);
     permiso.mockReturnValue({ canCapturarMovimientoBancario: true, role: "tesorero" });
     const enviar = vi.fn();
@@ -149,7 +162,7 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     const lista = [otros];
     revisar.mockReturnValue({ q: { data: { moneda: "MXN", filas: [linea], movimientos: lista } },
       seleccion: linea.id, filtro: "", marcados: [], descargar: {}, accion: { mutateAsync: enviar } });
-    const pagina = () => <NuqsTestingAdapter searchParams="?cuenta=cta-1&mes=2026-08">
+    const pagina = () => <NuqsTestingAdapter searchParams="?cuenta=cta-1&mes=2026-08&linea=linea">
       <MemoryRouter><TooltipProvider><TesoreriaConciliacion /></TooltipProvider></MemoryRouter>
     </NuqsTestingAdapter>;
     const client = new QueryClient();
@@ -181,7 +194,7 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: "Cotejado" } });
     fireEvent.click(screen.getByRole("button", { name: /Aplicar MXN 4\.00/ }));
     expect(enviar).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Vincular cargo por MXN 4.00" }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Vincular cargo por MXN 4.00" })); });
     expect(enviar).toHaveBeenCalledWith({ tipo: "confirmar", datos: { modo: "remesa",
       partidas: [expect.objectContaining({ movimiento: "nuevo", importe: 4, linea: "linea" })] } });
     expect(mockRegistrarManual).toHaveBeenCalledOnce();

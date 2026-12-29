@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { ConflictoFechasRep } from "./diagnosticoRep.ts";
 import { Decimal } from "npm:decimal.js@10.6.0";
 import { atributo, importe, nodos, seccion } from "./xmlConciliacionCfdi.ts";
 import { facturaFiscalRep, distribuirFactura } from "./facturaFiscalRep.ts";
@@ -8,7 +9,7 @@ export interface EvidenciaFiscalRep {
   xmlFactura: string; tipoCambio: number; fuente: string; fecha: string;
   notasCredito: number; pagosPrevios: number; numeroPagosPrevios?: number;
   versionBanco: string; conciliado: boolean; versionFuente?: string;
-  totalFactura?: number; fechaFactura?: string;
+  totalFactura?: number; fechaFactura?: string | null;
 }
 
 interface Corte {
@@ -57,10 +58,12 @@ function cotejarEvidencia(e: EvidenciaFiscalRep, c: Corte, rep: string) {
   const xml = e.xmlFactura.replace(/<!--[\s\S]*?-->/g, "");
   if (/<!/.test(xml)) throw new Error("REP_XML");
   const cabecera = seccion(xml, "Comprobante").etiqueta;
+  cotejarIdentidad(xml, c, cabecera);
   const emision = atributo(cabecera, "Fecha")?.slice(0, 10);
   if (!emision || !/^\d{4}-\d\d-\d\d$/.test(emision) || emision > c.fecha
-    || (e.fechaFactura != null && e.fechaFactura !== emision)) throw new Error("REP_FECHA_FACTURA");
-  cotejarIdentidad(xml, c, cabecera);
+    || (e.fechaFactura !== undefined && e.fechaFactura !== emision)) {
+    throw new ConflictoFechasRep(e.fechaFactura, emision, c.fecha);
+  }
   const factura = facturaFiscalRep(xml);
   if (e.totalFactura != null && !factura.total.eq(e.totalFactura)) throw new Error("REP_IDENTIDAD");
   return factura;

@@ -7,7 +7,7 @@
  * revisa cuando audita el CFDI.
  */
 import { Copy, FileCheck2, Building2 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { useCopyText } from "@/hooks/shared";
 import { AmbienteBadge } from "@/features/facturacion/components/AmbienteBadge";
@@ -51,14 +51,11 @@ export function FacturaTimbradoCard(props: Props) {
   const { data: emisor } = useEmisorEmpresa();
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileCheck2 className="h-4 w-4 text-success" /> Timbrado fiscal
-          <AmbienteBadge ambiente={ambiente} size="md" />
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <section className="lc-section space-y-3">
+      <header>
+        <SectionHeading icon={<FileCheck2 aria-hidden className="size-4 text-success" />} actions={<AmbienteBadge ambiente={ambiente} size="md" />}>Timbrado fiscal</SectionHeading>
+      </header>
+      <div className="space-y-4">
         {emisor && (
           <div className="flex items-center gap-2 text-body text-muted-foreground border-b pb-3">
             <Building2 className="h-4 w-4 shrink-0" />
@@ -74,7 +71,7 @@ export function FacturaTimbradoCard(props: Props) {
             </span>
           </div>
         )}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="lc-facts">
           <div className="md:col-span-2 min-w-0">
             <p className="text-overline font-medium">Folio fiscal (UUID)</p>
             <div className="flex items-center gap-1">
@@ -90,7 +87,7 @@ export function FacturaTimbradoCard(props: Props) {
           <Field label="Forma de pago" value={labelDe(FORMAS_PAGO_SAT, formaPago)} />
           <Field label="Método de pago" value={labelDe(METODOS_PAGO_SAT, metodoPago)} />
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

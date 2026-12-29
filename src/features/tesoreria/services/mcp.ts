@@ -24,13 +24,31 @@ const credencial = z.object({ id, token: z.string().regex(/^lc_mcp_[a-f0-9]{64}$
 const bandeja = z.object({
   solicitudes: z.array(z.object({ id, accion: accion.or(z.literal("corregir_lote")), fecha: z.string(), estado: z.string(), creada: z.string(), cuenta: id, alias: z.string() })),
 });
+const documentos = z.array(z.object({
+  factura: id, pago: id, folio: z.string().nullish(), folioRep: z.union([z.number(), z.string()]).nullish(),
+  estadoRep: z.string().nullish(), monto: z.number(),
+})).optional();
 const acuse = z.object({
   solicitud: id, fecha: z.string(), estado: z.enum(["registrada", "rechazada", "devuelta"]), motivo: z.string(),
   autor: id, responsable: id, version: z.string(), pago: id.nullish(), movimiento: id.nullish(),
   anterior: z.number().optional(), actual: z.number().optional(),
   revision: z.number().nullish(), vinculo: id.nullish(),
-  vinculos: z.array(z.object({ id, linea: id, movimiento: id, importe: z.number() })).optional(),
+  vinculos: z.array(z.object({ id, linea: id, movimiento: id, importe: z.number(), documentos, documentosTruncados: z.boolean().optional() })).optional(),
 });
+const avisoMcp = {
+  requiereAviso: z.boolean().optional(), avisoId: id.nullish(), versionAviso: z.number().int().positive().nullish(),
+  estadoAviso: z.enum(["vigente", "faltante", "desactualizado", "no_requerido"]).optional(),
+};
+const partidaMcp = z.object({
+  ...avisoMcp,
+  linea: id, movimiento: id, fecha: z.string(), fechaMovimiento: z.string(), importe: z.number(),
+  importeBanco: z.number(), remanenteBanco: z.number(), remanenteAuxiliar: z.number(),
+  disponible: z.number().optional(), estadoConciliacion: z.string().optional(),
+  tipoRegistro: z.string().optional(), elegible: z.boolean().optional(), motivoElegibilidad: z.string().optional(),
+  referenciaCoincide: z.boolean().nullish(), cliente: id.nullish(), documentosTruncados: z.boolean().optional(),
+  documentos,
+});
+export type PartidaMcp = z.infer<typeof partidaMcp>;
 const detalle = z.object({
   id, version: z.string(), vence: z.string(), creada: z.string(), autor: id,
   resumen: z.union([datosLote.extend({ accion: z.literal("corregir_lote"), motivo: z.string() }), z.object({
@@ -41,11 +59,9 @@ const detalle = z.object({
     saldo: z.number(), saldoFinal: z.number(), cartera: z.number().nullable(), carteraFinal: z.number().nullable(),
     motivo: z.string(), naturaleza: z.string(), soporte: z.string(),
     modo: z.enum(["exactos", "remesa"]).optional(), remanenteRemesa: z.number().nullish(),
-    statementId: id.optional(), versionDocumento: z.number().int().positive().optional(),
-    partidas: z.array(z.object({
-      linea: id, movimiento: id, fecha: z.string(), fechaMovimiento: z.string(), importe: z.number(),
-      importeBanco: z.number(), remanenteBanco: z.number(), remanenteAuxiliar: z.number(),
-    })).optional(),
+    statementId: id.nullish(), versionDocumento: z.union([z.number().int().positive(), z.string()]).nullish(),
+    ...avisoMcp,
+    partidas: z.array(partidaMcp).optional(),
   })]),
   acuse: acuse.nullable(),
   puente: z.object({ estado: z.string(), pausa: z.boolean(), entrega: z.string().nullable(), poliza: z.string().nullable() }),
@@ -56,7 +72,11 @@ export type SesionAccesoMcp = { org: string; persona: string };
 export type SesionMcp = SesionAccesoMcp & { cuenta: string };
 export type DecisionMcp = { id: string; version: string; motivo: string; accion: "aprobar" | "rechazar" | "devolver" };
 
+export class ErrorMcp extends Error {}
+
 function errorSeguro(codigo: string) {
+  if (codigo === "MCP_AVISO" || codigo === "LC_BANCO_AVISO") return "Completa el expediente del depósito y prepara una nueva propuesta con el aviso vigente.";
+  if (codigo === "MCP_IGNORADO" || codigo === "LC_BANCO_IGNORADO") return "Apunte ignorado. Revisa el motivo en el auxiliar antes de continuar.";
   if (codigo === "MCP_VENCIDA") return "La propuesta venció. Prepara otra y vuelve a revisar los importes.";
   if (codigo === "MCP_ACCESO") return "Verifica la empresa activa, tus permisos y la vigencia del acceso.";
   if (codigo === "MCP_MAXIMO") return "Ya tienes cinco accesos activos. Revoca uno antes de crear otro.";
@@ -73,25 +93,32 @@ async function rpc({ org, cuenta }: SesionAccesoMcp & { cuenta?: string }, accio
   const { data, error } = await cliente.parse(supabase).rpc("mcp_erp", {
     p_org: org, p_accion: accion, p_datos: toDbJson(cuenta ? { cuenta, ...args } : args),
   });
-  if (error) throw new Error(errorSeguro(error.message));
+  if (error) throw new ErrorMcp(errorSeguro(error.message));
   return data;
 }
 
 export async function leerBandeja(s: SesionMcp) {
   return bandeja.parse(await rpc(s, "bandeja"));
 }
-export async function leerPropuesta(s: SesionMcp, solicitud: string) {
-  const propuesta = detalle.parse(await rpc(s, "detalle", { id: id.parse(solicitud) }));
+function comprobar(s: SesionMcp, solicitud: string, respuesta: unknown, version?: string) {
+  const propuesta = detalle.parse(respuesta);
   if (propuesta.id !== solicitud || propuesta.autor !== s.persona || propuesta.resumen.cuenta !== s.cuenta) {
     throw new Error("La solicitud no corresponde a esta sesión.");
   }
+  const a = propuesta.acuse;
+  if ((version && propuesta.version !== version) || (a && (a.solicitud !== solicitud ||
+      a.autor !== s.persona || a.responsable !== s.persona || a.version !== propuesta.version))) {
+    throw new Error("Actualiza la propuesta para comprobar el acuse.");
+  }
   return propuesta;
+}
+export async function leerPropuesta(s: SesionMcp, solicitud: string) {
+  return comprobar(s, solicitud, await rpc(s, "detalle", { id: id.parse(solicitud) }));
 }
 export async function decidirPropuesta(s: SesionMcp, decision: DecisionMcp) {
   const { accion, ...args } = decision;
-  const confirmada = detalle.parse(await rpc(s, accion, args));
-  if (!confirmada.acuse || confirmada.acuse.solicitud !== args.id || confirmada.acuse.version !== args.version ||
-      confirmada.acuse.responsable !== s.persona || confirmada.resumen.cuenta !== s.cuenta) {
+  const confirmada = comprobar(s, args.id, await rpc(s, accion, args), args.version);
+  if (!confirmada.acuse) {
     throw new Error("Actualiza la propuesta para comprobar el acuse.");
   }
   return confirmada;

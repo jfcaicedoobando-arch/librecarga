@@ -4,7 +4,6 @@ import { tieneSaldoMonetario } from "@/lib/financial/toleranciaPago";
  * Estados unificados vía `<BandejaShell />`.
  */
 import { useMemo } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Wallet } from "lucide-react";
 import { FilteredListEmptyState } from "@/components/empty/FilteredListEmptyState";
 import { defineColumns } from "@/components/shared/DataTable";
@@ -118,8 +117,7 @@ export function BandejaPorCobrar() {
       }
       counter={<>Mostrando <strong className="text-foreground tabular-nums">{paged.filteredCount}</strong> de <span className="tabular-nums">{filas.length}</span> facturas por cobrar</>}
     >
-      <Card>
-        <CardContent className="p-0">
+      <div className="lc-ledger">
           <ResponsiveDataTable
             columns={columns}
             data={paged.rows}
@@ -157,8 +155,7 @@ export function BandejaPorCobrar() {
               );
             }}
           />
-        </CardContent>
-      </Card>
+        </div>
     </BandejaShell>
   );
 }

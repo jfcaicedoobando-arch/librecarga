@@ -31,11 +31,9 @@ interface Props {
 export function FacturacionBandejasTabs(p: Props) {
   const Bandeja = p.activeBandeja === "emitidas" ? null : BANDEJAS[p.activeBandeja];
   return (
-    <Tabs value={p.activeBandeja} onValueChange={p.setActiveBandeja}>
-      <div className="sticky top-0 z-20 -mx-4 border-b bg-background/95 backdrop-blur-sm supports-[backdrop-filter]:bg-background/70">
-        <div className="px-4">
-          <BandejaTabs activeBandeja={p.activeBandeja} onSelect={p.setActiveBandeja} />
-        </div>
+    <Tabs value={p.activeBandeja} onValueChange={p.setActiveBandeja} className="lc-workspace">
+      <div className="md:border-b">
+        <BandejaTabs activeBandeja={p.activeBandeja} onSelect={p.setActiveBandeja} />
       </div>
 
       <TabsContent key={p.activeBandeja} value={p.activeBandeja} className="space-y-4">

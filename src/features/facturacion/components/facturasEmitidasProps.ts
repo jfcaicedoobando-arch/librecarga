@@ -15,6 +15,7 @@ export interface ClienteOption {
 
 /** Estado de búsqueda/filtrado de la bandeja. */
 export interface FacturasEmitidasFiltros {
+  periodo?: React.ReactNode;
   search: string;
   setSearch: (v: string) => void;
   filterEstado: string;

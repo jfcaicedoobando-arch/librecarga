@@ -8,14 +8,16 @@ export async function navegador(port, session, report) {
   const browser = await chromium.launch({headless:true,args:["--disable-background-networking","--disable-component-update",
     "--host-resolver-rules=MAP lc.localhost 127.0.0.1, MAP * ~NOTFOUND"]});
   const origin = url("lc");
-  async function abrir(link,width) {
+  async function abrir(link,width, opciones = {}) {
     const target = new URL(link);
     assert.equal(target.origin,origin);
     assert.ok(!target.username && !target.password);
-    assert.match(target.pathname,/^\/facturacion\/[a-f0-9-]{36}$/);
+    const banco = target.pathname === "/tesoreria/conciliacion";
+    if (!banco) assert.match(target.pathname,/^\/facturacion\/[a-f0-9-]{36}$/);
     const context = await browser.newContext({
       serviceWorkers:"block",locale:"es-MX",timezoneId:"America/Mexico_City",
-      viewport:{width, height:width>600?920:785},storageState:{cookies:[],
+      colorScheme:opciones.tema ?? "light", reducedMotion:"reduce",
+      viewport:{width, height:opciones.alto ?? (width>600?920:785)},storageState:{cookies:[],
         origins:[{origin,localStorage:[{name:"sb-lc-auth-token",value:JSON.stringify(session)}]}]},
     });
     await context.route("**/*",async r=>{
@@ -36,19 +38,21 @@ export async function navegador(port, session, report) {
       } else if(process.env.PUENTE_REP_DEBUG && r.status()>=400) console.log(route,r.status());
     });
     const capture=name=>page.screenshot({path:path.join(out,"rep",name+".png")});
-    async function ver() {
+    async function ver(retomar=false) {
       if(target.searchParams.has("mcpRep")) {
         await page.getByRole("button",{name:"Revisar sustitución",exact:true}).click();
+      } else if (retomar) {
+        await page.getByRole("button",{name:/Revisar sustitución de /}).click();
       } else {
         await page.getByRole("button",{name:"Más acciones del pago",exact:true}).first().click();
-        await page.getByRole("menuitem",{name:"Sustituir REP",exact:true}).click();
+        await page.getByRole("menuitem",{name:/^(Sustituir REP|Revisar sustitución)$/}).click();
       }
       await page.getByRole("dialog").getByText(/Verificando el comprobante/).waitFor({state:"hidden"});
     }
     const dialog=page.getByRole("dialog");
     try {
       await page.goto(target.href,{waitUntil:"domcontentloaded",timeout:40000});
-      await ver();
+      if (!banco && !opciones.ficha) await ver();
     } catch(e) {
       await capture("fallo");
       console.log((await page.locator("body").innerText()).slice(-800));

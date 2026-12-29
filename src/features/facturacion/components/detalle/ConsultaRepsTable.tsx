@@ -73,8 +73,8 @@ const columnas = defineColumns<ConsultarFacturapiRep>([
 export function ConsultaRepsTable({ reps }: { reps: ConsultarFacturapiRep[] | undefined }) {
   if (!reps || reps.length === 0) return null;
   return (
-    <div className="rounded-lg border">
-      <div className="px-3 py-2 text-body-sm font-semibold text-muted-foreground uppercase border-b">
+    <div className="lc-section lc-ledger">
+      <div className="pb-2 text-body-sm font-semibold text-muted-foreground uppercase border-b">
         XML de los REP timbrados ({reps.length})
       </div>
       <ResponsiveDataTable
