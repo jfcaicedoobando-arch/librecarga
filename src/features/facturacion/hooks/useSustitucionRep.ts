@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { permisoDesactualizado } from "./presentacionSustitucionRep";
+import { permisoDesactualizado } from "../components/detalle/presentacionSustitucionRep";
 import { getErrorMessage } from "@/lib/errors";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
-import { invalidarTrasRep } from "../../hooks/invalidarRep";
-import { claveEstadosRep } from "../../hooks/useEstadosRep";
-import type { EstadoRepAbierto } from "../../services/estadosRep";
-import { solicitarSustitucion, BloqueoFiscalRep, TasaPendienteRep, type AccionSustitucion, type SoporteRep, type VistaRep } from "../../services/sustitucionRep";
-import { avisarErrorSustitucion, avisarSustitucion } from "./avisosSustitucionRep";
+import { invalidarTrasRep } from "./invalidarRep";
+import { claveEstadosRep } from "./useEstadosRep";
+import type { EstadoRepAbierto } from "../services/estadosRep";
+import { solicitarSustitucion, BloqueoFiscalRep, TasaPendienteRep, type AccionSustitucion, type SoporteRep, type VistaRep } from "../services/sustitucionRep";
+import { avisarErrorSustitucion, avisarSustitucion } from "../components/detalle/avisosSustitucionRep";
 
 export interface DatosSustitucion {
   id: string;

@@ -10,7 +10,7 @@ import { SeguimientoFiscal } from "./FuenteFiscal";
 import { HistorialRep } from "./HistorialRep";
 import { CapturaTasaRep } from "./RevisionFiscalRep";
 import { ComparacionRep, IdentificadoresRep } from "./ResumenSustitucionRep";
-import { useSustitucionRep, type DatosSustitucion } from "./useSustitucionRep";
+import { useSustitucionRep, type DatosSustitucion } from "../../hooks/useSustitucionRep";
 
 interface Props extends DatosSustitucion {
   pago?: PagoRow;
