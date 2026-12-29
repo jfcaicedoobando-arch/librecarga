@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { consultaTesoreria, tesoreria } from "../queryKeys";
-import { decidirPropuesta, leerBandeja, leerConexiones, leerPropuesta, type DecisionMcp, type SesionMcp, type SesionAccesoMcp } from "../services/mcp";
+import { decidirPropuesta, leerBandeja, leerConexiones, leerPropuesta, type DecisionMcp, type DetalleMcp, type SesionMcp, type SesionAccesoMcp } from "../services/mcp";
 
 export function useConexionesMcp(sesion: SesionAccesoMcp) {
   return useQuery({
@@ -47,6 +47,10 @@ export function useDetalleMcp(s: SesionMcp, id: string) {
       scope.assertCurrent();
       const datos = await leerPropuesta(s, id);
       scope.assertCurrent();
+      const previa = client.getQueryData<DetalleMcp>(queryKey);
+      if (previa && (previa.version !== datos.version || (previa.acuse && previa.acuse.estado !== datos.acuse?.estado))) {
+        throw new Error("La respuesta no corresponde a la versión o decisión confirmada.");
+      }
       return datos;
     },
   });

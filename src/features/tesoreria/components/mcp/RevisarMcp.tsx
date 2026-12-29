@@ -95,13 +95,26 @@ function Acuse({ propuesta }: { propuesta: DetalleMcp }) {
   );
 }
 
+function EstadoAcuse({ consulta, lecturas, actualizar }: ReturnType<typeof useDetalleMcp>) {
+  return <>
+    {consulta.data?.acuse && <Acuse propuesta={consulta.data} />}
+    {consulta.isError && <p role="alert">No se pudo actualizar el detalle. Se conserva el último acuse confirmado.</p>}
+    {lecturas === "actualizando" && <p role="status">Actualizando conciliación…</p>}
+    {lecturas === "incompletas" && <div role="alert">
+      <p>Acuse comprobado. Falta actualizar la conciliación. Se volverán a consultar únicamente las lecturas.</p>
+      <Button type="button" variant="outline" onClick={actualizar}>Actualizar conciliación</Button>
+    </div>}
+  </>;
+}
+
 export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
   const motivoId = useId();
   const checkId = useId();
-  const { consulta, decidir, decidirUnaVez, comprobar, lecturas, actualizar } = useDetalleMcp(sesion, id);
+  const detalle = useDetalleMcp(sesion, id);
+  const { consulta, decidir, decidirUnaVez, comprobar } = detalle;
   const [motivo, escribir] = useState("");
   const [revisada, revisar] = useState(false);
-  if (consulta.isError) return <>
+  if (consulta.isError && !consulta.data?.acuse) return <>
     <p role="alert" className="text-body-sm text-destructive">No se puede consultar la propuesta. Verifica empresa, cuenta, permisos y vigencia del enlace.</p>
     <Button type="button" variant="outline" disabled={consulta.isFetching} onClick={comprobar}>Actualizar y comprobar acuse</Button>
   </>;
@@ -110,12 +123,7 @@ export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
   const bloqueada = decidir.isPending || decidir.isError || consulta.isFetching || !motivo.trim();
   return (
     <>
-      {propuesta.acuse && <Acuse propuesta={propuesta} />}
-      {lecturas === "actualizando" && <p role="status">Actualizando conciliación…</p>}
-      {lecturas === "incompletas" && <div role="alert">
-        <p>Acuse comprobado. Falta actualizar la conciliación. Se volverán a consultar únicamente las lecturas.</p>
-        <Button type="button" variant="outline" onClick={actualizar}>Actualizar conciliación</Button>
-      </div>}
+      <EstadoAcuse {...detalle} />
       <Resumen propuesta={propuesta} />
       {!propuesta.acuse && (decidir.isError ? (
         <div role="alert">

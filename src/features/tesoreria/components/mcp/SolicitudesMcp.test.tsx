@@ -87,6 +87,17 @@ it("separa la propuesta registrada en Tesorería de la referencia contable duran
   expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle"]);
 });
 
+it("una lectura con estado anterior no reactiva una solicitud registrada", async () => {
+  mock.rpc.mockResolvedValueOnce({ data: { ...propuesta, acuse } }).mockResolvedValue({ data: propuesta });
+  setup();
+  await screen.findByText("Propuesta registrada en LibreCarga");
+  fireEvent.click(screen.getByRole("button", { name: "Actualizar y comprobar acuse" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/último acuse confirmado/);
+  expect(screen.getByText("Propuesta registrada en LibreCarga")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Rechazar" })).toBeNull();
+  expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle", "detalle"]);
+});
+
 it("muestra las asignaciones y el remanente de la remesa antes de devolverla", async () => {
   const remesa = {
     ...propuesta,
