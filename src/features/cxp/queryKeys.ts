@@ -1,7 +1,13 @@
 export const cxp = {
+  reasignacion: (factura: string, clave: string, costo: string, destino?: string) =>
+    ["cxp-reasignacion", factura, clave, destino, costo] as const,
   invoice: (id: string, org?: string) => ["cxp", "invoice", org, id] as const,
   cobertura: (id: string, org: string) => ["cxp", "cobertura", org, id] as const,
   all: ["cxp"] as const,
+  duplicadoFolio: (org: string, proveedor: string, folio: string, fecha: string) =>
+    ["cxp", "duplicado-folio", org, proveedor, folio, fecha] as const,
+  vinculablesProveedor: (embarqueId: string | null, proveedorId?: string | null) =>
+    ["cxp", "facturas-vinculables-entrante", embarqueId, proveedorId ?? null] as const,
   facturas: (filtros?: unknown) => ["cxp", "facturas", filtros ?? null] as const,
   facturasAbiertasProveedor: (proveedorId?: string | null) =>
     ["cxp", "facturas-abiertas-proveedor", proveedorId ?? null] as const,

@@ -11,6 +11,7 @@ import { useFormDialogCerrar } from "@/components/shared/formDialogCloseContext"
 
 interface Props {
   pasos: CapturaPasos;
+  propuesta?: boolean;
   guardando: boolean;
   puedeGuardar: boolean;
   facturaIdPendiente?: string | null;
@@ -21,7 +22,7 @@ interface Props {
 }
 
 export function CapturaFacturaFooter({
-  pasos, guardando, puedeGuardar, facturaIdPendiente, pasosPendientes, onCancelar, onGuardar,
+  pasos, propuesta, guardando, puedeGuardar, facturaIdPendiente, pasosPendientes, onCancelar, onGuardar,
 }: Props) {
   // v13.819.3 — "Cancelar" pasa por el cierre guardado del shell: con captura
   // real pide confirmación en vez de descartar en silencio.
@@ -90,7 +91,7 @@ export function CapturaFacturaFooter({
 
       {pasos.esUltimo ? (
         <Button onClick={onGuardar} disabled={!puedeGuardar} loading={guardando}>
-          {guardando ? "Guardando…" : "Guardar factura"}
+          {guardando ? "Guardando…" : propuesta ? "Autorizar captura" : "Guardar factura"}
         </Button>
       ) : (
         <Button onClick={pasos.siguiente}>

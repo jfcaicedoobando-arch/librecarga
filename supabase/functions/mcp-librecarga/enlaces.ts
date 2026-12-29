@@ -1,4 +1,5 @@
 import { z } from "npm:zod@4.6.7";
+import { enlaceProveedor } from "./proveedor.ts";
 import { enlacesLote } from "./lote.ts";
 import { enlacesRep } from "./rep.ts";
 
@@ -7,6 +8,10 @@ const uuid = z.uuid();
 const seguimientoRep = z.object({ documento: uuid, pago: uuid, original: uuid });
 
 export function withLinks(data: Record<string, unknown>, base: string) {
+  return enlaceProveedor(data, base) ?? enlacesGenerales(data, base);
+}
+
+function enlacesGenerales(data: Record<string, unknown>, base: string) {
   if (seguimientoRep.safeParse(data).success) return enlacesRep(data, base);
   if (cuenta.safeParse(data.cuenta).success) data = enlacesReparto(data, base);
   if (Array.isArray(data.documentos))

@@ -22,9 +22,11 @@ const acceso = z.object({
 const conexiones = z.object({ empresa: z.string(), rfc: z.string(), accesos: z.array(acceso) });
 const credencial = z.object({ id, token: z.string().regex(/^lc_mcp_[a-f0-9]{64}$/), vence: z.string() });
 const bandeja = z.object({
-  solicitudes: z.array(z.object({ id, accion: accion.or(z.literal("corregir_lote")), fecha: z.string(), estado: z.string(), creada: z.string(), cuenta: id, alias: z.string() })),
+  solicitudes: z.array(z.object({ id, accion: accion.or(z.enum(["corregir_lote", "pago_historico", "factura_proveedor", "reasignar"])), factura: id.nullish(), linea: id.nullish(), fecha: z.string(), estado: z.string(), creada: z.string(), cuenta: id, alias: z.string() })),
 });
 const documentos = z.array(z.object({
+  tipo: z.literal("pago").optional(), interno: z.string().nullish(), expediente: z.string().nullish(),
+  proveedor: id.nullish(), nombreProveedor: z.string().nullish(),
   factura: id, pago: id, folio: z.string().nullish(), folioRep: z.union([z.number(), z.string()]).nullish(),
   estadoRep: z.string().nullish(), monto: z.number(),
 })).optional();

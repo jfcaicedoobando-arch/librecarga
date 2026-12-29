@@ -43,7 +43,9 @@ export function ReabrirEmbarqueButton({ expediente, reabriendoEstado, onReabrir 
         title="Reabrir embarque cerrado"
         description={
           <>
-            El embarque <strong>{expediente}</strong> regresará al estado <strong>Entregado</strong> para poder generar la proforma o ajustar facturación. La acción se registrará en la bitácora y en el tracking.
+            El embarque <strong>{expediente}</strong> volverá a <strong>Por liquidar</strong>.
+            Las comisiones pasarán a ser provisionales hasta el nuevo cierre. Revisa los costos y la utilidad antes de cerrarlo de nuevo.
+            La reapertura quedará registrada en la bitácora y en el seguimiento.
           </>
         }
         confirmLabel="Reabrir"

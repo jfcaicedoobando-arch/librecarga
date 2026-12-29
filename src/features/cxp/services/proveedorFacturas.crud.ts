@@ -75,9 +75,10 @@ export async function buscarFacturaDuplicadaFolio(
   folioProveedor: string,
   fechaEmision: string,
   excluirId?: string,
+  organizationId?: string,
 ): Promise<FacturaExistentePorUuid | null> {
   if (!fechaEmision) return null;
-  const cols = "id, folio_interno, folio_proveedor, proveedor_nombre, estado, estado_aprobacion";
+  const cols = "id, folio_interno, folio_proveedor, proveedor_nombre, estado, estado_aprobacion, embarque_id, embarques!proveedor_facturas_embarque_id_fkey(expediente)";
   let q = supabase
     .from("proveedor_facturas")
     .select(cols)
@@ -88,6 +89,7 @@ export async function buscarFacturaDuplicadaFolio(
     .is("deleted_at", null)
     .limit(1);
   if (excluirId) q = q.neq("id", excluirId);
+  if (organizationId) q = q.eq("organization_id", organizationId);
   const data = await unwrapOr(q, []);
   return data.length > 0 ? data[0] : null;
 }
@@ -113,6 +115,8 @@ export async function existeFacturaDuplicada(
 /** Resumen mínimo de una factura viva que ya usa un UUID fiscal. */
 export interface FacturaExistentePorUuid {
   id: string;
+  embarque_id?: string | null;
+  embarques?: { expediente: string | null } | null;
   folio_interno: string | null;
   folio_proveedor: string | null;
   proveedor_nombre: string | null;

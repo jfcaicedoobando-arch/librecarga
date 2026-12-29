@@ -5,6 +5,7 @@
  *
  * Vive aparte para que el componente del diálogo se mantenga simple.
  */
+import { useEffect, useRef } from "react";
 import { useAutocargaEntrante } from "./useAutocargaEntrante";
 import { useHerenciaEntrante } from "./useHerenciaEntrante";
 import { useCategoriaCogsBuzon } from "./useCategoriaCogsBuzon";
@@ -22,7 +23,7 @@ interface Args {
 
 export function useModoBuzonWiring({ ctl, categorias, entrante, abierto }: Args) {
   const autocarga = useAutocargaEntrante({
-    entrante, abierto, categorias,
+    entrante, abierto: abierto && !entrante?.propuesta, categorias,
     onCfdiParsed: ctl.handleCfdiParsed, onPdfParsed: ctl.handlePdfIaParsed,
   });
 
@@ -33,6 +34,22 @@ export function useModoBuzonWiring({ ctl, categorias, entrante, abierto }: Args)
     onProveedor: (id, nombre) => ctl.handleProveedor(id, nombre),
     onNota: (nota) => ctl.handleChange("notas", nota),
   });
+
+  const propuestaAplicada = useRef<string | null>(null);
+  useEffect(() => {
+    if (!abierto) propuestaAplicada.current = null;
+    const p = entrante?.propuesta;
+    if (!abierto || !p || propuestaAplicada.current === p.id) return;
+    propuestaAplicada.current = p.id;
+    ctl.handleChange("folio", p.folio);
+    ctl.handleChange("emision", p.fecha);
+    ctl.handleChange("moneda", p.moneda);
+    ctl.handleChange("tc", String(p.tipoCambio));
+    ctl.handleChange("subtotal", p.importe.toFixed(2));
+    ctl.conceptosManuales.reemplazar([
+      { descripcion: p.concepto, cantidad: 1, importe: p.importe, iva: 0, ieps: 0 },
+    ]);
+  }, [abierto, entrante, ctl]);
 
   const categoriaCogs = useCategoriaCogsBuzon({
     categorias,
@@ -51,7 +68,9 @@ export function useModoBuzonWiring({ ctl, categorias, entrante, abierto }: Args)
   );
 
   const herencia = usePrefillVinculosEntrante({
-    entrante, abierto, habilitado: Boolean(ctl.values.provId),
+    entrante, abierto, habilitado: entrante?.propuesta
+      ? ctl.values.provId === entrante.propuesta.proveedor && ctl.values.moneda === entrante.propuesta.moneda
+      : Boolean(ctl.values.provId),
     aplicarSugerencias: ctl.aplicarSugerencias,
     facturaMoneda: ctl.values.moneda,
     tc: tcDof ? { usdMxn: tcDof.usdMxn, eurMxn: tcDof.eurMxn } : null,

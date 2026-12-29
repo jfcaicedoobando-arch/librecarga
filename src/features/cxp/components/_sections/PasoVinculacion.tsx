@@ -59,6 +59,7 @@ export function PasoVinculacion({
 
       {herencia && (
         <SugerenciasOperacionesBanda
+          origenMcp={Boolean(entrante?.propuesta)}
           aplicados={herencia.aplicados}
           descartados={herencia.descartados}
           sinTipoCambio={herencia.sinTipoCambio}
@@ -87,7 +88,7 @@ export function PasoVinculacion({
         onEmbarqueAdHoc={ctl.setEmbarqueAdHoc}
         tope={ctl.topeVinculacion}
         embarqueIdPrioritario={entrante?.embarqueId ?? null}
-        expedientePrioritario={entrante?.expediente ?? null}
+        expedientePrioritario={expedienteCruce}
         fechaEmision={ctl.values.emision}
       />
 

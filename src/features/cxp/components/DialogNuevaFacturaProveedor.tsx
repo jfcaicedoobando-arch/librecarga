@@ -36,7 +36,7 @@ interface Props {
   initialEmbarqueAdHoc?: EmbarqueSeleccionado | null;
   /** v13.366.0 — Captura desde el buzón CxP: precarga y marca el documento. */
   entrante?: EntranteParaCaptura | null;
-  onCapturada?: () => void;
+  onCapturada?: (facturaId: string) => void | Promise<void>;
 }
 
 /**
@@ -49,6 +49,14 @@ export function DialogNuevaFacturaProveedor(props: Props) {
     return <DialogFacturaProveedorSinPermiso open={props.open} onOpenChange={props.onOpenChange} />;
   }
   return <DialogNuevaFacturaProveedorForm {...props} />;
+}
+
+function textos(entrante: Props["entrante"]) {
+  if (entrante?.propuesta) return { title: "Revisar propuesta de captura",
+    description: "Compara el PDF con la propuesta. Autorizar sólo registra la factura, sin aprobarla para pago." };
+  return { title: "Capturar factura de proveedor", description: entrante
+    ? "Verifica los datos que se leyeron del documento antes de guardar."
+    : "Registra la factura recibida. Si el proveedor es mexicano, sube el XML CFDI y se prellenará." };
 }
 
 function DialogNuevaFacturaProveedorForm({
@@ -68,7 +76,7 @@ function DialogNuevaFacturaProveedorForm({
     entrante, initialEmbarqueAdHoc, onCapturada,
     onCerrar: cerrarYLimpiar,
   });
-  const ctl = useNuevaFacturaProveedorForm(wiring.onDone, wiring.embarqueInicial);
+  const ctl = useNuevaFacturaProveedorForm(wiring.onDone, wiring.embarqueInicial, entrante);
   ctlRef.current = ctl;
   const { autocarga, categoriaCogs, herencia } = useModoBuzonWiring({
     ctl, categorias: cats.data ?? [], entrante, abierto: open,
@@ -113,6 +121,7 @@ function DialogNuevaFacturaProveedorForm({
   const pasos = useCapturaFacturaPasos({ abierto: open, pendientes, validarDatos: ctl.validate });
 
   const capturaIncompleta = ctl.capturaPendiente;
+  const facturaIdPendiente = capturaIncompleta ? capturaIncompleta.facturaId : wiring.facturaIdPendiente;
   const reintentarCaptura = () => {
     if (wiring.facturaIdPendiente) return wiring.reintentar();
     if (capturaIncompleta || pasos.revisarDatos()) void ctl.submit();
@@ -120,9 +129,10 @@ function DialogNuevaFacturaProveedorForm({
   const footer = (
     <CapturaFacturaFooter
       pasos={pasos}
+      propuesta={Boolean(entrante?.propuesta)}
       guardando={ctl.isPending || wiring.cerrandoEntrada}
       puedeGuardar={ctl.puedeGuardar}
-      facturaIdPendiente={capturaIncompleta ? capturaIncompleta.facturaId : wiring.facturaIdPendiente}
+      facturaIdPendiente={facturaIdPendiente}
       pasosPendientes={capturaIncompleta?.pendientes()}
       onCancelar={cerrarYLimpiar}
       // Con una factura ya creada y pendiente de marcarse como capturada,
@@ -142,12 +152,7 @@ function DialogNuevaFacturaProveedorForm({
         open={open}
         onOpenChange={(o) => { if (!o) { if (isCloseBlocked()) return; ctl.reset(); } onOpenChange(o); }}
         icon={FileSpreadsheet}
-        title="Capturar factura de proveedor"
-        description={
-          modoBuzon
-            ? "Verifica los datos que se leyeron del documento antes de guardar."
-            : "Registra la factura recibida. Si el proveedor es mexicano, sube el XML CFDI y se prellenará."
-        }
+        {...textos(entrante)}
         size="5xl"
         footer={footer}
         // YG-04: con captura en curso, cerrar por X/Escape/clic exterior pide confirmación.
@@ -174,7 +179,7 @@ function DialogNuevaFacturaProveedorForm({
           ) : undefined
         }
       >
-        {!capturaIncompleta && <CapturaFacturaPasosBody
+        {!facturaIdPendiente && <CapturaFacturaPasosBody
           ctl={ctl}
           pasos={pasos}
           categorias={cats.data ?? []}

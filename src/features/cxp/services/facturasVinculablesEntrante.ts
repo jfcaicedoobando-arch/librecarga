@@ -21,16 +21,18 @@ export interface FacturaVinculable {
 
 export async function listarFacturasVinculablesEntrante(
   embarqueId: string,
+  proveedorId?: string | null,
 ): Promise<FacturaVinculable[]> {
-  const { data, error } = await supabase
+  const query = supabase
     .from("proveedor_facturas")
     .select(
       "id, folio_interno, folio_proveedor, proveedor_nombre, uuid_fiscal, total, moneda, fecha_emision, estado",
     )
     .eq("embarque_id", embarqueId)
     .is("deleted_at", null)
-    .neq("estado", "Cancelada")
-    .order("fecha_emision", { ascending: false });
+    .neq("estado", "Cancelada");
+  if (proveedorId) query.eq("proveedor_id", proveedorId);
+  const { data, error } = await query.order("fecha_emision", { ascending: false });
   if (error) throw error;
   return (data ?? []).map((f) => ({
     id: f.id,
@@ -47,7 +49,7 @@ export async function listarFacturasVinculablesEntrante(
 
 /** Etiqueta legible de una candidata para el selector. */
 export function etiquetaFacturaVinculable(f: FacturaVinculable): string {
-  const folio = f.folio_interno ?? f.folio_proveedor ?? "sin folio";
+  const folio = [f.folio_interno, f.folio_proveedor].filter(Boolean).join(" · ") || "sin folio";
   const prov = f.proveedor_nombre ? ` · ${f.proveedor_nombre}` : "";
   return `${folio}${prov}`;
 }

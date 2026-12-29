@@ -2064,5 +2064,13 @@
       "0259_comprobacion_aplicacion_0258.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0260_cxp_remesas.sql",
+    "sha256": "36f07f5494ba9da6cb170eba9b660a19c3cdb2df1c1126356e5eee2ded300094",
+    "replays": [
+      "0260_cxp_remesas.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

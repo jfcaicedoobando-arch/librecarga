@@ -1,4 +1,7 @@
 export const tesoreria = {
+  pagoHistorico: (org: string, usuario: string | null, generacion: number, propuesta: string,
+    origen: { cuenta: string; linea: string; version?: string; documento?: number | null; resto: number }) =>
+    ["tesoreria", "pago-historico", org, usuario, generacion, propuesta, origen] as const,
   revisionLote: (scope: string) => ["tesoreria", "revision-lote", scope] as const,
   conexionesMcp: (org: string, persona: string) => ["tesoreria", "conexiones-mcp", org, persona] as const,
   mcp: (org: string, persona: string, cuenta: string, id: string) => ["tesoreria", "mcp", org, persona, cuenta, id] as const,

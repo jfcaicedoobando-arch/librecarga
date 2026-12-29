@@ -16,6 +16,18 @@ type Contract = Omit<Database, "public"> & {
       };
       banco_revisar_lote: { Args: { p_lote: string; p_version: string | null; p_motivo: string | null }; Returns: Json };
       banco_corregir_cobro: { Args: { p_pago: string; p_cuenta: string; p_version: string | null; p_motivo: string | null }; Returns: Json };
+      ag06_reasignar: {
+        Args: { p_factura: string; p_destino: string; p_costo: string | null; p_version: string | null; p_motivo: string | null; p_intento: string | null };
+        Returns: Json;
+      };
+      ag06_pago_historico: {
+        Args: { p_org: string; p_datos: Json; p_version: string | null; p_clave: string | null; p_revisado: boolean };
+        Returns: Json;
+      };
+      ag06_propuesta: {
+        Args: { p_id: string; p_accion: string; p_version: string | null; p_factura: string | null };
+        Returns: Json;
+      };
       ag09_fiscal: { Args: { p_factura: string; p_accion: string; p_datos: Json }; Returns: Json };
       banco_expediente_cobro: { Args: { p_linea: string; p_accion: string; p_datos: Json }; Returns: Json };
       banco_corregir_lote: { Args: { p_linea: string; p_movimiento: string; p_datos: Json }; Returns: Json };

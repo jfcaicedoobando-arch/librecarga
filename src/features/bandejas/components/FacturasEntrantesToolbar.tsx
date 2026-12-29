@@ -50,12 +50,13 @@ export function FacturasEntrantesToolbar({
       />
 
       <div className="flex flex-wrap items-center gap-1">
-        {CHIPS_BUZON.map((opcion) => (
+        {CHIPS_BUZON.filter(({ id }) => id === "sin_importe" || id === "con_nota").map((opcion) => (
           <Button
             key={opcion.id}
             size="sm"
             variant={chip === opcion.id ? "default" : "outline"}
-            onClick={() => onChipChange(opcion.id)}
+            aria-pressed={chip === opcion.id}
+            onClick={() => onChipChange(chip === opcion.id ? "todos" : opcion.id)}
           >
             {opcion.label}
           </Button>
@@ -74,7 +75,7 @@ export function FacturasEntrantesToolbar({
       </Select>
 
       <div className="flex w-full items-center gap-2 md:ml-auto md:w-auto">
-        <span className="text-label text-muted-foreground">
+        <span role="status" className="text-label text-muted-foreground">
           {visibles} de {total} documento{total === 1 ? "" : "s"}
         </span>
         {(chip !== "todos" || q.trim() !== "") && (

@@ -5,8 +5,10 @@
  * monto, nota y conceptos sugeridos) para no volver a preguntarlo.
  */
 import type { ConceptoSugeridoEntrante } from "@/features/cxp/services/facturasEntrantesConceptos";
+import type { PropuestaFacturaBuzon } from "@/features/cxp/services/propuestaFacturaBuzon";
 
 export interface EntranteParaCaptura {
+  propuesta?: PropuestaFacturaBuzon;
   id: string;
   embarqueId: string;
   expediente: string | null;

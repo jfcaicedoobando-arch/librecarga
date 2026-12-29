@@ -11,6 +11,8 @@ import { PasoVinculacion } from "./PasoVinculacion";
 import type { CapturaPasos } from "@/features/cxp/hooks/useCapturaFacturaPasos";
 import type { EntranteParaCaptura } from "@/features/cxp/types";
 import { verArchivoBuzon } from "./verArchivoBuzon";
+import { AvisoFolioDuplicado } from "../AvisoFolioDuplicado";
+import { formatCurrency } from "@/lib/formatters/numbers";
 
 type Ctl = Parameters<typeof PasoDatos>[0]["ctl"];
 type Categorias = Parameters<typeof PasoDatos>[0]["categorias"];
@@ -35,6 +37,8 @@ export function CapturaFacturaPasosBody({
   keyRenglonSospechoso, modoBuzon, onCerrar,
 }: Props) {
   const navigate = useNavigate();
+  const { provId, folio, emision } = ctl.values;
+  const propuesta = entrante?.propuesta;
   const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (pasos.paso !== 2 || !pasos.solicitudFoco) return;
@@ -48,11 +52,20 @@ export function CapturaFacturaPasosBody({
     e.preventDefault();
     e.stopPropagation();
     if (!pasos.esUltimo) pasos.siguiente();
-    else if (ctl.puedeGuardar && pasos.revisarDatos()) void ctl.submit();
+    else if (!entrante?.propuesta && ctl.puedeGuardar && pasos.revisarDatos()) void ctl.submit();
   };
 
   return (
     <div ref={bodyRef} className="space-y-5" onKeyDownCapture={onKeyDown}>
+      {propuesta && (
+        <p className="break-words rounded-md bg-muted px-3 py-2 text-body-sm">
+          <strong>Propuesta MCP · {propuesta.folio}</strong> · {propuesta.fecha} · {formatCurrency(propuesta.importe, "USD")}
+          {" · "}T/C {propuesta.tipoCambio} · {entrante?.expediente} · {propuesta.concepto}
+        </p>
+      )}
+      {ctl.organizationId && provId && folio?.trim() && emision && !ctl.pendingCfdi?.uuid && (
+        <AvisoFolioDuplicado org={ctl.organizationId} proveedor={provId} folio={folio.trim()} fecha={emision} />
+      )}
       {pasos.paso === 1 && (
         <PasoDocumento
           ctl={ctl}

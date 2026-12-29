@@ -19,6 +19,7 @@ import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 
 interface Props {
   factura: FacturaCxP | null;
+  liquidadaPorAjuste?: boolean;
   onOpenChange: (o: boolean) => void;
 }
 
@@ -39,11 +40,12 @@ function BannerContexto({
 
 interface EditorBodyProps {
   factura: FacturaCxP;
+  liquidadaPorAjuste?: boolean;
   ctl: ReturnType<typeof useEditarFacturaProveedorForm>;
   categorias: { id: string; nombre: string }[];
 }
 
-function EditorBody({ factura, ctl, categorias }: EditorBodyProps) {
+function EditorBody({ factura, ctl, categorias, liquidadaPorAjuste }: EditorBodyProps) {
   const v = ctl.values;
   if (!v) return null;
   const aviso = factura.estado_aprobacion === "aprobada" && ctl.hayCambios;
@@ -83,8 +85,9 @@ function EditorBody({ factura, ctl, categorias }: EditorBodyProps) {
 
       {factura.pagado > 0 && (
         <BannerContexto tone="warn" icon={AlertTriangle}>
-          Esta factura tiene pagos por <strong>{formatCurrency(factura.pagado, factura.moneda)}</strong>.
-          El nuevo total no puede quedar por debajo de lo ya pagado. La moneda no puede cambiar mientras existan aplicaciones vigentes.
+          {liquidadaPorAjuste ? "Ajuste histórico sin salida bancaria" : "Importe aplicado"}
+          {" "}<strong>{formatCurrency(factura.pagado, factura.moneda)}</strong>.
+          El nuevo total debe cubrir este importe. La moneda no puede cambiar mientras existan aplicaciones vigentes.
         </BannerContexto>
       )}
       {aviso && (
@@ -111,7 +114,7 @@ function EditorBody({ factura, ctl, categorias }: EditorBodyProps) {
   );
 }
 
-export function DialogEditarFacturaProveedor({ factura, onOpenChange }: Props) {
+export function DialogEditarFacturaProveedor({ factura, onOpenChange, liquidadaPorAjuste }: Props) {
   const open = !!factura;
   const cats = usePresupuestoCategorias(true);
   const ctl = useEditarFacturaProveedorForm({
@@ -157,7 +160,7 @@ export function DialogEditarFacturaProveedor({ factura, onOpenChange }: Props) {
       )}
 
       {!ctl.isLoadingRow && factura && (
-        <EditorBody factura={factura} ctl={ctl} categorias={cats.data ?? []} />
+        <EditorBody factura={factura} ctl={ctl} categorias={cats.data ?? []} liquidadaPorAjuste={liquidadaPorAjuste} />
       )}
     </FormDialogShell>
   );

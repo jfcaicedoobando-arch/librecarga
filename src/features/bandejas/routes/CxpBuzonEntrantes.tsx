@@ -27,6 +27,7 @@ import { useBuzonEntrantesFiltros } from "@/features/bandejas/hooks/useBuzonEntr
 import { BuzonEntrantesModales } from "@/features/bandejas/components/BuzonEntrantesModales";
 import { useCapturaDesdeBuzon } from "@/features/bandejas/hooks/useCapturaDesdeBuzon";
 import { useDocumentTitle } from "@/hooks/shared";
+import { PropuestaFacturaBuzon } from "@/features/bandejas/components/PropuestaFacturaBuzon";
 
 const BUZON_TABS = ["pendientes", "capturadas", "rechazadas"] as const;
 
@@ -76,6 +77,7 @@ export default function CxpBuzonEntrantes() {
       />
       <CargaGuard isLoading={isLoading} isError={isError} onRetry={refetch}
         errorTitle="No se pudo cargar el buzón de facturas" errorDescription="Revisa tu conexión y vuelve a intentar.">
+        {canCapturarFacturaProveedor && <PropuestaFacturaBuzon abrirArchivo={abrirArchivo} />}
         <BuzonEntrantesKpis total={resumen.total} atrasados={resumen.atrasados} sinXml={resumen.sinXml}
           chipActivo={chip} onChip={aplicarChip} />
         <Tabs value={tab} onValueChange={setTab} className="space-y-4">
@@ -94,12 +96,6 @@ export default function CxpBuzonEntrantes() {
           <TabsContent value="pendientes" className="space-y-3">
             <FacturasEntrantesToolbar q={q} onQChange={setQ} chip={chip} onChipChange={setChip}
               orden={orden} onOrdenChange={setOrden} visibles={filtradas.length} total={resumen.total} />
-            {resumen.total > 0 && (
-              <div role="status" className="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
-                <span>Mostrando {filtradas.length} de {resumen.total} pendiente(s).</span>
-                {resumen.sinXml > 0 && <Badge variant="warning" size="sm">{resumen.sinXml} sin XML CFDI</Badge>}
-              </div>
-            )}
             <FacturasEntrantesLista rows={filtradas} isLoading={isLoading} puedeProcesar={canCapturarFacturaProveedor}
               tituloVacio={resumen.total === 0 ? "Buzón al día" : "Sin resultados"}
               textoVacio={resumen.total === 0 ? "No hay facturas de proveedor pendientes de capturar." : "Ningún documento coincide con la búsqueda o el filtro activo."}

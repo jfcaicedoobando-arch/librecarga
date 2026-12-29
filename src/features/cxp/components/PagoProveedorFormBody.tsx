@@ -1,7 +1,4 @@
-/**
- * Cuerpo del formulario para DialogRegistrarPagoProveedor.
- * Extraído para mantener el dialog <= 200 líneas.
- */
+/** Cuerpo del formulario para DialogRegistrarPagoProveedor. */
 import { AlertTriangle, Info } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
@@ -40,6 +37,10 @@ function AlertaSobregiro({ p }: { p: Props }) {
       <AlertDescription className="text-body-sm">
         Saldo insuficiente en la cuenta bancaria ({etiquetaCuenta(p.cuentaSeleccionada)}). Saldo disponible:{" "}
         <strong className="tabular-nums">{formatCurrency(p.saldoCuentaSeleccionada, p.cuentaSeleccionada.moneda)}</strong>.
+        {p.fecha && p.fecha < hoyMx() && (
+          <p className="mt-1">Se valida el saldo actual del auxiliar. Si el pago ya se realizó, revisa el cargo
+            del {formatDate(p.fecha)} en Tesorería › Conciliación bancaria antes de registrarlo.</p>
+        )}
       </AlertDescription>
     </Alert>
   );
