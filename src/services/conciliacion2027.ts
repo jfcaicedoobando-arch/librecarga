@@ -5,7 +5,8 @@ import type { Database, Json } from "@/integrations/supabase/types";
 
 // La vista previa envía dos nulos explícitos. La intersección con las firmas
 // generadas volvería a exigir cadenas antes de tener una propuesta.
-type CorreccionBancaria = "banco_revisar_lote" | "banco_corregir_cobro" | "banco_corregir_pago_proveedor";
+type CorreccionBancaria = "banco_revisar_lote" | "banco_corregir_cobro" | "banco_corregir_pago_proveedor"
+  | "ag06_reasignar" | "ag06_pago_historico" | "ag06_propuesta";
 type Contract = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
     Functions: Omit<Database["public"]["Functions"], CorreccionBancaria> & {
