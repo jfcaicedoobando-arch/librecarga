@@ -13473,6 +13473,36 @@ export type Database = {
       }
     }
     Functions: {
+      _ag06_captura: { Args: { datos: Json; empresa: string }; Returns: Json }
+      _ag06_consulta: { Args: { args: Json; empresa: string }; Returns: Json }
+      _ag06_documentos: {
+        Args: {
+          empresa: string
+          mov: Omit<
+            Database["public"]["Tables"]["bbva_movimientos"]["Row"],
+            Database["public"]["Tables"]["bbva_movimientos"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _ag06_factura: {
+        Args: { empresa: string; factura: string }
+        Returns: Json
+      }
+      _ag06_pago_resumen: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      _ag06_reasignacion: {
+        Args: {
+          p_costo?: string
+          p_destino: string
+          p_factura: string
+          p_org: string
+        }
+        Returns: Json
+      }
+      _ag06_remesa: { Args: { args: Json; empresa: string }; Returns: Json }
       _ag09_aplicar_nc: {
         Args: {
           d: Omit<
@@ -13559,6 +13589,10 @@ export type Database = {
         }
       }
       _ag09_partidas: {
+        Args: { cuenta: string; empresa: string; partidas: Json }
+        Returns: Json
+      }
+      _ag09_partidas_0258: {
         Args: { cuenta: string; empresa: string; partidas: Json }
         Returns: Json
       }
@@ -14203,6 +14237,10 @@ export type Database = {
         Args: { p_datos: Json; p_org: string }
         Returns: Json
       }
+      _mcp_consulta_0258: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
       _mcp_correccion_cobro: {
         Args: { args: Json; org_: string }
         Returns: Json
@@ -14291,6 +14329,10 @@ export type Database = {
       }
       _mcp_resumen: { Args: { p_datos: Json; p_org: string }; Returns: Json }
       _mcp_resumen_0220: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      _mcp_resumen_0258: {
         Args: { p_datos: Json; p_org: string }
         Returns: Json
       }
@@ -14603,6 +14645,36 @@ export type Database = {
           p_xml_path: string
         }
         Returns: undefined
+      }
+      ag06_pago_historico: {
+        Args: {
+          p_clave?: string
+          p_datos: Json
+          p_org: string
+          p_revisado?: boolean
+          p_version?: string
+        }
+        Returns: Json
+      }
+      ag06_propuesta: {
+        Args: {
+          p_accion: string
+          p_factura?: string
+          p_id: string
+          p_version?: string
+        }
+        Returns: Json
+      }
+      ag06_reasignar: {
+        Args: {
+          p_costo?: string
+          p_destino: string
+          p_factura: string
+          p_intento?: string
+          p_motivo?: string
+          p_version?: string
+        }
+        Returns: Json
       }
       ag09_fiscal: {
         Args: { p_accion: string; p_datos: Json; p_factura: string }
