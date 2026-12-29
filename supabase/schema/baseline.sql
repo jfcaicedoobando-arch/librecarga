@@ -12814,6 +12814,27 @@ CREATE FUNCTION public._tasa_iva_canonica(p_tipo_iva text, p_tasa_iva_aplicada n
     ELSE COALESCE(p_tasa_iva_aplicada, p_tasa_global)
   END;
 $$;
+CREATE FUNCTION public._tc_dof_proteger_origen() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+BEGIN
+  IF NEW.origen='manual' THEN
+    NEW.fuente:='manual';
+    NEW.fecha_publicacion_usd:=NULL;
+  ELSIF TG_OP='UPDATE' AND OLD.origen='manual' THEN
+    RETURN NULL;
+  ELSIF NEW.fuente='sidof_158' THEN
+    IF NEW.fecha_publicacion_usd IS NULL OR NEW.fecha_publicacion_usd NOT BETWEEN NEW.fecha-7 AND NEW.fecha-1
+        OR NEW.usd_mxn NOT BETWEEN 5 AND 40 THEN
+      RAISE EXCEPTION 'TC_DOF_PUBLICACION_INVALIDA' USING ERRCODE='23514';
+    END IF;
+    IF TG_OP='UPDATE' THEN NEW.eur_mxn:=coalesce(NEW.eur_mxn,OLD.eur_mxn); END IF;
+  ELSIF TG_OP='UPDATE' AND OLD.fuente='sidof_158' THEN
+    RAISE EXCEPTION 'TC_DOF_ORIGEN_OBSOLETO' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END $$;
 CREATE FUNCTION public._tipo_iva_desde_tasa(_aplica_iva boolean, _tasa numeric) RETURNS text
     LANGUAGE plpgsql IMMUTABLE
     SET search_path TO 'public'
@@ -57756,6 +57777,7 @@ CREATE TRIGGER sustitucion_rep_mcp BEFORE INSERT OR UPDATE OF propuesta_mcp ON p
 CREATE TRIGGER sustitucion_rep_paso BEFORE INSERT OR UPDATE ON public.sustituciones_rep FOR EACH ROW EXECUTE FUNCTION public._sustitucion_rep_paso();
 CREATE TRIGGER sustitucion_rep_validar_fiscal BEFORE INSERT OR UPDATE ON public.sustituciones_rep FOR EACH ROW EXECUTE FUNCTION public._sustitucion_rep_fiscal();
 CREATE TRIGGER sustitucion_rep_z_folio BEFORE INSERT OR UPDATE ON public.sustituciones_rep FOR EACH ROW EXECUTE FUNCTION public._sustitucion_rep_folio();
+CREATE TRIGGER tc_dof_proteger_origen BEFORE INSERT OR UPDATE ON public.tipos_cambio_dof FOR EACH ROW EXECUTE FUNCTION public._tc_dof_proteger_origen();
 CREATE TRIGGER trg_00_movimiento_anticipo_aplicado BEFORE INSERT OR UPDATE OF pago_proveedor_id, cuenta_bancaria_id, cargo, abono ON public.bbva_movimientos FOR EACH ROW EXECUTE FUNCTION public._guard_movimiento_anticipo_aplicado();
 CREATE TRIGGER trg_00_pago_anticipo_aplicado_edicion BEFORE UPDATE OF proveedor_factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio_usd, metodo_pago, referencia, cuenta_bancaria_id, notas, es_anticipo_aplicado ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public._guard_pago_anticipo_aplicado_edicion();
 CREATE TRIGGER trg_00_pago_clasificacion BEFORE INSERT OR UPDATE OF es_ajuste, lote_id ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public._guard_pago_clasificacion();
@@ -60331,6 +60353,8 @@ GRANT ALL ON FUNCTION public._sync_user_roles_desde_membership() TO service_role
 REVOKE ALL ON FUNCTION public._tasa_iva_canonica(p_tipo_iva text, p_tasa_iva_aplicada numeric, p_aplica_iva boolean, p_tasa_global numeric) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._tasa_iva_canonica(p_tipo_iva text, p_tasa_iva_aplicada numeric, p_aplica_iva boolean, p_tasa_global numeric) TO authenticated;
 GRANT ALL ON FUNCTION public._tasa_iva_canonica(p_tipo_iva text, p_tasa_iva_aplicada numeric, p_aplica_iva boolean, p_tasa_global numeric) TO service_role;
+REVOKE ALL ON FUNCTION public._tc_dof_proteger_origen() FROM PUBLIC;
+GRANT ALL ON FUNCTION public._tc_dof_proteger_origen() TO service_role;
 REVOKE ALL ON FUNCTION public._tipo_iva_desde_tasa(_aplica_iva boolean, _tasa numeric) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._tipo_iva_desde_tasa(_aplica_iva boolean, _tasa numeric) TO authenticated;
 GRANT ALL ON FUNCTION public._tipo_iva_desde_tasa(_aplica_iva boolean, _tasa numeric) TO service_role;
