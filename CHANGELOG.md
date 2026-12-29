@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.161] - 2026-12-29
+
+- **Tesorería · Conciliación.** La revisión de traspasos reúne el cargo y el abono, identifica la cuenta que quedará o seguirá en negativo y distingue el saldo actual del cierre del mes. El comprobante muestra primero el folio y permite volver a los movimientos con los filtros de la revisión.
+
 ## [13.824.160] - 2026-12-29
 
 - **Tesorería.** Los apuntes de igual importe muestran su identificador y hora de captura. La revisión distingue una referencia ausente de una distinta, reconoce los préstamos vinculados y evita advertencias al deshacer el reparto.
