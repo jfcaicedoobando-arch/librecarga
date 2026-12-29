@@ -9,7 +9,8 @@
 --  D3 · registrar_traspaso_bancario: fecha nula o futura se rechaza en SQL y
 --       no deja traspasos ni movimientos (funcional).
 --  D4 · guard_pago_proveedor / registrar_pago_proveedor_atomico: fecha
---       requerida, no futura y no anterior a la emisión (contrato).
+--       requerida y no futura. La fecha anterior a la emisión de la factura
+--       de proveedor se permite desde la decisión de negocio de 2026-12-29.
 --  D5 · actualizar_pago_proveedor_atomico: pago + reemplazo del movimiento
 --       derivado en una sola transacción; las líneas importadas se
 --       desvinculan, nunca se borran (contrato).
@@ -52,16 +53,22 @@ BEGIN
 
   -- D4
   v_def := pg_get_functiondef('public.guard_pago_proveedor()'::regprocedure);
-  IF v_def !~ 'LC_PAGO_FECHA_FUTURA' OR v_def !~ 'LC_PAGO_FECHA_PREVIA_EMISION' THEN
+  IF v_def !~ 'LC_PAGO_FECHA_FUTURA' THEN
     RAISE EXCEPTION 'D4 FAIL: el guard del pago dejó de validar la fecha';
+  END IF;
+  IF v_def ~ 'LC_PAGO_FECHA_PREVIA_EMISION' THEN
+    RAISE EXCEPTION 'D4 FAIL: el guard del pago volvió a bloquear fechas previas a la emisión';
   END IF;
   IF v_def !~ 'NEW\.fecha_pago IS NOT DISTINCT FROM OLD\.fecha_pago' THEN
     RAISE EXCEPTION 'D4 FAIL: la fecha volvió a contarse como "sólo metadato" en UPDATE';
   END IF;
   v_def := pg_get_functiondef(
     'public.registrar_pago_proveedor_atomico(uuid,date,numeric,text,text,text,uuid,text,numeric,numeric,uuid)'::regprocedure);
-  IF v_def !~ 'LC_PAGO_FECHA_FUTURA' OR v_def !~ 'LC_PAGO_FECHA_PREVIA_EMISION' THEN
+  IF v_def !~ 'LC_PAGO_FECHA_FUTURA' THEN
     RAISE EXCEPTION 'D4 FAIL: el alta directa de pago ya no valida la fecha';
+  END IF;
+  IF v_def ~ 'LC_PAGO_FECHA_PREVIA_EMISION' THEN
+    RAISE EXCEPTION 'D4 FAIL: el alta directa de pago volvió a bloquear fechas previas a la emisión';
   END IF;
 
   -- D5

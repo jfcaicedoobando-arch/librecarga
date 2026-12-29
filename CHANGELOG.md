@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.156] - 2026-12-29
+
+- **Fecha de pago a proveedor.** Un pago a proveedor ya puede registrarse con fecha anterior a la emisión de la factura, tanto individual como en lote, programado o corregido. Se sigue rechazando la fecha futura y los cobros a clientes conservan su regla.
+
 ## [13.824.155] - 2026-12-29
 
 - **Extracción de tarifas por correo.** La dirección publicada `librecarga.lovable.app` ya puede consultar el servicio, los cuatro agentes se leen al mismo tiempo para evitar cortes por espera y, si no hay conexión, la ventana lo explica en español en lugar de «Failed to fetch».

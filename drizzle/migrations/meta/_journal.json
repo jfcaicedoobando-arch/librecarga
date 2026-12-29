@@ -1849,6 +1849,13 @@
       "when": 1798564112779,
       "tag": "0263_comprobacion_aplicacion_0262",
       "breakpoints": true
+    },
+    {
+      "idx": 264,
+      "version": "7",
+      "when": 1798568853300,
+      "tag": "0264_pago_proveedor_fecha_libre",
+      "breakpoints": true
     }
   ]
 }

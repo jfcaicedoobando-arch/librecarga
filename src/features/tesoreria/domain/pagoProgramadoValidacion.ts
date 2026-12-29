@@ -27,7 +27,7 @@ export function erroresPagoProgramado(
   } else if (factura.saldo != null && pago.monto > factura.saldo + 0.005) {
     errores.monto = "El monto excede el saldo pendiente de la factura.";
   }
-  errores.fecha = errorFechaPago(pago.fecha, factura.fecha_emision, hoy);
+  errores.fecha = errorFechaPago(pago.fecha, hoy);
   if (!errores.fecha) delete errores.fecha;
   if (!esPagoEfectivo(pago.metodoPago) && !pago.cuentaBancariaId) {
     errores.cuenta = "Selecciona la cuenta bancaria del pago.";
@@ -39,11 +39,10 @@ export function erroresPagoProgramado(
   return errores;
 }
 
-function errorFechaPago(valor: string, emision: string | null | undefined, hoy: string): string | undefined {
+function errorFechaPago(valor: string, hoy: string): string | undefined {
   const fecha = new Date(`${valor}T12:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(valor) || Number.isNaN(fecha.getTime())
     || fecha.toISOString().slice(0, 10) !== valor) return "Captura una fecha válida.";
   if (valor > hoy) return "Un pago realizado no puede tener fecha futura.";
-  if (emision && valor < emision) return "La fecha del pago no puede ser anterior a la emisión de la factura.";
   return undefined;
 }

@@ -27,11 +27,14 @@ describe("AUD103/108/114 preflight de pago programado", () => {
   it.each([0, -1, NaN, Infinity, 17])("rechaza monto inválido o sobre saldo %s", (monto) => {
     expect(erroresPagoProgramado({ ...pago, monto }, factura, hoy).monto).toBeTruthy();
   });
-  it.each(["", "2026-10-06", "2026-09-30", "2026-02-30", "2026-13-01"])("rechaza fecha inválida o fuera del rango %s", (fecha) => {
+  it.each(["", "2026-10-06", "2026-02-30", "2026-13-01"])("rechaza fecha inválida o futura %s", (fecha) => {
     expect(erroresPagoProgramado({ ...pago, fecha }, factura, hoy).fecha).toBeTruthy();
   });
   it("acepta liquidación y fecha de emisión exactas", () => {
     expect(erroresPagoProgramado({ ...pago, monto: 16, fecha: "2026-10-01" }, factura, hoy)).toEqual({});
+  });
+  it("acepta una fecha anterior a la emisión de la factura", () => {
+    expect(erroresPagoProgramado({ ...pago, fecha: "2026-09-30" }, factura, hoy)).toEqual({});
   });
 });
 

@@ -21,9 +21,6 @@ export function validarMonto(a: ValidarPagoInput): string | null {
 export function validarFechas(a: ValidarPagoInput): string | null {
   if (!a.fecha) return "Captura la fecha del pago";
   if (a.fecha > a.hoy) return "La fecha del pago no puede ser futura";
-  if (a.factura?.fecha_emision && a.fecha < a.factura.fecha_emision) {
-    return "La fecha del pago no puede ser anterior a la fecha de emisión de la factura";
-  }
   return null;
 }
 

@@ -53,9 +53,9 @@ describe("pagoProveedorValidaciones", () => {
     expect(validarPagoProveedor(base({ montoTexto: "500.123" })).error).toMatch(/2 decimales/);
   });
 
-  it("rechaza fecha futura y anterior a la emisión", () => {
+  it("rechaza fecha futura y acepta una anterior a la emisión", () => {
     expect(validarPagoProveedor(base({ fecha: "2026-02-01" })).error).toMatch(/futura/);
-    expect(validarPagoProveedor(base({ fecha: "2026-01-01" })).error).toMatch(/anterior/);
+    expect(validarPagoProveedor(base({ fecha: "2026-01-01" })).error).toBeNull();
   });
 
   it("rechaza monto que excede el saldo", () => {
