@@ -104,6 +104,18 @@ describe("createClientesLote", () => {
     expect(creados).toHaveLength(1);
   });
 
+  it("no crea clientes de la primera organización si la segunda no se pudo consultar", async () => {
+    existentesMock.mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: null, error: { message: "Error de lectura" } });
+    const progreso = vi.fn();
+    await expect(createClientesLote([
+      { nombre: "ACME", organization_id: "org-a" },
+      { nombre: "ACME", organization_id: "org-b" },
+    ], progreso)).rejects.toThrow("Error de lectura");
+    expect(insertMock).not.toHaveBeenCalled();
+    expect(progreso).not.toHaveBeenCalled();
+  });
+
   it("filtra clavesExistentes por organization_id agrupando lotes multi-org", async () => {
     const rows = [
       { nombre: "ACME", organization_id: "org-a" },

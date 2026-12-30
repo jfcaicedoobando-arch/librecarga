@@ -8,11 +8,10 @@ import { z } from "zod";
 import { TIPOS_DOCUMENTO_PROVEEDOR } from "@/features/proveedor/domain/documentosProveedor";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, unwrapOr } from "@/lib/supabase/response";
-import { uploadFile, getSignedUrl } from "@/services/storage";
-import { limpiarBlobBestEffort } from "@/lib/documentoStorage";
-import { logClientError } from "@/services/observability/logClientError";
-import { registrarActividad } from "@/services/bitacora/registrar";
-import { slugArchivo } from "@/features/expediente/domain/expediente";
+import { getSignedUrl } from "@/services/storage";
+import {
+  eliminarArchivoExpediente, subirArchivoExpediente, type SubidaDocumento,
+} from "@/features/expediente/services/documentos";
 import type {
   DocumentoProveedor,
   TipoDocumentoProveedor,
@@ -40,93 +39,26 @@ export async function fetchProveedorDocumentos(
 /** Reexportado: la limpieza del nombre vive en el dominio compartido. */
 export { slugArchivo } from "@/features/expediente/domain/expediente";
 
-export interface SubirDocumentoInput {
+export interface SubirDocumentoInput extends SubidaDocumento<TipoDocumentoProveedor> {
   proveedorId: string;
-  organizationId: string;
-  tipo: TipoDocumentoProveedor;
-  archivo: File;
-  fechaDocumento?: string | null;
-  fechaVencimiento?: string | null;
-  notas?: string | null;
 }
 
-export async function subirDocumentoProveedor(
-  input: SubirDocumentoInput,
-): Promise<DocumentoProveedor> {
-  const path = `proveedores/${input.proveedorId}/${Date.now()}-${slugArchivo(input.archivo.name)}`;
-  await uploadFile(path, input.archivo, { contentType: input.archivo.type || undefined });
-
-  try {
-    const { data: sesion } = await supabase.auth.getUser();
+export async function subirDocumentoProveedor(input: SubirDocumentoInput): Promise<DocumentoProveedor> {
+  return subirArchivoExpediente("proveedor", input.proveedorId, input, async (datos) => {
     const fila = await unwrap(
-      supabase
-        .from("proveedor_documentos")
-        .insert({
-          organization_id: input.organizationId,
-          proveedor_id: input.proveedorId,
-          tipo: input.tipo,
-          nombre: input.archivo.name,
-          archivo: path,
-          mime_type: input.archivo.type || null,
-          tamano_bytes: input.archivo.size ?? null,
-          fecha_documento: input.fechaDocumento || null,
-          fecha_vencimiento: input.fechaVencimiento || null,
-          notas: input.notas?.trim() || null,
-          uploaded_by: sesion.user?.id ?? null,
-        })
+      supabase.from("proveedor_documentos")
+        .insert({ organization_id: input.organizationId, proveedor_id: input.proveedorId, ...datos })
         .select(SELECT)
         .single(),
     );
     return fila as DocumentoProveedor;
-  } catch (e) {
-    // Si falla el registro, no dejamos el archivo huérfano en el almacenamiento.
-    // Best-effort: se limpia el blob nuevo y se relanza el error original sin enmascararlo.
-    await limpiarBlobBestEffort(path, "subirDocumentoProveedor");
-    throw e;
-  }
+  });
 }
 
 export async function urlDocumentoProveedor(archivo: string): Promise<string> {
   return getSignedUrl(archivo, 300);
 }
 
-export async function eliminarDocumentoProveedor(doc: {
-  id: string;
-  archivo: string;
-}): Promise<void> {
-  const { data: sesion } = await supabase.auth.getUser();
-  // El commit del borrado lógico determina el éxito de la operación: una vez
-  // confirmado, la limpieza del blob y la bitácora son best-effort y no deben
-  // reportarse como error ni revertir la referencia ya guardada.
-  const deleted = await unwrap(
-    supabase
-      .from("proveedor_documentos")
-      .update({
-        deleted_at: new Date().toISOString(),
-        deleted_by: sesion.user?.id ?? null,
-      })
-      .eq("id", doc.id)
-      .select("id")
-      .maybeSingle(),
-  );
-  if (!deleted) {
-    throw new Error("No se eliminó el documento del proveedor: ya no existe o no tienes permiso.");
-  }
-
-  // La limpieza del blob se ejecuta aunque falle la bitácora posterior.
-  await limpiarBlobBestEffort(doc.archivo, `eliminarDocumentoProveedor(${doc.id})`);
-
-  try {
-    await registrarActividad({
-      modulo: "proveedores",
-      accion: "eliminar_documento_proveedor",
-      entidadId: doc.id,
-      entidadNombre: doc.archivo,
-    });
-  } catch (e) {
-    logClientError({
-      message: `Expediente proveedor: fallo la bitácora al eliminar el documento ${doc.id}.`,
-    });
-    console.warn(`[proveedorDocumentos] fallo la bitácora al eliminar doc ${doc.id}`, e);
-  }
+export function eliminarDocumentoProveedor(doc: { id: string; archivo: string }): Promise<void> {
+  return eliminarArchivoExpediente("proveedor", doc);
 }
