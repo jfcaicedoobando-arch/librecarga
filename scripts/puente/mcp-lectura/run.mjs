@@ -18,13 +18,14 @@ import { persona } from "./semilla.mjs";
 import { solicitudes } from "./solicitudes.mjs";
 import { facturacion } from "./facturacion.mjs";
 import { excepciones, cruceCobro } from "./excepciones.mjs";
+import { cartera } from "./cartera.mjs";
 import { comunes } from "./comunes.mjs";
 
 const { values: { etapa, lc, lp, id } } = parseArgs({ options: {
   etapa: { type: "string" }, lc: { type: "string" }, lp: { type: "string" }, id: { type: "string" },
 } });
 assert.match(id, /^[a-z][a-z0-9-]{1,40}$/);
-assert(["00","01"].includes(etapa), "Etapa no disponible");
+assert(["00","01","02"].includes(etapa), "Etapa no disponible");
 assert.equal(casos.length, 120);
 assert.equal(new Set(casos.map(c => c.id)).size, 120);
 const carpeta = path.join(out, "lecturas", id);
@@ -70,7 +71,7 @@ async function probar(codigo, accion) {
   }
 }
 
-const obligatorios = codigo => (etapa >= "01" && /^H[123]-|^X0[12]$|^R0[58]$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
+const obligatorios = codigo => (etapa >= "02" && /^H4-|^X05$/.test(codigo)) || (etapa >= "01" && /^H[123]-|^X0[12]$|^R0[58]$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
 try {
   await probar("R01", async () => previo(informe.versiones));
   await probar("R02", async () => informe.historial = await verificar());
@@ -94,6 +95,10 @@ try {
     await titular.habilitar([h1,h3]);
     await solicitudes(ctx,titular);
     await titular.revocar();
+    if (etapa >= "02") {
+      ctx.caso = "preparacion";
+      await cartera(ctx);
+    }
     await variantes(ctx,grupo01,1);
     await protocolos(ctx,[grupo01]);
     await vistas(ctx);

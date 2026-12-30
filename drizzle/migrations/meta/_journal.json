@@ -1996,6 +1996,13 @@
       "when": 1798652426000,
       "tag": "0284_mcp_excepciones",
       "breakpoints": true
+    },
+    {
+      "idx": 285,
+      "version": "7",
+      "when": 1798653912000,
+      "tag": "0285_mcp_finanzas",
+      "breakpoints": true
     }
   ]
 }
