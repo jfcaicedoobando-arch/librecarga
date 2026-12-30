@@ -3,7 +3,7 @@ import type { FacturapiClientResolved } from "../facturapiClient.ts";
 import { prepararSustitucion, revisionSustitucion, type Cobro } from "../documentoSustituto.ts";
 import { aplicaFiscal, calcularFiscalRep, mensajeFiscalRep } from "../fuenteFiscalRep.ts";
 import { diagnosticoRep, diagnosticoSeguimiento } from "../diagnosticoRep.ts";
-import { consultarVigenciaRep, originalCancelable, type VigenciaRep } from "../vigenciaRep.ts";
+import { consultarVigenciaRep, noCancelableSinTramite, originalCancelable, type VigenciaRep } from "../vigenciaRep.ts";
 import { compararMxn } from "./comparativoMxn.ts";
 import { revisionPendiente } from "./revisionPendiente.ts";
 import { pasoSustitucion, type Intento, type Solicitud } from "./pasosSustitucion.ts";
@@ -128,12 +128,19 @@ type Fuentes = Awaited<ReturnType<typeof cotejarFuentes>>;
 // Sólo se admite el motivo 01 contra ese mismo sustituto, nunca para iniciar otro timbrado.
 function cancelacionPorSustitucion(sat: VigenciaRep, p: Cobro, i: Reserva | null, datos: Fuentes) {
   const { original } = datos.propuesta.vista;
-  return sat.estado === "Vigente" && sat.original === original && !!sat.consultadoEl &&
-    sat.cancelabilidad === "No cancelable" && sat.estatusCancelacion === null &&
+  return noCancelableSinTramite(sat, original) &&
     i?.fase === "emitido" && i.revision === datos.revision && i.solicitado === null && !!i.timbrado &&
     !!i.proveedor_nuevo && i.proveedor_nuevo !== p.facturapi_rep_id &&
     !!i.sustituto && i.sustituto.toUpperCase() !== original &&
     i.respaldo_nuevo?.toLowerCase() === (p.organization_id + "/rep/" + i.sustituto + ".xml").toLowerCase();
+}
+
+function normalizarSustituto(s: Solicitud, actual: Reserva | null) {
+  // El UUID Postgres puede ser minúsculo aunque el XML lo exprese en mayúsculas.
+  if (actual?.sustituto && s.sustituto?.toLowerCase() === actual.sustituto.toLowerCase()) {
+    return { ...s, sustituto: actual.sustituto };
+  }
+  return s;
 }
 
 async function instruccion({ viaMcp, s }: Entrada, p: Cobro, actual: Reserva | null, datos: Fuentes) {
@@ -148,10 +155,7 @@ async function instruccion({ viaMcp, s }: Entrada, p: Cobro, actual: Reserva | n
       throw new Error("rep_no_vigente");
     }
   }
-  // El UUID Postgres puede ser minúsculo aunque el XML lo exprese en mayúsculas.
-  if (cancelar && actual?.sustituto &&
-    s.sustituto?.toLowerCase() === actual.sustituto.toLowerCase()) return { ...s, sustituto: actual.sustituto };
-  return s;
+  return cancelar ? normalizarSustituto(s, actual) : s;
 }
 
 function diagnosticar(fase: string) {
