@@ -18361,6 +18361,10 @@ export type Database = {
         Args: { p_id: string; p_org: string; p_scope: string }
         Returns: Json
       }
+      lp_paridad_cobro: {
+        Args: { p_org: string; p_pago: string }
+        Returns: Json
+      }
       lp_prepare_history: {
         Args: {
           p_actor?: string

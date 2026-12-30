@@ -1961,6 +1961,13 @@
       "when": 1798599061000,
       "tag": "0279_mcp_paridad_cobro",
       "breakpoints": true
+    },
+    {
+      "idx": 280,
+      "version": "7",
+      "when": 1798602387047,
+      "tag": "0280_comprobacion_aplicacion_0279",
+      "breakpoints": true
     }
   ]
 }

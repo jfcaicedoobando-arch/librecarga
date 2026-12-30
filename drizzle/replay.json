@@ -2224,5 +2224,13 @@
       "0279_mcp_paridad_cobro.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0280_comprobacion_aplicacion_0279.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0280_comprobacion_aplicacion_0279.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
