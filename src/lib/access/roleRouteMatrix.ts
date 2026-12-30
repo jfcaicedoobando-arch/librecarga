@@ -69,6 +69,7 @@ const MATRIX = {
   "/costeo/buscar": COSTEO_ROLES,
   "/costeo/rutas": COSTEO_ROLES,
   "/costeo/agentes": COSTEO_ROLES,
+  "/costeo/agentes-aduanales": COSTEO_ROLES,
   "/costeo/navieras": COSTEO_ROLES,
   "/costeo/demoras-venta": COSTEO_ROLES,
   "/costeo/tarifario": COSTEO_ROLES,

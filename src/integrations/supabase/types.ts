@@ -248,6 +248,45 @@ export type Database = {
           },
         ]
       }
+      agentes_aduanales: {
+        Row: {
+          activo: boolean
+          created_at: string
+          id: string
+          nombre_completo: string
+          organization_id: string
+          patente: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activo?: boolean
+          created_at?: string
+          id?: string
+          nombre_completo: string
+          organization_id: string
+          patente: string
+          updated_at?: string
+        }
+        Update: {
+          activo?: boolean
+          created_at?: string
+          id?: string
+          nombre_completo?: string
+          organization_id?: string
+          patente?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agentes_aduanales_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       alertas_sistema: {
         Row: {
           acknowledged_at: string | null
@@ -8010,9 +8049,11 @@ export type Database = {
           aeropuerto_destino: string | null
           aeropuerto_origen: string | null
           agente: string | null
+          agente_aduanal_id: string | null
           agente_id: string | null
           bl_house: string | null
           bl_master: string | null
+          buque: string | null
           carta_garantia: boolean
           carta_porte: string | null
           cerrado_at: string | null
@@ -8087,6 +8128,7 @@ export type Database = {
           updated_at: string
           valor_seguro_usd: number | null
           vendedora_id: string | null
+          viaje: string | null
           volumen_m3: number
           portal_orden_eta: number[] | null
         }
@@ -8096,9 +8138,11 @@ export type Database = {
           aeropuerto_destino?: string | null
           aeropuerto_origen?: string | null
           agente?: string | null
+          agente_aduanal_id?: string | null
           agente_id?: string | null
           bl_house?: string | null
           bl_master?: string | null
+          buque?: string | null
           carta_garantia?: boolean
           carta_porte?: string | null
           cerrado_at?: string | null
@@ -8173,6 +8217,7 @@ export type Database = {
           updated_at?: string
           valor_seguro_usd?: number | null
           vendedora_id?: string | null
+          viaje?: string | null
           volumen_m3?: number
         }
         Update: {
@@ -8180,9 +8225,11 @@ export type Database = {
           aeropuerto_destino?: string | null
           aeropuerto_origen?: string | null
           agente?: string | null
+          agente_aduanal_id?: string | null
           agente_id?: string | null
           bl_house?: string | null
           bl_master?: string | null
+          buque?: string | null
           carta_garantia?: boolean
           carta_porte?: string | null
           cerrado_at?: string | null
@@ -8257,9 +8304,17 @@ export type Database = {
           updated_at?: string
           valor_seguro_usd?: number | null
           vendedora_id?: string | null
+          viaje?: string | null
           volumen_m3?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "embarques_agente_aduanal_id_fkey"
+            columns: ["agente_aduanal_id"]
+            isOneToOne: false
+            referencedRelation: "agentes_aduanales"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "embarques_agente_id_fkey"
             columns: ["agente_id"]

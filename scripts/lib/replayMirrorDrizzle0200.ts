@@ -92,4 +92,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0289_comprobacion_aplicacion_0285_0288.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0290_librepaq_tandas.sql", "a4d263c8995e1b32f9ab97e282dee440ae1b92c15c93e6541e1ef4c572014ba7"],
   ["0291_comprobacion_aplicacion_0290.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
+  ["0292_carta_encomienda_agentes_aduanales.sql", "4dcda1debd0d6e080ea6a6e3395fdbf22ab026f79ff0726bdf88535686b49187"],
 ];

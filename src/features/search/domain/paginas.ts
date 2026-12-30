@@ -19,6 +19,7 @@ interface PaginaDestino {
 const PAGINAS: readonly PaginaDestino[] = [
   { id: "pagina-costeo-tarifas", label: "Tarifas de agentes", sublabel: "Costeo", url: "/costeo/tarifas" },
   { id: "pagina-costeo-agentes", label: "Agentes", sublabel: "Costeo", url: "/costeo/agentes" },
+  { id: "pagina-costeo-agentes-aduanales", label: "Agentes aduanales", sublabel: "Costeo", url: "/costeo/agentes-aduanales" },
   { id: "pagina-costeo-navieras", label: "Navieras", sublabel: "Costeo", url: "/costeo/navieras" },
 ];
 

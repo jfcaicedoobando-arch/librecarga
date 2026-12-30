@@ -76,6 +76,12 @@ export const costeo = {
       ["costeo", "agentes", organizationId] as const,
   },
 
+  agentesAduanales: {
+    all: ["costeo", "agentes-aduanales"] as const,
+    list: (organizationId: string | null | undefined) =>
+      ["costeo", "agentes-aduanales", organizationId] as const,
+  },
+
   rutas: {
     all: ["costeo", "rutas"] as const,
     list: (organizationId: string | null | undefined) =>

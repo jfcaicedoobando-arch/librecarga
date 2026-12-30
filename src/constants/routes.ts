@@ -78,6 +78,7 @@ export const ROUTES = {
   COSTEO_BUSCAR: "/costeo/buscar",
   COSTEO_RUTAS: "/costeo/rutas",
   COSTEO_AGENTES: "/costeo/agentes",
+  COSTEO_AGENTES_ADUANALES: "/costeo/agentes-aduanales",
   COSTEO_NAVIERAS: "/costeo/navieras",
   COSTEO_DEMORAS_VENTA: "/costeo/demoras-venta",
   COSTEO_TARIFARIO: "/costeo/tarifario",

@@ -97,6 +97,7 @@ export const CosteoTarifas = lazy(() => import("@/features/costeo/routes/CosteoT
 export const CosteoBuscar = lazy(() => import("@/features/costeo/routes/CosteoBuscar"));
 export const CosteoRutas = lazy(() => import("@/features/costeo/routes/CosteoRutas"));
 export const CosteoAgentes = lazy(() => import("@/features/costeo/routes/CosteoAgentes"));
+export const CosteoAgentesAduanales = lazy(() => import("@/features/costeo/routes/CosteoAgentesAduanales"));
 export const CosteoNavieras = lazy(() => import("@/features/costeo/routes/CosteoNavieras"));
 export const CosteoDemorasVenta = lazy(() => import("@/features/costeo/routes/CosteoDemorasVenta"));
 export const CosteoTarifario = lazy(() => import("@/features/costeo/routes/CosteoTarifario"));

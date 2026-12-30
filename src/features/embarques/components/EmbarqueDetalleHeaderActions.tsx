@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Edit, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -66,6 +66,8 @@ interface Props {
   estado: AccionesEmbarqueEstado;
   cierre: AccionesEmbarqueCierre;
   acciones: AccionesEmbarqueCallbacks;
+  /** Acción adicional del encabezado (p. ej. generar carta encomienda). */
+  extra?: ReactNode;
 }
 
 // v13.820.3: la UI se alinea al guard del RPC `eliminar_embarque`: sólo
@@ -84,7 +86,7 @@ function derivarEstadoAcciones(estadoVisual: string) {
 
 
 export function EmbarqueDetalleHeaderActions({
-  contexto, estado, cierre, acciones,
+  contexto, estado, cierre, acciones, extra,
 }: Props) {
   const { expediente, estadoVisual, siguienteEstado, canEdit, embarqueId, etd } = contexto;
   const {
@@ -129,6 +131,7 @@ export function EmbarqueDetalleHeaderActions({
           <Edit className="h-4 w-4 mr-1" /> Editar
         </Button>
       )}
+      {extra}
       {canEdit && ocultarAvance && (
         <Tooltip>
           <TooltipTrigger asChild>

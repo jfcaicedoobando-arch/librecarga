@@ -285,6 +285,7 @@ export const HISTORY = [
   { file: '0289_comprobacion_aplicacion_0285_0288.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261230211935_replay_comprobacion_aplicacion_0285_0288.sql' },
   { file: '0290_librepaq_tandas.sql', sha256: 'a4d263c8995e1b32f9ab97e282dee440ae1b92c15c93e6541e1ef4c572014ba7', eligibleName: '20261230212159_replay_librepaq_tandas.sql' },
   { file: '0291_comprobacion_aplicacion_0290.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261230213237_replay_comprobacion_aplicacion_0290.sql' },
+  { file: '0292_carta_encomienda_agentes_aduanales.sql', sha256: '4dcda1debd0d6e080ea6a6e3395fdbf22ab026f79ff0726bdf88535686b49187', eligibleName: '20261230234335_replay_carta_encomienda_agentes_aduanales.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

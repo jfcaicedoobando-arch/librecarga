@@ -6,6 +6,8 @@ import type { EmbarqueValidationErrors } from "@/features/embarques/types/embarq
 import { LabelHeredable } from "./LabelHeredable";
 import { FieldError, MsdsUploadSection } from "./bloqueMercanciaParts";
 import { fieldErrorProps, numberInputProps } from "./bloqueMercanciaHelpers";
+import { AgenteAduanalFields } from "./AgenteAduanalFields";
+import { aplicaCartaEncomienda } from "@/features/embarques/domain/cartaEncomienda";
 
 interface Props {
   errors: EmbarqueValidationErrors;
@@ -17,6 +19,7 @@ export function BloqueMercancia({ errors, onMsdsUpload }: Props) {
   const tipoCarga = watch("tipoCarga");
   const modo = watch("modo");
   const tipoServicio = watch("tipoServicio");
+  const tipo = watch("tipo");
   const esMaritimo = modo === "Marítimo";
   // Q-3: en marítimo FCL las dimensiones viven por contenedor; sólo se
   // capturan peso/volumen/piezas totales para carga aérea/terrestre o LCL.
@@ -58,6 +61,8 @@ export function BloqueMercancia({ errors, onMsdsUpload }: Props) {
         />
         <FieldError msg={errors.tipoCarga} />
       </div>
+
+      {aplicaCartaEncomienda(modo, tipo) && <AgenteAduanalFields />}
 
       {tipoCarga === "Mercancía Peligrosa" && <MsdsUploadSection onMsdsUpload={onMsdsUpload} />}
 

@@ -2045,6 +2045,13 @@
       "when": 1798666357028,
       "tag": "0291_comprobacion_aplicacion_0290",
       "breakpoints": true
+    },
+    {
+      "idx": 292,
+      "version": "7",
+      "when": 1798674215288,
+      "tag": "0292_carta_encomienda_agentes_aduanales",
+      "breakpoints": true
     }
   ]
 }

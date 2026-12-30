@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.175] - 2026-12-30
+
+- **Carta encomienda.** En embarques marítimos de importación, "Generar carta encomienda" descarga el PDF de la naviera (ONE, CMA CGM, Wan Hai o COSCO) con la hoja membretada y la firma; si faltan datos, indica cuáles y en qué pestaña. Nuevo catálogo Costeo → Agentes aduanales, y agente aduanal, buque y viaje opcionales en el embarque.
+
 ## [13.824.174] - 2026-12-30
 
 - **LibrePaq.** La sincronización distribuye los 60 avisos por minuto en tres tandas de hasta 20. Cada tanda deja espacio para consultar el estado de la integración y comprobar los documentos.

@@ -52,6 +52,7 @@ export function RutaMaritimo({ e }: { e: EmbarqueRow }) {
       <DetailRow label="BL Master" value={e.bl_master ? <span className="font-mono">{e.bl_master}</span> : PLACEHOLDER} />
       <DetailRow label="BL House" value={e.bl_house ? <span className="font-mono">{e.bl_house}</span> : PLACEHOLDER} />
       <DetailRow label="Servicio" value={e.tipo_servicio || PLACEHOLDER} />
+      <DetailRow label="Buque / Viaje" value={[e.buque, e.viaje].filter(Boolean).join(" ") || PLACEHOLDER} />
       <DetailRow
         label="Contenedores"
         value={<ResumenContenedores embarqueId={e.id} fallbackTipo={tipoNombre} />}

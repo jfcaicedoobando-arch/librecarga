@@ -2320,5 +2320,13 @@
       "0291_comprobacion_aplicacion_0290.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0292_carta_encomienda_agentes_aduanales.sql",
+    "sha256": "4dcda1debd0d6e080ea6a6e3395fdbf22ab026f79ff0726bdf88535686b49187",
+    "replays": [
+      "0292_carta_encomienda_agentes_aduanales.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

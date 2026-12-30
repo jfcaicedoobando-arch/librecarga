@@ -14,6 +14,7 @@ import {
   AgenteEmbarqueSelector,
   NavieraEmbarqueSelector,
 } from "@/features/embarques/components/stepDatosRuta/AgenteNavieraHeredados";
+import { BuqueViajeFields } from "./BuqueViajeFields";
 import { ListaContenedoresEditable } from "@/features/embarques/components/contenedores/ListaContenedoresEditable";
 import {
   conservarGeneralesEnContenedores,
@@ -123,6 +124,7 @@ export function StepDatosRutaMaritimo({ errors, cotizacionAgenteId, cotizacionNa
           </Select>
         </FormField>
       )} />
+      <BuqueViajeFields />
       <div className="space-y-2 md:col-span-2">
         <Label>Contenedores *</Label>
         {tipoServicio === 'LCL' ? (

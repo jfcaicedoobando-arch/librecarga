@@ -25,7 +25,7 @@ import {
   Cxp, FacturaProveedorDetalle, Compras, CxpAging, CxcAging, CxpPorCapturar, CxpBuzonEntrantes, CxpPorPagar, Cartera,
   ComprasPagos, ComprasNotasCredito, ComprasReportes, ComprasPorAprobar, ComprasConciliacion, AnticiposProveedor,
   Tesoreria, TesoreriaCuentas, TesoreriaConciliacion, TesoreriaEstadoCuenta, TesoreriaPagos, TesoreriaFlujo, TesoreriaPagosProgramados, Comisiones,
-  CosteoTarifas, CosteoBuscar, CosteoRutas, CosteoAgentes, CosteoNavieras, CosteoDemorasVenta, CosteoSolicitudesPricing, CosteoTarifario,
+  CosteoTarifas, CosteoBuscar, CosteoRutas, CosteoAgentes, CosteoAgentesAduanales, CosteoNavieras, CosteoDemorasVenta, CosteoSolicitudesPricing, CosteoTarifario,
   Usuarios, Configuracion, IntegracionesEmpresa, AsistentesMcp,
   CrmLayout,
   DireccionDashboard,
@@ -121,6 +121,7 @@ export const appRoutes = (
     <Route path="/costeo/buscar" element={guarded("/costeo/buscar", <CosteoBuscar />)} />
     <Route path="/costeo/rutas" element={guarded("/costeo/rutas", <CosteoRutas />)} />
     <Route path="/costeo/agentes" element={guarded("/costeo/agentes", <CosteoAgentes />)} />
+    <Route path="/costeo/agentes-aduanales" element={guarded("/costeo/agentes-aduanales", <CosteoAgentesAduanales />)} />
     <Route path="/costeo/navieras" element={guarded("/costeo/navieras", <CosteoNavieras />)} />
     <Route path="/costeo/demoras-venta" element={guarded("/costeo/demoras-venta", <CosteoDemorasVenta />)} />
     <Route path="/costeo/tarifario" element={guarded("/costeo/tarifario", <CosteoTarifario />)} />

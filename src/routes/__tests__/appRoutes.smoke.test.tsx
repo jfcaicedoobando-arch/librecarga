@@ -115,7 +115,7 @@ describe("routes/appRoutes — paths críticos presentes", () => {
     "/configuracion/integraciones", "/configuracion/integraciones/mcp",
     "/comisiones",
     "/costeo", "/costeo/tarifas", "/costeo/buscar", "/costeo/rutas",
-    "/costeo/agentes", "/costeo/navieras", "/costeo/demoras-venta", "/costeo/solicitudes",
+    "/costeo/agentes", "/costeo/agentes-aduanales", "/costeo/navieras", "/costeo/demoras-venta", "/costeo/solicitudes",
     "/profit", "/profit/dashboard", "/profit/proyeccion",
     "/profit/estado-resultados", "/profit/presupuesto",
     "/clientes", "/clientes/:id",

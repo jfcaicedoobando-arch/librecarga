@@ -46,6 +46,10 @@ export interface EmbarqueFormValues {
   agenteId: string | null;
   blMaster: string;
   blHouse: string;
+  /** Carta encomienda: agente aduanal (catálogo), buque y viaje. Opcionales. */
+  agenteAduanalId: string | null;
+  buque: string;
+  viaje: string;
   aeropuertoOrigen: string;
   aeropuertoDestino: string;
   aerolinea: string;
@@ -80,6 +84,7 @@ export const DEFAULT_EMBARQUE_VALUES: EmbarqueFormValues = {
 
   agente: "", agenteId: null, tipoServicio: "",
   contenedor: "", tipoContenedor: "", contenedores: [], blMaster: "", blHouse: "",
+  agenteAduanalId: null, buque: "", viaje: "",
   aeropuertoOrigen: "", aeropuertoDestino: "", aerolinea: "", mawb: "", hawb: "",
   ciudadOrigen: "", ciudadDestino: "", transportista: "", cartaPorte: "",
   // v13.410.0 — sin T/C "mágico" por defecto: se precarga del DOF al abrir el
@@ -133,6 +138,9 @@ function mapMaritimo(e: EmbarqueRow) {
     tipoContenedor: str(e.tipo_contenedor),
     blMaster: str(e.bl_master),
     blHouse: str(e.bl_house),
+    agenteAduanalId: e.agente_aduanal_id ?? null,
+    buque: str(e.buque),
+    viaje: str(e.viaje),
   };
 }
 

@@ -58,3 +58,11 @@
 - [ ] Fase 5: operación de Pricing
 - [x] Fase 6 (parte 1): recotizar por versión y costo cotizado vs real
 - [ ] Fase 6 (parte 2): motivos de pérdida, indicadores y carga Excel (sin aprobar)
+
+## Cartas encomienda (plan de Saretshaar, 30/12/2026)
+- [x] Base: catálogo de agentes aduanales, y agente aduanal, buque y viaje en el embarque (migración 0292 aplicada y registrada en los controles de historial).
+- [x] Catálogo "Agentes aduanales" en Costeo (alta, edición, desactivar).
+- [x] Formulario de embarque: agente aduanal + patente (paso 1), buque + viaje (paso 2).
+- [x] Carta encomienda en PDF (ONE, CMA CGM, Wan Hai, COSCO) con hoja membretada y firma privadas, y aviso de datos faltantes. Revisado en pantalla sin guardar datos; PDF de Wan Hai descargado con datos simulados.
+- [ ] Guardar un embarque real con agente aduanal, buque y viaje: no se probó para no modificar embarques de producción; espera a que Operaciones capture el primero.
+- [ ] `db:postcheck` y baseline de esquema: quedan para GitHub Actions / hlopezb (el entorno local no tiene dict_snowball).

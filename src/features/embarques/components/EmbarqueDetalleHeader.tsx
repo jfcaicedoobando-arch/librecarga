@@ -16,6 +16,7 @@ import { useEmbarqueEstadoActions } from "@/features/embarques/hooks/useEmbarque
 import type { EmbarqueRow } from "@/features/embarques/hooks";
 import { EstadoDivergenteHint } from "./header/EstadoDivergenteHint";
 import { SalidaPendienteAlert } from "./header/SalidaPendienteAlert";
+import { CartaEncomiendaButton } from "./header/CartaEncomiendaButton";
 import { Hint } from "@/components/shared/Hint";
 import { useState } from "react";
 import { ConfirmarFechaEntrega } from "./tracking/ConfirmarFechaEntrega";
@@ -144,6 +145,7 @@ export function EmbarqueDetalleHeader({
               tieneDeudaPendiente,
             }}
             cierre={{ cierreEsSiguiente, rolPuedeCerrar, cierrePuedeAvanzar, cierreMotivoBloqueo }}
+            extra={canEdit && <CartaEncomiendaButton embarque={embarque} />}
             acciones={{
               onAvanzarEstado: () => {
                 if (sinVerificar) return;

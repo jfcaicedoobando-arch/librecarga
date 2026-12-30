@@ -42,6 +42,7 @@ import {
   FileText,
   BookOpen,
   Clock,
+  Stamp,
 } from "lucide-react";
 import type { SidebarItem } from "@/components/layout/SidebarGroupBlock";
 
@@ -119,6 +120,7 @@ export const SIDEBAR_COSTEO_ITEMS: SidebarItem[] = [
   { title: "Solicitudes de pricing", url: "/costeo/tarifas", icon: Calculator },
   { title: "Rutas marítimas", url: "/costeo/rutas", icon: Route },
   { title: "Agentes", url: "/costeo/agentes", icon: Users },
+  { title: "Agentes aduanales", url: "/costeo/agentes-aduanales", icon: Stamp },
   { title: "Navieras (condiciones)", url: "/costeo/navieras", icon: Anchor },
   { title: "Tarifa demoras (venta)", url: "/costeo/demoras-venta", icon: Timer },
 ];

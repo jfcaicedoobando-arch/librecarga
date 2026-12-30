@@ -1,0 +1,2 @@
+# Decisiones técnicas Embarques
+- Carta encomienda: plantilla por código SCAC de `navieras` (ONEY/CMDU/WHLC/COSU) y reglas puras en `embarques/domain/cartaEncomienda.ts`; los textos legales viven sólo en `CartaEncomiendaDocument`. Hoja membretada y firma se leen del bucket privado `membretes` en `<organization_id>/carta-encomienda/` (lectura sólo roles operativos de esa organización), nunca como asset público ni en el bundle. `agentes_aduanales` es por organización y sólo se desactiva. Why: la firma del representante legal no debe quedar descargable ni cruzar de empresa.

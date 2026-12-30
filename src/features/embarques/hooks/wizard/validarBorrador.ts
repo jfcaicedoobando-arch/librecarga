@@ -21,7 +21,7 @@ const formulario = z.object({
   ciudadDestino: texto, transportista: texto, cartaPorte: texto, etd: texto, eta: texto,
   tipoCambioUSD: texto, tipoCambioEUR: texto, tarifaId: texto, cartaGarantia: z.boolean(),
   diasLibresDestino: texto, diasAlmacenaje: texto, seguro: z.boolean(), valorSeguroUsd: texto,
-  notas: texto,
+  notas: texto, agenteAduanalId: texto.nullable(), buque: texto, viaje: texto,
 });
 
 const concepto = z.object({
