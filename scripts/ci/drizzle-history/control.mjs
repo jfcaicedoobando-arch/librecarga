@@ -277,6 +277,7 @@ export const HISTORY = [
   { file: '0281_librepaq_cron_vault.sql', sha256: '5cb4e7e6cd100cd0b5301a1c1f5e5c8e3b95889a07a62d14bb1963ab8e2f415d', eligibleName: '20261230154810_replay_librepaq_cron_vault.sql' },
   { file: '0282_comprobacion_aplicacion_0281.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261230162153_replay_comprobacion_aplicacion_0281.sql' },
   { file: '0283_librepaq_cadencia.sql', sha256: '7994fe82d82dd970cd2793fce4f3b7e237af96a0198f8421705288ef7331c90d', eligibleName: '20261230201352_replay_librepaq_cadencia.sql' },
+  { file: '0284_comprobacion_aplicacion_0283.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261230203831_replay_comprobacion_aplicacion_0283.sql' },
   { file: '0285_mcp_lecturas.sql', sha256: '88a18345720ff8eceb052ba817894302798eec40d54183b0a2cce14f58986de3', eligibleName: '20261230204318_replay_mcp_lecturas.sql' },
   { file: '0286_mcp_excepciones.sql', sha256: 'b52c52a795e013743c63e0aaaa3b10300e357038370700116c2814ceffe0d192', eligibleName: '20261230204319_replay_mcp_excepciones.sql' },
   { file: '0287_mcp_finanzas.sql', sha256: 'd113643e667ac6e27bab29bbbe68774795bf3d3b1265fa906e658f5a95c7397a', eligibleName: '20261230204320_replay_mcp_finanzas.sql' },

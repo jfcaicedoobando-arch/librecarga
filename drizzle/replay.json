@@ -2258,6 +2258,14 @@
     "scope": "isolated-ci"
   },
   {
+    "file": "0284_comprobacion_aplicacion_0283.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0284_comprobacion_aplicacion_0283.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
     "file": "0285_mcp_lecturas.sql",
     "sha256": "88a18345720ff8eceb052ba817894302798eec40d54183b0a2cce14f58986de3",
     "replays": [
