@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 import path from "node:path";
 import { serve, url } from "../browser/apps.mjs";
 
-const rutas = { lc: [/^\/tesoreria\/cuentas$/, /^\/configuracion\/integraciones\/mcp$/], lp: [] };
+const rutas = { lc: [/^\/tesoreria\/conciliacion$/, /^\/compras\/buzon$/, /^\/facturacion\/[0-9a-f-]{36}$/, /^\/tesoreria\/cuentas$/, /^\/configuracion\/integraciones\/mcp$/], lp: [] };
 
 export async function abrirNavegador(ctx) {
   const app = await serve("lc");

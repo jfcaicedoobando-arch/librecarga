@@ -13,6 +13,7 @@ import { sembrar } from "./semilla.mjs";
 import { observadores } from "./integridad.mjs";
 import { conexion } from "./cliente.mjs";
 import { h1,h2,h3,preparar01 } from "./semilla01.mjs";
+import { solicitudes } from "./solicitudes.mjs";
 import { facturacion } from "./facturacion.mjs";
 import { excepciones, cruceCobro } from "./excepciones.mjs";
 import { comunes } from "./comunes.mjs";
@@ -67,7 +68,7 @@ async function probar(codigo, accion) {
   }
 }
 
-const obligatorios = codigo => (etapa >= "01" && /^H[12]-|^X01$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
+const obligatorios = codigo => (etapa >= "01" && /^H[123]-|^X0[12]$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
 try {
   await probar("R01", async () => previo(informe.versiones));
   await probar("R02", async () => informe.historial = await verificar());
@@ -84,6 +85,7 @@ try {
     await excepciones(ctx,principal);
     await facturacion(ctx,principal);
     await cruceCobro(ctx,principal);
+    await solicitudes(ctx,principal);
     await principal.revocar();
   }
   await probar("R03", async () => {

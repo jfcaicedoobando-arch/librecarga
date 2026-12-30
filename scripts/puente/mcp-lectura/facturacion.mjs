@@ -75,7 +75,7 @@ export async function facturacion(ctx,c) {
   const hoy = ctx.informe.dia;
   const ventas = { inicio:desplazar(hoy,-3), fin:desplazar(hoy,5),tipo:"venta",cliente };
   const embarque = (n,delta) => `INSERT INTO public.embarques(id,organization_id,expediente,cliente_id,cliente_nombre,modo,tipo,
-      estado,eta,tipo_cambio_usd) VALUES('${uid(n)}','${org}','EXP-${n}','${cliente}','PRUEBA','Marítimo','Importación',
+      estado,eta,tipo_cambio_usd) VALUES('${uid(n)}','${org}','ELLAB${n}','${cliente}','PRUEBA','Marítimo','Importación',
         'Confirmado','${desplazar(hoy,delta)}',NULL);`;
   const venta = (n,e,monto,moneda="MXN",estado="pendiente",proforma=null) =>
     `INSERT INTO public.conceptos_venta(id,embarque_id,organization_id,descripcion,cantidad,precio_unitario,total,
@@ -104,7 +104,7 @@ export async function facturacion(ctx,c) {
   });
   await caso("H2-09",async()=>{
     await foto(ctx,embarque(543,0)+`INSERT INTO public.proformas(id,numero,organization_id,embarque_id,cliente_id,cliente_nombre,
-      expediente,estado_proforma) VALUES('${uid(560)}','PR-560','${org}','${uid(543)}','${cliente}','PRUEBA','EXP-543','facturada');`+
+      expediente,estado_proforma) VALUES('${uid(560)}','PR-560','${org}','${uid(543)}','${cliente}','PRUEBA','ELLAB543','facturada');`+
       venta(554,543,250,"MXN","en_proforma",560));
     const x = await leer(ventas);
     assert(!x.filas.some(f=>f.id===uid(543)));
