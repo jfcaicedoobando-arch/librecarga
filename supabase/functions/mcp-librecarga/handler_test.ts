@@ -1,3 +1,4 @@
+import original from "./catalogo.fixture.json" with { type: "json" };
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { mcp, type Invoke } from "./handler.ts";
 import { base, cuenta, id, request, token } from "./handler.fixture.ts";
@@ -67,7 +68,7 @@ Deno.test("MCP descubre herramientas según alcance y valida cabeceras modernas"
   assertEquals(currentTools.ttlMs, 0);
   assertEquals(currentTools.cacheScope, "private");
   assertEquals(calls.filter((action) => action === "conectado").length, 2);
-  assertEquals(listed.length, 25);
+  assertEquals(listed.map((t: { name: string }) => t.name).sort(), [...original.lectura].sort());
   assert(
     listed.find(
       (t: { name: string; annotations: { readOnlyHint: boolean } }) =>

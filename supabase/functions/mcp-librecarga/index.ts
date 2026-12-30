@@ -1,3 +1,4 @@
+import { conCotejo } from "./cotejoServidor.ts";
 import { conArchivo } from "./ag19Archivo.ts";
 import { conAg19 } from "./ag19.ts";
 import { prepararWeb } from "./ag19Web.ts";
@@ -18,8 +19,8 @@ Deno.serve(wrapEdgeHandler("mcp-librecarga", async (req) => {
   if (!url || !key) return new Response(null, { status: 503 });
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const descargar = async (ruta: string) => (await db.storage.from("facturas").download(ruta)).data;
-  const canal = (invoke: Invoke) => conAg19(conArchivo(conRep(invoke, descargar), db), async (path) =>
-    (await db.storage.from("documentos").download(path)).data);
+  const canal = (invoke: Invoke) => conCotejo(conAg19(conArchivo(conRep(invoke, descargar), db), async (path) =>
+    (await db.storage.from("documentos").download(path)).data), db);
   const local = Deno.env.get("LC_MCP_LOCAL_ORIGIN") ?? "";
   if (local && !/^http:\/\/(localhost|lc\.localhost|127\.0\.0\.1)(:\d+)?$/.test(local)) {
     return new Response(null, { status: 503 });

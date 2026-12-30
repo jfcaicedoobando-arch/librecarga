@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocsFaltantesParaEstado } from "../useDocsFaltantesParaEstado";
 import { useResumenDocsDetalle } from "../useEmbarqueDetalleTabsData";
 
+const perfil = vi.hoisted(() => ({ effectiveRole: "coordinador_logistico" }));
+vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: () => perfil }));
 const consultar = vi.hoisted(() => vi.fn<(id: string, estado: string) => Promise<string[]>>());
 vi.mock("@/features/embarques/services/docsFaltantes", () => ({ fetchDocsFaltantesParaEstado: consultar }));
 vi.mock("../useCierreEmbarque", () => ({
@@ -18,9 +20,19 @@ function wrapper() {
   };
 }
 
-beforeEach(() => { consultar.mockReset(); });
+beforeEach(() => { consultar.mockReset(); perfil.effectiveRole = "coordinador_logistico"; });
 
 describe("verificación documental", () => {
+  it("no solicita ni da por verificados los documentos al consultar el margen como gerente visor", () => {
+    perfil.effectiveRole = "gerente_visor";
+    const embarque = { id: "emb-1", estado: "Por liquidar" } as Parameters<typeof useResumenDocsDetalle>[0];
+    const { result } = renderHook(() => useResumenDocsDetalle(embarque, embarque.estado, []), { wrapper: wrapper() });
+    expect(consultar).not.toHaveBeenCalled();
+    expect(result.current.sinVerificar?.estado).toBe("sin_permiso");
+    expect(result.current.pendientes.documentos).toBeUndefined();
+    expect(result.current.pendientes.cierre).toBeUndefined();
+  });
+
   it("distingue consulta pendiente, error y respuesta vacía luego de reintentar", async () => {
     let fallar!: (error: Error) => void;
     consultar.mockImplementationOnce(() => new Promise((_, reject) => { fallar = reject; }))

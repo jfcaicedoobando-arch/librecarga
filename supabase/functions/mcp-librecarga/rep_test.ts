@@ -1,3 +1,4 @@
+import catalogo from "./catalogo.fixture.json" with { type: "json" };
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { factura, fuente, nuevo, original, pago } from "../_shared/repSustitucion.fixture.ts";
 import { prepararSustitucion, revisionSustitucion } from "../_shared/documentoSustituto.ts";
@@ -68,7 +69,7 @@ Deno.test("catálogo MCP con permisos de consulta y preparación, sin acciones f
   assertEquals(todas.filter(t => t.annotations.openWorldHint).map(t => t.name), ["lc_archivar_xml_boveda", ver]);
   assert(!solo.some(x => x.name === preparar));
   assertEquals(todas.find(x => x.name === preparar)?.annotations.readOnlyHint, false);
-  assertEquals(todas.length, 38);
+  assertEquals(todas.map(t => t.name).sort(), [...catalogo.lectura, ...catalogo.preparacion].sort());
   assertEquals(toolCall(ver, { ...args, cuenta: orgHistorica }, true), null);
   assertEquals(toolCall(ver, { ...args, original: orgHistorica }, true), null);
   assertEquals(toolCall(ver, { ...args, organization_id: orgHistorica }, true), null);

@@ -69,6 +69,20 @@ describe("package script execution contracts", () => {
     }
   });
 
+  it("el límite local solo reduce los procesos de Vitest sin cambiar el plan", async () => {
+    const { fullPlan } = await import('./local.mjs');
+    const plan = n => fullPlan({edge:true,database:true,bridge:true},[{file:'src/a.ts'}],'/tmp/test',n);
+    const base = plan('6');
+    assert.ok(new Map(base).get('tests').includes('--maxWorkers=6'));
+    const limited = plan('2');
+    const tests = new Map(limited).get('tests');
+    const idx = tests.indexOf('--maxWorkers=2');
+    assert.ok(idx >= 0);
+    tests[idx] = '--maxWorkers=6';
+    assert.deepEqual(limited,base);
+    for (const n of ['', '0','7','2 --no-coverage']) assert.throws(()=>plan(n),/LC_CI_WORKERS/);
+  });
+
   it("recoge fallos independientes y bloquea sólo dependencias", async () => {
     const { execute } = await import('./local.mjs');
     const results=await execute([['tests',1],['coverage',2,'tests'],['casts',1],['build',2],['edge',null]],

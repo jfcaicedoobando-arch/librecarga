@@ -278,7 +278,11 @@ export const HISTORY = [
   { file: '0282_comprobacion_aplicacion_0281.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261230162153_replay_comprobacion_aplicacion_0281.sql' },
   { file: '0283_librepaq_cadencia.sql', sha256: '7994fe82d82dd970cd2793fce4f3b7e237af96a0198f8421705288ef7331c90d', eligibleName: '20261230201352_replay_librepaq_cadencia.sql' },
   { file: '0284_comprobacion_aplicacion_0283.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261230203831_replay_comprobacion_aplicacion_0283.sql' },
-  { file: '0285_librepaq_tandas.sql', sha256: 'a4d263c8995e1b32f9ab97e282dee440ae1b92c15c93e6541e1ef4c572014ba7', eligibleName: '20261230205456_replay_librepaq_tandas.sql' },
+  { file: '0285_mcp_lecturas.sql', sha256: '88a18345720ff8eceb052ba817894302798eec40d54183b0a2cce14f58986de3', eligibleName: '20261230204318_replay_mcp_lecturas.sql' },
+  { file: '0286_mcp_excepciones.sql', sha256: 'b52c52a795e013743c63e0aaaa3b10300e357038370700116c2814ceffe0d192', eligibleName: '20261230204319_replay_mcp_excepciones.sql' },
+  { file: '0287_mcp_finanzas.sql', sha256: 'd113643e667ac6e27bab29bbbe68774795bf3d3b1265fa906e658f5a95c7397a', eligibleName: '20261230204320_replay_mcp_finanzas.sql' },
+  { file: '0288_mcp_operaciones.sql', sha256: '779849709c6753b55009537b1f5e10c13f415d724c81b1699e54b4141e2b8359', eligibleName: '20261230204321_replay_mcp_operaciones.sql' },
+  { file: '0289_librepaq_tandas.sql', sha256: 'a4d263c8995e1b32f9ab97e282dee440ae1b92c15c93e6541e1ef4c572014ba7', eligibleName: '20261230210236_replay_librepaq_tandas.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

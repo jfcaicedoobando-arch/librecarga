@@ -1,3 +1,4 @@
+import catalogo from "../../../supabase/functions/mcp-librecarga/catalogo.fixture.json" with { type: "json" };
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import path from "node:path";
@@ -74,7 +75,13 @@ export async function conectar(key, port, actor, report, stops, fiscal = false) 
   await send("notifications/initialized",{});
   const listado=await send("tools/list",{});
   assert.ok(!listado.tools.some(t=>/timbrar|cancelar|autorizar/.test(t.name)));
+  if (lc && !report.legacy) {
+    const preparacion = listado.tools.map(t => t.name).sort();
+    assert.deepEqual(preparacion, [...catalogo.lectura,...catalogo.preparacion].sort());
+    report.catalogo = { preparacion };
+  }
   if (lc && fiscal) {
+    assert.equal(report.legacy, false, "Las validaciones fiscales requieren el catálogo vigente");
     const permiso=await call("lc","/rest/v1/rpc/mcp_permiso_rep",{
       method:"POST", token:actor.access_token, headers:{Connection:"close"},
       body:{p_org:fixture.org,p_acceso:r.data.id,p_habilitado:true},
@@ -82,7 +89,11 @@ export async function conectar(key, port, actor, report, stops, fiscal = false) 
     assert.equal(permiso.status,200,String(permiso.data?.message));
     assert.ok(permiso.data.accesos.includes(r.data.id));
     const opciones=await send("tools/list",{});
-    assert.equal(opciones.tools.filter(t=>t.annotations.destructiveHint).length,2);
+    const completo = opciones.tools.map(t => t.name).sort();
+    assert.deepEqual(completo, [...catalogo.lectura,...catalogo.preparacion,...catalogo.rep].sort());
+    assert.deepEqual(opciones.tools.filter(t=>t.annotations.destructiveHint).map(t=>t.name).sort(),
+      ["lc_cancelar_original_rep","lc_timbrar_sustituto_rep"]);
+    report.catalogo.completo = completo;
   }
   // La misma persona de prueba puede consumir dos consultas por preparación.
   // Dosificar el recorrido antes de enviar, sin repetir solicitudes ni alterar la cuota.
@@ -101,7 +112,7 @@ export async function conectar(key, port, actor, report, stops, fiscal = false) 
     const data = res.structuredContent;
     report.mcp.push({name, error:res.isError===true, fase:data?.fase, estado:data?.estadoPropuesta,
       puedePreparar:data?.puedePreparar, esperaRevision:data?.requiereRevisionHumana});
-    if(res.isError) throw Error(name+" "+res.content[0].text.slice(0,200));
+    if(res.isError) throw Object.assign(Error(name+" "+res.content[0].text.slice(0,200)), { code:data?.error });
     return data;
   };
 }

@@ -45,6 +45,13 @@ function command(file, [bin,...args], env) {
   });
 }
 
+// Un laboratorio compartido puede reducir el paralelismo sin cambiar la selección
+// de archivos, los límites de tiempo, los umbrales ni el plan remoto.
+function maxWorkers(limit, configured) {
+  if (configured !== undefined && !/^[1-6]$/.test(configured)) throw Error('LC_CI_WORKERS debe estar entre 1 y 6.');
+  return '--maxWorkers=' + Math.min(limit, Number(configured ?? limit));
+}
+
 function fastPlan(c) {
   const files=c.paths.filter(p=>existsSync(p) && /\.[cm]?[jt]sx?$/.test(p));
   const all = files.length>100 || c.paths.some(p=>!existsSync(p)||!p.startsWith('src/'));
@@ -55,13 +62,13 @@ function fastPlan(c) {
   ];
   if (!all && files.length) tasks[0][1]=[node,'node_modules/eslint/bin/eslint.js','--max-warnings=0','--',...files];
   const tests = all ? [['run']] : quickTests(c.paths);
-  for (const args of tests) tasks.push(['tests',[node,'node_modules/vitest/vitest.mjs',...args,'--maxWorkers=4']]);
+  for (const args of tests) tasks.push(['tests',[node,'node_modules/vitest/vitest.mjs',...args,maxWorkers(4,process.env.LC_CI_WORKERS)]]);
   if (c.edge) tasks.push(['edge',['bash','scripts/check-edge-entrypoints.sh']]);
   if (c.database) for(const n of schema) tasks.push([n,audit(n)]);
   return tasks;
 }
 
-export function fullPlan(c, files, dir) {
+export function fullPlan(c, files, dir, workers = process.env.LC_CI_WORKERS) {
   const lc = files.length ? ['--coverage','--coverage.reporter=lcovonly','--coverage.reportsDirectory='+dir,
     ...['lines','functions','statements','branches'].map(k=>'--coverage.thresholds.'+k+'=0'),
     ...files.map(x=>'--coverage.include='+x.file)] : [];
@@ -79,7 +86,7 @@ export function fullPlan(c, files, dir) {
     ...['no-env','soft-delete','sonner'].map(n=>[n,audit(n)]),
     ['secrets',['gitleaks','git','--redact','--log-opts='+c.base+'..'+c.head,'.']],
     ['snapshot',['python3','-B','-c',snapshot,c.base,c.head]],
-    ['tests',[node,'node_modules/vitest/vitest.mjs','run','--maxWorkers=6',...lc]],
+    ['tests',[node,'node_modules/vitest/vitest.mjs','run',maxWorkers(6,workers),...lc]],
     ['coverage',files.length ? 'verify' : null,'tests'],
     ['pdf',['bun','run','test:pdf']],
     ['build',['bash','-ec','bun run build --manifest && bash scripts/check-bundle-size.sh && node scripts/check-login-bundle-size.mjs && bash scripts/check-sourcemaps.sh']],

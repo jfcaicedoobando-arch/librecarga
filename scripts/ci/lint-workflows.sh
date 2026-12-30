@@ -12,8 +12,13 @@ expected_sha256="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d
 # Ambos caminos deben pasar la misma verificación antes de extraer el binario.
 asset_id=384924896
 download=(curl --retry 1 --retry-all-errors --connect-timeout 10 --max-time 30 -sSfL -o "$temp/$archive")
-"${download[@]}" "$base/$archive" || \
-  "${download[@]}" -H 'Accept: application/octet-stream' "https://api.github.com/repos/rhysd/actionlint/releases/assets/$asset_id"
+# En laboratorios sin salida se valida el mismo archivo precargado con la misma huella.
+if [[ -n "${LC_ACTIONLINT_ARCHIVE:-}" ]]; then
+  cp -- "$LC_ACTIONLINT_ARCHIVE" "$temp/$archive"
+else
+  "${download[@]}" "$base/$archive" || \
+    "${download[@]}" -H 'Accept: application/octet-stream' "https://api.github.com/repos/rhysd/actionlint/releases/assets/$asset_id"
+fi
 printf '%s  %s\n' "$expected_sha256" "$temp/$archive" | sha256sum --check -
 tar -xzf "$temp/$archive" -C "$temp" actionlint
 "$temp/actionlint" -color

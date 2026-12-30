@@ -2,9 +2,14 @@
 
 ## Sin publicar
 
-## [13.824.172] - 2026-12-30
+## [13.824.173] - 2026-12-30
 
 - **LibrePaq.** La sincronización distribuye los 60 avisos por minuto en tres tandas de hasta 20. Cada tanda deja espacio para consultar el estado de la integración y comprobar los documentos.
+
+## [13.824.172] - 2026-12-30
+
+- **Asistentes de IA y MCP.** Cada empresa puede autorizar por conexión nueve consultas sobre excepciones bancarias, facturación, solicitudes, cartera, cotejo con LibrePaq, simulación de remesas, alertas de embarques, margen y seguimiento comercial. Las consultas respetan los permisos del titular.
+- **Embarques.** La pantalla de margen evita solicitar la verificación documental a perfiles sin ese permiso.
 
 ## [13.824.171] - 2026-12-30
 

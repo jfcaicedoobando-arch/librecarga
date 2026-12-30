@@ -13,6 +13,9 @@ if (namespace !== undefined && !/^replay-[0-9a-f]{32}$/.test(namespace)) {
 export const net = namespace ? namespace + "-interno" : "pc-puente-interno";
 const label = "dev.librecarga.puente-contable";
 const scope = namespace || "local-v1";
+const owner = process.env.PUENTE_LAB_ID;
+if (owner && !/^[a-f0-9]{32}$/.test(owner)) throw Error("Identificador de laboratorio inválido");
+const etiqueta = owner ? ["--label", "dev.librecarga.laboratorio=" + owner] : [];
 export const containerName = (key, svc) => (namespace || "pc") + "-" + key + "-" + svc;
 export function docker(args, opts = {}) {
   const r = spawnSync("docker", args, { encoding: "utf8", input: opts.input, maxBuffer: 128 * 1024 * 1024, windowsHide: true });
@@ -32,7 +35,7 @@ export function assertLocalDocker() {
   }
 }
 export function ensureNet() {
-  if (inspect("network", net, "{{.Name}}").status) docker(["network", "create", "--internal", "--label", label + "=" + scope, net]);
+  if (inspect("network", net, "{{.Name}}").status) docker(["network", "create", "--internal", "--label", label + "=" + scope, ...etiqueta, net]);
   if (inspect("network", net, '{{.Internal}} {{index .Labels "' + label + '"}}').stdout.trim() !== "true " + scope) {
     throw new Error("La red existente no es la red interna de pruebas.");
   }
@@ -41,12 +44,13 @@ export function service(key, svc, env, args = [], cmd = []) {
   const name = containerName(key, svc);
   const existing = inspect("container", name, '{{index .Config.Labels "' + label + '"}} {{.State.Running}}');
   if (!existing.status) {
+    if (owner) throw Error("Se requiere un servicio nuevo: " + name);
     if (!existing.stdout.startsWith(scope + " ")) throw new Error("Nombre ocupado por un contenedor ajeno " + name);
     if (!existing.stdout.trim().endsWith(" true")) docker(["start", name]);
     return;
   }
   const envArgs = Object.entries(env).flatMap(([k, v]) => ["--env", k + "=" + v]);
-  docker(["run", "-d", "--pull=never", "--name", name, "--label", label + "=" + scope, "--network", net, ...args, ...envArgs, images[svc], ...cmd]);
+  docker(["run", "-d", "--pull=never", "--name", name, "--label", label + "=" + scope, ...etiqueta, "--network", net, ...args, ...envArgs, images[svc], ...cmd]);
 }
 export function waitUntil(check, label, attempts = 120) {
   return (async () => {
