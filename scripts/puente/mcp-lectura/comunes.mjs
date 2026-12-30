@@ -41,7 +41,7 @@ export async function comunes(ctx) {
     const captura = await verificarPermiso(ctx, modular);
     assert.deepEqual(await nombres(modular), [cuentas]);
     await restringido.revocar();
-    return { captura, permitida: "A", denegadas: ["B", "operador"], bajaInmediata: true };
+    return { captura, permitida: "A", denegadas: ["B", "coordinador_logistico"], bajaInmediata: true };
   });
   await caso("B03", async () => {
     const t = await modular.listar();

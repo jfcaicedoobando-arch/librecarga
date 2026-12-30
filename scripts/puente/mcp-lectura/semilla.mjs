@@ -28,7 +28,7 @@ export async function sembrar(ctx) {
   for (const key of ["lc","lp"]) await createFixtures(key);
   ctx.admin = await persona("lc-admin", "admin_org");
   ctx.otra = await persona("lc-admin-b", "admin_org", "B");
-  ctx.operador = await persona("qa-operador", "operador");
+  ctx.operador = await persona("qa-operador", "coordinador_logistico");
   ctx.propietario = await login("lp", "lp-owner");
   for (const [empresa, destino, banco, ultimos] of [[org,company,cuentaA,"0141"],[otherOrg,otherCompany,cuentaB,"0252"]]) {
     sql("lc", `BEGIN;
