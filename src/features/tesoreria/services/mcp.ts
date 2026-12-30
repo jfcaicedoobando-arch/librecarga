@@ -1,4 +1,7 @@
 import { numeroVinculos } from "../domain/acuseMcp";
+import {
+  acuseConsolidacionValido, coincideConsolidacion, consolidacionMcp, datosAcuseConsolidacion, type confirmarConsolidacion,
+} from "../domain/consolidacionMcp";
 import { datosLote } from "./revisionLote";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -28,7 +31,11 @@ const acceso = z.object({
 const conexiones = z.object({ empresa: z.string(), rfc: z.string(), accesos: z.array(acceso) });
 const credencial = z.object({ id, token: z.string().regex(/^lc_mcp_[a-f0-9]{64}$/), vence: z.string() });
 const bandeja = z.object({
-  solicitudes: z.array(z.object({ id, accion: accion.or(z.enum(["corregir_lote", "pago_historico", "traspaso_historico", "factura_proveedor", "reasignar"])), factura: id.nullish(), linea: id.nullish(), fecha: z.string(), estado: z.string(), creada: z.string(), cuenta: id, alias: z.string() })),
+  solicitudes: z.array(z.object({
+    id, accion: accion.or(z.enum(["corregir_lote", "pago_historico", "traspaso_historico",
+      "factura_proveedor", "reasignar", "consolidacion_embarques"])),
+    factura: id.nullish(), linea: id.nullish(), fecha: z.string(), estado: z.string(), creada: z.string(), cuenta: id, alias: z.string(),
+  })),
 });
 const documentos = z.array(z.object({
   tipo: z.literal("pago").optional(), interno: z.string().nullish(), expediente: z.string().nullish(),
@@ -61,7 +68,7 @@ const partidaMcp = z.object({
 export type PartidaMcp = z.infer<typeof partidaMcp>;
 const detalle = z.object({
   id, version: z.string(), vence: z.string(), creada: z.string(), autor: id,
-  resumen: z.union([datosLote.extend({ accion: z.literal("corregir_lote"), motivo: z.string() }), z.object({
+  resumen: z.union([consolidacionMcp, datosLote.extend({ accion: z.literal("corregir_lote"), motivo: z.string() }), z.object({
     empresa: z.string(), accion, cuenta: id, banco: z.string(), ultimos: z.string(),
     fecha: z.string(), linea: id, referencia: z.string(), importe: z.number(), moneda: z.string(),
     destino: id.nullable(), documento: z.string().nullable(), tercero: z.string().nullable(),
@@ -74,7 +81,7 @@ const detalle = z.object({
     ...avisoMcp,
     partidas: z.array(partidaMcp).optional(),
   })]),
-  acuse: acuse.nullable(),
+  acuse: acuse.extend(datosAcuseConsolidacion.shape).or(acuse).nullable(),
   puente: z.object({ estado: z.string(), pausa: z.boolean(), entrega: z.string().nullable(), poliza: z.string().nullable() }),
 });
 export type DetalleMcp = z.infer<typeof detalle>;
@@ -83,6 +90,7 @@ export type SesionAccesoMcp = { org: string; persona: string };
 export type SesionMcp = SesionAccesoMcp & { cuenta: string };
 export type DecisionMcp = { id: string; version: string; motivo: string; accion: "aprobar" | "rechazar" | "devolver";
   revisionConfirmada?: true; paresConfirmados?: { linea: string; movimiento: string }[];
+  consolidacionConfirmada?: ReturnType<typeof confirmarConsolidacion>;
 };
 
 export class ErrorMcp extends Error {}
@@ -115,6 +123,7 @@ export async function leerBandeja(s: SesionMcp) {
 }
 function acuseIncompleto({ resumen, acuse }: DetalleMcp) {
   if (acuse?.estado !== "registrada") return false;
+  if (resumen.accion === "consolidacion_embarques") return !acuseConsolidacionValido(resumen, acuse);
   if (resumen.accion === "clasificar") return !acuse.revision;
   return resumen.accion === "vinculos_individuales" && !numeroVinculos({ resumen, acuse });
 }
@@ -140,7 +149,9 @@ export async function leerPropuesta(s: SesionMcp, solicitud: string) {
 export async function decidirPropuesta(s: SesionMcp, decision: DecisionMcp) {
   const { accion, ...args } = decision;
   const confirmada = comprobar(s, args.id, await rpc(s, accion, args), args.version);
-  if (!confirmada.acuse) {
+  if (!confirmada.acuse || (decision.consolidacionConfirmada &&
+      (confirmada.resumen.accion !== "consolidacion_embarques" || confirmada.acuse.estado !== "registrada" ||
+       !coincideConsolidacion(confirmada.resumen, decision.consolidacionConfirmada)))) {
     throw new Error("Actualiza la propuesta para comprobar el acuse.");
   }
   return confirmada;

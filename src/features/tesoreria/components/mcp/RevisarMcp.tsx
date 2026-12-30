@@ -12,6 +12,8 @@ import { useDetalleMcp } from "../../hooks/useSolicitudesMcp";
 import { ErrorMcp, type DetalleMcp, type SesionMcp } from "../../services/mcp";
 import { CompararVinculos, Documentos, type RevisionPares } from "./CompararVinculos";
 import { faltaExpediente, numeroVinculos } from "../../domain/acuseMcp";
+import { AcuseConsolidacion, CompararEmbarques } from "./CompararEmbarques";
+import { DecisionConsolidacion } from "./DecisionConsolidacion";
 
 const acciones = {
   corregir_lote: "Corregir importe del lote",
@@ -25,7 +27,7 @@ const acciones = {
 };
 
 function Clasificacion({ resumen: r }: Pick<DetalleMcp, "resumen">) {
-  if (r.accion === "corregir_lote" || r.accion === "vinculos_individuales") return null;
+  if (r.accion === "corregir_lote" || r.accion === "vinculos_individuales" || r.accion === "consolidacion_embarques") return null;
   return <>
     <p>Clasificación actual · {r.naturaleza} · {r.soporte}</p>
     {r.accion === "clasificar" && <>
@@ -36,8 +38,11 @@ function Clasificacion({ resumen: r }: Pick<DetalleMcp, "resumen">) {
   </>;
 }
 
+const etiquetaDestino = (accion: string) => accion === "vincular" ? "Movimiento" : "Factura";
+
 function Resumen({ propuesta, revision }: { propuesta: DetalleMcp; revision?: RevisionPares }) {
   const { resumen: r } = propuesta;
+  if (r.accion === "consolidacion_embarques") return <CompararEmbarques resumen={r} pausada={propuesta.puente.pausa} />;
   if (r.accion === "corregir_lote") return (
     <div className="space-y-2">
       <ResumenLote vista={r} />
@@ -52,7 +57,7 @@ function Resumen({ propuesta, revision }: { propuesta: DetalleMcp; revision?: Re
       {!["vinculos", "vinculos_individuales"].includes(r.accion) && <p>Referencia bancaria · {r.referencia || "Sin referencia"} · Evidencia {r.linea}</p>}
       {r.partidas && <CompararVinculos resumen={r} revision={revision} cerrado={!!propuesta.acuse?.vinculos?.length} />}
       <Clasificacion resumen={r} />
-      {r.destino && <p>{r.accion === "vincular" ? "Movimiento" : "Factura"} · {r.documento} {r.tercero} · {r.destino}</p>}
+      {r.destino && <p>{etiquetaDestino(r.accion)} · {r.documento} {r.tercero} · {r.destino}</p>}
       {r.forma && <p>Forma de pago · {r.forma} {r.forma === "03" && "Transferencia"} · Tipo de cambio {r.tipoCambio}</p>}
       <p>Saldo del auxiliar · {importe(r.saldo)} → {importe(r.saldoFinal)}</p>
       {r.cartera !== null && r.carteraFinal !== null && <p>Saldo de factura · {importe(r.cartera)} → {importe(r.carteraFinal)}</p>}
@@ -75,6 +80,8 @@ function EstadoPuente({ puente }: Pick<DetalleMcp, "puente">) {
 function Acuse({ propuesta }: { propuesta: DetalleMcp }) {
   const { acuse: a, puente } = propuesta;
   if (!a) return null;
+  if (propuesta.resumen.accion === "consolidacion_embarques")
+    return <AcuseConsolidacion resumen={propuesta.resumen} acuse={a} />;
   const total = numeroVinculos(propuesta);
   return (
     <div role="status" className="space-y-1 break-words rounded-md bg-muted p-3">
@@ -149,8 +156,9 @@ export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
   const { consulta, decidir, decidirUnaVez, comprobar } = detalle;
   const [motivo, escribir] = useState("");
   const [revisada, revisar] = useState(false);
+  const [intento, reiniciarConsolidacion] = useState(0);
   const { revision, pendientes, confirmacion, reiniciar } = useRevisionPares(detalle);
-  const actualizar = () => { revisar(false); reiniciar(); escribir(""); void comprobar(); };
+  const actualizar = () => { revisar(false); reiniciar(); reiniciarConsolidacion(n => n + 1); escribir(""); void comprobar(); };
   if (consulta.isError && !consulta.data?.acuse) return <>
     <p role="alert" className="text-body-sm text-destructive">No se puede consultar la propuesta. Verifica empresa, cuenta, permisos y vigencia del enlace.</p>
     <Button type="button" variant="outline" disabled={consulta.isFetching} onClick={actualizar}>Actualizar y comprobar acuse</Button>
@@ -168,6 +176,8 @@ export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
           <p>{decidir.error instanceof ErrorMcp ? decidir.error.message : "Actualiza para recuperar el acuse."}</p>
           <p>Decisión suspendida. Consulta el resultado antes de iniciar otra revisión.</p>
         </div>
+      ) : r.accion === "consolidacion_embarques" ? (
+        <DecisionConsolidacion key={r.revision + intento} resumen={r} propuesta={propuesta} detalle={detalle} />
       ) : (
         <div className="lc-editor space-y-3">
           <p>Vence {formatFechaHora(propuesta.vence)}. Esta acción sólo registra una operación ya realizada. No ordena transferencias.</p>
@@ -182,7 +192,7 @@ export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
           <div className="flex flex-wrap gap-2">
             <Button type="button" disabled={bloqueada || !revisada || pendientes || faltaExpediente(r)} onClick={() =>
               decidirUnaVez({ accion: "aprobar", id, version: propuesta.version, motivo, ...confirmacion })}>
-              {acciones[propuesta.resumen.accion]}
+              {acciones[r.accion]}
             </Button>
             <Button type="button" variant="outline" disabled={bloqueada} onClick={() =>
               decidirUnaVez({ accion: "rechazar", id, version: propuesta.version, motivo })}>Rechazar</Button>

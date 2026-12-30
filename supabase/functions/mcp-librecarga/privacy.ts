@@ -1,5 +1,6 @@
 import { escalares, lecturaProveedor, select } from "./campos.ts";
 import { salidaTraspaso } from "./traspaso.ts";
+import { salidaConsolidacion } from "./consolidacion.ts";
 type Data = Record<string, unknown>;
 
 const proposalFields = [
@@ -72,7 +73,7 @@ function lecturaEspecial(name: unknown, data: Data) {
     (name === "lc_estado" && ["clasificar", "vinculos_individuales"].includes(String(select(data.resumen, ["accion"]).accion)))) {
     return propuestaSegura(data);
   }
-  return salidaTraspaso(name, data) ?? lecturaProveedor(name, data);
+  return salidaConsolidacion(name, data) ?? salidaTraspaso(name, data) ?? lecturaProveedor(name, data);
 }
 
 export function salidaHerramienta(name: unknown, data: Data, oauth: boolean): Data {

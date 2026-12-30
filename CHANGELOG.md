@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.164] - 2026-12-29
+
+- **Embarques.** Los expedientes consolidados se enlazan entre sí. El origen cancelado por duplicidad queda en el historial y se excluye de las estadísticas operativas y la rentabilidad por embarque.
+- **Tesorería y MCP.** Puedes comparar el pago, la compra y los documentos de dos expedientes cerrados. Una sola propuesta reúne la corrección completa. Solo un administrador de la empresa puede aprobarla en LibreCarga tras revisar el soporte, los importes y el destino.
+
 ## [13.824.163] - 2026-12-29
 
 - **Facturación.** El seguimiento de un REP muestra primero el estado y el acuse. Durante la espera normal se explica la revisión automática cada 30 minutos. Puedes cerrar y volver al mismo cobro sin repetir la solicitud.

@@ -1,8 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
+import { queryKeys } from "@/lib/query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { consultaTesoreria, tesoreria } from "../queryKeys";
 import { decidirPropuesta, leerBandeja, leerConexiones, leerPropuesta, type DecisionMcp, type DetalleMcp, type SesionMcp, type SesionAccesoMcp } from "../services/mcp";
+
+function lecturasConsolidacion(org: string, r?: DetalleMcp["resumen"]) {
+  if (r?.accion !== "consolidacion_embarques") return [];
+  const { embarques } = queryKeys;
+  return [
+    embarques.all, queryKeys.cxp.all, queryKeys.compras.all, queryKeys.proveedorFacturas.all,
+    queryKeys.pagosProveedor.all, queryKeys.conceptosCosto.all, queryKeys.cotizaciones.all,
+    queryKeys.operaciones.stats(org), queryKeys.reportes.all, queryKeys.dashboard.stats,
+    queryKeys.dashboardEjecutivo.all, queryKeys.profit.all, queryKeys.presupuesto.all, queryKeys.direccion.all,
+    ...[r.origen, r.destino].flatMap(id => [
+      embarques.single(id), embarques.documentos(id), embarques.conceptosCosto(id), embarques.conceptosVenta(id),
+    ]),
+  ];
+}
 
 export function useConexionesMcp(sesion: SesionAccesoMcp) {
   return useQuery({
@@ -88,21 +103,24 @@ export function useDetalleMcp(s: SesionMcp, id: string) {
       decidir.reset();
     }
   }
+  const resumen = consulta.data?.resumen;
   const actualizar = useCallback(async () => {
     const sesion = captureAuthDataScope();
     estado("actualizando");
     try {
-      await client.invalidateQueries({
+      const lecturas = lecturasConsolidacion(s.org, resumen);
+      await Promise.all([client.invalidateQueries({
         queryKey: tesoreria.all,
         // El detalle ya contiene el acuse validado. No volver a consultarlo
         // ni sustituirlo por un error de una lectura secundaria.
         predicate: q => q.queryKey[1] !== "mcp" || q.queryKey[5] === "bandeja",
-      }, { throwOnError: true });
+      }, { throwOnError: true }), ...lecturas.map(key =>
+        client.invalidateQueries({ queryKey: key }, { throwOnError: true }))]);
       if (sesion.isCurrent()) estado("listas");
     } catch {
       if (sesion.isCurrent()) estado("incompletas");
     }
-  }, [client]);
+  }, [client, resumen, s.org]);
   const acuse = consulta.data?.acuse;
   useEffect(() => {
     if (!acuse || actualizado.current === acuse.solicitud) return;
