@@ -32,6 +32,10 @@ const eventos = z.object({
   filas: z.array(origen), destino: z.array(recibido).optional(),
 });
 
+function faltaAcuse(f: z.infer<typeof origen>) {
+  return !f.polizaAcusada && !["pending","blocked","approved","rejected","linked","superseded"].includes(f.cola);
+}
+
 function reporteEventos(r: unknown) {
   const { destino, ...datos } = eventos.parse(r);
   const filas = datos.filas.map(f => {
@@ -40,7 +44,7 @@ function reporteEventos(r: unknown) {
     return {
       ...f, versionesDestino: opciones?.map(x => x.version) ?? null,
       recepcion: !destino ? "sin_acceso" : match ? "recibido" : "sin_confirmacion",
-      acuseFaltante: match ? !f.polizaAcusada && !["pending","blocked","approved","rejected","linked","superseded"].includes(f.cola) : null,
+      acuseFaltante: match ? faltaAcuse(f) : null,
       estadoDestino: match?.status ?? null, polizaDestino: match?.journalId ?? null,
       tcDestino: match?.rate ?? null, fechaDestino: match?.effectiveDate ?? null,
     };

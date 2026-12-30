@@ -73,6 +73,13 @@ const detalle = avance.omit({documents:true}).extend({
   nextCursor:z.string().nullable(), lines:z.array(enLibro),
 });
 type Control = z.infer<typeof avance>;
+function verificarDetalle(r: z.infer<typeof detalle>, control: Control, banco: unknown, d: Control["documents"][number]) {
+  if (r.company!==control.company || r.bankId!==banco || r.statementId!==d.statementId ||
+      r.version!==d.version || r.support!==d.support || JSON.stringify(r.book)!==JSON.stringify(control.book)) {
+    throw Error("MCP_VERSION");
+  }
+}
+
 async function bancos(leer: Leer, p: Args, control: Control, fuentes: unknown) {
   const originales = z.object({documentos:z.array(z.object({statementId:z.uuid(),version:cantidad,huella:z.string()}))}).parse(fuentes);
   const documentos = [];
@@ -87,10 +94,7 @@ async function bancos(leer: Leer, p: Args, control: Control, fuentes: unknown) {
         const args: Args = {year:p.year,book:p.book,bookId:p.bookId,statementId:d.statementId,version:d.version,
           cursor:cursor ?? undefined};
         const r = detalle.parse(await leer("lp_conciliacion_libro",args));
-        if (r.company!==control.company || r.bankId!==p.bankId || r.statementId!==d.statementId ||
-            r.version!==d.version || r.support!==d.support || JSON.stringify(r.book)!==JSON.stringify(control.book)) {
-          throw Error("MCP_VERSION");
-        }
+        verificarDetalle(r,control,p.bankId,d);
         lines.push(...r.lines);
         cursor=r.nextCursor;
       } while (cursor);
