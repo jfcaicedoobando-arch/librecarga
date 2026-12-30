@@ -43,6 +43,13 @@ export function replay(key) {
   const lpBase = () => execFileSync("git",["ls-tree","-r","--name-only",baseRefs.lp,"supabase/migrations"],{cwd:paq,encoding:"utf8"}).trim().split(/\r?\n/);
   const files = key === "lc" ? orderedLc() : baseOnly ? lpBase() : fs.readdirSync(path.join(paq,"supabase/migrations")).filter(n=>n.endsWith(".sql")).sort().map(n=>"supabase/migrations/"+n);
   if (key === "lp") history.checkVersions(files);
+  if (process.argv.includes("--before-mcp-investigation")) {
+    const boundary = files.indexOf("supabase/migrations/20261230000111_lp_mcp_corte.sql");
+    if (key !== "lp" || baseOnly || boundary < 242 || !files[241]?.endsWith("/20261230000103_lp_rep_documental.sql")) {
+      throw Error("La actualización MCP necesita el límite anterior a 111 de LibrePaq");
+    }
+    files.splice(boundary);
+  }
   if (key === "lc") {
     sql(key, "CREATE EXTENSION IF NOT EXISTS pg_cron; CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions; CREATE EXTENSION IF NOT EXISTS pgmq;");
     // El squash incluye GRANTs individuales y sus migraciones posteriores validan
