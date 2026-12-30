@@ -64,10 +64,10 @@ function cliente(write = true, oauth = false, origen: object = datos, xml = fuen
 Deno.test("catálogo MCP con permisos de consulta y preparación, sin acciones fiscales", () => {
   const solo = listTools(false), todas = listTools(true);
   for (const name of [ver, estado]) assert(solo.find(x => x.name === name)?.annotations.readOnlyHint);
-  assertEquals(todas.filter(t => t.annotations.openWorldHint).map(t => t.name), [ver]);
+  assertEquals(todas.filter(t => t.annotations.openWorldHint).map(t => t.name), ["lc_archivar_xml_boveda", ver]);
   assert(!solo.some(x => x.name === preparar));
   assertEquals(todas.find(x => x.name === preparar)?.annotations.readOnlyHint, false);
-  assertEquals(todas.length, 34);
+  assertEquals(todas.length, 38);
   assertEquals(toolCall(ver, { ...args, cuenta: orgHistorica }, true), null);
   assertEquals(toolCall(ver, { ...args, original: orgHistorica }, true), null);
   assertEquals(toolCall(ver, { ...args, organization_id: orgHistorica }, true), null);

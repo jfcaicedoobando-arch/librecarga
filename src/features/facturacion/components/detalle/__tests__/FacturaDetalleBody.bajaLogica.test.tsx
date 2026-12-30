@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { FacturaDetalle } from "../../../types/detalle";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("@/features/facturacion/hooks", () => ({ usePagosFactura: () => ({ data: [{ id: "p1" }] }) }));
 vi.mock("@/features/facturacion/hooks/useNotasCreditoDeFactura", () => ({ useNotasCreditoDeFactura: () => ({ data: [{ id: "nc1" }] }) }));
@@ -22,6 +23,19 @@ function body(deleted_at?: string | null, canEdit = true) {
 }
 
 describe("tabs del detalle histórico", () => {
+  it("presenta el cotejo de una venta del ERP anterior sin permitir editar el pago", () => {
+    const factura: Partial<FacturaDetalle> = {
+      id: "migrada", organization_id: "o1", cliente_id: "c1", numero: "937", estado: "Pagada", deleted_at: null,
+      total: 5450, moneda: "USD", fecha_emision: "2026-06-19", uuid_fiscal: null,
+      externo: { editable: true, revision: "qa", hoy: "2026-08-04", documentos: [] },
+    };
+    render(<QueryClientProvider client={new QueryClient()}>
+      <FacturaDetalleBody factura={factura as FacturaDetalle} canEdit puedeEditarBorrador={false}
+        conceptosVivos={[]} onRegistrarPago={vi.fn()} saldo={0} />
+    </QueryClientProvider>);
+    expect(screen.getAllByText("Cotejar XML original").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Modificar pago")).toBeNull();
+  });
   it.each(["2026-10-10T10:00:00Z", undefined])("baja/desconocida %s mantiene contenido sin habilitar NC ni pagos", (deleted_at) => {
     render(body(deleted_at));
     expect(screen.queryByRole("button")).toBeNull();

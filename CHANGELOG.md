@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.166] - 2026-12-29
+
+- **Tesorería y Facturación.** Se pueden comparar originales del ERP anterior y revisar un depósito de agosto de Elogistix con varias facturas o un apunte ignorado. MCP prepara la propuesta y muestra el efecto en el saldo. La decisión y el aviso del ordenante permanecen en LibreCarga.
+- **Conciliación.** Se muestran primero los apuntes del día y se puede consultar el motivo de exclusión sin buscar en otra lista.
+
 ## [13.824.165] - 2026-12-29
 
 - **Embarques.** Los expedientes consolidados se enlazan entre sí. El origen cancelado por duplicidad queda en el historial y se excluye de las estadísticas operativas y la rentabilidad por embarque.

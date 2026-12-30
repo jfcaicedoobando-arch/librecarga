@@ -26,10 +26,10 @@ export async function bitacoraImportarMovimientos(
   });
 }
 
-export async function bitacoraDesconciliarMovimiento(movId: string): Promise<void> {
+export async function bitacoraDesconciliarMovimiento(movId: string, reactivar = false): Promise<void> {
   await registrarActividad({
     modulo: "tesoreria",
-    accion: "Desconcilió movimiento bancario",
+    accion: reactivar ? "Reactivó movimiento bancario" : "Desconcilió movimiento bancario",
     entidadId: movId,
   });
 }

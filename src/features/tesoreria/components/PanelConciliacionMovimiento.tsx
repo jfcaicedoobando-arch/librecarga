@@ -40,6 +40,8 @@ function puedeEliminar(m: MovimientoBBVA, permiso: boolean) {
   return permiso && esMovimientoManual(m) && m.estado_conciliacion !== "Conciliado";
 }
 
+const ignorado = (m: MovimientoBBVA | null) => m?.estado_conciliacion === "Ignorado";
+
 export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, moneda = "MXN" }: Props) {
   const { canCapturarMovimientoBancario: puedeCapturar } = usePermissions();
   const { cargoDirecto, mostrarCandidatos, alternar, consulta } = useRevisionPago(movimiento, vinculo);
@@ -47,7 +49,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
   const { candidatos, truncado } = desempacarSugerencias(sugerencias);
   const conciliar = useConciliarPago();
   const ignorar = useIgnorarMovimiento();
-  const desconciliar = useDesconciliar();
+  const desconciliar = useDesconciliar(ignorado(movimiento));
   const eliminar = useEliminarMovimientoManual();
   const [openIgnorar, setOpenIgnorar] = useState(false);
   const [openEliminar, setOpenEliminar] = useState(false);

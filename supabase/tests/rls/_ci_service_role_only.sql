@@ -25,6 +25,8 @@
 DROP TABLE IF EXISTS pg_temp._ci_service_role_only;
 CREATE TEMP TABLE _ci_service_role_only (fn text);
 INSERT INTO _ci_service_role_only (fn) VALUES
+  -- AG19. Las rutas y los XML se resuelven en la función Edge.
+  ('public.ag19_preparar_web(uuid, uuid, jsonb, jsonb)'),
   -- 0262. El trigger del catálogo USD conserva su cierre tras los privilegios del laboratorio.
   ('public._tc_dof_proteger_origen()'),
   -- Drizzle 0083 y 0092 cierran estos auxiliares antes del grant de pruebas.

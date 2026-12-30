@@ -1,5 +1,6 @@
-import { herramientasProveedor } from "./proveedor.ts";
 import { herramientasConsolidacion } from "./consolidacion.ts";
+import { herramientasAg19 } from "./ag19.ts";
+import { herramientasProveedor } from "./proveedor.ts";
 import { herramientasTraspaso } from "./traspaso.ts";
 import { herramientasLote } from "./lote.ts";
 import { z } from "npm:zod@4.6.7";
@@ -157,13 +158,16 @@ const tools = [
   ...herramientasLote,
   herramientaVinculos,
   ...herramientasIndividuales,
+  ...herramientasAg19,
   ...herramientasRep,
   ...accionesRep,
 ] as const;
 
+const escribe = (action: string) => ["preparar", "ag19_preparar", "archivar_xml_boveda", "fiscal"].includes(action);
+
 function permitido(accion: string, write: boolean, fiscal: boolean) {
   if (accion === "fiscal") return write && fiscal;
-  return write || accion !== "preparar";
+  return write || !escribe(accion);
 }
 
 export function listTools(write: boolean, fiscal = false) {
@@ -174,10 +178,10 @@ export function listTools(write: boolean, fiscal = false) {
       description: t.description,
       inputSchema: z.toJSONSchema(t.schema, { target: "draft-7", io: "input" }),
       annotations: {
-        readOnlyHint: t.action !== "preparar" && t.action !== "fiscal",
+        readOnlyHint: !escribe(t.action),
         destructiveHint: t.action === "fiscal" && t.paso !== "consultar",
-        idempotentHint: true,
-        openWorldHint: t.action === "fiscal" || t.name === "lc_previsualizar_sustitucion_rep",
+        idempotentHint: t.action !== "archivar_xml_boveda",
+        openWorldHint: t.action === "archivar_xml_boveda" || t.action === "fiscal" || t.name === "lc_previsualizar_sustitucion_rep",
       },
     }));
 }

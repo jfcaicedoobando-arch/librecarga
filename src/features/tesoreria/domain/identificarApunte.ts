@@ -1,5 +1,16 @@
 import { formatFechaHora } from "@/lib/formatters";
-import { libre, type Apunte } from "./evidencia";
+import { centavos, libre, type Apunte, type Linea } from "./evidencia";
+
+export function coincidenciasAbono(linea: Linea, movimientos: Apunte[]) {
+  if (linea.importe <= 0) return [];
+  const ref = linea.referencia.trim().toUpperCase();
+  return movimientos.filter(m => m.importe > 0 && centavos(m.importe) === centavos(linea.importe)
+    && (m.fecha === linea.fecha || (ref.length >= 6 && ref === m.referencia.trim().toUpperCase())));
+}
+
+export function tieneRelaciones(m: Apunte) {
+  return !!m.aplicado || !!m.cobros || (!!m.tipoRegistro && m.tipoRegistro !== "otro");
+}
 
 const captura: Intl.DateTimeFormatOptions = {
   timeZone: "America/Mexico_City", day: "2-digit", month: "short", year: "numeric",

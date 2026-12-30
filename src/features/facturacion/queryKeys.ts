@@ -2,6 +2,8 @@ import type { FacturaReferenciasInput } from "./domain/referenciasFacturaPreview
 
 // Query keys del módulo unificado Facturación (incluye lo que antes vivía en features/facturas).
 export const facturacion = {
+  historicas: (org: string | null, usuario: string | null, generacion: number, cliente: string) =>
+    ["facturacion", "historicas", org, usuario, generacion, cliente] as const,
   /** Prefijo canónico del dominio (invalidación amplia). */
   all: ['facturacion'] as const,
   destinosCobros: (org: string | null, usuario: string | null, ids: readonly string[]) =>

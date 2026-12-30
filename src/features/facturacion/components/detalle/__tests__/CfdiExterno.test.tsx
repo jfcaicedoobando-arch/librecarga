@@ -125,6 +125,27 @@ describe("CFDI de otro ERP", () => {
     expect(screen.queryByText(/privado/)).toBeNull();
     expect(mocks.invalidateQueries).not.toHaveBeenCalled();
   });
+  it("explica el importe truncado sin habilitar la confirmación ni mostrar datos privados", async () => {
+    const xml = `<c:Comprobante xmlns:c="http://www.sat.gob.mx/cfd/4" TipoDeComprobante="I"
+      Folio="937" Fecha="2026-06-19T10:00:00" Moneda="USD" SubTotal="5450" Total="5470.00">
+        <c:Impuestos TotalImpuestosTrasladados="20.00">
+          <c:Traslados><c:Traslado Impuesto="002"/></c:Traslados>
+        </c:Impuestos>
+      </c:Comprobante>`;
+    const original = Object.assign(new File([xml], "prueba.xml"), {
+      arrayBuffer: async () => new TextEncoder().encode(xml).buffer,
+    });
+    mocks.rpc.mockResolvedValue({ error: { message: "CXCE_ORIGINAL", details: "privado" } });
+    const migrada = { numero: "937", fecha_emision: "2026-06-19", moneda: "USD" as const, total: 5450 };
+    render(<CfdiExterno {...props} migrada={migrada} />);
+    fireEvent.click(screen.getByText("Cotejar XML original"));
+    fireEvent.change(screen.getByLabelText(/Vista previa privada del XML/), { target: { files: [original] } });
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(/5,450.00.*5,470.00.*20.00.*coincide con el IVA/);
+    expect(screen.queryByText(/privado|Confirmar vínculo/)).toBeNull();
+    expect(mocks.invalidateQueries).not.toHaveBeenCalled();
+    await expect(cotejarXml("f", original, "SAT", { ...migrada, numero: "940" })).rejects.toThrow(/no coincide de forma única/);
+  });
   it("aplica únicamente el egreso autorizado, tras elegir concepto y revisar el efecto en el saldo", async () => {
     mocks.rpc.mockResolvedValueOnce({ data: { nota: "NC" } });
     const propuesta = { moneda: "USD", diferencia: 0.5, motivo: "Diferencia", fecha: hoy };

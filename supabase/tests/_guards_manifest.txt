@@ -354,3 +354,6 @@ supabase/tests/traspasos_mcp.sql
 supabase/tests/revision_individual_mcp.sql
 supabase/tests/mcp_permiso_rep.sql
 supabase/tests/consolidacion_embarques_mcp.sql
+supabase/tests/ag19_facturas.sql
+supabase/tests/ag19_depositos.sql
+supabase/tests/ag19_ignorado.sql

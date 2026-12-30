@@ -65,18 +65,21 @@ export function EstadoConciliado({
 export function EstadoIgnorado({
   motivo,
   onReactivar,
+  vinculado,
 }: {
   motivo?: string | null;
   onReactivar: () => void;
+  vinculado: boolean;
 }) {
   return (
     <>
       <StatusBadge domain="conciliacion" status="Ignorado" />
-      <p className="text-body-sm">Revisa el motivo antes de reactivar. El apunte se conserva en el historial y queda fuera de las propuestas de vínculo.</p>
+      <p className="text-body-sm">Ya incluido en el saldo del auxiliar. Revisa el motivo antes de reactivar.</p>
       {motivo ? <p className="text-body-sm text-muted-foreground">Motivo: {motivo}</p> : null}
-      <Button variant="outline" size="sm" onClick={onReactivar} className="w-full">
-        Reactivar (volver a Pendiente)
-      </Button>
+      {vinculado ? <p role="status">Este apunte tiene relaciones previas. Revisa el detalle antes de reactivarlo.</p> :
+        <Button variant="outline" size="sm" onClick={onReactivar} className="w-full">
+          Reactivar (volver a Pendiente)
+        </Button>}
     </>
   );
 }
@@ -164,6 +167,7 @@ interface EstadoPanelProps extends ListaCandidatosProps {
 export function EstadoPanelConciliacion({ movimiento, refPago, onVerPago, onDesconciliar, ...candidatos }: EstadoPanelProps) {
   if (movimiento.estado_conciliacion === "Conciliado") return <EstadoConciliado
     origen={movimiento.origen} hash={movimiento.hash_dedupe} motivo={movimiento.motivo_ignorar} tienePago={!!refPago} tipo={refPago?.tipo} onVerPago={onVerPago} onDesconciliar={onDesconciliar} />;
-  if (movimiento.estado_conciliacion === "Ignorado") return <EstadoIgnorado motivo={movimiento.motivo_ignorar} onReactivar={onDesconciliar} />;
+  if (movimiento.estado_conciliacion === "Ignorado") return <EstadoIgnorado vinculado={!!refPago}
+    motivo={movimiento.motivo_ignorar} onReactivar={onDesconciliar} />;
   return <ListaCandidatos movimiento={movimiento} {...candidatos} />;
 }

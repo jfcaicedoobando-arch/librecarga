@@ -51,7 +51,7 @@ function accionesDeOrigen(props: FacturaDetalleBodyProps, canEdit: boolean, vige
   const { factura } = props;
   const externo = factura.externo;
   const panel = externo && (
-    <CfdiExterno key={externo.revision} facturaId={factura.id} expediente={externo}
+    <CfdiExterno key={externo.revision} facturaId={factura.id} expediente={externo} migrada={factura}
       editable={canEdit && !props.saldoError} saldo={props.saldo ?? 0} />
   );
 

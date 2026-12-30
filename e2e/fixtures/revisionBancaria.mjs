@@ -11,14 +11,19 @@ const adaptadores = [
 ];
 const origen = "http://127.0.0.1:8991";
 
-export async function prepararRevision(url, archivos) {
+export async function prepararRevision(url, archivos, { probarReparto = false } = {}) {
   const local = fileURLToPath(new URL(".", url));
   const src = path.resolve(local, "../../src");
+  const entradas = probarReparto ? adaptadores.filter(nombre =>
+    !["./DistribuirEvidencia", "../hooks/useExpedienteCobro"].includes(nombre)) : adaptadores;
+  const catalogos = probarReparto ? path.join(local, "fixture.ts") : path.resolve(local, "../ag19/sinAcceso.ts");
   const { output } = await build({
     root: local, configFile: false, envDir: false, publicDir: false, logLevel: "warn",
     css: { postcss: path.resolve(local, "../visual") },
     resolve: { alias: [
-      ...adaptadores.map(find => ({ find, replacement: path.join(local, "fixture.ts") })),
+      ...entradas.map(find => ({ find, replacement: path.join(local, "fixture.ts") })),
+      ...["@/lib/contexts/OrganizationContext", "@/features/cliente/hooks/useClienteDocumentos", "@/features/cliente/hooks"].map(find => ({ find, replacement: catalogos })),
+      ...(probarReparto ? [{ find: "../services/libroPagos", replacement: path.join(local, "fixture.ts") }] : []),
       { find: "@", replacement: src },
     ] },
     plugins: [{

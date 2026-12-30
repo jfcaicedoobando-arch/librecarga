@@ -1,3 +1,4 @@
+import { enlaceAg19 } from "./ag19.ts";
 import { z } from "npm:zod@4.6.7";
 import { enlaceProveedor } from "./proveedor.ts";
 import { enlaceTraspaso } from "./traspaso.ts";
@@ -9,7 +10,7 @@ const uuid = z.uuid();
 const seguimientoRep = z.object({ documento: uuid, pago: uuid, original: uuid });
 
 export function withLinks(data: Record<string, unknown>, base: string) {
-  return enlaceTraspaso(data, base) ?? enlaceProveedor(data, base) ?? enlacesGenerales(data, base);
+  return enlaceAg19(data, base) ?? enlaceTraspaso(data, base) ?? enlaceProveedor(data, base) ?? enlacesGenerales(data, base);
 }
 
 function enlacesGenerales(data: Record<string, unknown>, base: string) {
