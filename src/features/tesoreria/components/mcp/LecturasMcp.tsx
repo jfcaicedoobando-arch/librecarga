@@ -13,6 +13,7 @@ const etiquetas: Record<string, string> = {
   lc_pendientes_facturacion: "Cobros y facturación pendientes",
   lc_mis_solicitudes: "Mis solicitudes y acuses",
   lc_cartera: "Cartera y flujo proyectado",
+  lc_simular_remesa: "Simulación de remesas",
 };
 
 type Props = { sesion: SesionAccesoMcp };

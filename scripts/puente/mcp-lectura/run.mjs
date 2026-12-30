@@ -18,6 +18,7 @@ import { persona } from "./semilla.mjs";
 import { solicitudes } from "./solicitudes.mjs";
 import { facturacion } from "./facturacion.mjs";
 import { excepciones, cruceCobro } from "./excepciones.mjs";
+import { remesas } from "./remesa.mjs";
 import { cartera } from "./cartera.mjs";
 import { comunes } from "./comunes.mjs";
 
@@ -71,7 +72,7 @@ async function probar(codigo, accion) {
   }
 }
 
-const obligatorios = codigo => (etapa >= "02" && /^H4-|^X05$/.test(codigo)) || (etapa >= "01" && /^H[123]-|^X0[12]$|^R0[58]$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
+const obligatorios = codigo => (etapa >= "02" && /^H[46]-|^X0[345]$/.test(codigo)) || (etapa >= "01" && /^H[123]-|^X0[12]$|^R0[58]$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
 try {
   await probar("R01", async () => previo(informe.versiones));
   await probar("R02", async () => informe.historial = await verificar());
@@ -98,6 +99,8 @@ try {
     if (etapa >= "02") {
       ctx.caso = "preparacion";
       await cartera(ctx);
+      ctx.caso = "preparacion";
+      await remesas(ctx);
     }
     await variantes(ctx,grupo01,1);
     await protocolos(ctx,[grupo01]);

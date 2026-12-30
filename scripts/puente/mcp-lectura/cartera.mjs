@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { call } from "../local-fixtures.mjs";
 import { conexion } from "./cliente.mjs";
-import { cuentaB } from "./semilla.mjs";
+import { persona, cuentaB } from "./semilla.mjs";
 import { cobro, foto, h2, org, otroCliente, otherOrg, uid } from "./semilla01.mjs";
 import { desplazar } from "./facturacion.mjs";
 
@@ -43,7 +43,7 @@ async function comparar(ctx,consulta,filtro) {
   }
 }
 export async function cartera(ctx) {
-  const c = await conexion(ctx,ctx.admin,"lectura");
+  const c = await conexion(ctx,await persona("qa-cartera","contador"),"lectura");
   const b = await conexion(ctx,ctx.otra);
   await c.habilitar([h2,h4]);await b.habilitar([h4],ctx.otra);
   const caso=ctx.probar;

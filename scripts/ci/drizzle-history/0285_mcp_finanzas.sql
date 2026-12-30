@@ -112,12 +112,106 @@ BEGIN
  RETURN mcp_privado.pagina(a,'lc_cartera',p,filas,resumen);
 END $$;
 
+-- Sólo simulación. Se comparte la validación del original y del aviso del ERP.
+-- Primero se calcula la capacidad de cada línea, después la de los apuntes compartidos.
+CREATE FUNCTION mcp_privado.deposito(empresa uuid,ct uuid,d jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE
+ e public.banco_evidencias; partes jsonb; detalle jsonb; opcion jsonb; aviso jsonb;
+ usado numeric; reparto numeric; previo boolean; requiere boolean; apto boolean; completo boolean;
+ clientes int; cobros int; estado text:='no_requerido';
+BEGIN
+ e:=public._ag09_linea(empresa,d||jsonb_build_object('cuenta',ct));
+ IF e.importe<=0 OR d-ARRAY['linea','statementId','version','aviso','partidas']<>'{}'
+   THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ SELECT coalesce(jsonb_agg(jsonb_build_object('linea',e.id,'movimiento',x.movimiento,'importe',x.importe)
+      ORDER BY x.movimiento),'[]'),coalesce(sum(x.importe),0)
+ INTO partes,reparto FROM jsonb_to_recordset(coalesce(d->'partidas','[]')) x(movimiento uuid,importe numeric);
+ IF EXISTS(SELECT FROM jsonb_to_recordset(partes) x(movimiento uuid,importe numeric)
+     WHERE x.importe IS NULL OR x.importe<=0 OR x.importe<>round(x.importe,2) OR x.movimiento IS NULL)
+   OR (SELECT count(DISTINCT j->>'movimiento') FROM jsonb_array_elements(partes) j)<>jsonb_array_length(partes)
+ THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ SELECT coalesce(sum(b.importe),0),coalesce(bool_or(num_nonnulls(m.pago_factura_id,m.pago_factura_lote_id)>0
+    AND NOT partes @> jsonb_build_array(jsonb_build_object('movimiento',m.id))),false)
+ INTO usado,previo FROM public.banco_aplicaciones b
+ LEFT JOIN public.bbva_movimientos m ON m.id=b.movimiento_id AND m.organization_id=empresa AND m.cuenta_bancaria_id=ct
+ WHERE b.evidencia_id=e.id AND b.reverso IS NULL AND NOT EXISTS(SELECT FROM public.banco_aplicaciones z WHERE z.reverso=b.id);
+ SELECT e.fecha>=c.fecha_saldo_inicial AND e.fecha<=mcp_privado.hoy()
+    AND NOT coalesce(e.fecha<=public.cierre_periodo_fecha(empresa),false)
+    AND NOT coalesce(r.aclaracion OR r.historica OR r.contraparte IS NOT NULL,false)
+ INTO apto FROM public.cuentas_bancarias c LEFT JOIN LATERAL (
+   SELECT * FROM public.banco_revision WHERE evidencia_id=e.id ORDER BY id DESC LIMIT 1
+ ) r ON true WHERE c.id=ct AND c.organization_id=empresa;
+ IF partes='[]' THEN
+   -- Sin selección explícita no se reparte nada. Basta con detectar el excedente.
+   SELECT jsonb_build_object('incompleta',count(*)>12,
+     'candidatos',coalesce(jsonb_agg(q.id ORDER BY q.id) FILTER(WHERE q.n<=12),'[]'),
+     'ambigua',count(*)>1 OR trim(e.referencia)='') INTO opcion FROM (
+       SELECT m.id,row_number() OVER(ORDER BY m.id) n FROM public.bbva_movimientos m
+       WHERE m.organization_id=empresa AND m.cuenta_bancaria_id=ct AND m.deleted_at IS NULL
+         AND m.fecha=e.fecha AND m.abono>0 AND m.cargo=0 AND m.estado_conciliacion<>'Ignorado'
+       ORDER BY m.id LIMIT 13
+   ) q;
+   apto:=false;
+ END IF;
+ detalle:=public._ag09_partidas(empresa,ct,partes);
+ IF jsonb_array_length(detalle)<>jsonb_array_length(partes) THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+ SELECT coalesce(sum((j->>'cobros')::int),0),count(DISTINCT j->>'cliente'),
+    NOT coalesce(bool_or((j->>'documentosTruncados')::boolean),false)
+ INTO cobros,clientes,completo FROM jsonb_array_elements(detalle) j;
+ requiere:=cobros>=2 OR (cobros>0 AND previo) OR d?'aviso';
+ IF requiere THEN
+   aviso:=public._ag09_aviso(e,partes);
+   estado:=aviso->>'estadoAviso';
+   IF estado='vigente' AND d?'aviso' AND d->>'aviso' IS DISTINCT FROM aviso->>'avisoId' THEN estado:='desactualizado'; END IF;
+   apto:=apto AND estado='vigente' AND clientes=1 AND reparto=e.importe-usado;
+ END IF;
+ apto:=apto AND completo AND reparto<=e.importe-usado AND NOT EXISTS (
+   SELECT FROM jsonb_array_elements(detalle) j JOIN public.bbva_movimientos m ON m.id=(j->>'movimiento')::uuid
+   WHERE j->>'elegible'<>'true' OR m.abono<=0 OR m.cargo<>0 OR m.fecha<>e.fecha
+    OR ((j->>'cobros')::int>0 AND j->>'coincideCobro'<>'true') OR (requiere AND j->>'coincideCobro'<>'true')
+ );
+ RETURN jsonb_build_object('linea',e.id,'fecha',e.fecha,'statementId',d->'statementId','version',d->'version',
+   'moneda',e.moneda,'banco',e.importe::text,'disponible',(e.importe-usado)::text,'simulado',reparto::text,
+   'remanente',greatest(e.importe-usado-reparto,0)::text,'exceso',greatest(reparto+usado-e.importe,0)::text,
+   'elegible',coalesce(apto,false),'requiereAviso',requiere,'estadoAviso',estado,'aviso',CASE WHEN estado='vigente' THEN aviso->'avisoId' END,
+   'partidas',detalle,'incompleta',NOT completo,'versionLinea',public.banco_version_linea(e))||coalesce(opcion,'{}');
+END $$;
+
+CREATE FUNCTION mcp_privado.remesa(a public.mcp_accesos,p jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE ct uuid:=(p->>'cuenta')::uuid; lineas jsonb; auxiliares jsonb; firma text; valido boolean; numero int;
+BEGIN
+ IF p-ARRAY['cuenta','depositos','revision']<>'{}' OR ct IS NULL
+   OR coalesce(jsonb_array_length(p->'depositos'),0) NOT BETWEEN 1 AND 10
+   OR jsonb_array_length(p->'depositos')<>(SELECT count(DISTINCT (d->>'linea')::uuid) FROM jsonb_array_elements(p->'depositos') d)
+ THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ SELECT jsonb_agg(mcp_privado.deposito(a.org,ct,d) ORDER BY d->>'linea') INTO lineas FROM jsonb_array_elements(p->'depositos') d;
+ WITH usadas AS (
+   SELECT (x->>'movimiento')::uuid id,min((x->>'disponible')::numeric) disponible,
+     sum((x->>'importe')::numeric) importe,count(*) cantidad
+   FROM jsonb_array_elements(lineas) l CROSS JOIN LATERAL jsonb_array_elements(l->'partidas') x
+   GROUP BY 1
+ )
+ SELECT coalesce(jsonb_agg(jsonb_build_object('movimiento',id,'disponible',disponible::text,'simulado',importe::text,
+   'exceso',greatest(importe-disponible,0)::text,'remanente',greatest(disponible-importe,0)::text) ORDER BY id),'[]'),
+   coalesce(sum(cantidad),0),coalesce(bool_and(disponible>=importe),false)
+ INTO auxiliares,numero,valido FROM usadas;
+ firma:=encode(sha256(convert_to(jsonb_build_array(a.id,a.org,ct,lineas,auxiliares,
+   (SELECT revision FROM mcp_privado.permisos WHERE acceso=a.id))::text,'UTF8')),'hex');
+ IF p?'revision' AND p->>'revision' IS DISTINCT FROM firma THEN RAISE EXCEPTION 'MCP_VERSION'; END IF;
+ RETURN jsonb_build_object('corte',mcp_privado.hoy(),'zonaHoraria','America/Mexico_City','cuenta',ct,'revision',firma,
+   'depositos',lineas,'movimientos',auxiliares,'numeroPartidas',numero,'soloErp',numero>10 OR jsonb_array_length(lineas)>1,
+   'viable',valido AND NOT EXISTS(SELECT FROM jsonb_array_elements(lineas) l WHERE l->>'elegible'<>'true'));
+END $$;
+
 CREATE OR REPLACE FUNCTION mcp_privado.catalogo() RETURNS text[]
 LANGUAGE sql IMMUTABLE SET search_path='' AS $$
  SELECT ARRAY['lc_cuentas','lc_excepciones_mes',
    'lc_pendientes_facturacion',
    'lc_mis_solicitudes',
-   'lc_cartera']::text[]
+   'lc_cartera',
+   'lc_simular_remesa']::text[]
 $$;
 
 CREATE OR REPLACE FUNCTION mcp_privado.dominio(a public.mcp_accesos,n text,p jsonb) RETURNS jsonb
@@ -128,6 +222,7 @@ BEGIN
  IF n='lc_pendientes_facturacion' THEN RETURN mcp_privado.facturacion(a,p); END IF;
  IF n='lc_mis_solicitudes' THEN RETURN mcp_privado.solicitudes(a,p); END IF;
  IF n='lc_cartera' THEN RETURN mcp_privado.cartera(a,p); END IF;
+ IF n='lc_simular_remesa' THEN RETURN mcp_privado.remesa(a,p); END IF;
  RAISE EXCEPTION 'MCP_DATOS';
 END $$;
 
