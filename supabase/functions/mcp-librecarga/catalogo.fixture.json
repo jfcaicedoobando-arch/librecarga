@@ -1,0 +1,51 @@
+{
+  "lectura": [
+    "lc_estado_envios",
+    "lc_resumen_bancario",
+    "lc_previsualizar_correccion_cobro",
+    "lc_cuentas",
+    "lc_consultar_banco",
+    "lc_buscar_factura",
+    "lc_cobertura_bancaria",
+    "lc_detalle_operativo",
+    "lc_estado",
+    "lc_consultar_embarque",
+    "lc_expediente_factura_proveedor",
+    "lc_buscar_duplicados_proveedor",
+    "lc_revisar_remesa_proveedor",
+    "lc_previsualizar_consolidacion",
+    "lc_preparar_correccion_pago_proveedor",
+    "lc_preparar_consolidacion_compra",
+    "lc_preparar_consolidacion_documentos",
+    "lc_revisar_traspasos",
+    "lc_previsualizar_traspaso",
+    "lc_detalle_traspaso",
+    "lc_revisar_lote_cobros",
+    "lc_expediente_erp_anterior",
+    "lc_estado_deposito_historico",
+    "lc_previsualizar_sustitucion_rep",
+    "lc_consultar_sustitucion_rep"
+  ],
+  "preparacion": [
+    "lc_preparar",
+    "lc_preparar_reasignacion_factura",
+    "lc_preparar_factura_proveedor",
+    "lc_preparar_pago_historico",
+    "lc_preparar_consolidacion_embarques",
+    "lc_preparar_traspaso_historico",
+    "lc_preparar_correccion_lote",
+    "lc_preparar_vinculos",
+    "lc_preparar_clasificacion",
+    "lc_preparar_vinculos_individuales",
+    "lc_archivar_xml_boveda",
+    "lc_preparar_deposito_historico",
+    "lc_preparar_sustitucion_rep"
+  ],
+  "rep": [
+    "lc_timbrar_sustituto_rep",
+    "lc_cancelar_original_rep",
+    "lc_actualizar_sustitucion_rep",
+    "lc_descargar_xml_rep",
+    "lc_transferir_reps_librepaq"
+  ]
+}

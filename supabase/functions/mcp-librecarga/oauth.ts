@@ -1,10 +1,11 @@
+import { permiso, type Permiso } from "./lecturas.ts";
 import { documentosRep } from "./repDocumentos.ts";
 import { accionesRep } from "./repAcciones.ts";
 import { createRemoteJWKSet, customFetch, jwtVerify } from "npm:jose@6.2.18";
 
 type Data = Record<string, unknown>;
 type Reply = { data: Data | null; error?: string };
-export type OAuthAccess = { profileId: string; write: boolean; rep?: boolean; challenge: string };
+export type OAuthAccess = { profileId: string; lecturas?: Permiso; write: boolean; rep?: boolean; challenge: string };
 export type OAuthIdentity = { issuer: string; subject: string; client: string; prepare: boolean };
 
 type OAuthConfig = {
@@ -63,7 +64,7 @@ async function verifyToken(
 function authorizedProfile(access: Reply) {
   if (access.error || !nonEmpty(access.data?.profileId) ||
     (access.data.scope !== "read" && access.data.scope !== "prepare")) return null;
-  return { id: access.data.profileId, prepare: access.data.scope === "prepare" };
+  return { id: access.data.profileId, lecturas: permiso(access.data), prepare: access.data.scope === "prepare" };
 }
 
 export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: typeof fetch = fetch) {
@@ -137,6 +138,7 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
       if (!profile) return deny(invalid);
       return serve({
         profileId: profile.id,
+        lecturas: profile.lecturas,
         write: identity.prepare && profile.prepare,
         rep: identity.prepare && profile.prepare && verified.scopes.includes(repScope),
         challenge: invalid + ', error_description="Verifica el acceso en el ERP"',

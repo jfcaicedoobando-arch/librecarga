@@ -2232,5 +2232,13 @@
       "0280_comprobacion_aplicacion_0279.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0281_mcp_lecturas.sql",
+    "sha256": "5b0ca9aff68a114d7a8ba779083ff84a5ecaed97260e451b4c2ffbb259e0b25a",
+    "replays": [
+      "0281_mcp_lecturas.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

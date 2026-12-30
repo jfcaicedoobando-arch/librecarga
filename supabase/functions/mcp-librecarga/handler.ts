@@ -1,3 +1,4 @@
+import { consultar, descriptores, habilitadas, permiso } from "./lecturas.ts";
 import { safeError, failure, type DiagnosticoFiscal } from "./errores.ts";
 import { listTools, toolCall, withLinks } from "./tools.ts";
 import { salidaHerramienta } from "./privacy.ts";
@@ -42,7 +43,7 @@ async function hash(token: string) {
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-type OAuthSession = OAuthAccess & { tools: (tools: ReturnType<typeof listTools>) => unknown[] };
+type OAuthSession = OAuthAccess & { tools: (tools: { name: string; annotations: { readOnlyHint: boolean } }[]) => unknown[] };
 
 function transport(req: Request, base: string) {
   const origin = req.headers.get("Origin");
@@ -70,12 +71,13 @@ async function authenticate(req: Request, invoke: Invoke, base: string, oauth?: 
   if (!/^application\/json(?:;|$)/i.test(req.headers.get("Content-Type") ?? ""))
     return new Response(null, { status: 415, headers });
   if (Number(req.headers.get("Content-Length")) > MAX_BYTES) return new Response(null, { status: 413, headers });
-  if (oauth) return { write: oauth.write, headers, digest: "", base, invoke, oauth };
+  if (oauth) return { lecturas: oauth.lecturas ?? permiso(), write: oauth.write && !oauth.lecturas?.modular, headers, digest: "", base, invoke, oauth };
   if (!token) return unauthorized();
   const digest = await hash(token);
   const ctx = await invoke(digest, "contexto", {});
   if (ctx.error || typeof ctx.data?.preparar !== "boolean") return unauthorized();
-  return { write: ctx.data.preparar, headers, digest, base, invoke, oauth };
+  const lecturas = permiso(ctx.data);
+  return { lecturas, write: ctx.data.preparar && !lecturas.modular, headers, digest, base, invoke, oauth };
 }
 
 type Access = Exclude<Awaited<ReturnType<typeof authenticate>>, Response> & { canal?: CanalRep };
@@ -164,7 +166,9 @@ async function dispatch(method: string, params: Data, access: Access, result: Re
           headers: { ...access.headers, "WWW-Authenticate": access.oauth?.challenge ?? 'Bearer realm="LibreCarga"' },
         });
       }
-      const tools = listTools(access.write, access.canal && await habilitadoRep(access.canal, access.digest));
+      const originales = access.lecturas.modular ? [] :
+        listTools(access.write, access.canal && await habilitadoRep(access.canal, access.digest));
+      const tools = [...originales, ...descriptores(access.lecturas)];
       return result({ tools: access.oauth?.tools(tools) ?? tools });
     }
     case "tools/call":
@@ -201,6 +205,19 @@ function perfilMcp(params: Data, oauth: OAuthSession, result: Reply, fail: Fail)
 async function dispatchTool(params: Data, access: Access, result: Reply, fail: Fail) {
   const { write, digest, invoke, base, oauth, canal } = access;
   if (params.name === "lc_perfil" && oauth) return perfilMcp(params, oauth, result, fail);
+  const lector = habilitadas(access.lecturas).find(t => t.name === params.name);
+  if (lector) {
+    const args = lector.schema.safeParse(params.arguments === undefined ? {} : params.arguments);
+    if (!args.success) return fail(-32602, "Revisa los filtros e inicia de nuevo sin cursor", 200);
+    const r = await consultar(lector, args.data, access.lecturas, invoke, digest, base);
+    if (!r.salida) return result({
+      isError: true, structuredContent: failure(r.error, base),
+      content: [{ type: "text", text: safeError(typeof r.error === "string" ? r.error : undefined) }],
+    });
+    await invoke(digest, "conectado", {}).catch(() => undefined);
+    return result({ structuredContent: r.salida, content: [{ type: "text", text: JSON.stringify(r.salida) }] });
+  }
+  if (access.lecturas.modular) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
   const call = toolCall(params.name, params.arguments, write, !!canal);
   if (!call) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
   if (call.action === "descargar_xml_rep" || call.action === "transferir_reps") {
