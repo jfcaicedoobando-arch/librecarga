@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.173] - 2026-12-30
+
+- **Buzón de Compras.** Si el XML no trae el elemento Comprobante, el Buzón pide verificar el CFDI original y muestra el aviso sin generar una incidencia en Sentry.
+
 ## [13.824.172] - 2026-12-30
 
 - **Asistentes de IA y MCP.** Cada empresa puede autorizar por conexión nueve consultas sobre excepciones bancarias, facturación, solicitudes, cartera, cotejo con LibrePaq, simulación de remesas, alertas de embarques, margen y seguimiento comercial. Las consultas respetan los permisos del titular.

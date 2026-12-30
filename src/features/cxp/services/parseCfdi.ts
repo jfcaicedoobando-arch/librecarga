@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/react";
 import { supabase } from "@/integrations/supabase/client";
 import { reportCaughtError } from "@/lib/observability/reportCaughtError";
+import { ReglaNegocioError } from "@/lib/errors/reglaNegocio";
 import { AUTH_ERROR_MESSAGES } from "@/constants/authMessages";
 import { invokeParseCfdiOnce, type InvokeAttemptFail } from "./parseCfdi.invoke";
 import {
@@ -92,6 +93,9 @@ export async function parseCfdiXml(
             data: { latency_ms: Math.round(performance.now() - t0), attempts: attempt },
           });
           return result.data;
+        }
+        if (result.phase === "response" && result.status === 400 && result.message === "Falta elemento Comprobante") {
+          throw new ReglaNegocioError("El XML no contiene el elemento Comprobante. Verifica que sea el XML original del CFDI.");
         }
         last = result;
         if (!result.retryable || attempt === MAX_ATTEMPTS) break;
