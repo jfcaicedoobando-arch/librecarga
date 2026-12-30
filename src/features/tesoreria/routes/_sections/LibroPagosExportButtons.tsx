@@ -15,13 +15,13 @@ import {
   resumenLibroPagos, resumenOrigen,
 } from "@/features/tesoreria/services/libroPagosExport";
 import type { FiltrosLibroPagos, PagoLibro, TotalesLibroPagos } from "@/features/tesoreria/domain/libroPagos";
-import type { RangoPagos } from "@/features/tesoreria/domain/libroPagosRangos";
+import type { RangoFechas } from "@/features/tesoreria/domain/estadoCuenta";
 import { cargarEmisorReporte } from "@/pdf/emisor";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 
 interface Props {
   pagos: PagoLibro[];
-  rango: RangoPagos;
+  rango: RangoFechas;
   totales: TotalesLibroPagos;
   organizationId: string | null;
   filtros: FiltrosLibroPagos;

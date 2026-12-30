@@ -2,7 +2,7 @@
  * Ola 8 (M8): filtros y periodo del libro maestro de pagos sincronizados con
  * la URL, para que un enlace compartido reproduzca exactamente la misma vista.
  *
- * Mantiene la misma forma (`FiltrosLibroPagos` + `RangoPagos`) que ya consume
+ * Mantiene la misma forma (`FiltrosLibroPagos` + `RangoFechas`) que ya consume
  * la pantalla, así que el resto del código no cambia.
  */
 import { useCallback, useMemo } from "react";
@@ -11,17 +11,17 @@ import {
   FILTROS_LIBRO_PAGOS_INICIALES,
   type FiltrosLibroPagos,
 } from "@/features/tesoreria/domain/libroPagos";
-import { rangoMesPagos, type RangoPagos } from "@/features/tesoreria/domain/libroPagosRangos";
+import { rangoMes, type RangoFechas } from "@/features/tesoreria/domain/estadoCuenta";
 
 interface Resultado {
-  rango: RangoPagos;
-  setRango: (r: RangoPagos) => void;
+  rango: RangoFechas;
+  setRango: (r: RangoFechas) => void;
   filtros: FiltrosLibroPagos;
   actualizarFiltros: (patch: Partial<FiltrosLibroPagos>) => void;
 }
 
 export function useFiltrosLibroPagosUrl(): Resultado {
-  const mes = useMemo(() => rangoMesPagos(), []);
+  const mes = useMemo(() => rangoMes(), []);
   const [desde, setDesde] = useTextoUrl("desde", mes.desde);
   const [hasta, setHasta] = useTextoUrl("hasta", mes.hasta);
 
@@ -61,7 +61,7 @@ export function useFiltrosLibroPagosUrl(): Resultado {
   );
 
   const setRango = useCallback(
-    (r: RangoPagos) => { setDesde(r.desde); setHasta(r.hasta); },
+    (r: RangoFechas) => { setDesde(r.desde); setHasta(r.hasta); },
     [setDesde, setHasta],
   );
 

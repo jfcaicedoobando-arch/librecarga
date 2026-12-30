@@ -3,39 +3,15 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import { fetchOperacionesStats } from "@/features/operaciones/services";
-import type { EmbarquesPorEstado } from "@/features/operaciones/services";
+import type {
+  CargaRiesgo, ClienteCarga, DesgloseEstados, EmbarquesPorEstado, ServerOperador, ServerStats,
+} from "../services/operacionesTypes";
 
-export type {  EmbarquesPorEstadoBucket, EmbarquesPorEstado, EstadoUiKey } from "@/features/operaciones/services";
+export type {
+  CargaRiesgo, ClienteCarga, DesgloseEstados, EmbarquesPorEstado, EmbarquesPorEstadoBucket, EstadoUiKey, NivelRiesgo,
+} from "../services/operacionesTypes";
 
 export const MAX_CONTENEDORES = 150;
-
-export type NivelRiesgo = "critico" | "en_puerto" | "por_arribar" | "ok";
-
-export interface CargaRiesgo {
-  id: string;
-  expediente: string;
-  cliente_nombre: string;
-  operador: string;
-  estadoReal: string;
-  nivelRiesgo: NivelRiesgo;
-  eta: string | null;
-  diasEnPuerto: number;
-  profit: number;
-}
-
-export interface ClienteCarga {
-  nombre: string;
-  cantidad: number;
-  desgloseEstados: DesgloseEstados;
-}
-
-export interface DesgloseEstados {
-  Confirmado: number;
-  "En Tránsito": number;
-  Llegada: number;
-  "En Proceso": number;
-  Cerrado: number;
-}
 
 export interface OperadorData {
   nombre: string;
@@ -92,25 +68,7 @@ const EMPTY_GLOBAL: OperacionesGlobal = {
   cargasEnRiesgo: [],
 };
 
-interface ServerOperador {
-  nombre: string;
-  cargasActivas: number;
-  contenedores: number;
-  cargasEsteMes: number;
-  profit: number;
-  demoras: number;
-  criticos: number;
-  enPuerto: number;
-  porArribar: number;
-  desgloseEstados: DesgloseEstados;
-  clientesDesglose: ClienteCarga[];
-  cargasEnRiesgo: CargaRiesgo[];
-  historico: { mes: string; creados: number; llegados: number }[];
-}
-
-type StatsShape = Awaited<ReturnType<typeof fetchOperacionesStats>>;
-
-function buildGlobal(stats: StatsShape | undefined, operadores: OperadorData[]): OperacionesGlobal {
+function buildGlobal(stats: ServerStats | undefined, operadores: OperadorData[]): OperacionesGlobal {
   if (!stats?.global) return EMPTY_GLOBAL;
   const g = stats.global;
   const n = (v: unknown) => Number(v ?? 0);
@@ -134,13 +92,11 @@ function buildGlobal(stats: StatsShape | undefined, operadores: OperadorData[]):
   };
 }
 
-type ServerOperadorRaw = StatsShape extends { operadores?: (infer T)[] } ? T : never;
-
 /**
  * Mapper puro de un operador crudo del RPC a la forma que consume la UI.
  * Extraído para bajar la complejidad ciclomática del hook principal (antes 15).
  */
-function mapOperador(op: ServerOperadorRaw): OperadorData {
+function mapOperador(op: ServerOperador): OperadorData {
   const n = (v: unknown) => Number(v ?? 0);
   const historico = op.historico ?? [];
   const clientesDesglose = op.clientesDesglose ?? [];
@@ -160,7 +116,7 @@ function mapOperador(op: ServerOperadorRaw): OperadorData {
     cargasEnRiesgo: op.cargasEnRiesgo ?? [],
     historicoCreadosPorMes: historico.map((h) => ({ mes: h.mes, valor: h.creados })),
     historicoLlegadosPorMes: historico.map((h) => ({ mes: h.mes, valor: h.llegados })),
-    embarquesPorEstado: (op as ServerOperador & { embarquesPorEstado?: EmbarquesPorEstado }).embarquesPorEstado ?? {},
+    embarquesPorEstado: op.embarquesPorEstado ?? {},
   };
 }
 
@@ -193,4 +149,3 @@ export function useOperacionesData() {
     meses6Labels: stats?.mesesLabels ?? [],
   };
 }
-
