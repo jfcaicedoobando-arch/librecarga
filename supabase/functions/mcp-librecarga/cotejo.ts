@@ -25,7 +25,7 @@ const origen = z.object({
 });
 export const recibido = z.object({
   eventId: z.uuid(), version, status: codigo, journalId: localId.nullable(), effectiveDate: fecha,
-  kind: codigo, rate: z.number().nullable(),
+  kind: codigo, rate: z.union([importe,z.number()]).nullable(),
 });
 const eventos = z.object({
   ...paginacion, resumen: z.object({ ventanas: cantidad, paginas: cantidad }),
@@ -40,7 +40,7 @@ function reporteEventos(r: unknown) {
     return {
       ...f, versionesDestino: opciones?.map(x => x.version) ?? null,
       recepcion: !destino ? "sin_acceso" : match ? "recibido" : "sin_confirmacion",
-      acuseFaltante: match ? !f.polizaAcusada && !["approved","linked","delivered"].includes(f.cola) : null,
+      acuseFaltante: match ? !f.polizaAcusada && !["pending","blocked","approved","rejected","linked","superseded"].includes(f.cola) : null,
       estadoDestino: match?.status ?? null, polizaDestino: match?.journalId ?? null,
       tcDestino: match?.rate ?? null, fechaDestino: match?.effectiveDate ?? null,
     };
@@ -49,7 +49,7 @@ function reporteEventos(r: unknown) {
 }
 
 const original = z.object({ statementId: z.uuid(), version: cantidad, estado: codigo, huella: z.string() });
-const renglón = z.object({
+const renglon = z.object({
   statementId: z.uuid(), version: cantidad, linea: z.uuid(), fecha, importe, aplicado: importe, remanente: importe,
 });
 export const cuentaDestino = z.object({
@@ -65,7 +65,7 @@ const banco = z.object({
   ...paginacion, resumen: z.object({
     cuenta: z.uuid(), moneda, mes, documentosTruncados: z.boolean(), coberturaCompleta: z.boolean(), documentos: z.array(original),
   }),
-  filas: z.array(renglón), destino: z.array(cuentaDestino.extend({ lines: z.array(enLibro) })).optional(),
+  filas: z.array(renglon), destino: z.array(cuentaDestino.extend({ lines: z.array(enLibro) })).optional(),
 });
 
 function reporteBanco(r: unknown, base: string) {
