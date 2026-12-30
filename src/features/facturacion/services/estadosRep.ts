@@ -5,9 +5,10 @@ import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 const estado = z.object({
   pago_id: z.guid(),
   original: z.guid(),
+  sustituto: z.guid().nullish(),
   fase: z.enum(["emitiendo", "emitido", "cancelando", "rechazada"]),
   folio: z.string().nullable(),
-});
+}).refine(e => !e.sustituto || (e.fase !== "emitiendo" && e.sustituto.toUpperCase() !== e.original.toUpperCase()));
 
 const respuesta = z.object({ organization_id: z.guid(), factura_id: z.guid(), estados: z.array(estado) });
 export type EstadoRepAbierto = z.infer<typeof estado>;

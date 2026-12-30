@@ -1,6 +1,7 @@
 import { safeError, failure, type DiagnosticoFiscal } from "./errores.ts";
 import { listTools, toolCall, withLinks } from "./tools.ts";
 import { salidaHerramienta } from "./privacy.ts";
+import { ejecutarDocumento } from "./repDocumentos.ts";
 import { ejecutarRep, habilitadoRep, type CanalRep } from "./repAcciones.ts";
 import type { OAuthAccess } from "./oauth.ts";
 
@@ -10,7 +11,7 @@ export type Invoke = (hash: string, action: string, args: Data) => Promise<Resul
 const modern = "2026-07-28";
 const legacy = "2025-11-25";
 const versions = [modern, legacy, "2025-06-18", "2025-03-26"];
-const serverInfo = { name: "librecarga", version: "1.3.2" };
+const serverInfo = { name: "librecarga", version: "1.4.0" };
 const capabilities = { tools: {} };
 const MAX_BYTES = 16_384;
 
@@ -173,17 +174,38 @@ async function dispatch(method: string, params: Data, access: Access, result: Re
   }
 }
 
-async function dispatchTool(params: Data, { write, digest, invoke, base, oauth, canal }: Access, result: Reply, fail: Fail) {
-  if (params.name === "lc_perfil" && oauth) {
-    const args = params.arguments;
-    if (args !== undefined && (!object(args) || Object.keys(args).length > 0)) {
-      return fail(-32602, "Herramienta o argumentos no permitidos", 200);
-    }
-    const profile = { id: oauth.profileId };
-    return result({ structuredContent: profile, content: [{ type: "text", text: JSON.stringify(profile) }] });
+async function documentoMcp(
+  { canal, invoke, digest, base }: Access, accion: string, args: unknown, result: Reply, fail: Fail,
+) {
+  if (!canal) return fail(-32602, "Acceso no disponible", 200);
+  const r = await ejecutarDocumento(canal, invoke, digest, accion, args);
+  if (!r.data) return result({
+    isError: true, structuredContent: failure(r.error, base), content: [{ type: "text", text: safeError(r.error) }],
+  });
+  await invoke(digest, "conectado", {}).catch(() => undefined);
+  // El XML sólo se entrega como recurso explícito. El recibo no contiene XML ni rutas.
+  const content: Data[] = [{ type: "text", text: JSON.stringify(r.data) }];
+  if ("recurso" in r && r.recurso) content.push({ type: "resource", resource: r.recurso });
+  return result({ structuredContent: r.data, content });
+}
+
+function perfilMcp(params: Data, oauth: OAuthSession, result: Reply, fail: Fail) {
+  const args = params.arguments;
+  if (args !== undefined && (!object(args) || Object.keys(args).length > 0)) {
+    return fail(-32602, "Herramienta o argumentos no permitidos", 200);
   }
+  const profile = { id: oauth.profileId };
+  return result({ structuredContent: profile, content: [{ type: "text", text: JSON.stringify(profile) }] });
+}
+
+async function dispatchTool(params: Data, access: Access, result: Reply, fail: Fail) {
+  const { write, digest, invoke, base, oauth, canal } = access;
+  if (params.name === "lc_perfil" && oauth) return perfilMcp(params, oauth, result, fail);
   const call = toolCall(params.name, params.arguments, write, !!canal);
   if (!call) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
+  if (call.action === "descargar_xml_rep" || call.action === "transferir_reps") {
+    return documentoMcp(access, call.action, call.data, result, fail);
+  }
   const response: Result = call.action === "fiscal" && canal
     ? await ejecutarRep(canal, invoke, digest, call.paso, call.data)
     : await invoke(digest, call.action, call.data);

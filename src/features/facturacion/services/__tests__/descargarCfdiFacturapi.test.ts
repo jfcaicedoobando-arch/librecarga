@@ -34,6 +34,26 @@ describe("esUrlFacturapi", () => {
 });
 
 describe("fetchCfdiFacturapi", () => {
+  const uuidRep = "aa000000-0000-4000-8000-000000000001";
+  it.each(["xml", "pdf"] as const)("selecciona el UUID solicitado y conserva un nombre inequívoco en %s", async tipo => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("REP", { headers: { "X-REP-UUID": uuidRep.toUpperCase() } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const archivo = await fetchCfdiFacturapi({ tipo, pagoId: "cobro", uuidRep });
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/facturapi-descargar$/), expect.objectContaining({
+      method: "POST", body: JSON.stringify({ tipo, pago_id: "cobro", uuid_rep: uuidRep }),
+    }));
+    expect(archivo.filename).toBe(`REP_${uuidRep}.${tipo}`);
+  });
+
+  it.each([null, "bb000000-0000-4000-8000-000000000002"])("rechaza el archivo sin confirmación del UUID correcto (%s)", async uuid => {
+    const blob = vi.fn();
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, headers: new Headers(uuid ? { "X-REP-UUID": uuid } : {}), blob });
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchCfdiFacturapi({ tipo: "xml", pagoId: "cobro", uuidRep })).rejects.toMatchObject({ status: 409, code: "rep_uuid" });
+    expect(blob).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   const rotatedSession = (token: string) => {
     const session = { user: { id: "user-sintetico" }, access_token: token, expires_at: Date.now() / 1000 + 3600 };
     getSession.mockResolvedValue({ data: { session } });

@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.168] - 2026-12-30
+
+- **Facturación.** Descarga el XML o PDF del REP por su UUID. Puedes elegir el original o el sustituto mientras esperas el acuse.
+- **MCP y Bóveda de LibrePaq.** Recupera el XML respaldado o consulta Facturapi si falta. Envía sólo los REP autorizados a la Bóveda sin duplicar documentos, generar pólizas ni reactivar la integración contable.
+
 ## [13.824.167] - 2026-12-29
 
 - **Tesorería y LibrePaq.** El puente distingue el tipo de cambio del cobro del que acredita el REP y verifica el XML con la fecha del pago. Si falta la tasa del cobro en dólares, sólo se usa la del sustituto con acuse y conciliación vigente.

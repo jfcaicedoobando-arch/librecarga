@@ -5,6 +5,7 @@ import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useBuscarSustituto } from "../../hooks/useBuscarSustituto";
 import { sinFechaFiscal } from "../detalle/FuenteFiscal";
 import { nombreRep } from "../detalle/nombreRep";
+import { DocumentoRep } from "../detalle/DescargasRep";
 
 type Props = { org: string; termino: string; vacio: ReactNode };
 
@@ -38,12 +39,15 @@ function Consulta({ org, termino, vacio }: Props) {
           {estado[c.fase]}
           {c.fase !== "emitido" && <span className="block">Sustituto timbrado · Se conserva el mismo cobro.</span>}
           <span className="block text-muted-foreground">{sinFechaFiscal}</span>
-          <span className="block wrap-anywhere font-mono text-label">UUID del sustituto · {c.sustituto}</span>
         </AlertDescription>
       </div>
       <Button asChild variant="outline" size="sm" className="min-h-11 md:min-h-9">
         <a href={`/facturacion/${c.factura_id}?tab=cobros#cobro-${c.pago_id}`}>Ver cobro de {c.factura_numero}</a>
       </Button>
     </div>
+    <dl className="mt-3 grid gap-3 text-body-sm">
+      <DocumentoRep pagoId={c.pago_id} uuid={c.sustituto} tipo="sustituto" folio={c.folio} titulo="UUID del sustituto" />
+      <DocumentoRep pagoId={c.pago_id} uuid={c.original} tipo="original" titulo="UUID del original" />
+    </dl>
   </Alert>);
 }

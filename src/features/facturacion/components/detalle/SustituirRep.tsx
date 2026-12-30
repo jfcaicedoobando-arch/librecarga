@@ -60,7 +60,7 @@ function RevisionSustitucion({ estado, props, verHistorial }: {
         <SeguimientoFiscal vista={vista} ocupado={ocupado} ultimaConsultaSat={estado.ultimaConsultaSat}
           actualizarSat={estado.editar ? undefined : estado.actualizarSat} />
       </ComparacionRep>}
-      {vista && <IdentificadoresRep v={vista} folio={folio} nuevo={nuevo} />}
+      {vista && <IdentificadoresRep pagoId={props.id} v={vista} folio={folio} nuevo={nuevo} />}
       <Tasa estado={estado} propuestaMcp={props.propuestaMcp} />
       {(emitir || cancelar) && <label className="flex items-start gap-3 text-body-sm">
         <Checkbox checked={acepta} disabled={ocupado} onCheckedChange={v => setAcepta(v === true)} />

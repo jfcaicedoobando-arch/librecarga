@@ -18,6 +18,7 @@ import { PagoRepConfirmDialog } from "./FacturaRepConfirmModal";
 
 interface Props {
   pagoId: string;
+  uuidRep?: string;
   facturaId?: string;
   organizationId?: string | null;
   clienteNombre?: string;
@@ -30,7 +31,7 @@ interface Props {
   cancellationStatus?: string | null;
   canEdit?: boolean;
   soloLectura?: boolean;
-  onPreview: (pagoId: string, label: string) => void;
+  onPreview: (pagoId: string, label: string, uuidRep?: string) => void;
 }
 
 function PagoRepReintentoBadge({
@@ -94,7 +95,7 @@ function PagoRepEnTramite({
 }
 
 export function PagoRepCell({
-  pagoId, facturaId, organizationId, clienteNombre, rfcCliente, monto, moneda,
+  pagoId, uuidRep, facturaId, organizationId, clienteNombre, rfcCliente, monto, moneda,
   estadoRep, serieRep, folioRep, cancellationStatus, canEdit, onPreview, soloLectura,
 }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -166,13 +167,13 @@ export function PagoRepCell({
             <Button
               variant="outline" size="icon" className="size-11 md:h-8 md:w-8"
               aria-label="Previsualizar PDF del REP"
-              onClick={(e) => { e.stopPropagation(); onPreview(pagoId, label); }}
+              onClick={(e) => { e.stopPropagation(); onPreview(pagoId, label, uuidRep); }}
             >
               <Eye className="size-4" />
             </Button>
           </Hint>
-          <FacturaDownloadButton stored={null} kind="pdf" pagoId={pagoId} size="icon" className="size-11 md:h-8 md:w-8" />
-          <FacturaDownloadButton stored={null} kind="xml" pagoId={pagoId} size="icon" className="size-11 md:h-8 md:w-8" />
+          <FacturaDownloadButton stored={null} kind="pdf" pagoId={pagoId} uuidRep={uuidRep} size="icon" className="size-11 md:h-8 md:w-8" />
+          <FacturaDownloadButton stored={null} kind="xml" pagoId={pagoId} uuidRep={uuidRep} size="icon" className="size-11 md:h-8 md:w-8" />
         </div>
       </div>
     );

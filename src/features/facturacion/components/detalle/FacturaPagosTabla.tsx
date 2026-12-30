@@ -55,7 +55,7 @@ interface Props {
   onSustituir?: (pago: PagoRow) => void;
   onEliminar: (pagoId: string) => void;
   onCancelarRep: (pago: PagoRow) => void;
-  onPreviewRep: (id: string, label: string) => void;
+  onPreviewRep: (id: string, label: string, uuidRep?: string) => void;
 }
 
 function importeClase(p: PagoRow) {
@@ -129,7 +129,7 @@ function columnas(props: Omit<Props, "pagos">): ColumnDef<PagoRow, unknown>[] {
         const p = row.original;
         return (
           <PagoRepCell
-            pagoId={p.id} facturaId={facturaId} organizationId={organizationId}
+            pagoId={p.id} uuidRep={p.uuid_rep ?? undefined} facturaId={facturaId} organizationId={organizationId}
             clienteNombre={clienteNombre} rfcCliente={rfcCliente}
             monto={Number(p.monto)} moneda={p.moneda}
             estadoRep={p.estado_rep ?? null} serieRep={p.serie_rep ?? null}

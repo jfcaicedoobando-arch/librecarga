@@ -16,11 +16,14 @@ interface Props {
   facturaId?: string;
   /** Igual que facturaId pero para REP de un pago. */
   pagoId?: string;
+  uuidRep?: string;
+  /** En una sustitución distinguir las dos descargas con texto visible. */
+  etiquetaRep?: string;
   /** Igual que facturaId pero para una nota de crédito timbrada. */
   notaCreditoId?: string;
 }
 
-export function FacturaDownloadButton({ stored, kind, size = "icon", className, facturaId, pagoId, notaCreditoId }: Props) {
+export function FacturaDownloadButton({ stored, kind, size = "icon", className, facturaId, pagoId, uuidRep, etiquetaRep, notaCreditoId }: Props) {
   const Icon = kind === "pdf" ? FileText : FileCode2;
   const colorClass = kind === "pdf" ? "text-destructive" : "text-info";
   const label = kind === "pdf" ? "Descargar PDF" : "Descargar XML";
@@ -30,7 +33,7 @@ export function FacturaDownloadButton({ stored, kind, size = "icon", className, 
     try {
       const usarProxy = (!stored || esUrlFacturapi(stored)) && (facturaId || pagoId || notaCreditoId);
       if (usarProxy) {
-        await descargarCfdiFacturapi({ tipo: kind, facturaId, pagoId, notaCreditoId });
+        await descargarCfdiFacturapi({ tipo: kind, facturaId, pagoId, uuidRep, notaCreditoId });
       } else if (stored) {
         await openFacturaInNewTab(stored);
       } else {
@@ -57,6 +60,12 @@ export function FacturaDownloadButton({ stored, kind, size = "icon", className, 
   };
 
 
+  if (etiquetaRep) {
+    return <Button type="button" variant="outline" size="sm" className="gap-1.5 px-2 text-body-sm"
+      aria-label={`${label} del REP ${etiquetaRep}`} onClick={onClick}>
+      <Icon aria-hidden />{kind.toUpperCase()}
+    </Button>;
+  }
   if (size === "icon") {
     return (
       <Hint label={label}>

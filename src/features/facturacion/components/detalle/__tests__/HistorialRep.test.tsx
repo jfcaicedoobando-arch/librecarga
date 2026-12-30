@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { AccionesPagoFactura } from "../AccionesPagoFactura";
 
-const { invoke, descargar } = vi.hoisted(() => ({ invoke: vi.fn(), descargar: vi.fn() }));
+const { invoke, descargar, cfdi } = vi.hoisted(() => ({ invoke: vi.fn(), descargar: vi.fn(), cfdi: vi.fn() }));
+vi.mock("../../../services/descargarCfdiFacturapi", () => ({ descargarCfdiFacturapi: cfdi }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke } } }));
 vi.mock("@/lib/downloadBlob", () => ({ descargarBlob: descargar }));
 vi.mock("../SustituirRep", () => ({ SustituirRep: () => null }));
@@ -20,27 +21,38 @@ async function abrir() {
   fireEvent.pointerDown(screen.getByRole("button", { name: "Más acciones del pago" }), { button: 0, ctrlKey: false });
   fireEvent.click(await screen.findByText("Historial del REP"));
 }
-beforeEach(() => { invoke.mockReset(); descargar.mockReset(); });
+beforeEach(() => { invoke.mockReset(); descargar.mockReset(); cfdi.mockReset(); });
 
-it("presenta el canje fiscal y sólo descarga el acuse verificado del original", async () => {
+it("separa los CFDI por UUID y conserva la descarga del acuse verificado", async () => {
   invoke.mockResolvedValueOnce(resultado(registro)).mockResolvedValueOnce(resultado({ ...registro, xml: "<Acuse/>" }));
   await abrir();
   expect(await screen.findByText(original)).toBeVisible();
   expect(screen.getByText(vigente)).toBeVisible();
+  expect(screen.getByText("UUID vigente")).toBeVisible();
+  expect([...screen.getByRole("dialog").querySelectorAll("dd")].map(d => d.textContent)).toEqual([original, vigente]);
   expect(screen.getByText(/Tipo de cambio fiscal.*17/)).toBeVisible();
   expect(screen.getByText(/IVA trasladado.*272/)).toBeVisible();
+  expect(cfdi).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Descargar XML del REP original" }));
+  fireEvent.click(screen.getByRole("button", { name: "Descargar PDF del REP sustituto" }));
+  expect(cfdi.mock.calls).toEqual([
+    [{ pagoId: pago.id, tipo: "xml", uuidRep: original }],
+    [{ pagoId: pago.id, tipo: "pdf", uuidRep: vigente }],
+  ]);
+  expect(descargar).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Descargar acuse XML" }));
   await waitFor(() => expect(descargar).toHaveBeenCalledWith(expect.any(Blob), "Acuse_REP_" + original + ".xml"));
   const base = { pago_id: pago.id, uuid_actual: vigente, sustitucion: "historial" };
   expect(invoke.mock.calls.map(([, o]) => o.body)).toEqual([base, { ...base, acuse: true }]);
 });
 
-it("conserva los UUID cuando falta el acuse e impide la descarga", async () => {
+it("conserva los documentos cuando falta el acuse e impide descargar ese acuse", async () => {
   invoke.mockResolvedValueOnce(resultado({ ...registro, acuseVerificado: false, fiscal: null }));
   await abrir();
   expect(await screen.findByRole("alert")).toHaveTextContent("Falta verificar el acuse");
   expect(screen.getByText(original)).toBeVisible();
   expect(screen.queryByRole("button", { name: "Descargar acuse XML" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Descargar XML del REP sustituto" })).toBeEnabled();
 });
 
 it("distingue un REP sin sustituciones de un fallo de lectura", async () => {

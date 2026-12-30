@@ -6,6 +6,7 @@ import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useEstadosRep } from "../../hooks/useEstadosRep";
 import type { EstadoRepAbierto } from "../../services/estadosRep";
 import { FacturaPagosTabla, type PagoRow } from "./FacturaPagosTabla";
+import { DescargasRep } from "./DescargasRep";
 import { SustituirRep } from "./SustituirRep";
 import { sinFechaFiscal } from "./FuenteFiscal";
 import { foliosRep, nombreRep } from "./nombreRep";
@@ -60,6 +61,10 @@ function AvisoRep({ pago, estado, revisar }: { pago: PagoRow; estado: EstadoRepA
             {estado.folio && estado.fase !== "emitiendo" && <span className="block">Sustituto {estado.folio} timbrado · Se conserva el mismo cobro.</span>}
             {estado.fase !== "cancelando" && <span className="block text-muted-foreground">{sinFechaFiscal}</span>}
           </AlertDescription>
+          {estado.sustituto && <div className="mt-2 flex flex-wrap items-center gap-2 text-body-sm">
+            <span className="font-medium wrap-anywhere">REP sustituto {estado.folio}</span>
+            <DescargasRep pagoId={pago.id} uuid={estado.sustituto} tipo="sustituto" folio={estado.folio} />
+          </div>}
         </div>
         <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-9"
           aria-label={`Revisar sustitución de ${nombreRep(folio)}`} onClick={revisar}>Revisar sustitución</Button>

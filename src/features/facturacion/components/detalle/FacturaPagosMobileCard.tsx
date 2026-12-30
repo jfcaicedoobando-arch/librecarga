@@ -23,7 +23,7 @@ interface Props {
   onSustituir?: (pago: PagoRow) => void;
   onEliminar: (pagoId: string) => void;
   onCancelarRep: (pago: PagoRow) => void;
-  onPreviewRep: (id: string, label: string) => void;
+  onPreviewRep: (id: string, label: string, uuidRep?: string) => void;
 }
 
 function montoUnico(row: PagoRow, moneda: string, aplicado: number) {
@@ -63,6 +63,7 @@ export function FacturaPagosMobileCard({
       <div className="flex flex-wrap items-center gap-1 border-t pt-2 sm:gap-2">
         <PagoRepCell
           pagoId={row.id}
+          uuidRep={row.uuid_rep ?? undefined}
           facturaId={facturaId}
           organizationId={organizationId}
           clienteNombre={clienteNombre}

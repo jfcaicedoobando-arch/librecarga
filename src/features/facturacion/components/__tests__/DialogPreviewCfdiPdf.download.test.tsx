@@ -18,6 +18,7 @@ vi.mock("@/features/facturacion/services/descargarCfdiFacturapi", () => ({
 vi.mock("@/lib/pdf/blobPdfUrl", () => ({ crearUrlPdf: mocks.createPdf }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: mocks.notifyError }));
 vi.mock("@/components/shared/PdfObjectViewer", () => ({ PdfObjectViewer: () => <div>PDF viewer</div> }));
+vi.mock("../VistaPreviaRep", () => ({ VistaPreviaRep: () => <div>PDF del REP</div> }));
 vi.mock("@/components/shared/FormDialogShell", () => ({
   FormDialogShell: ({ children, footer, busy }: { children: ReactNode; footer: ReactNode; busy?: boolean }) => (
     <div role="dialog" aria-busy={busy ? "true" : "false"}>
@@ -38,6 +39,19 @@ beforeEach(() => {
 });
 
 describe("DialogPreviewCfdiPdf descarga y busy", () => {
+  it("previsualiza y descarga el mismo UUID aunque se abra otro REP del cobro", async () => {
+    const props = { open: true, onOpenChange: vi.fn(), pagoId: "p1", title: "REP" };
+    const { rerender } = render(<DialogPreviewCfdiPdf {...props} uuidRep="original" />);
+    expect(await screen.findByText("PDF del REP")).toBeVisible();
+    expect(mocks.fetchPdf).toHaveBeenCalledWith({ tipo: "pdf", pagoId: "p1", uuidRep: "original" });
+    rerender(<DialogPreviewCfdiPdf {...props} uuidRep="sustituto" />);
+    expect(await screen.findByText("PDF del REP")).toBeVisible();
+    expect(mocks.fetchPdf).toHaveBeenLastCalledWith({ tipo: "pdf", pagoId: "p1", uuidRep: "sustituto" });
+    fireEvent.click(screen.getByRole("button", { name: "Descargar PDF" }));
+    await waitFor(() => expect(screen.getByRole("dialog")).toHaveAttribute("aria-busy", "false"));
+    expect(mocks.downloadPdf).toHaveBeenCalledExactlyOnceWith({ tipo: "pdf", pagoId: "p1", uuidRep: "sustituto" });
+  });
+
   it("DialogPreviewCfdiPdf marca busy y deshabilita acciones mientras descarga y recupera tras completar", async () => {
     let resolveDownload!: () => void;
     mocks.downloadPdf.mockReturnValueOnce(new Promise<void>((resolve) => { resolveDownload = resolve; }));

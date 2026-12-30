@@ -41,7 +41,8 @@ function descripcionSeguimiento(vista?: VistaRep) {
 
 export function encabezado({ error, vista }: Estado, folio: string, seguimiento?: EstadoRepAbierto) {
   const enCurso = seguimiento || vista?.sustituto || vista?.fase === "emitiendo";
-  const nuevo = vista?.sustituto ? seguimiento?.folio : null;
+  const coincide = !seguimiento?.sustituto || seguimiento.sustituto.toUpperCase() === vista?.sustituto?.toUpperCase();
+  const nuevo = vista?.sustituto && coincide ? seguimiento?.folio : null;
   const titulo = enCurso ? "Seguimiento · " + foliosRep(folio, nuevo) : "Sustituir " + nombreRep(folio);
   const descripcion = error && enCurso ? "Actualiza el estado sin repetir la solicitud." : descripcionSeguimiento(vista);
   return { titulo, descripcion, nuevo };

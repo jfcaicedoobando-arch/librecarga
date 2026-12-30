@@ -50,7 +50,7 @@ export function ActualizarRepSatButton({ rep, onActualizarSat, actualizando, cla
 }
 
 interface Opts {
-  onDescargar: (pagoId: string, tipo: "pdf" | "xml") => void;
+  onDescargar: (rep: FilaRepHistorico, tipo: "pdf" | "xml") => void;
   descargando: string | null;
   /** v13.823.287 — refresco manual del estatus ante el SAT (cancelaciones en trámite). */
   onActualizarSat?: (pagoId: string) => void;
@@ -137,7 +137,7 @@ export function buildRepsHistoricoColumns(o: Opts) {
             <Button
               size="icon" variant="outline" className="h-8 w-8"
               loading={o.descargando === `${id}:pdf`}
-              onClick={() => o.onDescargar(id, "pdf")}
+              onClick={() => o.onDescargar(row.original, "pdf")}
               aria-label={`Descargar PDF del REP ${row.original.folio_rep}`}
             >
 
@@ -146,7 +146,7 @@ export function buildRepsHistoricoColumns(o: Opts) {
             <Button
               size="icon" variant="outline" className="h-8 w-8"
               loading={o.descargando === `${id}:xml`}
-              onClick={() => o.onDescargar(id, "xml")}
+              onClick={() => o.onDescargar(row.original, "xml")}
               aria-label={`Descargar XML del REP ${row.original.folio_rep}`}
             >
               <FileCode className="size-4" />
