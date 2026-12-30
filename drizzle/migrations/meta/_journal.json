@@ -2028,8 +2028,15 @@
     {
       "idx": 289,
       "version": "7",
-      "when": 1798665195538,
-      "tag": "0289_librepaq_tandas",
+      "when": 1798665575251,
+      "tag": "0289_comprobacion_aplicacion_0285_0288",
+      "breakpoints": true
+    },
+    {
+      "idx": 290,
+      "version": "7",
+      "when": 1798665719514,
+      "tag": "0290_librepaq_tandas",
       "breakpoints": true
     }
   ]
