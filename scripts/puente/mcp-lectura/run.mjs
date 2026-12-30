@@ -11,13 +11,16 @@ import { iniciarMcp } from "./servidor.mjs";
 import { limitar } from "./cliente.mjs";
 import { sembrar } from "./semilla.mjs";
 import { observadores } from "./integridad.mjs";
+import { conexion } from "./cliente.mjs";
+import { h1,h2,h3,preparar01 } from "./semilla01.mjs";
+import { excepciones } from "./excepciones.mjs";
 import { comunes } from "./comunes.mjs";
 
 const { values: { etapa, lc, lp, id } } = parseArgs({ options: {
   etapa: { type: "string" }, lc: { type: "string" }, lp: { type: "string" }, id: { type: "string" },
 } });
 assert.match(id, /^[a-z][a-z0-9-]{1,40}$/);
-assert(["00"].includes(etapa), "Etapa no disponible");
+assert(["00","01"].includes(etapa), "Etapa no disponible");
 assert.equal(casos.length, 120);
 assert.equal(new Set(casos.map(c => c.id)).size, 120);
 const carpeta = path.join(out, "lecturas", id);
@@ -63,7 +66,7 @@ async function probar(codigo, accion) {
   }
 }
 
-const obligatorios = codigo => /^B\d\d$|^R0[1-4]$/.test(codigo);
+const obligatorios = codigo => (etapa >= "01" && /^H1-/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
 try {
   await probar("R01", async () => previo(informe.versiones));
   await probar("R02", async () => informe.historial = await verificar());
@@ -73,6 +76,13 @@ try {
   ctx.lp = await iniciarMcp("lp", informe.red, ctx.terminar);
   ctx.visitar = await abrirNavegador(ctx);
   await comunes(ctx);
+  if (etapa >= "01") {
+    await preparar01(ctx);
+    const principal = await conexion(ctx,ctx.admin,"preparacion");
+    await principal.habilitar([h1,h2,h3]);
+    await excepciones(ctx,principal);
+    await principal.revocar();
+  }
   await probar("R03", async () => {
     assert(informe.red.jwks > 0 && informe.red.rpc > 0);
     for (const k of ["externa", "correo", "pac", "puente"]) assert.equal(informe.red[k], 0, k);
