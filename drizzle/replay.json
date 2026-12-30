@@ -2234,10 +2234,26 @@
     "scope": "isolated-ci"
   },
   {
-    "file": "0281_mcp_lecturas.sql",
+    "file": "0281_librepaq_cron_vault.sql",
+    "sha256": "5cb4e7e6cd100cd0b5301a1c1f5e5c8e3b95889a07a62d14bb1963ab8e2f415d",
+    "replays": [
+      "0281_librepaq_cron_vault.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0282_comprobacion_aplicacion_0281.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0282_comprobacion_aplicacion_0281.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0283_mcp_lecturas.sql",
     "sha256": "88a18345720ff8eceb052ba817894302798eec40d54183b0a2cce14f58986de3",
     "replays": [
-      "0281_mcp_lecturas.sql"
+      "0283_mcp_lecturas.sql"
     ],
     "scope": "isolated-ci"
   }
