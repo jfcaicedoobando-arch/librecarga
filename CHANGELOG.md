@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.171] - 2026-12-30
+
+- **LibrePaq.** La sincronización automática toma hasta 60 avisos por empresa cada minuto. Conserva el orden de la cola, las pausas y la protección contra entregas simultáneas del mismo aviso.
+
 ## [13.824.170] - 2026-12-30
 
 - **LibrePaq.** La sincronización automática admite una clave propia en Vault. Conserva la programación cada cinco minutos, los acuses de las pólizas y las pausas de cada empresa.

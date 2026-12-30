@@ -70,7 +70,7 @@ BEGIN
     ) THEN RAISE EXCEPTION 'Opening in the wrong month or with a different balance'; END IF;
     UPDATE public.lp_connections SET state='active' WHERE org=tenant_id;
     SELECT count(*) INTO selected_count FROM public.lp_claim(tenant_id);
-    IF selected_count<>least(20,expected) OR EXISTS(SELECT FROM public.lp_outbox q
+    IF selected_count<>least(60,expected) OR EXISTS(SELECT FROM public.lp_outbox q
         WHERE org=tenant_id AND status='sending' AND history_month IS DISTINCT FROM current_month)
     THEN RAISE EXCEPTION 'Claim escaped month %',i; END IF;
     UPDATE public.lp_connections SET state='paused' WHERE org=tenant_id;
