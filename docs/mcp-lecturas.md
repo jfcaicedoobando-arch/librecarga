@@ -27,6 +27,16 @@ La función autenticada `mcp_erp` opera en la empresa activa.
 
 Los permisos se guardan por conexión en el esquema privado. Los cambios de empresa, membresía, alcance o vigencia que invaliden una autorización requieren una nueva lectura. Los clientes deben descartar respuestas en curso al cambiar la empresa activa.
 
+## Consultas
+
+El cursor pertenece a la conexión, sus permisos, los filtros y la versión de los datos. Repetir la petición con `siguienteCursor` en `cursor`. Al recibir `MCP_VERSION`, descartar el recorrido y empezar sin cursor. Las cifras de resumen corresponden al conjunto filtrado completo. No sumarlas entre páginas. Los enlaces conservan el origen configurado del ERP.
+
+| Herramienta | Filtros y lectura |
+|---|---|
+| `lc_excepciones_mes` | `mes` en formato AAAA-MM, cuenta, moneda y causa opcionales. Hasta 100 líneas únicas. Las causas pueden coincidir. La falta de cobertura y el límite de cuatro documentos por cuenta se indican en el resumen. Para ver historial de una línea se usan su cuenta, `linea`, `statementId` y versión. Se pueden recorrer los eventos y documentos con `paginaHistorial`, `aplicacion` y `paginaDocumentos`. Un `lote` explícito sirve para contrastar las tres bases del cálculo. |
+| `lc_pendientes_facturacion` | `inicio` y `fin` inclusivos de hasta 366 días, cliente y tipo opcionales. Se separan REP pendiente o en error por fecha del cobro, borradores desde el 1 de julio de 2026 por emisión y ventas por ETA desde el 1 de abril de 2026 hasta hoy más tres días. Los conceptos pendientes conservan su divisa y se informa si falta tasa. Un cobro conciliado puede requerir revisar su REP. |
+| `lc_mis_solicitudes` | Filtra por cuenta, estado, familia y rango de creación en horario de Ciudad de México. Se entregan hasta 50 por página de la conexión en uso. La vigencia se acota al acceso. Los últimos diez minutos se marcan cuando sigue pendiente. Un trámite iniciado o una decisión confirmada conservan su seguimiento, incluso después del vencimiento de preparación. |
+
 ## Contrato previsto para el cotejo entre sistemas
 
 El adaptador deberá comprobar la relación LC–LP vigente, el alcance propio de lectura en LibrePaq y el libro solicitado. La vía de lectura no debe aceptar claves ni destinos como argumentos del asistente. El permiso de un sistema no concede el del otro.

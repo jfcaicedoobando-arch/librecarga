@@ -157,10 +157,11 @@ export async function solicitudes(ctx,c) {
   });
   await caso("H3-09",async()=>{
     const id = uid(762);
-    await foto(ctx,`INSERT INTO public.ag19_depositos(id,organization_id,autor,acceso,clave,linea,cuenta,pedido,originales,resumen,confirmado,acuse,aviso)
+    await foto(ctx,movimiento(ctx,uid(763),linea(317,2),1000)+`INSERT INTO public.ag19_depositos(id,organization_id,autor,acceso,clave,linea,cuenta,pedido,originales,resumen,confirmado,acuse,aviso)
       VALUES('${id}','${org}','${c.usuario.sesion.user.id}','${c.id}',gen_random_uuid(),'${linea(317,2)}','${cuentaA}',
        '{}','[]','{"fecha":"2026-10-05","cuenta":"${cuentaA}","linea":"${linea(317,2)}"}',now(),
-       '{"solicitud":"${id}","estado":"registrada"}','documento-local');`);
+       (SELECT jsonb_build_object('movimiento',movimiento_id,'aplicacion',id)
+         FROM public.banco_aplicaciones WHERE movimiento_id='${uid(763)}'),'documento-local');`);
     const h = await propia(id,{familia:"historica"});
     assert.equal(h.lector,"lc_estado_deposito_historico");
     assert.equal(h.acuse,id);
@@ -168,7 +169,11 @@ export async function solicitudes(ctx,c) {
     assert.equal(o.lector,"lc_estado");
     for (const f of [h,o]) {
       const r = await c.leer(f.lector,{id:f.id});
-      assert.equal(r.acuse.solicitud,f.acuse);
+      assert.equal(r.id,f.acuse);
+      if(f.familia==="historica") {
+        const [ap] = await db`SELECT id FROM public.banco_aplicaciones WHERE movimiento_id=${uid(763)}`;
+        assert.deepEqual(r.acuse,{movimiento:uid(763),aplicacion:ap.id});
+      } else assert.equal(r.acuse.solicitud,f.acuse);
     }
     return { lectores:[h.lector,o.lector], acuses:[h.acuse,o.acuse] };
   });
