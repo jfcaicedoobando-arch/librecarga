@@ -1996,6 +1996,34 @@
       "when": 1798663111695,
       "tag": "0284_comprobacion_aplicacion_0283",
       "breakpoints": true
+    },
+    {
+      "idx": 285,
+      "version": "7",
+      "when": 1798663398000,
+      "tag": "0285_mcp_lecturas",
+      "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1798663399000,
+      "tag": "0286_mcp_excepciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 287,
+      "version": "7",
+      "when": 1798663400000,
+      "tag": "0287_mcp_finanzas",
+      "breakpoints": true
+    },
+    {
+      "idx": 288,
+      "version": "7",
+      "when": 1798663401000,
+      "tag": "0288_mcp_operaciones",
+      "breakpoints": true
     }
   ]
 }

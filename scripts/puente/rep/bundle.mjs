@@ -5,8 +5,8 @@ import { mkdir } from "node:fs/promises";
 const lc = resolve(import.meta.dir, "../../..");
 const out = resolve(lc, "test-results/puente-browser/rep");
 await mkdir(out, { recursive: true });
-for (const name of ["mcp-librecarga", "mcp-librepaq", "facturapi-cancelar-rep"]) {
-  const root = name === "mcp-librepaq" ? resolve(lc, "../LibrePaq") : lc;
+for (const name of ["mcp-librecarga", "mcp-librepaq", "facturapi-cancelar-rep","librecarga"]) {
+  const root = (name === "mcp-librepaq" || name === "librecarga") ? resolve(lc, "../LibrePaq") : lc;
   const local = createRequire(resolve(root, "package.json"));
   const bundle = await Bun.build({
     entrypoints: [resolve(process.argv[2] === "--legacy" && root === lc ? resolve(lc, "../legacy") : root, "supabase/functions", name, "index.ts")],

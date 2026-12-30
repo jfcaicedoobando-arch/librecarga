@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import type { VerificacionDocumentalPendiente } from "../../hooks/useDocsFaltantesParaEstado";
 
 export function AvisoVerificacionDocumental({ estado }: { estado?: VerificacionDocumentalPendiente }) {
-  if (!estado) return null;
+  if (!estado || estado.estado === "sin_permiso") return null;
   if (estado.estado === "consultando") {
     return <p role="status" className="text-body-sm text-muted-foreground">Verificando los requisitos documentales…</p>;
   }
