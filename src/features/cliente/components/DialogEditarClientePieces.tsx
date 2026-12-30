@@ -1,30 +1,8 @@
-import type { TipoCliente } from "@/features/cliente/utils/tipoCliente";
-/**
- * Piezas del modal "Editar Cliente": tipo del formulario y campo de texto
- * reutilizable. Extraído para mantener el componente ≤200 líneas.
- */
+import type { ClienteFormData as ClienteData } from "@/features/cliente/hooks/useClienteDetalleController.types";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/shared/FormField";
 
-export interface ClienteData {
-  nombre: string;
-  rfc: string;
-  direccion: string;
-  ciudad: string;
-  estado: string;
-  cp: string;
-  contacto: string;
-  email: string;
-  telefono: string;
-  regimen_fiscal: string;
-  uso_cfdi_default: string;
-  dias_credito: number | null;
-  limite_credito_mxn: number | null;
-  sin_comision: boolean;
-  tipo_cliente: TipoCliente;
-  requiere_autorizacion_cotizacion: boolean;
-  requiere_autorizacion_proforma: boolean;
-}
+export type { ClienteData };
 
 export type FieldKey = keyof Pick<
   ClienteData,

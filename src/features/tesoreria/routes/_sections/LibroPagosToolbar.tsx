@@ -18,8 +18,8 @@ import {
   type FiltroConciliacion, type FiltroRep, type FiltrosLibroPagos,
 } from "@/features/tesoreria/domain/libroPagos";
 import {
-  rangoAnioPagos, rangoMesPagos, rangoTrimestrePagos, type RangoPagos,
-} from "@/features/tesoreria/domain/libroPagosRangos";
+  rangoAnio, rangoMes, rangoTrimestre, type RangoFechas,
+} from "@/features/tesoreria/domain/estadoCuenta";
 
 interface CuentaOption {
   id: string;
@@ -36,8 +36,8 @@ interface Props {
   metodos: string[];
   filtros: FiltrosLibroPagos;
   onFiltrosChange: (patch: Partial<FiltrosLibroPagos>) => void;
-  rango: RangoPagos;
-  onRangoChange: (rango: RangoPagos) => void;
+  rango: RangoFechas;
+  onRangoChange: (rango: RangoFechas) => void;
 }
 
 const FILTROS_SECUNDARIOS = ["cuentaId", "moneda", "metodo", "conciliacion", "rep"] as const;
@@ -90,13 +90,13 @@ export function LibroPagosToolbar({
         </div>
 
         <div className="col-span-2 flex flex-wrap items-center gap-1 lg:col-span-3">
-          <Button type="button" variant="outline" size="sm" onClick={() => onRangoChange(rangoMesPagos())}>
+          <Button type="button" variant="outline" size="sm" onClick={() => onRangoChange(rangoMes())}>
             Mes
           </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => onRangoChange(rangoTrimestrePagos())}>
+          <Button type="button" variant="outline" size="sm" onClick={() => onRangoChange(rangoTrimestre())}>
             Trimestre
           </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => onRangoChange(rangoAnioPagos())}>
+          <Button type="button" variant="outline" size="sm" onClick={() => onRangoChange(rangoAnio())}>
             Año
           </Button>
         </div>

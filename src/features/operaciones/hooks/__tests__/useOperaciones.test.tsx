@@ -35,6 +35,14 @@ describe('useOperaciones Hooks', () => {
     const { result } = renderHook(() => useOperacionesData(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.global.totalActivas).toBe(10);
+    expect(result.current.operadores[0].embarquesPorEstado).toEqual({});
+  });
+
+  it('conserva el detalle por estado cuando lo envía el servidor', async () => {
+    const embarquesPorEstado = { Confirmado: { total: 2, truncated: true, items: [{ id: 'e1' }] } };
+    mockFetchStats.mockResolvedValueOnce({ ...mockData, operadores: [{ ...mockData.operadores[0], embarquesPorEstado }] });
+    const { result } = renderHook(() => useOperacionesData(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.operadores[0]?.embarquesPorEstado).toEqual(embarquesPorEstado));
   });
 
   it('useOperacionesData handles empty data', async () => {
