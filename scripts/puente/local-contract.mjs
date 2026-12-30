@@ -55,7 +55,8 @@ if (accrualSource === accrualChecks) {
   assert.equal(digest(previous), "bde88b86bb6e53692830201f71eec3a4bbbf2684aa576c3005635794166d003a");
   assert.equal(digest(current), "fbc88d28fae1074e4961147464d2c248d845a9261cdca05e76b768e62285e4bc");
 }
-assert.equal(sql("lc", "SELECT schedule FROM cron.job WHERE jobname='librepaq-sync'"), "*/5 * * * *");
+assert.equal(sql("lc", "SELECT schedule FROM cron.job WHERE jobname='librepaq-sync'"), "* * * * *");
+assert.equal(sql("lc", "SELECT command LIKE '%timeout_milliseconds := 120000)%' FROM cron.job WHERE jobname='librepaq-sync'"), "t");
 assert.equal(sql("lc", "SHOW cron.launch_active_jobs"), "off");
 const trigger = (secret) =>
   call("lc", "/functions/v1/librepaq-sync", {
