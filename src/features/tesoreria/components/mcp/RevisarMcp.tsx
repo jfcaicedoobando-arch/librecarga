@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useDetalleMcp } from "../../hooks/useSolicitudesMcp";
 import { ErrorMcp, type DetalleMcp, type SesionMcp } from "../../services/mcp";
-import { CompararVinculos, Documentos, type RevisionPares } from "./CompararVinculos";
+import { Clasificacion, CompararVinculos, Documentos, type RevisionPares } from "./CompararVinculos";
 import { faltaExpediente, numeroVinculos } from "../../domain/acuseMcp";
 import { AcuseConsolidacion, CompararEmbarques } from "./CompararEmbarques";
 import { DecisionConsolidacion } from "./DecisionConsolidacion";
@@ -25,18 +25,6 @@ const acciones = {
   clasificar: "Guardar clasificación",
   vinculos_individuales: "Confirmar vínculos individuales",
 };
-
-function Clasificacion({ resumen: r }: Pick<DetalleMcp, "resumen">) {
-  if (r.accion === "corregir_lote" || r.accion === "vinculos_individuales" || r.accion === "consolidacion_embarques") return null;
-  return <>
-    <p>Clasificación actual · {r.naturaleza} · {r.soporte}</p>
-    {r.accion === "clasificar" && <>
-      <p>Clasificación propuesta · <strong>{r.naturalezaPropuesta} · {r.soportePropuesto}</strong></p>
-      <p>Verifica que cuentas con ese soporte. Sólo cambia la clasificación de la línea. Los vínculos y saldos se conservan.</p>
-      {r.remanenteBanco != null && <p>Pendiente del banco · {formatoImporteRevision(r.remanenteBanco, r.moneda)}</p>}
-    </>}
-  </>;
-}
 
 const etiquetaDestino = (accion: string) => accion === "vincular" ? "Movimiento" : "Factura";
 

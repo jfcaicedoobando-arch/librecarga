@@ -105,3 +105,15 @@ export function CompararVinculos({ resumen: r, cerrado, revision }: {
     </ol>
   </>;
 }
+
+export function Clasificacion({ resumen: r }: { resumen: Resumen }) {
+  if (r.accion === "vinculos_individuales") return null;
+  return <>
+    <p>Clasificación actual · {r.naturaleza} · {r.soporte}</p>
+    {r.accion === "clasificar" && <>
+      <p>Clasificación propuesta · <strong>{r.naturalezaPropuesta} · {r.soportePropuesto}</strong></p>
+      <p>Verifica que cuentas con ese soporte. Sólo cambia la clasificación de la línea. Los vínculos y saldos se conservan.</p>
+      {r.remanenteBanco != null && <p>Pendiente del banco · {formatoImporteRevision(r.remanenteBanco, r.moneda)}</p>}
+    </>}
+  </>;
+}
