@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
-import type { Link, SupabaseClient } from "./client.ts";
+import { type Link, type SupabaseClient, SyncError } from "./client.ts";
 import { assertHistoryMonth, historyRequest as request } from "./history.ts";
+import { startBridgeReadDiagnostics, syncErrorBody } from "./readDiagnostics.ts";
 
 const link: Link = {
   org: "org1", company: "company1", rfc: "XAXX010101000", cutoff: "2026-01-22",
@@ -12,7 +13,7 @@ const monthly = { ...link, history_month: month };
 const historyRequest = (db: SupabaseClient, current: Link, input: Parameters<typeof request>[2]) =>
   request(db, current, input, "actor");
 
-function client(error?: { code: string }) {
+function client(error?: { code: string; message?: string }) {
   const calls: unknown[] = [];
   const db = {
     rpc(name: string, args: unknown) {
@@ -42,6 +43,30 @@ Deno.test("rechaza periodos inválidos y no convierte una solicitud incompleta e
   await assert.rejects(historyRequest(db, link, { action: "seed", month }), { status: 422 });
   await assert.rejects(historyRequest(db, { ...link, state: "active" }, { action: "seed-month", month }), { status: 409 });
   assert.deepEqual(calls, []);
+});
+
+Deno.test("la vista historica identifica su rechazo conocido y conserva fallas tecnicas", async () => {
+  const input = { action: "history-preview", month };
+  const guard = client({ code: "22023", message: "Revisa la vinculación, el mes y el corte" });
+  await assert.rejects(historyRequest(guard.db, link, input), {
+    status: 409, code: "LC_BRIDGE_HISTORY_REVIEW_REQUIRED",
+  });
+  await assert.rejects(historyRequest(client().db, link, { ...input, month: undefined }), {
+    status: 422, code: "LC_BRIDGE_INVALID_PERIOD",
+  });
+  await assert.rejects(historyRequest(client({ code: "22023", message: "otro parámetro" }).db, link, input),
+    (error: unknown) => error instanceof SyncError && error.status === 409 && !("code" in error));
+
+  const failed = client({ code: "57014", message: "resultado privado de una consulta" });
+  const diagnostics = startBridgeReadDiagnostics(input.action)!;
+  await assert.rejects(request(failed.db, link, input, "actor", diagnostics), (error: unknown) => {
+    assert(error instanceof SyncError);
+    assert.equal(error.status, 503);
+    assert.deepEqual(syncErrorBody(error), { error: "No se pudo consultar la integración." });
+    return true;
+  });
+  assert.deepEqual(diagnostics.context(), { action: "history-preview", phase: "history-preview", technical_code: "57014" });
+  assert.deepEqual(failed.calls, [["lp_history_preview", { p_org: "org1", p_cutoff: "2026-01-22", p_month: month }]]);
 });
 
 Deno.test("el alcance enviado al preparar se comprueba también en la transacción", async () => {

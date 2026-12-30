@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.169] - 2026-12-30
+
+- **Embarques.** Si falla la verificación de documentos, aparece un aviso con opción de reintentar y el avance queda bloqueado hasta comprobar los requisitos.
+- **Puente LibrePaq.** Los rechazos esperados de periodo o vinculación aparecen como avisos. Los fallos técnicos se siguen reportando a Sentry con un diagnóstico acotado.
+
 ## [13.824.168] - 2026-12-30
 
 - **Facturación.** Descarga el XML o PDF del REP por su UUID. Puedes elegir el original o el sustituto mientras esperas el acuse.

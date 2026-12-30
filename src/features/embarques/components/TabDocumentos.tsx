@@ -19,6 +19,7 @@ interface Props {
   modo?: string;
   documentos: DocumentoEmbarqueRow[];
   docsFaltantes?: string[];
+  docsSinVerificar?: boolean;
   siguienteEstado?: string | null;
   canEdit: boolean;
   uploadingDocId: string | null;
@@ -42,7 +43,7 @@ function nombreDelAdjunto(ruta?: string | null) {
 }
 
 export function TabDocumentos({
-  embarqueId, modo, documentos, docsFaltantes = [], siguienteEstado, canEdit, uploadingDocId, downloadingDocId, deletingDocId, togglingNoAplicaDocId,
+  embarqueId, modo, documentos, docsFaltantes = [], docsSinVerificar, siguienteEstado, canEdit, uploadingDocId, downloadingDocId, deletingDocId, togglingNoAplicaDocId,
   onUpload, onDownload, onDelete, onToggleNoAplica, rechazandoDocId, onRechazar,
 }: Props) {
   const [docToDelete, setDocToDelete] = useState<DocumentoEmbarqueRow | null>(null);
@@ -83,7 +84,7 @@ export function TabDocumentos({
         <CardHeader className="flex flex-col items-start gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <CardTitle ref={tituloDocumentos} tabIndex={-1}>Documentos del embarque</CardTitle>
-            <DocumentosProgresoBadges documentos={documentos} faltantesCount={docsFaltantes.length} />
+            <DocumentosProgresoBadges documentos={documentos} faltantesCount={docsFaltantes.length} sinVerificar={docsSinVerificar} />
             {filtrarFaltantes && (
               <>
                 <Badge variant="outline" className="max-w-full whitespace-normal border-primary text-primary">
@@ -105,7 +106,7 @@ export function TabDocumentos({
           )}
         </CardHeader>
         <CardContent className="p-0">
-          <DocumentosFaltantesChecklist docsFaltantes={docsFaltantes} siguienteEstado={siguienteEstado} />
+          <DocumentosFaltantesChecklist docsFaltantes={docsFaltantes} siguienteEstado={siguienteEstado} sinVerificar={docsSinVerificar} />
           <ResponsiveDataTable
             columns={columns}
             data={documentosVisibles}
@@ -119,7 +120,7 @@ export function TabDocumentos({
                 onRequestRechazo={onRechazar ? setDocToReject : undefined}
               />
             )}
-            emptyMessage={mensajeVacioDocumentos(filtrarFaltantes, documentos.length, docsFaltantes.length, canEdit)}
+            emptyMessage={mensajeVacioDocumentos(filtrarFaltantes, documentos.length, docsFaltantes.length, canEdit, docsSinVerificar)}
           />
         </CardContent>
       </Card>

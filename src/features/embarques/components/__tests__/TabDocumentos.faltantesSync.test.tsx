@@ -14,6 +14,18 @@ vi.mock("../tabDocumentos/AgregarDocumentoDialog", () => ({
 }));
 
 describe("TabDocumentos y Cierre — sincronización de documentos faltantes", () => {
+  it("el filtro de faltantes no muestra cero confirmados si falló la verificación", () => {
+    render(
+      <MemoryRouter initialEntries={["/?focus=faltantes"]}>
+        <TabDocumentos embarqueId="emb-1" documentos={[]} docsSinVerificar siguienteEstado="En Tránsito"
+          canEdit uploadingDocId={null} downloadingDocId={null} onUpload={vi.fn()} onDownload={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Requisitos documentales sin verificar.")).toBeVisible();
+    expect(screen.queryByText(/Sin documentos pendientes/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("docs-faltantes-checklist")).not.toBeInTheDocument();
+  });
+
   it("muestra el checklist de documentos requeridos faltantes aunque la tabla esté vacía", () => {
     render(
       <MemoryRouter>

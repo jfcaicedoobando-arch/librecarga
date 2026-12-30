@@ -10,6 +10,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { labelEstadoEmbarque } from "@/features/embarques/constants/estadoEmbarqueLabels";
 import { diffDiasCalendario } from "@/lib/date/dateOnly";
 import { formatDate } from "@/lib/formatters";
+import type { VerificacionDocumentalPendiente } from "../../hooks/useDocsFaltantesParaEstado";
+import { AvisoVerificacionDocumental } from "../tabDocumentos/AvisoVerificacionDocumental";
 
 interface Props {
   estadoVisual: string;
@@ -18,6 +20,7 @@ interface Props {
   avanzandoEstado: boolean;
   bloqueadoPorDocs: boolean;
   docsFaltantes: string[];
+  sinVerificar?: VerificacionDocumentalPendiente;
   cierreBloqueadoPorChecklist: boolean;
   /** v13.823.366 — Faltantes para pasar a Confirmado (preflight). */
   faltantesConfirmado?: string[];
@@ -29,7 +32,7 @@ interface Props {
 
 export function AvanzarEstadoButton({
   estadoVisual, siguienteEstado, avanzandoEstado, etd,
-  bloqueadoPorDocs, docsFaltantes, cierreBloqueadoPorChecklist,
+  bloqueadoPorDocs, docsFaltantes, cierreBloqueadoPorChecklist, sinVerificar,
   faltantesConfirmado = [], onIrAEditar,
   onAvanzarEstado, onIrACierre, onIrADocumentos,
 }: Props) {
@@ -133,7 +136,7 @@ export function AvanzarEstadoButton({
     <>
       <Button
         size="sm"
-        disabled={avanzandoEstado}
+        disabled={avanzandoEstado || !!sinVerificar}
         onClick={() => {
           if (siguienteEstado === "Entregado") onAvanzarEstado();
           else setDialogOpen(true);
@@ -148,6 +151,7 @@ export function AvanzarEstadoButton({
         title={siguienteEstado === "En Tránsito" ? "Confirmar salida real" : "Confirmar cambio de estado"}
         confirmLabel={siguienteEstado === "En Tránsito" ? "Confirmar salida real" : "Confirmar"}
         isPending={avanzandoEstado}
+        confirmDisabled={!!sinVerificar}
         onConfirm={() => { setDialogOpen(false); onAvanzarEstado(); }}
         description={
           <div className="space-y-2">
@@ -163,7 +167,9 @@ export function AvanzarEstadoButton({
             )}
           </div>
         }
-      />
+      >
+        {sinVerificar && <AvisoVerificacionDocumental estado={sinVerificar} />}
+      </ConfirmActionDialog>
     </>
   );
 }

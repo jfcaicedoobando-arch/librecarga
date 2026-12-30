@@ -1,5 +1,5 @@
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
-import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { BridgeQueryFeedback } from "./BridgeQueryFeedback";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useBridgeField, usePilotBankStart } from "./useBridgeView";
@@ -75,12 +75,12 @@ function Amounts({ line, cross }: { line: Line; cross: boolean }) {
 export function ClosingSource({ org, period, metric }: { org: string; period: string; metric: MetricKey | "missing" }) {
   const [page, setPage] = useBridgeField("origin-" + metric + period, 0);
   const bank = !!usePilotBankStart() && metric === "banks";
-  const { data, error, refetch } = useQuery({
+  const { data, error, isFetching, refetch } = useQuery({
     queryKey: bridgeKeys.closingSource(org, period, metric, page),
     queryFn: () => bridge<Sources>(org, "closing-detail", { period, metric, page }),
     retry: false,
   });
-  if (error) return <ErrorStateInline message={error.message} onRetry={() => void refetch()} />;
+  if (error) return <BridgeQueryFeedback error={error} onRetry={() => void refetch()} retrying={isFetching} />;
   if (!data) return <CardSkeleton lines={4} showHeader={false} />;
   const cross = metric === "revenue" || metric === "costs";
   const heading = metric === "missing" ? "Fuentes por verificar" : "Auxiliar de LibreCarga · " + metrics[metric];

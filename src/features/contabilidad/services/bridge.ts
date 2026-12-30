@@ -1,4 +1,5 @@
 import { LC_CODE_MESSAGES_FINANCIERO } from "@/lib/errors/lcCodeMessages.financiero";
+import { ReglaNegocioError } from "@/lib/errors/reglaNegocio";
 import { supabase } from "@/integrations/supabase/client";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { FunctionsFetchError } from "@supabase/supabase-js";
@@ -79,12 +80,36 @@ function esperarSalida(signal: AbortSignal) {
   });
 }
 
-async function mensajePuente(response?: Response) {
+const lecturasConAviso = new Set<BridgeAction>(["reconciliation", "closing-detail", "history-preview"]);
+
+const avisosLectura = new Map<string, { status: number; actions: readonly BridgeAction[]; message: string }>([
+  ["LC_BRIDGE_CLOSING_REVIEW_REQUIRED", { status: 409, actions: ["reconciliation", "closing-detail"],
+    message: "Cambió la vinculación o la fecha de corte. Actualiza la conciliación y vuelve a consultar." }],
+  ["LC_BRIDGE_HISTORY_REVIEW_REQUIRED", { status: 409, actions: ["history-preview"],
+    message: "Revisa la vinculación, el mes seleccionado y la fecha de corte antes de consultar de nuevo." }],
+  ["LC_BRIDGE_INVALID_PERIOD", { status: 422, actions: [...lecturasConAviso],
+    message: "Selecciona un periodo válido a partir de la fecha de corte y vuelve a consultar." }],
+]);
+
+async function leerErrorPuente(response?: Response) {
   const detail: unknown = await response?.clone().json().catch(() => null);
-  const message = detail && typeof detail === "object" && "error" in detail && typeof detail.error === "string"
-    ? detail.error
-    : "";
-  return failures[message] || message || "No se pudo consultar LibrePaq.";
+  return detail && typeof detail === "object" ? detail as { error?: unknown; code?: unknown } : undefined;
+}
+
+async function errorPuente(action: BridgeAction, response?: Response): Promise<Error> {
+  const lectura = lecturasConAviso.has(action);
+  const status = response?.status;
+  if (lectura && status !== undefined && status >= 500) {
+    return Object.assign(new Error("No se pudo consultar la integración."), { status, expected: false });
+  }
+  const body = await leerErrorPuente(response);
+  const message = typeof body?.error === "string" ? body.error : "";
+  const aviso = typeof body?.code === "string" ? avisosLectura.get(body.code) : undefined;
+  if (aviso && status === aviso.status && aviso.actions.includes(action)) {
+    return new ReglaNegocioError(aviso.message);
+  }
+  const error = new Error(failures[message] || message || "No se pudo consultar LibrePaq.");
+  return lectura ? Object.assign(error, { status }) : error;
 }
 
 export async function bridge<T>(
@@ -112,7 +137,7 @@ export async function bridge<T>(
       }
       throw failure;
     }
-    throw new Error(await mensajePuente(http));
+    throw await errorPuente(action, http);
   }
   return data;
 }

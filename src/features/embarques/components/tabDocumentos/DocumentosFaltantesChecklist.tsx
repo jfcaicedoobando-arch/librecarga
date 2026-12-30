@@ -5,10 +5,13 @@ import type { DocumentoEmbarqueRow } from "@/features/embarques/hooks";
 export function DocumentosProgresoBadges({
   documentos,
   faltantesCount = 0,
+  sinVerificar,
 }: {
   documentos: DocumentoEmbarqueRow[];
   faltantesCount?: number;
+  sinVerificar?: boolean;
 }) {
+  if (sinVerificar) return null;
   if (documentos.length === 0) {
     return faltantesCount > 0 ? (
       <Badge variant="warning" className="tabular-nums">{faltantesCount} pendiente(s)</Badge>
@@ -28,14 +31,15 @@ export function DocumentosProgresoBadges({
 interface Props {
   docsFaltantes: string[];
   siguienteEstado?: string | null;
+  sinVerificar?: boolean;
 }
 
 /**
  * Muestra los documentos requeridos que aún faltan según `embarque_docs_faltantes`,
  * sincronizado con el badge de la pestaña Documentos y el checklist de Cierre.
  */
-export function DocumentosFaltantesChecklist({ docsFaltantes, siguienteEstado }: Props) {
-  if (docsFaltantes.length === 0) return null;
+export function DocumentosFaltantesChecklist({ docsFaltantes, siguienteEstado, sinVerificar }: Props) {
+  if (sinVerificar || docsFaltantes.length === 0) return null;
 
   return (
     <div

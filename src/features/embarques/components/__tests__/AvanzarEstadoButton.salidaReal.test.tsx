@@ -13,6 +13,28 @@ function setup(siguienteEstado = "En Tránsito") {
 }
 
 describe("confirmación explícita de salida real", () => {
+  it("deshabilita una confirmación abierta cuando debe volver a verificar documentos", () => {
+    const avanzar = vi.fn();
+    const reintentar = vi.fn();
+    const boton = {
+      estadoVisual: "Confirmado", siguienteEstado: "En Tránsito", avanzandoEstado: false,
+      bloqueadoPorDocs: false, docsFaltantes: [], cierreBloqueadoPorChecklist: false,
+      onAvanzarEstado: avanzar, onIrACierre: vi.fn(), onIrADocumentos: vi.fn(),
+    };
+    const { rerender } = render(<AvanzarEstadoButton {...boton} />);
+    fireEvent.click(screen.getByRole("button", { name: /Avanzar a/i }));
+    rerender(<AvanzarEstadoButton {...boton} sinVerificar={{ estado: "error", reintentar }} />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("No se pudieron verificar los requisitos documentales.");
+    expect(screen.getByRole("button", { name: "Confirmar salida real" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar verificación" }));
+    expect(reintentar).toHaveBeenCalledOnce();
+    expect(avanzar).not.toHaveBeenCalled();
+    rerender(<AvanzarEstadoButton {...boton} />);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar salida real" }));
+    expect(avanzar).toHaveBeenCalledOnce();
+  });
+
   it("abrir o cancelar no registra salida; confirmar llama una vez", () => {
     const avanzar = setup();
     expect(screen.getByRole("alertdialog")).toHaveTextContent("transporte ya salió realmente");

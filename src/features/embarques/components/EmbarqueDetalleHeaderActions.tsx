@@ -11,6 +11,7 @@ import { MenuMasAccionesEmbarque } from "./header/MenuMasAccionesEmbarque";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useDestinoEdicionEmbarque } from "../hooks/useNavegacionEdicionEmbarque";
 import { CIERRE_RESTRINGIDO_COPY } from "./cierre/cierrePermisoCopy";
+import type { VerificacionDocumentalPendiente } from "../hooks/useDocsFaltantesParaEstado";
 
 /** Identidad y permisos del embarque (auditoría 2026-08-18, punto 7). */
 export interface AccionesEmbarqueContexto {
@@ -30,6 +31,7 @@ export interface AccionesEmbarqueEstado {
   puedeReabrir: boolean;
   reabriendoEstado: boolean;
   docsFaltantes: string[];
+  sinVerificar?: VerificacionDocumentalPendiente;
   bloqueadoPorDocs: boolean;
   /** v13.823.366 — Faltantes para pasar a Confirmado (preflight). */
   faltantesConfirmado: string[];
@@ -88,7 +90,7 @@ export function EmbarqueDetalleHeaderActions({
   const {
     avanzandoEstado, trackingPending, tieneLinkActivo, puedeReabrir, reabriendoEstado,
     docsFaltantes, bloqueadoPorDocs, cancelandoEmbarque, tieneDeudaPendiente,
-    faltantesConfirmado,
+    faltantesConfirmado, sinVerificar,
   } = estado;
   const { cierreEsSiguiente, rolPuedeCerrar, cierrePuedeAvanzar, cierreMotivoBloqueo } = cierre;
   const {
@@ -115,7 +117,7 @@ export function EmbarqueDetalleHeaderActions({
 
   const accionPrincipal = AccionPrincipalEmbarque({
     canEdit, siguienteEstado, ocultarAvance, estadoVisual, avanzandoEstado, etd,
-    bloqueadoPorDocs, docsFaltantes, cierreBloqueadoPorChecklist, faltantesConfirmado,
+    bloqueadoPorDocs, docsFaltantes, cierreBloqueadoPorChecklist, faltantesConfirmado, sinVerificar,
     onAvanzarEstado, onIrACierre, onIrADocumentos, goEditar,
   });
 

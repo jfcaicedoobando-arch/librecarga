@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ReglaNegocioError } from "@/lib/errors/reglaNegocio";
 import LibrePaq from "../LibrePaq";
 import { Journal } from "../Journal";
 
@@ -242,6 +243,39 @@ it("muestra en Bancos el saldo nominal, el equivalente y la vigencia de las baja
     "href", "/tesoreria/conciliacion?cuenta=" + bankId + "&mes=2026-08",
   );
   expect(acciones().every(a => ["status", "closing-detail", "reconciliation"].includes(a))).toBe(true);
+});
+
+it("muestra avisos de conciliación y del auxiliar y permite volver a consultar", async () => {
+  const totals = { banks: 0, revenue: 0, costs: 0, cxp: 0, cxc: 0 };
+  let reintentarResumen = true;
+  let reintentarAuxiliar = true;
+  fake.bridge.mockImplementation(async (_org, action, options) => {
+    if (action === "status") return datos;
+    if (action === "closing-detail") {
+      if (reintentarAuxiliar) {
+        reintentarAuxiliar = false;
+        throw new ReglaNegocioError("Revisa la fecha del auxiliar.");
+      }
+      return { pageSize: 50, count: 0, rows: [] };
+    }
+    if (options.metric) return [];
+    if (reintentarResumen) {
+      reintentarResumen = false;
+      throw new ReglaNegocioError("Actualiza la fecha de corte.");
+    }
+    return { expected: totals, actual: totals, closing: { cutoff, sources: 0, covered: 0, incomplete: 0,
+      asOf: "2026-04-01T10:00:00Z", coverage: { pending: 0, blocked: 0, rejected: 0, unmapped: [] } } };
+  });
+  mostrar();
+  await screen.findByLabelText("Mes para revisar");
+  tab("Conciliación");
+  expect((await screen.findByText("Actualiza la fecha de corte.")).closest('[role="status"]')).toBeVisible();
+  fireEvent.click(boton("Reintentar"));
+  fireEvent.click(await screen.findByRole("button", { name: "Bancos" }));
+  expect((await screen.findByText("Revisa la fecha del auxiliar.")).closest('[role="status"]')).toBeVisible();
+  fireEvent.click(boton("Reintentar"));
+  expect(await screen.findByText("Sin fuentes en esta página.")).toBeVisible();
+  expect(acciones().every(action => ["status", "reconciliation", "closing-detail"].includes(action))).toBe(true);
 });
 
 it("al revisar una reversión muestra solo la referencia del acuse y conserva la pausa", async () => {

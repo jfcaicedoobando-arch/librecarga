@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { AlertCircle, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { useBridgeField } from "./useBridgeView";
 import { Button } from "@/components/ui/button";
@@ -15,6 +14,7 @@ import { PreviewResult } from "./HistoryPreviewResult";
 import type { BridgeRun } from "./LibrePaq";
 import { formatDate } from "@/lib/formatters";
 import { bridgeKeys } from "./queryKeys";
+import { BridgeQueryFeedback } from "./BridgeQueryFeedback";
 
 interface Props {
   org: string;
@@ -99,7 +99,8 @@ function MonthlyPreview({ org, link, month, run, canManage }: Props & { month: s
         </div>
       )}
       {preview.error && (
-        <ErrorStateInline
+        <BridgeQueryFeedback
+          error={preview.error}
           message={`${preview.error.message} Conservamos el mes elegido. Vuelve a pulsar «Consultar mes».`}
           onRetry={() => void preview.refetch()}
           retrying={preview.isFetching}

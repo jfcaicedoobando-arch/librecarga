@@ -1,14 +1,17 @@
-import { type Link, request, requireResult, type SupabaseClient, SyncError } from "./client.ts";
+import { type Link, request, type SupabaseClient, SyncError } from "./client.ts";
+import { type BridgeReadDiagnostics, BridgeReadRejection, isReadGuard, requireBridgeReadResult } from "./readDiagnostics.ts";
 
 const indicators = ["cxc", "cxp", "banks", "revenue", "costs"];
 type ClosingInput = { action: string; period?: string; page?: number; metric?: string };
 
-function closingDate(value: unknown, cutoff: string) {
+function closingDate(value: unknown, cutoff: string, read: boolean) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\d$/.test(value) ||
       !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value ||
       value < cutoff || value > today) {
-    throw new SyncError("Selecciona una fecha válida entre el inicio de la vinculación y hoy.", 422);
+    const message = "Selecciona una fecha válida entre el inicio de la vinculación y hoy.";
+    if (read) throw new BridgeReadRejection(message, 422, "LC_BRIDGE_INVALID_PERIOD");
+    throw new SyncError(message, 422);
   }
   return value;
 }
@@ -18,8 +21,19 @@ function validBalances(values: Record<string, unknown>) {
   return indicators.every(key => values?.[key] === null || Number.isFinite(values?.[key]));
 }
 
-async function originSummary(db: SupabaseClient, link: Link, period: string) {
-  const data = requireResult(await db.rpc("lp_closing_summary", { p_org: link.org, p_period: period }));
+function requireClosingResult<T>(result: { data: T; error: unknown }, read: boolean, diagnostics?: BridgeReadDiagnostics): T {
+  if (read && isReadGuard(result.error, "Verifica la vinculación, el corte y la fecha de conciliación")) {
+    throw new BridgeReadRejection("Actualiza la vinculación y vuelve a consultar la conciliación.", 409,
+      "LC_BRIDGE_CLOSING_REVIEW_REQUIRED");
+  }
+  return requireBridgeReadResult(result, diagnostics);
+}
+
+async function originSummary(
+  db: SupabaseClient, link: Link, period: string, read: boolean, diagnostics?: BridgeReadDiagnostics,
+) {
+  diagnostics?.enter("closing-summary");
+  const data = requireClosingResult(await db.rpc("lp_closing_summary", { p_org: link.org, p_period: period }), read, diagnostics);
   if (!data || data.cutoff !== link.cutoff || !validBalances(data.expected) ||
     ![data.sources, data.covered, data.incomplete, data.unacknowledged].every(count) ||
     data.covered + data.incomplete + data.unacknowledged !== data.sources || !Number.isFinite(Date.parse(data.asOf))) {
@@ -43,17 +57,22 @@ function documents(rows: Source[], metric: string) {
   }
   return Array.from(unique.values());
 }
-async function sourceDetail(db: SupabaseClient, link: Link, period: string, { metric, page = 0 }: ClosingInput, send: typeof request) {
+async function sourceDetail(
+  db: SupabaseClient, link: Link, { period, metric, page = 0 }: ClosingInput & { period: string }, send: typeof request,
+  diagnostics?: BridgeReadDiagnostics,
+) {
   if (!metric || ![...indicators, "missing"].includes(metric) || !count(page) || page > 100000) {
     throw new SyncError("Revisa el indicador y la página del auxiliar.", 422);
   }
-  const detail = requireResult(await db.rpc("lp_closing_detail", {
+  diagnostics?.enter("closing-detail");
+  const detail = requireClosingResult(await db.rpc("lp_closing_detail", {
     p_org: link.org, p_period: period, p_metric: metric, p_page: page,
-  }));
+  }), true, diagnostics);
   if (!["revenue", "costs"].includes(metric) || !detail.rows.length) return detail;
   // Bancos y cartera son saldos netos. No se comparan con asientos individuales.
   const sources = documents(detail.rows, metric);
   if (!sources.length) return detail;
+  diagnostics?.enter("destination");
   const result = await send(link, "reconciliation", { monthly: true, period, metric, sources });
   if (!Array.isArray(result.rows)) throw new SyncError("Actualiza el auxiliar de LibrePaq.", 409);
   const rows = detail.rows.map((line: Source) => {
@@ -93,14 +112,18 @@ function verifyPeriod(reply: Record<string, unknown>, period: string, cutoff: st
   }
 }
 
-export async function closingRequest(db: SupabaseClient, link: Link, input: ClosingInput, send = request) {
-  const period = closingDate(input.period, link.cutoff);
-  if (input.action === "closing-detail") return sourceDetail(db, link, period, input, send);
+export async function closingRequest(
+  db: SupabaseClient, link: Link, input: ClosingInput, send = request, diagnostics?: BridgeReadDiagnostics,
+) {
+  const read = input.action === "reconciliation" || input.action === "closing-detail";
+  const period = closingDate(input.period, link.cutoff, read);
+  if (input.action === "closing-detail") return sourceDetail(db, link, { ...input, period }, send, diagnostics);
   const share = input.action === "share-close";
   if (share && !canShare(link)) {
     throw new SyncError("La conexión debe estar activa para compartir el corte.", 409);
   }
-  const origin = await originSummary(db, link, period);
+  const origin = await originSummary(db, link, period, read, diagnostics);
+  diagnostics?.enter("destination");
   const remote = await send(link, "reconciliation", { period, monthly: true, ...(share && { origin }) });
   // En despliegues escalonados la API anterior devuelve solo cinco saldos.
   // Conserva la consulta histórica sin habilitar compartir ni certificar cobertura.
@@ -121,4 +144,25 @@ export async function closingRequest(db: SupabaseClient, link: Link, input: Clos
       canShare: canShare(link),
     },
   };
+}
+
+export async function reconcile(
+  db: SupabaseClient, link: Link, input: ClosingInput & { org: string; monthly?: boolean }, diagnostics?: BridgeReadDiagnostics,
+) {
+  const { org, period, metric } = input;
+  if (!metric && input.monthly === true) return closingRequest(db, link, input, undefined, diagnostics);
+  if (!period || !/^\d{4}-\d\d-\d\d$/.test(period)) throw new SyncError("Acción inválida.", 400);
+  if (metric === "origin") {
+    const page = input.page ?? 0;
+    if (!Number.isSafeInteger(page) || page < 0 || page > 100000) throw new SyncError("Página inválida.", 400);
+    diagnostics?.enter("closing-detail");
+    return requireBridgeReadResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: period, p_page: page }), diagnostics).rows;
+  }
+  diagnostics?.enter("destination");
+  if (metric) return request(link, "reconciliation", { period, metric, page: input.page });
+  const actual = await request(link, "reconciliation", { period });
+  diagnostics?.enter("closing-summary");
+  const expected = requireBridgeReadResult(await db.rpc("lp_balances", { p_org: org, p_period: period }), diagnostics);
+  const pending = requireBridgeReadResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: period }), diagnostics);
+  return { actual, expected, originPending: pending.count };
 }

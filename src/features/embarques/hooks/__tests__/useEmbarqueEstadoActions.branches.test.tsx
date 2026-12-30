@@ -9,6 +9,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { CERRAR_EMBARQUE, FINANCE, OPERATIONS, TENANT_ADMINS, hasRole } from "@/lib/access/permissionMatrix";
 import { createWrapper } from "@/test/utils/queryWrapper";
 import type { AppRole } from "@/types/appRole";
+import type { DocsFaltantesParaEstado } from "../useDocsFaltantesParaEstado";
 
 const h = vi.hoisted(() => ({
   avanzar: vi.fn(),
@@ -16,7 +17,7 @@ const h = vi.hoisted(() => ({
   sync: vi.fn(),
   calcEstado: vi.fn(),
   conceptos: [] as Array<{ estado_facturacion: string }>,
-  docs: { faltantes: [] as string[], bloqueante: false, loading: false },
+  docs: { faltantes: [], bloqueante: false, loading: false } as DocsFaltantesParaEstado,
   perms: { isAdmin: false, canCerrarEmbarque: false, canEditFinance: false, canEditOperations: false, isSuperAdmin: false },
   validacion: { data: undefined as undefined | { puede_cerrar: boolean } },
   sonnerSuccess: vi.fn(),
@@ -132,6 +133,38 @@ describe("useEmbarqueEstadoActions — early returns", () => {
 });
 
 describe("useEmbarqueEstadoActions — candado de documentos", () => {
+  it("espera documentos verificables para avanzar o confirmar un aviso abierto", async () => {
+    h.docs = { faltantes: ["X"], bloqueante: false, loading: false };
+    const { result, rerender } = renderH();
+    await act(async () => { await result.current.handleAvanzarEstado(); });
+    expect(result.current.warnDocsOpen).toBe(true);
+
+    h.docs = { ...h.docs, sinVerificar: { estado: "error", reintentar: vi.fn() } };
+    rerender();
+    await act(async () => { await result.current.confirmarAvanceConDocsPendientes(); });
+    expect(result.current.warnDocsOpen).toBe(true);
+    expect(h.avanzar).not.toHaveBeenCalled();
+
+    h.docs = { ...h.docs, sinVerificar: { estado: "consultando" } };
+    rerender();
+    await act(async () => { await result.current.handleAvanzarEstado(); });
+    expect(h.avanzar).not.toHaveBeenCalled();
+
+    h.docs = { ...h.docs, sinVerificar: undefined };
+    rerender();
+    await act(async () => { await result.current.confirmarAvanceConDocsPendientes(); });
+    expect(h.avanzar).toHaveBeenCalledOnce();
+  });
+
+  it("bloquea la confirmación de cierre aun con su checklist aprobado si no hay verificación documental", async () => {
+    h.perms = permisosDeRol("coordinador_logistico");
+    h.validacion = { data: { puede_cerrar: true } };
+    h.docs.sinVerificar = { estado: "consultando" };
+    const { result } = renderH({ estado: "Por liquidar" });
+    await act(async () => { await result.current.confirmarCierreSinProforma(); });
+    expect(h.avanzar).not.toHaveBeenCalled();
+  });
+
   it("abre blockDocsOpen cuando docs son bloqueantes y faltan", async () => {
     h.docs = { faltantes: ["BL"], bloqueante: true, loading: false };
     const { result } = renderH();
@@ -227,6 +260,17 @@ describe("useEmbarqueEstadoActions — gate de cierre", () => {
 });
 
 describe("useEmbarqueEstadoActions — sync automático", () => {
+  it("espera a la consulta documental antes de sincronizar el arribo automático", async () => {
+    h.perms = permisosDeRol("operador");
+    h.calcEstado.mockReturnValue("Arribo");
+    h.docs.sinVerificar = { estado: "consultando" };
+    const { rerender } = renderH({ estado: "En Tránsito", fecha_llegada_real: "2026-10-10" });
+    expect(h.sync).not.toHaveBeenCalled();
+    h.docs.sinVerificar = undefined;
+    rerender();
+    await waitFor(() => expect(h.sync).toHaveBeenCalledOnce());
+  });
+
   it("sincroniza sólo arribo respaldado por llegada real", async () => {
     h.perms = permisosDeRol("operador");
     h.calcEstado.mockReturnValue("Arribo");
