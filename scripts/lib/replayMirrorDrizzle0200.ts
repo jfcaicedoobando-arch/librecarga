@@ -84,4 +84,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0281_librepaq_cron_vault.sql", "5cb4e7e6cd100cd0b5301a1c1f5e5c8e3b95889a07a62d14bb1963ab8e2f415d"],
   ["0282_comprobacion_aplicacion_0281.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0283_mcp_lecturas.sql", "88a18345720ff8eceb052ba817894302798eec40d54183b0a2cce14f58986de3"],
+  ["0284_mcp_excepciones.sql", "8569240a33e440fe5dc9608e3a945774b67134212e1000463c82037efa27ec3c"],
 ];

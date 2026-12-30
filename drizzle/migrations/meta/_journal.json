@@ -1989,6 +1989,13 @@
       "when": 1798648392000,
       "tag": "0283_mcp_lecturas",
       "breakpoints": true
+    },
+    {
+      "idx": 284,
+      "version": "7",
+      "when": 1798652426000,
+      "tag": "0284_mcp_excepciones",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,9 @@ import type { SesionAccesoMcp } from "../../services/mcp";
 
 const etiquetas: Record<string, string> = {
   lc_cuentas: "Cuentas enmascaradas",
+  lc_excepciones_mes: "Excepciones de conciliación",
+  lc_pendientes_facturacion: "Cobros y facturación pendientes",
+  lc_mis_solicitudes: "Mis solicitudes y acuses",
 };
 
 type Props = { sesion: SesionAccesoMcp };

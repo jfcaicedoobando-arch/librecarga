@@ -2256,5 +2256,13 @@
       "0283_mcp_lecturas.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0284_mcp_excepciones.sql",
+    "sha256": "8569240a33e440fe5dc9608e3a945774b67134212e1000463c82037efa27ec3c",
+    "replays": [
+      "0284_mcp_excepciones.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

@@ -1,3 +1,6 @@
+import { excepciones } from "./excepciones.ts";
+import { facturacion } from "./bandejas.ts";
+import { solicitudes } from "./solicitudes.ts";
 import { z } from "npm:zod@4.6.7";
 import type { Invoke } from "./handler.ts";
 
@@ -30,7 +33,7 @@ const cuentas: Lector = {
   }).parse(r),
 };
 
-const lectores: readonly Lector[] = [cuentas];
+const lectores: readonly Lector[] = [cuentas, excepciones, facturacion, solicitudes];
 
 export function habilitadas(p: Permiso) {
   return lectores.filter(t => p.nombres.includes(t.name) && (p.modular || t.name !== "lc_cuentas"));
