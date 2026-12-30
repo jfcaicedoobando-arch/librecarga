@@ -39267,7 +39267,7 @@ CREATE FUNCTION public.lp_claim(p_org uuid) RETURNS SETOF public.lp_outbox
       AND CASE WHEN c.history_month IS NULL THEN true WHEN q.history_month=c.history_month
         THEN public.lp_history_month(c.cutoff,coalesce(q.payload,public.lp_source(q.org,q.kind,q.source,c.cutoff)))=c.history_month
         ELSE false END
-    ORDER BY q.version LIMIT 20 FOR UPDATE OF q SKIP LOCKED
+    ORDER BY q.version LIMIT 60 FOR UPDATE OF q SKIP LOCKED
   )
   UPDATE public.lp_outbox q SET status='sending',attempts=attempts+1,next_attempt=now()+interval '3 minutes'
     FROM candidates WHERE candidates.id=q.id RETURNING q.*

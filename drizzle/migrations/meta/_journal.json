@@ -1982,6 +1982,13 @@
       "when": 1798647713550,
       "tag": "0282_comprobacion_aplicacion_0281",
       "breakpoints": true
+    },
+    {
+      "idx": 283,
+      "version": "7",
+      "when": 1798661632435,
+      "tag": "0283_librepaq_cadencia",
+      "breakpoints": true
     }
   ]
 }
