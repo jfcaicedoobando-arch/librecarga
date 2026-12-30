@@ -16,16 +16,23 @@ const cliente = "lector-local";
 const clave = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const publica = { ...clave.publicKey.export({ format: "jwk" }), use: "sig", kid: "pruebas", alg: "RS256" };
 
-export async function iniciarMcp(key, red, terminar) {
-  const db = address(key), name = key === "lc" ? "mcp-librecarga" : "mcp-librepaq";
+export async function iniciarMcp(key, red, terminar, alcance) {
+  const db = address(key==="corte"?"lp":key);
+  const name = { lc:"mcp-librecarga", lp:"mcp-librepaq", corte:"librecarga" }[key];
+  const destinos = alcance ? [alcance.corte,alcance.lp].map(u=>{
+    assert.match(u,/^http:\/\/127\.0\.0\.1:\d+$/);
+    return ","+new URL(u).host;
+  }).join("") : "";
   const entry = path.resolve(out, "rep", name + ".mjs");
   const child = spawn(process.env.PUENTE_DENO || "deno", [
     "run","--no-config","--cached-only","--no-prompt","--allow-env","--allow-read=" + entry,
-    "--allow-net=127.0.0.1:0," + new URL(db).host, path.join(import.meta.dirname, "deno.mjs"),
+    "--allow-net=127.0.0.1:0," + new URL(db).host + destinos, path.join(import.meta.dirname, "deno.mjs"),
     pathToFileURL(entry).href,db,
   ], {
     stdio: ["ignore","ignore","pipe"],
-    env: { PATH: process.env.PATH, DENO_NO_UPDATE_CHECK: "1", SUPABASE_URL: db, SUPABASE_ANON_KEY: jwt("anon"),
+    env: { ...(alcance && { LIBREPAQ_URL:alcance.corte+"/functions/v1/librecarga",QA_RECEPTOR:alcance.lp,
+        LC_MCP_LP_LECTURA:JSON.stringify([alcance.lectura]) }),
+      PATH: process.env.PATH, DENO_NO_UPDATE_CHECK: "1", SUPABASE_URL: db, SUPABASE_ANON_KEY: jwt("anon"),
       SUPABASE_SERVICE_ROLE_KEY: jwt("service_role"), LC_MCP_LOCAL_ORIGIN: url("lc"),
       LP_MCP_LOCAL_ORIGIN: "http://127.0.0.1:58541", LC_MCP_OAUTH_ISSUER: emisor,
       LC_MCP_OAUTH_RESOURCE: audiencia, LC_MCP_OAUTH_JWKS: emisor + "/jwks", LC_MCP_OAUTH_CLIENT_ID: cliente,

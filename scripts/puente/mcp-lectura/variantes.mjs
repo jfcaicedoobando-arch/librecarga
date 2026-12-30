@@ -69,7 +69,11 @@ export async function variantes(ctx,grupo,indice) {
       const nombres = (await oauth.listar()).map(x=>x.name);
       assert(nombres.includes(nombre) && nombres.includes("lc_perfil") && !nombres.includes("lc_preparar"));
       const otra = await oauth.leer(nombre,args);
-      assert.deepEqual(otra,datos);
+      if (Object.hasOwn(datos,"revision")) {
+        assert.match(otra.revision,/^[a-f0-9]{64}$/);
+        assert.notEqual(otra.revision,datos.revision);
+        assert.deepEqual({...otra,revision:datos.revision},datos);
+      } else assert.deepEqual(otra,datos);
     });
     await control("B05",async()=>{
       assert((await oauth.listar()).some(x=>x.name===nombre));

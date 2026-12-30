@@ -28,7 +28,7 @@ export async function conexion(ctx, usuario, modo = "modular", protocolo = versi
     await erp(usuario, "crear_lector", {}) :
     await erp(usuario, "crear", { preparar: modo === "preparacion", nombre: "Lectura de laboratorio" });
   if (!oauth) assert.match(alta.token, /^lc_mcp_[a-f0-9]{64}$/);
-  const url = ctx.lc + (oauth ? "/functions/v1/mcp-librecarga/oauth/mcp" : "/mcp");
+  const url = () => ctx.lc + (oauth ? "/functions/v1/mcp-librecarga/oauth/mcp" : "/mcp");
   const revocar = async () => {
     const r = await erp(usuario, "revocar", { id: alta.id });
     assert(r.ok);
@@ -36,7 +36,7 @@ export async function conexion(ctx, usuario, modo = "modular", protocolo = versi
   ctx.terminar.push(revocar);
   let revision = null;
   function conVersion(version) {
-    const cliente = transporte(ctx, { url, token: alta.token, usuario, modo, version });
+    const cliente = transporte(ctx, { url:url(), token: alta.token, usuario, modo, version });
     return {
       ...cliente, id: alta.id, usuario, modo, version, revocar, conVersion,
       habilitar: async (lista, administrador = ctx.admin, esperado = 200) => {

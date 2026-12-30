@@ -18,6 +18,7 @@ import { persona } from "./semilla.mjs";
 import { solicitudes } from "./solicitudes.mjs";
 import { facturacion } from "./facturacion.mjs";
 import { excepciones, cruceCobro } from "./excepciones.mjs";
+import { cotejos, grupo02 } from "./cotejo.mjs";
 import { remesas } from "./remesa.mjs";
 import { cartera } from "./cartera.mjs";
 import { comunes } from "./comunes.mjs";
@@ -36,7 +37,7 @@ const archivo = path.join(carpeta, "resultado.json");
 const informe = {
   id, etapa, estado: "en curso", inicio: new Date().toISOString(), versiones: { lc, lp },
   semilla: "lecturas-v1", zona: "America/Mexico_City", cliente: "qa-lecturas/1.0.0",
-  red: { externa: 0, correo: 0, pac: 0, puente: 0, jwks: 0, rpc: 0 },
+  red: { externa: 0, correo: 0, pac: 0, puente: 0, jwks: 0, rpc: 0, cotejo: 0, corte: 0 },
   comprobaciones: 0, cambios: [], llamadas: [],
   casos: casos.map(c => ({ ...c, estado: "pendiente" })),
 };
@@ -72,7 +73,7 @@ async function probar(codigo, accion) {
   }
 }
 
-const obligatorios = codigo => (etapa >= "02" && /^H[46]-|^X0[345]$/.test(codigo)) || (etapa >= "01" && /^H[123]-|^X0[12]$|^R0[58]$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
+const obligatorios = codigo => (etapa >= "02" && /^H[456]-|^X0[3-7]$/.test(codigo)) || (etapa >= "01" && /^H[123]-|^X0[12]$|^R0[58]$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
 try {
   await probar("R01", async () => previo(informe.versiones));
   await probar("R02", async () => informe.historial = await verificar());
@@ -101,9 +102,12 @@ try {
       await cartera(ctx);
       ctx.caso = "preparacion";
       await remesas(ctx);
+      ctx.caso = "preparacion";
+      await cotejos(ctx);
     }
     await variantes(ctx,grupo01,1);
-    await protocolos(ctx,[grupo01]);
+    if (etapa >= "02") await variantes(ctx,grupo02,2);
+    await protocolos(ctx,etapa >= "02" ? [grupo01,grupo02] : [grupo01]);
     await vistas(ctx);
   }
   await probar("R03", async () => {

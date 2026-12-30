@@ -10,6 +10,34 @@ globalThis.fetch = async (input, init) => {
     console.error("QA_RED jwks");
     return Response.json(JSON.parse(Deno.env.get("QA_CLAVES_PUBLICAS")));
   }
+  const base = Deno.env.get("LIBREPAQ_URL");
+  if (base && request.method === "POST" && target.href === base+"/v1/reconciliation") {
+    const args = await request.clone().json();
+    if (Object.keys(args).sort().join(",")==="monthly,period" && args.monthly === true) {
+      console.error("QA_RED corte");
+      return original(request,{redirect:"error"});
+    }
+  }
+  if (base && target.href===new URL("/functions/v1/mcp-librepaq",base).href && request.method==="POST") {
+    const call = await request.clone().json();
+    if (call.method==="tools/call" && ["lp_control_periodo","lp_estado_recepcion","lp_conciliacion_libro"].includes(call.params.name)) {
+      console.error("QA_RED cotejo");
+      return original(Deno.env.get("QA_RECEPTOR")+"/functions/v1/mcp-librepaq",{
+        method:"POST",headers:request.headers,body:JSON.stringify(call),redirect:"error",
+      });
+    }
+  }
+  if (target.origin === db && request.method==="GET" &&
+      ((base && target.pathname==="/rest/v1/lp_connections") ||
+       (entry.endsWith("/librecarga.mjs") && target.pathname==="/rest/v1/lc_links"))) {
+    console.error("QA_RED rpc");
+    return original(request,{redirect:"error"});
+  }
+  if (target.origin === db && entry.endsWith("/librecarga.mjs") && request.method==="POST" &&
+      target.pathname==="/rest/v1/rpc/lc_monthly_exchange" && (await request.clone().json()).p_origin===null) {
+    console.error("QA_RED rpc");
+    return original(request,{redirect:"error"});
+  }
   if (target.origin === db && /^\/rest\/v1\/rpc\/(?:mcp_servicio|mcp_rep_contexto|mcp_oauth_servicio|erp27_mcp_call|erp27_mcp_oauth_call)$/.test(target.pathname)) {
     if (target.pathname.endsWith("/mcp_rep_contexto")) {
       const consulta = await request.clone().json();
