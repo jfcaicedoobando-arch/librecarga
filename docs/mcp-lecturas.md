@@ -39,6 +39,25 @@ El cursor pertenece a la conexión, sus permisos, los filtros y la versión de l
 | `lc_cartera` | Las vistas `cobrar` y `pagar` agrupan saldos abiertos por divisa. La referencia reclasifica su antigüedad. En `flujo` se proyectan cuatro semanas con tasas de los documentos y DOF para bancos. Revisar siempre las exclusiones por tasa y horizonte. |
 | `lc_cotejo_contable` | La vista `eventos` admite inicio y fin hasta 93 días, filtra por ID opcional y separa el envío local, recepción por versión y acuse. La vista `banco` pide cuenta, mes y libro. La vista `corte` compara cinco métricas tradicionales a la fecha indicada. `corteCartera` permite detectar un saldo de otra fecha. |
 | `lc_simular_remesa` | Hasta diez depósitos con estado, versión y línea. Las partidas se identifican por apunte e importe en centavos. Un reparto con varios depósitos o más de diez partidas requiere revisión en el ERP. El resultado incluye una revisión para repetir la simulación y descartar cálculos desactualizados. |
+| `lc_alertas_embarques` | Expedientes activos con riesgo de prearribo, siete días sin seguimiento, documentación, demoras o impedimentos de cierre. Filtrar por estado, responsable u horizonte de ETA. `soloAlertas: false` incluye los que no tienen avisos. `embarque` permite ver los identificadores documentales. |
+| `lc_margen_embarque` | Un embarque o un intervalo de creación de hasta 366 días. Hasta 25 por página. La comparación conserva la versión aceptada y separa ajuste de tarifa, cambio operativo y compra en su moneda. El P&L del ERP determina el resultado documentado en MXN. Si una cifra se desconoce, se devuelve nula con sus motivos. El efecto del tipo de cambio ya forma parte de la diferencia de compras. |
+| `lc_seguimiento_comercial` | Diez registros por página. `sin_respuesta` toma el envío o, si falta, la creación. Umbral inicial de cinco días, con filtro de clientes o prospectos. `pricing` lista solicitudes respondidas sin cotización vigente tras la última recotización. Consultar `solicitud` para comprobar su estado derivado. La fecha límite es inclusiva en Ciudad de México. |
+
+## Permisos adicionales por función
+
+La lista siguiente indica el máximo que se puede conceder por conexión. Los roles `admin` y `admin_org` pueden recibir las nueve lecturas. El permiso debe quedar seleccionado y vigente para que aparezca en el cliente.
+
+| Rol efectivo | Consultas que puede recibir |
+|---|---|
+| Contador | Excepciones, facturación, solicitudes propias, cartera, cotejo, simulación de remesas y margen |
+| Tesorero | Excepciones, solicitudes propias, cartera y simulación de remesas |
+| Operador, coordinador logístico y servicio al cliente | Alertas de los embarques asignados |
+| Gerente de operaciones y gerente visor | Alertas del equipo y margen |
+| Gerente comercial | Margen y seguimiento del equipo |
+| Vendedor | Seguimiento de sus cotizaciones y solicitudes, sujeto a la oportunidad asignada |
+| Ejecutivo de Pricing | Solicitudes de Pricing asignadas |
+
+El seguimiento personal de cotizaciones se determina por quien las creó. El ejecutivo de la cuenta se muestra aparte. La oferta vigente de Pricing se identifica en la misma empresa por versión, incluso cuando se creó en el instante exacto de la recotización. La consulta mantiene intactos los estados del CRM.
 
 ## Cotejo con LibrePaq
 
