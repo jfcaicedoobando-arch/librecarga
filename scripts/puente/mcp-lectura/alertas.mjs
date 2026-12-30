@@ -22,7 +22,7 @@ export function embarque(persona,n,estado="En Tránsito",eta="2026-06-17",evento
   const correo = persona.sesion.user.email;
   assert.match(correo,/^[a-z0-9-]+@puente\.example\.test$/);
   return `INSERT INTO public.embarques(id,organization_id,cliente_id,cliente_nombre,expediente,modo,tipo,estado,eta,operador,fecha_creacion)
-    VALUES('${uid(n)}','${org}','${cliente}','Prueba','EXP-${n}','Terrestre','Nacional','${estado}',
+    VALUES('${uid(n)}','${org}','${cliente}','Prueba','ELLAB${n}','Terrestre','Nacional','${estado}',
      '${eta}','${correo}','2026-06-01 14:00-06');
     ${evento?`INSERT INTO public.eventos_embarque(organization_id,embarque_id,tipo,fecha)
       VALUES('${org}','${uid(n)}','Otro','2026-06-${evento}-06');`:""}`;
@@ -43,7 +43,7 @@ async function preparar(ctx,op,otro) {
     embarque(otro,2012,"Arribo")+documento(2012,7)+embarque(op,2013,"Cancelado")+
     `INSERT INTO public.embarques(id,organization_id,cliente_id,cliente_nombre,expediente,modo,tipo,estado,eta,operador)
       SELECT ('91681000-0000-4000-8000-'||lpad((2100+i)::text,12,'0'))::uuid,'${org}','${cliente}',
-        'Prueba','ACTIVO-'||i,'Terrestre','Nacional','Confirmado','2026-07-16','${op.sesion.user.email}'
+        'Prueba','ELLAB'||(2100+i),'Terrestre','Nacional','Confirmado','2026-07-16','${op.sesion.user.email}'
       FROM generate_series(1,201) i;`);
 }
 
