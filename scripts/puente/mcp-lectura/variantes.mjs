@@ -129,7 +129,7 @@ export async function vistas(ctx,adicionales=[]) {
   await ctx.probar("R08",async()=>{
     const capturas = [];
     const enlaces = [
-      ["linea",ctx.ficha.url,p=>p.locator('button[id$="-'+ctx.ficha.id+'"][aria-expanded="true"]:visible').first()],
+      ["linea",ctx.ficha.url,p=>p.locator("section[data-lc-detail]:visible").filter({hasText:"LAB-REF-3"}).getByRole("checkbox",{name:"En aclaración"})],
       ["cobro",ctx.cobro.url,p=>p.locator("#cobro-"+ctx.cobro.id+":visible").first().getByRole("button",{name:"Ver cobro en Tesorería"})],
       ["acuse",ctx.aprobada.url,p=>p.getByText("Propuesta registrada en LibreCarga").first()],
       ...adicionales,
@@ -139,6 +139,11 @@ export async function vistas(ctx,adicionales=[]) {
         const el = control(page);
         await el.waitFor({state:"visible"});
         await el.scrollIntoViewIfNeeded();
+        if(nombre==="linea"){
+          assert.equal(new URL(page.url()).searchParams.get("linea"),ctx.ficha.id);
+          assert(await el.isChecked());
+          assert.equal(await page.locator('a[href*="dato.example.invalid"]').count(),0);
+        }
         const caja = await el.boundingBox();
         assert(caja && caja.width>0 && caja.height>0 && caja.x>=-1 && caja.x+caja.width<=ancho+1,nombre);
         const falta = await page.locator("html").evaluate(e=>e.scrollWidth-e.clientWidth);

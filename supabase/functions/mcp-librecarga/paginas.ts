@@ -7,7 +7,7 @@ export const importe = z.string().regex(/^-?\d+(\.\d+)?$/);
 export const cantidad = z.int().nonnegative();
 export const cursor = z.string().regex(/^[0-9a-f]{64}:[1-9][0-9]{0,7}$/)
   .describe("Copia siguienteCursor con los mismos filtros. Si cambia el corte, descarta todas las páginas y empieza sin cursor.");
-export const paginacion = { total: cantidad, siguienteCursor: cursor.nullable() };
+export const paginacion = { corte: fecha, zonaHoraria: z.literal("America/Mexico_City"), total: cantidad, siguienteCursor: cursor.nullable() };
 export const intervalo = { inicio: fecha, fin: fecha, cursor: cursor.optional() };
 export const codigo = z.string().regex(/^[a-z_]{1,60}$/);
 export const folio = z.string().nullish().transform(x =>

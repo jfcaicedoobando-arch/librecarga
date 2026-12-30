@@ -21,12 +21,13 @@ LANGUAGE plpgsql STABLE SET search_path='' AS $$
 DECLARE
  salto int:=coalesce(split_part(p->>'cursor',':',2)::int,0);
  total int:=coalesce(jsonb_array_length(filas),0);
- huella text:=encode(sha256(convert_to(jsonb_build_array(n,a.org,a.id,
+ huella text:=encode(sha256(convert_to(jsonb_build_array(n,a.org,a.id,mcp_privado.hoy(),
    (SELECT revision FROM mcp_privado.permisos WHERE acceso=a.id),p-'cursor',resumen,filas)::text,'UTF8')),'hex');
 BEGIN
  IF p?'cursor' AND ((p->>'cursor') IS DISTINCT FROM huella||':'||salto
    OR salto<1 OR salto>=total OR salto%limite<>0) THEN RAISE EXCEPTION 'MCP_VERSION'; END IF;
- RETURN jsonb_build_object('total',total,'resumen',resumen,'filas',
+ RETURN jsonb_build_object('corte',mcp_privado.hoy(),'zonaHoraria','America/Mexico_City',
+   'total',total,'resumen',resumen,'filas',
    coalesce((SELECT jsonb_agg(filas->i ORDER BY i)
     FROM generate_series(salto,least(salto+limite,total)-1) i),'[]'),
    'siguienteCursor',CASE WHEN salto+limite<total THEN huella||':'||(salto+limite) END);
