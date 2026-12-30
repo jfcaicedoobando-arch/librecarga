@@ -3,7 +3,7 @@ import { captureEdgeException, wrapEdgeHandler } from "../_shared/sentry.ts";
 import { tomarCronLock, soltarCronLock } from "../_shared/cronLock.ts";
 import { authenticate } from "../_shared/auth.ts";
 import { customerAccess } from "./access.ts";
-import { closingRequest } from "./closing.ts";
+import { closingRequest, reconcile } from "./closing.ts";
 import { exceptionRequest, type ExceptionInput } from "./exceptions.ts";
 import { assertHistoryMonth, historyRequest } from "./history.ts";
 import { platformRequest } from "./platform.ts";
@@ -73,14 +73,13 @@ async function userRequest(req: Request, input: Input, diagnostics?: BridgeReadD
   if (action === "statement") return statementRequest(db, anonClient, input);
   if (typeof action === "string" && action.startsWith("admin")) return platformRequest(db, userId, input);
   diagnostics?.enter("access");
-  const canManage = await customerAccess(db, anonClient, userId, org, action, diagnostics);
+  const canManage = await customerAccess(db, anonClient, userId, org, action);
   if (action === "status") return status(db, org, input, canManage);
-  return customerRequest(db, org, action, input, userId, diagnostics);
+  return customerRequest(db, input, userId, diagnostics);
 }
 
-async function customerRequest(
-  db: SupabaseClient, org: string, action: string, input: Input, userId: string, diagnostics?: BridgeReadDiagnostics,
-) {
+async function customerRequest(db: SupabaseClient, input: Input, userId: string, diagnostics?: BridgeReadDiagnostics) {
+  const { org, action } = input;
   if (action === "connect") {
     const cutoff = input.cutoff ?? "";
     const result = input.recoverReceipt === true
@@ -184,25 +183,6 @@ async function movementRequest(db: SupabaseClient, input: Input, link: Link, dia
   if (action === "retry" && input.id) return retry(db, org, input.id);
   if (action === "reconciliation") return reconcile(db, link, input, diagnostics);
   throw new SyncError("Acción inválida.", 400);
-}
-
-async function reconcile(db: SupabaseClient, link: Link, input: Input, diagnostics?: BridgeReadDiagnostics) {
-  const { org, period, metric } = input;
-  if (!metric && input.monthly === true) return closingRequest(db, link, input, undefined, diagnostics);
-  if (!period || !/^\d{4}-\d\d-\d\d$/.test(period)) throw new SyncError("Acción inválida.", 400);
-  if (metric === "origin") {
-    const page = input.page ?? 0;
-    if (!Number.isSafeInteger(page) || page < 0 || page > 100000) throw new SyncError("Página inválida.", 400);
-    diagnostics?.enter("closing-detail");
-    return requireBridgeReadResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: period, p_page: page }), diagnostics).rows;
-  }
-  diagnostics?.enter("destination");
-  if (metric) return request(link, "reconciliation", { period, metric, page: input.page });
-  const actual = await request(link, "reconciliation", { period });
-  diagnostics?.enter("closing-summary");
-  const expected = requireBridgeReadResult(await db.rpc("lp_balances", { p_org: org, p_period: period }), diagnostics);
-  const pending = requireBridgeReadResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: period }), diagnostics);
-  return { actual, expected, originPending: pending.count };
 }
 
 async function retry(db: SupabaseClient, org: string, id: string) {

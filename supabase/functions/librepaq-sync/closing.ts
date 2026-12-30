@@ -58,7 +58,7 @@ function documents(rows: Source[], metric: string) {
   return Array.from(unique.values());
 }
 async function sourceDetail(
-  db: SupabaseClient, link: Link, period: string, { metric, page = 0 }: ClosingInput, send: typeof request,
+  db: SupabaseClient, link: Link, { period, metric, page = 0 }: ClosingInput & { period: string }, send: typeof request,
   diagnostics?: BridgeReadDiagnostics,
 ) {
   if (!metric || ![...indicators, "missing"].includes(metric) || !count(page) || page > 100000) {
@@ -117,7 +117,7 @@ export async function closingRequest(
 ) {
   const read = input.action === "reconciliation" || input.action === "closing-detail";
   const period = closingDate(input.period, link.cutoff, read);
-  if (input.action === "closing-detail") return sourceDetail(db, link, period, input, send, diagnostics);
+  if (input.action === "closing-detail") return sourceDetail(db, link, { ...input, period }, send, diagnostics);
   const share = input.action === "share-close";
   if (share && !canShare(link)) {
     throw new SyncError("La conexión debe estar activa para compartir el corte.", 409);
@@ -144,4 +144,25 @@ export async function closingRequest(
       canShare: canShare(link),
     },
   };
+}
+
+export async function reconcile(
+  db: SupabaseClient, link: Link, input: ClosingInput & { org: string; monthly?: boolean }, diagnostics?: BridgeReadDiagnostics,
+) {
+  const { org, period, metric } = input;
+  if (!metric && input.monthly === true) return closingRequest(db, link, input, undefined, diagnostics);
+  if (!period || !/^\d{4}-\d\d-\d\d$/.test(period)) throw new SyncError("Acción inválida.", 400);
+  if (metric === "origin") {
+    const page = input.page ?? 0;
+    if (!Number.isSafeInteger(page) || page < 0 || page > 100000) throw new SyncError("Página inválida.", 400);
+    diagnostics?.enter("closing-detail");
+    return requireBridgeReadResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: period, p_page: page }), diagnostics).rows;
+  }
+  diagnostics?.enter("destination");
+  if (metric) return request(link, "reconciliation", { period, metric, page: input.page });
+  const actual = await request(link, "reconciliation", { period });
+  diagnostics?.enter("closing-summary");
+  const expected = requireBridgeReadResult(await db.rpc("lp_balances", { p_org: org, p_period: period }), diagnostics);
+  const pending = requireBridgeReadResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: period }), diagnostics);
+  return { actual, expected, originPending: pending.count };
 }
