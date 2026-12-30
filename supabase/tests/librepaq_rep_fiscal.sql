@@ -10,7 +10,7 @@ DECLARE
  k text; args jsonb; d jsonb; fiscal_ jsonb; solicitud jsonb; propuesta uuid; intento uuid;
  version_ text:=repeat('a',64); xml_ text:=o||'/rep/'||original_||'.xml';
  actual jsonb; banco jsonb; cola jsonb; id_aplicacion uuid; otra_fecha uuid:=gen_random_uuid();
- otra_cuenta uuid:=gen_random_uuid(); consulta jsonb; por_original jsonb;
+ otra_cuenta uuid:=gen_random_uuid(); consulta jsonb; por_original jsonb; paridad jsonb;
 BEGIN
  IF has_function_privilege('authenticated','public._sustitucion_rep_folio()','EXECUTE')
    OR has_function_privilege('anon','public._mcp_documentos(uuid,jsonb)','EXECUTE')
@@ -303,6 +303,9 @@ BEGIN
  SET LOCAL ROLE service_role;
  UPDATE public.sustituciones_rep SET fase='cancelando',cancela=actor_,solicitado=now() WHERE id=intento;
  por_original:=public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'uuid',original_));
+ IF por_original#>>'{documentos,0,paridadPuente,estado}' IS DISTINCT FROM 'sustitucion_pendiente'
+   OR por_original#>>'{documentos,0,paridadPuente,origenRep}'='rep_sustituto'
+   THEN RAISE EXCEPTION 'No anticipar la paridad del sustituto'; END IF;
  IF public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'uuid',nuevo)) IS DISTINCT FROM por_original
    OR public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'folioRep','P21')) IS DISTINCT FROM por_original
    OR public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'folioRep','P187')) IS DISTINCT FROM por_original
@@ -329,6 +332,12 @@ BEGIN
    OR public.mcp_servicio(k,'consultar',jsonb_build_object('cuenta',ct,'uuid',original_)) IS DISTINCT FROM por_original
    THEN RAISE EXCEPTION 'Tras el canje, ambos UUID deben localizar la misma factura una sola vez'; END IF;
  RESET ROLE;
+ paridad:=public.lp_paridad_cobro(o,pago_);
+ IF paridad IS NULL OR NOT paridad @> '{"estado":"discrepancia","tcCobro":16,"tcRep":17,"discrepancia":true}'
+    OR por_original#>'{documentos,0,paridadPuente}' IS DISTINCT FROM paridad
+    OR (SELECT public._mcp_linea_pagina(e,0,0,NULL)#>'{historial,0,documentos,0,paridadPuente}'
+         FROM public.banco_evidencias e WHERE e.id=ev) IS DISTINCT FROM paridad
+    THEN RAISE EXCEPTION 'La búsqueda y la aplicación deben mostrar el mismo TC que el puente'; END IF;
  SELECT to_jsonb(b)||jsonb_build_object('aplicacion',to_jsonb(a)) INTO STRICT actual FROM public.bbva_movimientos b
   JOIN public.banco_aplicaciones a ON a.movimiento_id=b.id WHERE b.id=mov;
  IF actual IS DISTINCT FROM banco OR NOT EXISTS(SELECT FROM public.pagos_factura q WHERE q.id=pago_ AND q.uuid_rep::uuid=nuevo
@@ -338,7 +347,8 @@ BEGIN
    OR (SELECT jsonb_agg(to_jsonb(q) ORDER BY q.version) FROM public.lp_outbox q WHERE q.org=o) IS DISTINCT FROM cola
    THEN RAISE EXCEPTION 'Se alteró el dinero, la aplicación o la cola'; END IF;
  IF NOT public.mcp_servicio(k,'consultar',args||jsonb_build_object('vista','rep_estado','solicitud',propuesta)) @>
-   jsonb_build_object('fase','finalizada','estadoPropuesta','utilizada','sustituto',upper(nuevo::text),'conciliado',true)
+   jsonb_build_object('fase','finalizada','estadoPropuesta','utilizada','sustituto',upper(nuevo::text),'conciliado',true,
+     'paridadPuente',paridad)
    THEN RAISE EXCEPTION 'Falta seguimiento del original'; END IF;
  -- Caso 09. Dos remesas (3 y 6 cobros) y un abono del mismo nominal. Cada
  -- vínculo se confirma por el RPC bancario y se lee por ambos canales.

@@ -271,6 +271,8 @@ export const HISTORY = [
   { file: '0275_ag19_facturas.sql', sha256: '52f45a6d79a134ac3c2b0fefb367faeb53332d3c34421ad3e25bc70e16b7a2a5', eligibleName: '20261230014855_replay_ag19_facturas.sql' },
   { file: '0276_ag19_depositos.sql', sha256: '3097f744861830842d354d4c5915a4deae189bf7f1e1de3dbaa4601f0901a244', eligibleName: '20261230014856_replay_ag19_depositos.sql' },
   { file: '0277_comprobacion_aplicacion_0276.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261230022920_replay_comprobacion_aplicacion_0276.sql' },
+  { file: '0278_librepaq_paridad_rep.sql', sha256: 'ea2da1bc1eef44ac902536a50689f7ef0158ba0fee593641e29785df93105770', eligibleName: '20261230025100_replay_librepaq_paridad_rep.sql' },
+  { file: '0279_mcp_paridad_cobro.sql', sha256: '9ce5faf117108819caa548b25de621f9ccc9e08505427e9456cfbda9d06271b0', eligibleName: '20261230025101_replay_mcp_paridad_cobro.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

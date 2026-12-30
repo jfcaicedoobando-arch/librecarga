@@ -51,6 +51,28 @@ async function consultar(name: string, args: object, data: Record<string, unknow
 }
 
 for (const oauth of [false, true]) {
+  Deno.test("Tasas del puente en cola, REP y cobro sin exponer respaldos · OAuth " + oauth, async () => {
+    const p = { estado: "listo", discrepancia: false, moneda: "USD", fechaPago: fecha,
+      tcCobro: 17.1092, tcRep: 17.1092, origenCobro: "rep_sustituto", origenRep: "rep_sustituto" };
+    const paridadPuente = { ...p, xml: oculto, aviso: oculto };
+    const doc = { documento: id, pago: cuenta, paridadPuente };
+    const cola = await consultar("lc_estado_envios", rango, {
+      estado: "paused", payload: oculto, eventos: [
+        { paridadPuente, tcPreparado: 16.89, tcVigente: p.tcRep, discrepanciaTc: true, fechaPago: fecha, issue: oculto },
+        { paridadPuente: { ...p, origenRep: oculto }, tcPreparado: oculto, tcVigente: null, discrepanciaTc: null },
+      ],
+    }, oauth);
+    const factura = await consultar("lc_buscar_factura", { cuenta, folioRep: "P21" }, { documentos: [doc] }, oauth);
+    const detalle = await consultar("lc_detalle_operativo", documento, { ...documento, desde: fecha,
+      renglones: [{ source_id: id, fecha, historial: [{ documentos: [doc] }] }] }, oauth);
+    const [primero, invalido] = cola.eventos;
+    assertEquals([cola.estado, primero.tcPreparado, primero.tcVigente, primero.discrepanciaTc], ["paused", 16.89, 17.1092, true]);
+    assertEquals([invalido.paridadPuente, invalido.tcPreparado, invalido.discrepanciaTc], [null, null, null]);
+    assertEquals(primero.paridadPuente, { ...p, aviso: null });
+    assertEquals(factura.documentos[0].paridadPuente, primero.paridadPuente);
+    assertEquals(detalle.renglones[0].historial[0].documentos[0].paridadPuente, primero.paridadPuente);
+  });
+
   Deno.test("Grupo 3 · folios, evidencia y acuse filtrados con " + (oauth ? "OAuth" : "clave"), async () => {
     const data = { ...documento, desde: fecha, posibilidades };
     const b = await consultar("lc_consultar_banco", { ...posibles, ...rango }, data, oauth);

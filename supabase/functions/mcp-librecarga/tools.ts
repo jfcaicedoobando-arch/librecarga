@@ -36,7 +36,7 @@ const tools = [
   {
     name: "lc_estado_envios",
     description:
-      "Cola por fecha preparada o vigente (máximo 32 días). Filtra antes de paginar. Compara evento y versión con lp_estado_recepcion. Un aviso no significa rechazo. Continúa con siguienteOffset hasta que sea nulo.",
+      "Cola por fecha preparada o vigente (máximo 32 días). Compara evento y versión con lp_estado_recepcion. discrepanciaTc compara tcPreparado y tcVigente, nulo si falta uno. paridadPuente compara cobro y REP. Un aviso no significa rechazo. Sigue siguienteOffset hasta que sea nulo.",
     schema: z.strictObject({
       inicio: z.iso.date(),
       fin: z.iso.date(),
@@ -93,7 +93,7 @@ const tools = [
   {
     name: "lc_buscar_factura",
     description:
-      "Usa un selector por consulta. folio para factura interna o del proveedor, folioRep para REP (P187 o P-187), uuid para factura o REP. Elige la cuenta del cobro. Revisa candidatos y siguientePagina. Para proveedor distingue estado, aprobación y liquidación. Las canceladas no son exigibles. Consulta la Bóveda si faltan documentos.",
+      "Usa un selector por consulta. folio para factura interna o del proveedor, folioRep para REP (P187 o P-187), uuid para factura o REP. Elige la cuenta del cobro. En REP en divisas revisa paridadPuente. Revisa candidatos y siguientePagina. Para proveedor distingue estado, aprobación y liquidación. Las canceladas no son exigibles. Consulta la Bóveda si faltan documentos.",
     schema: z
       .strictObject({
         cuenta,
@@ -116,7 +116,7 @@ const tools = [
   {
     name: "lc_detalle_operativo",
     description:
-      "Lee cruces de un documento verificado. Conserva cuenta, documento y versión al copiar siguienteCursor. Reinicia si cambia la versión. Con linea puedes pedir posibilidades=true para comprobar grupos sin decidir. Sigue siguienteHistorial en paginaHistorial. En eventos recortados conserva la página, copia su id en aplicacion y usa siguienteDocumentos en paginaDocumentos.",
+      "Lee cruces de un documento verificado y paridadPuente en cobros en divisas. Conserva cuenta, documento y versión al copiar siguienteCursor. Reinicia si cambia la versión. Con linea puedes pedir posibilidades=true para comprobar grupos sin decidir. Sigue siguienteHistorial en paginaHistorial. En eventos recortados conserva la página, copia su id en aplicacion y usa siguienteDocumentos en paginaDocumentos.",
     schema: z
       .strictObject({
         cuenta,

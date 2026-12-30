@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.167] - 2026-12-29
+
+- **Tesorería y LibrePaq.** El puente distingue el tipo de cambio del cobro del que acredita el REP y verifica el XML con la fecha del pago. Si falta la tasa del cobro en dólares, sólo se usa la del sustituto con acuse y conciliación vigente.
+- **MCP.** La consulta de cobros y envíos muestra el origen de las tasas y avisa si la sustitución sigue pendiente o si hay diferencias con una versión ya preparada.
+
 ## [13.824.166] - 2026-12-29
 
 - **Tesorería y Facturación.** Se pueden comparar originales del ERP anterior y revisar un depósito de agosto de Elogistix con varias facturas o un apunte ignorado. MCP prepara la propuesta y muestra el efecto en el saldo. La decisión y el aviso del ordenante permanecen en LibreCarga.

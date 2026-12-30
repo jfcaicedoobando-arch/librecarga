@@ -2208,5 +2208,21 @@
       "0277_comprobacion_aplicacion_0276.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0278_librepaq_paridad_rep.sql",
+    "sha256": "ea2da1bc1eef44ac902536a50689f7ef0158ba0fee593641e29785df93105770",
+    "replays": [
+      "0278_librepaq_paridad_rep.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0279_mcp_paridad_cobro.sql",
+    "sha256": "9ce5faf117108819caa548b25de621f9ccc9e08505427e9456cfbda9d06271b0",
+    "replays": [
+      "0279_mcp_paridad_cobro.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

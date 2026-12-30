@@ -1,5 +1,7 @@
 import { strict as assert } from "node:assert";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
+import { facturaUsd, pagoUsd, sustitutoXml } from "../_shared/repFiscal.fixture.ts";
+import { nuevo } from "../_shared/repSustitucion.fixture.ts";
 import { getSource } from "./sources.ts";
 
 const org = "f0000000-0000-4000-8000-000000000001";
@@ -155,6 +157,10 @@ Deno.test("Sólo la compra PPD confirmada admite seleccionar REP, sin reutilizar
     assert.equal(result.relatedUuid, uuid);
     assert.equal("_invoice_id" in result, false);
   }
+  const usd = fixture({ ...fields, state: "active", currency: "USD", rate: 17 }, sample().replace("MXN", "USD"));
+  const supplier = await usd.read("rep", "supplier:" + invoice);
+  assert.equal(supplier.issue, undefined);
+  assert.equal(supplier.xml, undefined);
 });
 Deno.test("El RFC de la contraparte debe coincidir en el respaldo identificado", async () => {
   const bad = fixture({ rfc: "ABC010101123" }, sample());
@@ -184,6 +190,20 @@ Deno.test("El REP emitido conserva su XML de pago aun cuando el CFDI tiene total
   const data = await test.read("rep");
   assert.equal(data.xml, sample("P", "PPD", 0));
   assert.equal(data.amount, 116);
+});
+Deno.test("El REP en divisas coteja la valuación fiscal por fecha de pago antes de entregar el XML", async () => {
+  const fields = {
+    uuid: nuevo, date: "2026-09-02", paymentOn: pagoUsd.fecha_pago, currency: "USD", rate: 17,
+    relatedUuid: facturaUsd.uuid_fiscal.toLowerCase(), method: "transferencia",
+  };
+  const ok = await fixture(fields, sustitutoXml).read("rep");
+  assert.deepEqual(ok, { ...source, ...fields, xml: sustitutoXml });
+  for (const rate of [null, 1, 17.0001]) {
+    const blocked = await fixture({ ...fields, rate, issue: "Revisar origen" }, sustitutoXml).read("rep");
+    assert.match(blocked.issue ?? "", /^Revisar origen\. .*tipo de cambio/);
+    assert.equal(blocked.xml, undefined);
+    assert.equal(blocked.rate, rate);
+  }
 });
 Deno.test("Sólo la cartola pendiente del mismo banco y organización conserva el dinero por aplicar", async () => {
   const filters = new Map<string, unknown>();

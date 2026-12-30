@@ -2,6 +2,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { parseCfdi } from "../_shared/cfdiParser.ts";
 import type { BridgeEvent, SourceData } from "./contract.ts";
 import { SyncError } from "./client.ts";
+import { issuedRepIssue } from "./issuedRep.ts";
 
 import { isPurchase, purchaseAttachment } from "./purchaseAttachment.ts";
 
@@ -227,18 +228,18 @@ function checkedXml(
       }
       return data;
     }
-    if (methodMismatch(kind, data.method, xml)) {
-      return issue(data, "El método de pago PUE o PPD del XML difiere de la factura de origen");
-    }
-    if (!matchesAmount(kind, data, fiscal)) {
-      return issue(data, "El importe o la moneda del XML difiere del documento");
-    }
-    return { ...data, xml };
+    const problem = kind === "rep" ? issuedRepIssue(xml, data) : invoiceIssue(kind, xml, data, fiscal);
+    return problem ? issue(data, problem) : { ...data, xml };
   } catch {
     return absent("El respaldo fiscal no contiene un CFDI válido");
   }
 }
 
-function matchesAmount(kind: string, data: SourceData, fiscal: ReturnType<typeof parseCfdi>) {
-  return kind === "rep" || (fiscal.moneda === data.currency && Math.abs(fiscal.total - data.amount) < 0.005);
+function invoiceIssue(kind: string, xml: string, data: SourceData, fiscal: ReturnType<typeof parseCfdi>) {
+  if (methodMismatch(kind, data.method, xml)) {
+    return "El método de pago PUE o PPD del XML difiere de la factura de origen";
+  }
+  if (fiscal.moneda !== data.currency || !(Math.abs(fiscal.total - data.amount) < 0.005)) {
+    return "El importe o la moneda del XML difiere del documento";
+  }
 }

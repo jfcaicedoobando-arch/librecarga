@@ -25,26 +25,27 @@ const vigente: VigenciaRep = { original, fuente: "SAT", estado: "Vigente", cance
 const reales = { ...datos, pago: { ...cobro, ambiente: "live" } };
 
 function cliente(write = true, oauth = false, origen: object = datos, xml = fuente,
-  consultar: typeof consultarVigenciaRep = entrada => Promise.resolve(vigenciaNoVerificable(entrada.original))) {
+  consultar: typeof consultarVigenciaRep = entrada => Promise.resolve(vigenciaNoVerificable(entrada.original)),
+  paridadPuente?: object) {
   const llamadas: string[] = [];
   const consultas: Parameters<typeof consultarVigenciaRep>[0][] = [];
   const propuestas: Record<string, unknown>[] = [];
-  const rpc: Invoke = async (_hash, action, data) => {
-    if (action === "contexto") return { data: { preparar: write } };
-    if (action === "conectado") return { data: { ok: true } };
+  const rpc: Invoke = (_hash, action, data) => {
+    if (action === "contexto") return Promise.resolve({ data: { preparar: write } });
+    if (action === "conectado") return Promise.resolve({ data: { ok: true } });
     llamadas.push(String(data.vista ?? data.accion));
-    if (action === "consultar" && data.vista === "rep_fuente") return { data: { ...origen, secreto: "privado" } };
-    if (action === "consultar" && data.vista === "rep_estado") return { data: { ...tracking, fase: "finalizada",
-      sustituto: nuevo, repActual: nuevo, orgAcuse: orgHistorica, acuseArchivado: true, xmlArchivado: true, estadoPropuesta: "utilizada" } };
+    if (action === "consultar" && data.vista === "rep_fuente") return Promise.resolve({ data: { ...origen, secreto: "privado" } });
+    if (action === "consultar" && data.vista === "rep_estado") return Promise.resolve({ data: { ...tracking, fase: "finalizada", paridadPuente,
+      sustituto: nuevo, repActual: nuevo, orgAcuse: orgHistorica, acuseArchivado: true, xmlArchivado: true, estadoPropuesta: "utilizada" } });
     if (action !== "preparar" || data.accion !== "proponer_rep") throw new Error("Operación inesperada");
     propuestas.push(data);
-    return { data: tracking };
+    return Promise.resolve({ data: tracking });
   };
-  const invoke = conRep(rpc, async ruta => {
-    if (ruta === orgHistorica + "/rep/" + original + "-acuse.xml") return new Blob(["<Acuse><UUID>" + original + "</UUID></Acuse>"]);
+  const invoke = conRep(rpc, ruta => {
+    if (ruta === orgHistorica + "/rep/" + original + "-acuse.xml") return Promise.resolve(new Blob(["<Acuse><UUID>" + original + "</UUID></Acuse>"]));
     llamadas.push("xml");
     assert([cobro.rep_xml_backup_path, cuenta + "/rep/" + original + ".xml"].includes(ruta));
-    return new Blob([xml]);
+    return Promise.resolve(new Blob([xml]));
   }, entrada => {
     consultas.push(entrada);
     return consultar(entrada);
@@ -80,6 +81,18 @@ Deno.test("catálogo MCP con permisos de consulta y preparación, sin acciones f
 });
 
 for (const oauth of [true, false]) {
+  Deno.test("Un canje completo no oculta una diferencia de tasas del puente · OAuth " + oauth, async () => {
+    const p = { estado: "discrepancia", discrepancia: true, moneda: "USD", fechaPago: "2026-08-31",
+      tcCobro: 17.12, tcRep: 17.1092, origenCobro: "pago", origenRep: "rep_sustituto" };
+    const c = cliente(false, oauth, datos, fuente, undefined, { ...p, respaldo: "privado", aviso: "privado" });
+    const r = await c.llamar(estado, args);
+    assertEquals([r.fase, r.requiereRevisionHumana], ["finalizada", true]);
+    assertEquals(r.paridadPuente, { ...p, aviso: "El cobro y el REP tienen tasas distintas. Revisa ambos respaldos con Contabilidad." });
+    assertEquals(c.llamadas, ["rep_estado"]);
+    assertEquals(c.consultas, []);
+    assertEquals(c.propuestas, []);
+  });
+
   Deno.test("la vista consulta el SAT con la identidad del XML sin publicar RFC · OAuth " + oauth, async () => {
     const c = cliente(false, oauth, reales, fuente, () => Promise.resolve({ ...vigente, crudo: "privado" }));
     const r = await c.llamar(ver, args);

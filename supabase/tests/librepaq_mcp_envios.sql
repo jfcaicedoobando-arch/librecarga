@@ -20,10 +20,14 @@ BEGIN
  -- Las primeras 1588 versiones no pertenecen al día solicitado.
  INSERT INTO public.lp_outbox(org,kind,source)
  SELECT org_,'sale',factura::text FROM generate_series(1,1588);
+ una:=public._mcp_envios(org_,jsonb_build_object('inicio',dia-1,'fin',dia-1));
+ IF (una#>'{eventos,0}') @> '{"tcPreparado":null,"tcVigente":1,"discrepanciaTc":null}' IS NOT TRUE
+    THEN RAISE EXCEPTION 'No comparar una versión aún sin preparar'; END IF;
  FOREACH cantidad IN ARRAY ARRAY[0,44,50,51] LOOP
    INSERT INTO public.lp_outbox(org,kind,source,payload)
-   SELECT org_,'sale',factura::text,jsonb_build_object('date',dia,'uuid',preparado,'relatedUuid',relacionado)
-   FROM generate_series(1,CASE cantidad WHEN 0 THEN 0 WHEN 44 THEN 44 WHEN 50 THEN 6 ELSE 1 END);
+   SELECT org_,'sale',factura::text,jsonb_build_object('date',dia,'uuid',preparado,'relatedUuid',relacionado,
+     'rate',CASE WHEN n=1 THEN 17.1092 ELSE 1.00 END,'issue','interno','_xml','interno')
+   FROM generate_series(1,CASE cantidad WHEN 0 THEN 0 WHEN 44 THEN 44 WHEN 50 THEN 6 ELSE 1 END) t(n);
    inicio:=clock_timestamp();
    una:=public._mcp_consulta(org_,consulta);
    RAISE NOTICE 'Cola de % versiones · % coincidencias · %',1588+cantidad,cantidad,clock_timestamp()-inicio;
@@ -33,6 +37,10 @@ BEGIN
       OR una->>'estado' IS DISTINCT FROM 'paused'
       THEN RAISE EXCEPTION 'Primera página errónea para %',cantidad; END IF;
  END LOOP;
+ IF (una#>'{eventos,0}') @> '{"tcPreparado":17.1092,"tcVigente":1,"discrepanciaTc":true,"paridadPuente":null}' IS NOT TRUE
+   OR (una#>'{eventos,1}') @> '{"tcPreparado":1,"tcVigente":1,"discrepanciaTc":false}' IS NOT TRUE
+   OR una::text LIKE '%interno%'
+   THEN RAISE EXCEPTION 'Diferencia de TC por versión o campos privados de la cola'; END IF;
  dos:=public._mcp_envios(org_,consulta||jsonb_build_object('offset',una->'siguienteOffset'));
  IF jsonb_array_length(dos->'eventos') IS DISTINCT FROM 1 OR dos->>'siguienteOffset' IS NOT NULL
    OR (SELECT array_agg(e->>'evento' ORDER BY n)
