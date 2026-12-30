@@ -98,22 +98,32 @@ export async function prepararCotejo(ctx,c) {
   const clave = randomBytes(32).toString("hex");
   await origen(ctx,clave);
   await destino(ctx,clave);
+  const r = await delegar(ctx,[c]);
+  return {...r,cliente:r.clientes[0]};
+}
+
+export async function delegar(ctx,conexiones) {
   async function acceso(p_action,p_id=null) {
     const r = await call("lp","/rest/v1/rpc/erp27_mcp_connections",{method:"POST",token:ctx.propietario.access_token,
       body:{p_company:company,p_action,p_id,p_scope:"read",p_name:"Cotejo de laboratorio"}});
     assert.equal(r.status,200,r.data?.message);
     return r.data;
   }
-  const {id,secret:token} = await acceso("issue");
-  assert.match(token,/^lp_mcp_[a-f0-9]{64}$/);
-  const revocar = async()=>assert((await acceso("revoke",id)).revoked);
+  const lecturas = [], ids = [];
+  const revocar = async()=>{
+    for(const id of ids) assert((await acceso("revoke",id)).revoked);
+  };
   ctx.terminar.push(revocar);
+  for(const c of conexiones) {
+    const {id,secret:token} = await acceso("issue");
+    assert.match(token,/^lp_mcp_[a-f0-9]{64}$/);
+    ids.push(id);
+    lecturas.push({acceso:c.id,org,company,token});
+  }
   const corte = await iniciarMcp("corte",ctx.informe.red,ctx.terminar);
   const previo = ctx.lc;
-  ctx.lc = await iniciarMcp("lc",ctx.informe.red,ctx.terminar,{
-    corte,lp:ctx.lp,lectura:{acceso:c.id,org,company,token},
-  });
-  const cliente = c.conVersion(c.version);
-  await cliente.iniciar();
-  return { cliente,revocar, restaurar:()=>{ctx.lc=previo;} };
+  ctx.lc = await iniciarMcp("lc",ctx.informe.red,ctx.terminar,{corte,lp:ctx.lp,lecturas});
+  const clientes = conexiones.map(c=>c.conVersion(c.version));
+  for(const c of clientes) await c.iniciar();
+  return {clientes,revocar, restaurar:()=>{ctx.lc=previo;}};
 }

@@ -1,3 +1,5 @@
+import { volumen } from "./volumen.mjs";
+import { compatibilidad,rendimiento } from "./regresion.mjs";
 import { grupo03,seguimientos } from "./comercial.mjs";
 import { abrirNavegador } from "./navegador.mjs";
 import assert from "node:assert/strict";
@@ -76,7 +78,7 @@ async function probar(codigo, accion) {
   }
 }
 
-const obligatorios = codigo => (etapa >= "03" && /^H[789]-|^X(?:08|09|10)$/.test(codigo)) || (etapa >= "02" && /^H[456]-|^X0[3-7]$/.test(codigo)) || (etapa >= "01" && /^H[123]-|^X0[12]$|^R0[58]$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
+const obligatorios = codigo => (etapa >= "03" && /^H[789]-|^X(?:08|09|10)$|^R0[679]$/.test(codigo)) || (etapa >= "02" && /^H[456]-|^X0[3-7]$/.test(codigo)) || (etapa >= "01" && /^H[123]-|^X0[12]$|^R0[58]$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
 try {
   await probar("R01", async () => previo(informe.versiones));
   await probar("R02", async () => informe.historial = await verificar());
@@ -119,8 +121,14 @@ try {
     await variantes(ctx,grupo01,1);
     if (etapa >= "02") await variantes(ctx,grupo02,2);
     if (etapa >= "03") await variantes(ctx,grupo03,3);
-    await protocolos(ctx,etapa >= "03" ? [grupo01,grupo02,grupo03] : etapa >= "02" ? [grupo01,grupo02] : [grupo01]);
+    const grupos = etapa >= "03" ? [grupo01,grupo02,grupo03] : etapa >= "02" ? [grupo01,grupo02] : [grupo01];
+    await protocolos(ctx,grupos);
     await vistas(ctx,ctx.enlaces);
+    if (etapa >= "03") {
+      await compatibilidad(ctx,grupos);
+      await volumen(ctx);
+      await rendimiento(ctx,grupos);
+    }
   }
   await probar("R03", async () => {
     assert(informe.red.jwks > 0 && informe.red.rpc > 0);

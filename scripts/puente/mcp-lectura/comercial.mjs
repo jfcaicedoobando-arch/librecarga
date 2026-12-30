@@ -184,9 +184,20 @@ async function cruces(ctx,ventas,creador) {
     embarque = filas[0].id;
     assert.equal(filas[0].estado,"Borrador");
     assert.equal(await seguimiento(),false);
-    const alertas = await c.leer(h7,{soloAlertas:false});
-    assert.equal(alertas.siguienteCursor,null);
-    assert(!alertas.filas.some(x=>x.id===embarque));
+    const activos = new Set();
+    let cursor,total;
+    do {
+      const r = await c.leer(h7,cursor ? {soloAlertas:false,cursor} : {soloAlertas:false});
+      total ??= r.total;
+      assert.equal(r.total,total);
+      for(const f of r.filas) {
+        assert(!activos.has(f.id));
+        activos.add(f.id);
+      }
+      cursor = r.siguienteCursor;
+    } while(cursor);
+    assert.equal(activos.size,total);
+    assert(!activos.has(embarque));
     await c.leer(h7,{embarque},{error:"MCP_ACCESO"});
     return {version:data.version_aceptada,estado:filas[0].estado,pendiente:false,enTransito:false};
   });

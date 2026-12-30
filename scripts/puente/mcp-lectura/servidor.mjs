@@ -31,7 +31,7 @@ export async function iniciarMcp(key, red, terminar, alcance) {
   ], {
     stdio: ["ignore","ignore","pipe"],
     env: { ...(alcance && { LIBREPAQ_URL:alcance.corte+"/functions/v1/librecarga",QA_RECEPTOR:alcance.lp,
-        LC_MCP_LP_LECTURA:JSON.stringify([alcance.lectura]) }),
+        LC_MCP_LP_LECTURA:JSON.stringify(alcance.lecturas) }),
       PATH: process.env.PATH, DENO_NO_UPDATE_CHECK: "1", SUPABASE_URL: db, SUPABASE_ANON_KEY: jwt("anon"),
       SUPABASE_SERVICE_ROLE_KEY: jwt("service_role"), LC_MCP_LOCAL_ORIGIN: url("lc"),
       LP_MCP_LOCAL_ORIGIN: "http://127.0.0.1:58541", LC_MCP_OAUTH_ISSUER: emisor,
