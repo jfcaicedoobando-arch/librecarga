@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
+vi.mock("@/lib/observability/reportCaughtError", () => ({ reportCaughtError: vi.fn() }));
+
 vi.mock("@sentry/react", () => ({
   addBreadcrumb: vi.fn(),
   captureException: vi.fn(),
@@ -19,6 +21,7 @@ const supabaseMock = vi.hoisted(() => ({
 vi.mock("@/integrations/supabase/client", () => ({ supabase: supabaseMock }));
 
 import { parseCfdiXml, CfdiUploadError } from "@/features/cxp/services/parseCfdi";
+import { reportCaughtError } from "@/lib/observability/reportCaughtError";
 import {
   FunctionsHttpError,
   FunctionsFetchError,
@@ -29,6 +32,7 @@ const xmlFile = () =>
 const organizationId = "22222222-2222-4222-8222-222222222222";
 
 beforeEach(() => {
+  vi.mocked(reportCaughtError).mockClear();
   supabaseMock.auth.getSession.mockResolvedValue({
     data: { session: { access_token: "tok-abc" } },
   });
@@ -55,7 +59,20 @@ describe("parseCfdiXml", () => {
     expect((opciones.body as FormData).get("organization_id")).toBeNull();
   });
 
-  it("envuelve FunctionsHttpError como CfdiUploadError fase 'response' con status", async () => {
+  it("muestra como aviso la ausencia de Comprobante sin reintentar ni reportar a Sentry", async () => {
+    const response = Response.json({ error: "Falta elemento Comprobante" }, { status: 400 });
+    supabaseMock.functions.invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(response) });
+
+    await expect(parseCfdiXml(xmlFile(), [], organizationId)).rejects.toMatchObject({
+      name: "ReglaNegocioError",
+      message: "El XML no contiene el elemento Comprobante. Verifica que sea el XML original del CFDI.",
+      expected: true,
+    });
+    expect(supabaseMock.functions.invoke).toHaveBeenCalledTimes(1);
+    expect(reportCaughtError).not.toHaveBeenCalled();
+  });
+
+  it("conserva el reporte de otros HTTP 400", async () => {
     const fakeResponse = new Response(JSON.stringify({ error: "XML malformado" }), {
       status: 400,
       headers: { "Content-Type": "application/json" },
@@ -67,6 +84,23 @@ describe("parseCfdiXml", () => {
       name: "CfdiUploadError",
       context: { phase: "response", lastStatus: 400 },
     });
+    expect(reportCaughtError).toHaveBeenCalledTimes(1);
+  });
+
+  it("reintenta y reporta un HTTP 503 aunque tenga el mismo mensaje", async () => {
+    vi.useFakeTimers();
+    try {
+      const response = Response.json({ error: "Falta elemento Comprobante" }, { status: 503 });
+      supabaseMock.functions.invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(response) });
+
+      const result = parseCfdiXml(xmlFile(), [], organizationId).catch((error: unknown) => error);
+      await vi.runAllTimersAsync();
+
+      expect(await result).toMatchObject({ name: "CfdiUploadError", context: { lastStatus: 503, attemptCount: 3 } });
+      expect(reportCaughtError).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reintenta y envuelve FunctionsFetchError como fase 'request'", async () => {

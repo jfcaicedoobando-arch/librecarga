@@ -2,9 +2,13 @@
 
 ## Sin publicar
 
-## [13.824.173] - 2026-12-30
+## [13.824.174] - 2026-12-30
 
 - **LibrePaq.** La sincronización distribuye los 60 avisos por minuto en tres tandas de hasta 20. Cada tanda deja espacio para consultar el estado de la integración y comprobar los documentos.
+
+## [13.824.173] - 2026-12-30
+
+- **Buzón de Compras.** Si el XML no trae el elemento Comprobante, el Buzón pide verificar el CFDI original y muestra el aviso sin generar una incidencia en Sentry.
 
 ## [13.824.172] - 2026-12-30
 
