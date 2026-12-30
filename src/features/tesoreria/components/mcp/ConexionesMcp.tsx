@@ -32,7 +32,7 @@ function ConexionDatos({ acceso }: { acceso: AccesoMcp }) {
     <div className="min-w-0 space-y-1 break-words">
       <p className="font-medium">{acceso.nombre} · {acceso.id.slice(0, 8)}</p>
       <Badge variant={variante}>{etiqueta}</Badge>
-      <p>{acceso.preparar ? "Consulta y preparación" : "Solo consulta"} · {acceso.modo === "oauth" ? "OAuth" : "Clave manual"}</p>
+      <p>{acceso.modular ? "Consulta por módulos" : acceso.preparar ? "Consulta y preparación" : "Solo consulta"} · {acceso.modo === "oauth" ? "OAuth" : "Clave manual"}</p>
       <p className="text-muted-foreground">
         Emitido {formatFechaHora(acceso.creado)} · Vence {formatFechaHora(acceso.vence)}
       </p>
@@ -147,7 +147,7 @@ export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
                     <Button variant="outline" onClick={() => confirmar({ anterior, reemplazo: a })} disabled={ocupado || !a.ultimo_uso}>
                       Completar renovación
                     </Button>
-                  ) : a.modo === "clave" && !reemplazo && (
+                  ) : a.modo === "clave" && !a.modular && !reemplazo && (
                     <Button variant="outline" disabled={ocupado || lleno || !!credencial}
                       onClick={() => void ejecutar(async () => { mostrar(await renovarAcceso(sesion, a.id)); })}>Renovar acceso</Button>
                   )}

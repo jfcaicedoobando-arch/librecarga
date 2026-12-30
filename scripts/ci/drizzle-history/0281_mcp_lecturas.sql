@@ -96,7 +96,7 @@ END $$;
 -- La lista de administración se calcula con el perfil vigente de cada titular.
 -- No devuelve su identidad, secreto, huella, datos fiscales ni el detalle de sus solicitudes.
 CREATE FUNCTION mcp_privado.opciones(a public.mcp_accesos) RETURNS jsonb
-LANGUAGE plpgsql SET search_path='' AS $
+LANGUAGE plpgsql SET search_path='' AS $$
 DECLARE disponibles text[];
 BEGIN
  IF a.perfil IS DISTINCT FROM mcp_privado.actual(a) OR mcp_privado.activa(a) IS NOT TRUE THEN RETURN NULL; END IF;
@@ -105,7 +105,7 @@ BEGIN
  RETURN mcp_privado.contexto(a)||jsonb_build_object('id',a.id,'nombre',a.nombre,'rol',a.perfil->>'rol',
     'modo',a.modo,'vence',a.vence,'disponibles',disponibles);
 EXCEPTION WHEN insufficient_privilege THEN RETURN NULL;
-END $;
+END $$;
 
 CREATE FUNCTION mcp_privado.configurar(org_id uuid, actor uuid, accion text, datos jsonb) RETURNS jsonb
 LANGUAGE plpgsql SET search_path='' AS $$
@@ -189,6 +189,17 @@ DO $migracion$
 DECLARE def text; previo text;
 BEGIN
  def:=pg_get_functiondef('public.mcp_erp(uuid,text,jsonb)'::regprocedure);
+ -- Mostrar vigentes también las conexiones limitadas. Las reglas de renovación
+ -- siguen exigiendo la igualdad exacta para no convertirlas en claves financieras.
+ previo:='SELECT k.id,k.nombre,k.preparar,k.creado,k.vence,k.revocado,k.ultimo_uso,k.renovacion_de,';
+ IF cardinality(string_to_array(def,previo))<>2 THEN RAISE EXCEPTION 'MCP_LISTA_DRIFT'; END IF;
+ def:=replace(def,previo,previo||$lista$ coalesce(k.perfil->'modular'='true',false) AS modular,$lista$);
+ previo:='k.revocado IS NOT NULL OR k.perfil<>perfil';
+ IF cardinality(string_to_array(def,previo))<>2 THEN RAISE EXCEPTION 'MCP_ESTADO_DRIFT'; END IF;
+ def:=replace(def,previo,$lista$k.revocado IS NOT NULL OR (k.perfil-'modular')<>perfil$lista$);
+ previo:='k.revocado IS NULL AND k.perfil=perfil) DESC,k.creado DESC,k.id';
+ IF cardinality(string_to_array(def,previo))<>2 THEN RAISE EXCEPTION 'MCP_ORDEN_DRIFT'; END IF;
+ def:=replace(def,previo,$lista$k.revocado IS NULL AND (k.perfil-'modular')=perfil) DESC,k.creado DESC,k.id$lista$);
  previo:='perfil:=public._mcp_perfil(p_org,actor);';
  IF cardinality(string_to_array(def,previo))<>2 THEN RAISE EXCEPTION 'MCP_ERP_DRIFT'; END IF;
  EXECUTE replace(def,previo,$nuevo$IF p_accion IN ('crear_lector','mis_lecturas','configurar_lecturas','lectores_autorizables') THEN

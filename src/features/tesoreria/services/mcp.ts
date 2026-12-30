@@ -23,7 +23,7 @@ const cliente = z.custom<SupabaseClient<Contract>>(valor => valor === supabase &
 const id = z.uuid();
 const accion = z.enum(["aclarar", "vincular", "cobro", "pago", "vinculos", "clasificar", "vinculos_individuales"]);
 const acceso = z.object({
-  id, preparar: z.boolean(), vence: z.string(), nombre: z.string(), creado: z.string(),
+  id, preparar: z.boolean(), modular: z.boolean().optional(), vence: z.string(), nombre: z.string(), creado: z.string(),
   ultimo_uso: z.string().nullable(), renovacion_de: id.nullable(), modo: z.enum(["clave", "oauth"]).default("clave"), revocado: z.string().nullable(),
   estado: z.enum(["pendiente", "conectada", "por_vencer", "expirada", "revocada"]),
   pendientes: z.number().int().nonnegative(),
