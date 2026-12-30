@@ -48,7 +48,7 @@ async function preparar(ctx,op,otro) {
 }
 
 export async function alertas(ctx) {
-  const op = await persona("qa-operaciones-a","operador"), otro = await persona("qa-operaciones-b","operador");
+  const op = await persona("qa-operaciones-a","coordinador_logistico"), otro = await persona("qa-operaciones-b","coordinador_logistico");
   ctx.op = op;
   const a = await conexion(ctx,op), b = await conexion(ctx,otro);
   await a.habilitar([h7]);await b.habilitar([h7]);
