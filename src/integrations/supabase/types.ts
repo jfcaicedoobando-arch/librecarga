@@ -7142,6 +7142,66 @@ export type Database = {
         }
         Relationships: []
       }
+      embarque_consolidaciones: {
+        Row: {
+          actor: string
+          antes: NonNullable<Json>
+          creado: string
+          destino: string
+          organization_id: string
+          origen: string
+          solicitud: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor: string
+          antes: NonNullable<Json>
+          creado?: string
+          destino: string
+          organization_id: string
+          origen: string
+          solicitud: string
+        }
+        Update: {
+          actor?: string
+          antes?: NonNullable<Json>
+          creado?: string
+          destino?: string
+          organization_id?: string
+          origen?: string
+          solicitud?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "embarque_consolidaciones_destino_fkey"
+            columns: ["destino"]
+            isOneToOne: false
+            referencedRelation: "embarques"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "embarque_consolidaciones_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "embarque_consolidaciones_origen_fkey"
+            columns: ["origen"]
+            isOneToOne: true
+            referencedRelation: "embarques"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "embarque_consolidaciones_solicitud_fkey"
+            columns: ["solicitud"]
+            isOneToOne: true
+            referencedRelation: "mcp_solicitudes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       embarque_contenedores: {
         Row: {
           bl_house: string | null
@@ -10076,11 +10136,13 @@ export type Database = {
           resumen: NonNullable<Json>
           vence: string
           version: string
+          _ag18_ejecutar: Json | null
           _mcp_aplicar: Json | null
           _mcp_aplicar_0220: Json | null
           _mcp_aplicar_revision_individual: Json | null
         }
         ComputedFields:
+          | "_ag18_ejecutar"
           | "_mcp_aplicar"
           | "_mcp_aplicar_0220"
           | "_mcp_aplicar_revision_individual"
@@ -13728,6 +13790,37 @@ export type Database = {
         }
         Returns: Json
       }
+      _ag18_compra: {
+        Args: {
+          cuenta_id: string
+          emb: string
+          factura: string
+          org_id: string
+        }
+        Returns: Json
+      }
+      _ag18_ejecutar: {
+        Args: {
+          p_s: Omit<
+            Database["public"]["Tables"]["mcp_solicitudes"]["Row"],
+            Database["public"]["Tables"]["mcp_solicitudes"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _ag18_foto: {
+        Args: {
+          embarques_ids: string[]
+          facturas_ids: string[]
+          org_id: string
+        }
+        Returns: Json
+      }
+      _ag18_revisar: {
+        Args: { d: Json; org_id: string; paso: string }
+        Returns: Json
+      }
+      _ag18_vista: { Args: { d: Json; org_id: string }; Returns: Json }
       _almacenaje_assert_operacion: {
         Args: { p_org: string }
         Returns: undefined
@@ -16944,6 +17037,10 @@ export type Database = {
       }
       embarque_admin_pendientes_resumen: {
         Args: { p_embarque_id: string }
+        Returns: Json
+      }
+      embarque_consolidacion: {
+        Args: { p_embarque: string; p_org: string }
         Returns: Json
       }
       embarque_docs_faltantes: {

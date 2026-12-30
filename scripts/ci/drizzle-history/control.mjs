@@ -267,6 +267,7 @@ export const HISTORY = [
   { file: '0271_permiso_mcp_rep.sql', sha256: '68ed84d478acd29021affb55d3621e94a40e0541cd5ce50539d601223924e0bf', eligibleName: '20261229212200_replay_permiso_mcp_rep.sql' },
   { file: '0272_comprobacion_aplicacion_0271.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261229234243_replay_comprobacion_aplicacion_0271.sql' },
   { file: '0273_consolidacion_embarques.sql', sha256: 'cc659c76fbc915dfcf3b33d4d75e3861f20b67c3ae875630e233e3ad57c361af', eligibleName: '20261230010000_replay_consolidacion_embarques.sql' },
+  { file: '0274_comprobacion_aplicacion_0273.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261230014615_replay_comprobacion_aplicacion_0273.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],
