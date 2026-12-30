@@ -1,0 +1,142 @@
+[
+  {
+    "serial": 1,
+    "amount": 71143,
+    "variance": 1,
+    "usd": 100,
+    "alert": true
+  },
+  {
+    "serial": 2,
+    "amount": 144099,
+    "variance": 14,
+    "usd": 120,
+    "alert": false
+  },
+  {
+    "serial": 3,
+    "amount": 104168,
+    "variance": 27,
+    "usd": 140,
+    "alert": false
+  },
+  {
+    "serial": 4,
+    "amount": 83775,
+    "variance": 9,
+    "usd": 160,
+    "alert": true
+  },
+  {
+    "serial": 5,
+    "amount": 61904,
+    "variance": 22,
+    "usd": 180,
+    "alert": true
+  },
+  {
+    "serial": 6,
+    "amount": 38186,
+    "variance": 4,
+    "usd": 200,
+    "alert": false
+  },
+  {
+    "serial": 7,
+    "amount": 225064,
+    "variance": 17,
+    "usd": 220,
+    "alert": false
+  },
+  {
+    "serial": 8,
+    "amount": 80313,
+    "variance": 30,
+    "usd": 240,
+    "alert": false
+  },
+  {
+    "serial": 9,
+    "amount": 49119,
+    "variance": 12,
+    "usd": 260,
+    "alert": true
+  },
+  {
+    "serial": 10,
+    "amount": 94705,
+    "variance": 25,
+    "usd": 280,
+    "alert": true
+  },
+  {
+    "serial": 11,
+    "amount": 37812,
+    "variance": 7,
+    "usd": 300,
+    "alert": false
+  },
+  {
+    "serial": 12,
+    "amount": 112377,
+    "variance": 20,
+    "usd": 320,
+    "alert": false
+  },
+  {
+    "serial": 13,
+    "amount": 73999,
+    "variance": 2,
+    "usd": 340,
+    "alert": true
+  },
+  {
+    "serial": 14,
+    "amount": 358901,
+    "variance": 15,
+    "usd": 360,
+    "alert": true
+  },
+  {
+    "serial": 15,
+    "amount": 76510,
+    "variance": 28,
+    "usd": 380,
+    "alert": false
+  },
+  {
+    "serial": 16,
+    "amount": 92287,
+    "variance": 10,
+    "usd": 400,
+    "alert": true
+  },
+  {
+    "serial": 17,
+    "amount": 168721,
+    "variance": 23,
+    "usd": 420,
+    "alert": false
+  },
+  {
+    "serial": 18,
+    "amount": 117025,
+    "variance": 5,
+    "usd": 440,
+    "alert": true
+  },
+  {
+    "serial": 19,
+    "amount": 196577,
+    "variance": 18,
+    "usd": 460,
+    "alert": true
+  },
+  {
+    "serial": 20,
+    "amount": 144082,
+    "variance": 31,
+    "usd": 480,
+    "alert": false
+  }
+]
