@@ -1,7 +1,7 @@
 /** v13.823.25: tarjeta móvil de /cobranza/aging muestra cliente, cubeta y saldo total. */
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { CxcAgingMobileCard } from "../CxcAgingMobileCard";
+import { AgingMobileCard } from "@/components/shared/aging/AgingMobileCard";
 import type { CxcAgingRow } from "@/features/cxc/services/cxcAging";
 
 function row(overrides: Partial<CxcAgingRow> = {}): CxcAgingRow {
@@ -15,7 +15,8 @@ function row(overrides: Partial<CxcAgingRow> = {}): CxcAgingRow {
 
 describe("CxcAgingMobileCard", () => {
   it("muestra cliente, cubeta más vencida y saldo total", () => {
-    render(<CxcAgingMobileCard row={row()} />);
+    const cliente = row();
+    render(<AgingMobileCard row={cliente} nombre={cliente.cliente_nombre} />);
     expect(screen.getByText("Cliente Dos")).toBeInTheDocument();
     expect(screen.getByText(/\+90 días/)).toBeInTheDocument();
     expect(screen.getByText(/\$500\.00|500\.00/)).toBeInTheDocument();

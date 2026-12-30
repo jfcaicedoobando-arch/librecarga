@@ -61,10 +61,25 @@ function wrapper(query: string) {
 const names = () => Array.from(screen.getByTestId("filas").querySelectorAll("button")).map(b => b.textContent);
 const expected = (descending: boolean) => (descending ? [...rows].reverse() : rows).map(r => r.cliente_nombre);
 
-describe.each([["CxC", CxcAging], ["CxP", CxpAging]] as const)("Ordenamiento Aging %s", (_, Route) => {
+describe.each([["CxC", CxcAging], ["CxP", CxpAging]] as const)("Ordenamiento Aging %s", (modulo, Route) => {
   it("conserva Total descendente como orden inicial", () => {
     render(<Route />, { wrapper: wrapper("?ps=10") });
     expect(screen.getByTestId("orden")).toHaveTextContent("saldo:desc");
+    expect(names()).toEqual(expected(true).slice(0, 10));
+  });
+  it("ordena por el nombre de la contraparte", () => {
+    const datos = rows.map((r, i) => ({ ...r, saldo_total: rows.length - i }));
+    cxc.mockReturnValue({ ...state, rowsFiltradas: datos });
+    cxp.mockReturnValue({ ...state, rowsFiltradas: datos });
+    const key = modulo === "CxC" ? "cliente" : "proveedor";
+    render(<Route />, { wrapper: wrapper("?sort=" + key + "&dir=desc&ps=10") });
+    expect(names()).toEqual(expected(true).slice(0, 10));
+  });
+  it.each(["vigente", "d_1_30", "d_31_60", "d_61_90", "mas_90"])("ordena por %s aunque el saldo total vaya a la inversa", (key) => {
+    const datos = rows.map((r, i) => ({ ...r, [key]: rows.length - i }));
+    cxc.mockReturnValue({ ...state, rowsFiltradas: datos });
+    cxp.mockReturnValue({ ...state, rowsFiltradas: datos });
+    render(<Route />, { wrapper: wrapper("?sort=" + key + "&dir=asc&ps=10") });
     expect(names()).toEqual(expected(true).slice(0, 10));
   });
   it.each(["saldo", "facturas"])("conserva enlaces sort=%s en ambas direcciones", (key) => {

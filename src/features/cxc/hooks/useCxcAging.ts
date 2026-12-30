@@ -1,29 +1,16 @@
-import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  fetchCxcAging,
-  calcularTotalesAging,
-  calcularTotalesPorMoneda,
-  monedasPresentes,
-  type CxcAgingRow,
-  type CxcAgingTotals,
-} from "@/features/cxc/services/cxcAging";
+import { fetchCxcAging, type CxcAgingRow } from "@/features/cxc/services/cxcAging";
+import { useAgingPorMoneda, type AgingPorMoneda } from "@/hooks/shared/useAgingPorMoneda";
 import { queryKeys } from "@/lib/query";
 import { useOrgFilter } from "@/hooks/shared/useOrgFilter";
 
-export interface UseCxcAgingResult {
+export interface UseCxcAgingResult extends AgingPorMoneda<CxcAgingRow> {
   data: CxcAgingRow[] | undefined;
   isLoading: boolean;
   isFetching: boolean;
   isError: boolean;
   error: unknown;
   refetch: () => void;
-  monedas: string[];
-  monedaActiva: string;
-  setMoneda: (m: string) => void;
-  rowsFiltradas: CxcAgingRow[];
-  totales: CxcAgingTotals;
-  totalesPorMoneda: Record<string, CxcAgingTotals>;
 }
 
 /**
@@ -42,19 +29,7 @@ export function useCxcAging(fecha?: string): UseCxcAgingResult {
     staleTime: 5 * 60_000,
   });
 
-  const rows = useMemo(() => q.data ?? [], [q.data]);
-  const monedas = useMemo(() => monedasPresentes(rows), [rows]);
-  const [monedaActiva, setMoneda] = useState<string>("MXN");
-
-  const monedaResuelta = monedas.includes(monedaActiva) ? monedaActiva : (monedas[0] ?? "MXN");
-
-  const rowsFiltradas = useMemo(
-    () => rows.filter((r) => r.moneda === monedaResuelta),
-    [rows, monedaResuelta],
-  );
-  const totales = useMemo(() => calcularTotalesAging(rowsFiltradas), [rowsFiltradas]);
-  const totalesPorMoneda = useMemo(() => calcularTotalesPorMoneda(rows), [rows]);
-
+  const porMoneda = useAgingPorMoneda(q.data);
   return {
     data: q.data,
     isLoading: q.isLoading,
@@ -62,11 +37,6 @@ export function useCxcAging(fecha?: string): UseCxcAgingResult {
     isError: q.isError,
     error: q.error,
     refetch: q.refetch,
-    monedas,
-    monedaActiva: monedaResuelta,
-    setMoneda,
-    rowsFiltradas,
-    totales,
-    totalesPorMoneda,
+    ...porMoneda,
   };
 }

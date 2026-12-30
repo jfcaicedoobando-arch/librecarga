@@ -32,12 +32,9 @@ import {
 import { AgingKpiBucket } from "@/components/shared/kpi/AgingKpiBucket";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { FILTRO_ANCHO } from "@/lib/ui/filterWidths";
-import { CxpAgingMobileCard } from "@/features/cxp/components/CxpAgingMobileCard";
+import { AgingMobileCard } from "@/components/shared/aging/AgingMobileCard";
+import { FILTROS_AGING, ORDEN_SALDOS, filtrarPorCubeta, type FiltrosAging } from "@/lib/aging/list";
 import { cubetaDesdeFiltro } from "@/lib/aging/reportScope";
-
-
-interface Filters extends Record<string, string> { cubeta: string }
-const DEFAULTS: Filters = { cubeta: "todas" };
 
 export default function CxpAging() {
   useDocumentTitle("Antigüedad de compras");
@@ -48,32 +45,17 @@ export default function CxpAging() {
   const columns = useMemo(() => buildCxpAgingColumns(), []);
   const [drilldown, setDrilldown] = useState<{ prov: CxpAgingRow; cubeta: CubetaAging | "todas" } | null>(null);
 
-  const paged = useClientPagedList<CxpAgingRow, Filters>({
+  const paged = useClientPagedList<CxpAgingRow, FiltrosAging>({
     data: rowsFiltradas,
     isLoading,
-    defaultFilters: DEFAULTS,
+    defaultFilters: FILTROS_AGING,
     filterLabels: { cubeta: "Con saldo en" },
     defaultSort: { key: "saldo", dir: "desc" },
     searchAccessor: (r) => r.proveedor_nombre,
-    filterPredicate: (r, ff) => {
-      switch (ff.cubeta) {
-        case "vigente": return r.vigente > 0;
-        case "1_30":    return r.d_1_30 > 0;
-        case "31_60":   return r.d_31_60 > 0;
-        case "61_90":   return r.d_61_90 > 0;
-        case "mas_90":  return r.mas_90 > 0;
-        default: return true;
-      }
-    },
+    filterPredicate: filtrarPorCubeta,
     sorters: {
       proveedor: (a, b) => a.proveedor_nombre.localeCompare(b.proveedor_nombre),
-      facturas: (a, b) => a.num_facturas - b.num_facturas,
-      vigente: (a, b) => a.vigente - b.vigente,
-      d_1_30: (a, b) => a.d_1_30 - b.d_1_30,
-      d_31_60: (a, b) => a.d_31_60 - b.d_31_60,
-      d_61_90: (a, b) => a.d_61_90 - b.d_61_90,
-      mas_90: (a, b) => a.mas_90 - b.mas_90,
-      saldo: (a, b) => a.saldo_total - b.saldo_total,
+      ...ORDEN_SALDOS,
     },
   });
 
@@ -178,7 +160,7 @@ export default function CxpAging() {
             striped
             hoverable
             density={TABLE_DENSITY.embebida}
-            mobileCard={(r) => <CxpAgingMobileCard row={r} />}
+            mobileCard={(r) => <AgingMobileCard row={r} nombre={r.proveedor_nombre} />}
 
           />
         </CardContent>

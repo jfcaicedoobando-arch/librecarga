@@ -26,4 +26,11 @@ describe("cxpAging Decimal precision (FIN-L13)", () => {
     expect(porMoneda.MXN.total).toBe(0.3);
     expect(porMoneda.USD.total).toBe(0.3);
   });
+
+  it("redondea cada suma al final y conserva el saldo del proveedor por moneda", () => {
+    const r = { ...row("USD", 0.0049), saldo_total: 0.1249 };
+    expect(calcularTotalesPorMoneda([r, r, row("MXN", 2)]).USD).toMatchObject({
+      vigente: 0.01, total: 0.25,
+    });
+  });
 });
