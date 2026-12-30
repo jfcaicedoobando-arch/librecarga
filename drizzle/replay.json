@@ -2235,7 +2235,7 @@
   },
   {
     "file": "0281_mcp_lecturas.sql",
-    "sha256": "c8d366e9a0e0d448f66572f595e72830c20cb478943a96905f5e7e9385da2db5",
+    "sha256": "5c4690a28ef14ff162168d59ebb59ed8c3702b3af7cd2eac5d84925c6f126c88",
     "replays": [
       "0281_mcp_lecturas.sql"
     ],

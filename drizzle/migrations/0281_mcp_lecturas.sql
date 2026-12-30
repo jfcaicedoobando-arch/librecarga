@@ -194,9 +194,9 @@ BEGIN
  previo:='SELECT k.id,k.nombre,k.preparar,k.creado,k.vence,k.revocado,k.ultimo_uso,k.renovacion_de,';
  IF cardinality(string_to_array(def,previo))<>2 THEN RAISE EXCEPTION 'MCP_LISTA_DRIFT'; END IF;
  def:=replace(def,previo,previo||$lista$ coalesce(k.perfil->'modular'='true',false) AS modular,$lista$);
- previo:='k.revocado IS NOT NULL OR k.perfil<>perfil';
+ previo:='CASE WHEN k.revocado IS NOT NULL OR k.perfil<>perfil';
  IF cardinality(string_to_array(def,previo))<>2 THEN RAISE EXCEPTION 'MCP_ESTADO_DRIFT'; END IF;
- def:=replace(def,previo,$lista$k.revocado IS NOT NULL OR (k.perfil-'modular')<>perfil$lista$);
+ def:=replace(def,previo,$lista$CASE WHEN k.revocado IS NOT NULL OR (k.perfil-'modular')<>perfil$lista$);
  previo:='k.revocado IS NULL AND k.perfil=perfil) DESC,k.creado DESC,k.id';
  IF cardinality(string_to_array(def,previo))<>2 THEN RAISE EXCEPTION 'MCP_ORDEN_DRIFT'; END IF;
  def:=replace(def,previo,$lista$k.revocado IS NULL AND (k.perfil-'modular')=perfil) DESC,k.creado DESC,k.id$lista$);
