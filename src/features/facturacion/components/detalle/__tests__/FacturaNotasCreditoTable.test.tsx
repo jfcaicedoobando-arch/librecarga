@@ -6,7 +6,7 @@
  * verificando y una segunda cancelación es insegura).
  */
 import { describe, it, expect, vi } from "vitest";
-import { render as rtlRender, screen } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import type { ReactElement } from "react";
 
@@ -34,39 +34,69 @@ function baseNota(overrides: Partial<NotaCreditoRow> = {}): NotaCreditoRow {
   };
 }
 
-const noop = vi.fn();
+const mobile = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/shared", () => ({ useIsMobile: mobile }));
+vi.mock("@/features/facturacion/components/DialogPreviewCfdiPdf", () => ({
+  DialogPreviewCfdiPdf: ({ open, title, notaCreditoId, onOpenChange }: {
+    open: boolean; title: string; notaCreditoId?: string; onOpenChange: (open: boolean) => void;
+  }) => open && <button onClick={() => onOpenChange(false)}>{title} {notaCreditoId}</button>,
+}));
 
-describe("FacturaNotasCreditoTable — bloqueo de segunda cancelación", () => {
-  it("habilita 'Cancelar NC' cuando no hay cancelación en curso", () => {
+describe.each(["escritorio", "móvil"])("FacturaNotasCreditoTable en %s", (vista) => {
+  function mostrar(nota: Partial<NotaCreditoRow>, opciones: {
+    canEdit?: boolean; soloLectura?: boolean; uuidFacturaOriginal?: string | null; timbrando?: boolean;
+  } = {}) {
+    mobile.mockReturnValue(vista === "móvil");
+    const eventos = { onTimbrar: vi.fn(), onEmail: vi.fn(), onCancelar: vi.fn() };
     render(
       <FacturaNotasCreditoTable
-        notas={[baseNota({ cancellation_status: null })]}
-        canEdit
-        uuidFacturaOriginal="uuid-orig"
-        timbrando={false}
-        onTimbrar={noop}
-        onEmail={noop}
-        onCancelar={noop}
-      />
+        notas={[baseNota(nota)]} canEdit uuidFacturaOriginal="uuid-orig" timbrando={false}
+        {...opciones} {...eventos}
+      />,
     );
-    expect(screen.getByRole("button", { name: "Cancelar NC" })).toBeEnabled();
+    return eventos;
+  }
+
+  it("permite cancelar y reenviar la nota timbrada sin cancelación en curso", () => {
+    const { onCancelar, onEmail } = mostrar({ folio: "previo", folio_fiscal: 0 });
+    const cancelar = screen.getByRole("button", { name: "Cancelar NC" });
+    expect(cancelar).toBeEnabled();
+    fireEvent.click(cancelar);
+    fireEvent.click(screen.getByRole("button", { name: "Reenviar por email" }));
+    expect(onCancelar).toHaveBeenCalledWith("nc-1");
+    expect(onEmail).toHaveBeenCalledWith("nc-1");
+    expect(screen.getByText("A0")).toBeInTheDocument();
   });
 
-  it.each(["pending", "verifying"])(
-    "deshabilita 'Cancelar NC' cuando cancellation_status es '%s'",
-    (status) => {
-      render(
-        <FacturaNotasCreditoTable
-          notas={[baseNota({ cancellation_status: status })]}
-          canEdit
-          uuidFacturaOriginal="uuid-orig"
-          timbrando={false}
-          onTimbrar={noop}
-          onEmail={noop}
-          onCancelar={noop}
-        />
-      );
-      expect(screen.getByRole("button", { name: "Cancelar NC" })).toBeDisabled();
-    }
-  );
+  it.each(["pending", "verifying", "VERIFYING"])("bloquea una segunda cancelación en %s", (status) => {
+    const { onCancelar } = mostrar({ cancellation_status: status });
+    const cancelar = screen.getByRole("button", { name: "Cancelar NC" });
+    expect(cancelar).toBeDisabled();
+    expect(cancelar.parentElement).toHaveAttribute("tabindex", "0");
+    fireEvent.click(cancelar);
+    expect(onCancelar).not.toHaveBeenCalled();
+  });
+
+  it.each(["Timbrada", "Aplicada"] as const)("mantiene vista previa y descargas de %s en solo lectura", (estado) => {
+    mostrar({ estado, folio_fiscal: null, serie: null, folio: "NC-29" }, { canEdit: false, soloLectura: true });
+    expect(screen.queryByRole("button", { name: "Cancelar NC" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reenviar por email" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Descargar PDF" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Descargar XML" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Previsualizar PDF" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nota de crédito NC-29 nc-1" }));
+    expect(screen.queryByText("Nota de crédito NC-29 nc-1")).toBeNull();
+  });
+
+  it("requiere UUID de la factura para timbrar y oculta el folio provisional", () => {
+    mostrar({ estado: "Borrador", folio: "BORRADOR-42" }, { uuidFacturaOriginal: null });
+    expect(screen.queryByText("BORRADOR-42")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Timbrar" })).toBeNull();
+  });
+
+  it("sólo timbra el borrador solicitado", () => {
+    const { onTimbrar } = mostrar({ estado: "Borrador", folio: "BORRADOR-77" });
+    fireEvent.click(screen.getByRole("button", { name: "Timbrar" }));
+    expect(onTimbrar).toHaveBeenCalledWith("nc-1");
+  });
 });
