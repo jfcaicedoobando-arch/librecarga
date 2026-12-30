@@ -43,10 +43,10 @@ export async function abrirNavegador(ctx) {
       if (new URL(socket.url()).host !== target.host) red.externa++;
       socket.close();
     });
-    const page = await context.newPage(), errores = [];
+    const page = await context.newPage(), errores = [], rechazos = [];
     page.on("pageerror", e => errores.push(e.name));
     page.on("response", r => {
-      if (r.status() >= 400) console.log("ERP", r.status(), new URL(r.url()).pathname.slice(0,100));
+      if (r.status() >= 400) rechazos.push([r.status(), new URL(r.url()).pathname]);
     });
     page.setDefaultTimeout(25000);
     const archivo = ctx.caso + "-" + nombre + "-" + ancho + ".png";
@@ -55,7 +55,9 @@ export async function abrirNavegador(ctx) {
       await accion(page);
       assert.equal(new URL(page.url()).origin, origin);
       assert.deepEqual(errores, []);
-      await page.screenshot({ path: path.join(ctx.carpeta, archivo), fullPage: true });
+      const previstos = ctx.caso === "B02" && nombre === "permisos" ? [[400, "/rest/v1/rpc/mcp_erp"]] : [];
+      assert.deepEqual(rechazos, previstos, "El ERP debe completar la ruta sin errores HTTP inesperados");
+      await page.screenshot({ path: path.join(ctx.carpeta, archivo), fullPage: false });
       ctx.informe.capturas.push({ caso: ctx.caso, archivo, ruta: target.pathname, ancho, empresa: usuario.empresa, rol: usuario.rol });
       return archivo;
     } catch (e) {
@@ -93,7 +95,12 @@ export async function verificarPermiso(ctx, modular) {
     await cuenta.check();
     // Otra sesión del ERP confirma el mismo estado y cambia la versión observada.
     await modular.habilitar([]);
-    await guardar.click();
+    const [rechazo] = await Promise.all([
+      page.waitForResponse(r => new URL(r.url()).pathname === "/rest/v1/rpc/mcp_erp" && r.request().method() === "POST"),
+      guardar.click(),
+    ]);
+    assert.equal(rechazo.status(), 400);
+    assert.equal((await rechazo.json()).message, "MCP_VERSION");
     await page.getByText(/No se pudieron confirmar los permisos/).waitFor();
     assert.deepEqual(await modular.listar(), []);
     await revisar.click();
@@ -101,5 +108,6 @@ export async function verificarPermiso(ctx, modular) {
     await guardar.click();
     await page.getByText("Permisos de lectura actualizados.").waitFor();
     assert(await cuenta.isChecked());
+    await seccion.scrollIntoViewIfNeeded();
   });
 }

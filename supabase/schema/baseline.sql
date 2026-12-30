@@ -268,6 +268,22 @@ CREATE TYPE public.tipo_servicio_maritimo AS ENUM (
     'FCL',
     'LCL'
 );
+CREATE TABLE public.mcp_accesos (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    org uuid NOT NULL,
+    persona uuid NOT NULL,
+    perfil jsonb NOT NULL,
+    huella text NOT NULL,
+    preparar boolean NOT NULL,
+    creado timestamp with time zone DEFAULT now() NOT NULL,
+    vence timestamp with time zone NOT NULL,
+    revocado timestamp with time zone,
+    nombre text DEFAULT 'Asistente MCP'::text NOT NULL,
+    ultimo_uso timestamp with time zone,
+    renovacion_de uuid,
+    modo text DEFAULT 'clave'::text NOT NULL,
+    rep_fiscal boolean DEFAULT false NOT NULL
+);
 CREATE FUNCTION public._ag06_captura(empresa uuid, datos jsonb) RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -2096,22 +2112,6 @@ BEGIN
  VALUES(id_ficha,p_org,p_cliente,(ficha->>'factura')::uuid,p_documento,(ficha->>'uuid')::uuid,ficha->>'folio',ficha,p_actor,btrim(p_motivo));
  RETURN ficha;
 END $$;
-CREATE TABLE public.mcp_accesos (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    org uuid NOT NULL,
-    persona uuid NOT NULL,
-    perfil jsonb NOT NULL,
-    huella text NOT NULL,
-    preparar boolean NOT NULL,
-    creado timestamp with time zone DEFAULT now() NOT NULL,
-    vence timestamp with time zone NOT NULL,
-    revocado timestamp with time zone,
-    nombre text DEFAULT 'Asistente MCP'::text NOT NULL,
-    ultimo_uso timestamp with time zone,
-    renovacion_de uuid,
-    modo text DEFAULT 'clave'::text NOT NULL,
-    rep_fiscal boolean DEFAULT false NOT NULL
-);
 CREATE FUNCTION public._ag19_mcp(a public.mcp_accesos, accion text, datos jsonb) RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -41540,16 +41540,19 @@ BEGIN
    IF NOT FOUND THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
    RETURN '{"ok":true}';
  END IF;
+ IF p_accion IN ('crear_lector','mis_lecturas','configurar_lecturas','lectores_autorizables') THEN
+   RETURN mcp_privado.configurar(p_org,actor,p_accion,p_datos);
+ END IF;
  perfil:=public._mcp_perfil(p_org,actor);
  IF p_accion='conexiones' THEN
    RETURN jsonb_build_object(
      'empresa',(SELECT nombre FROM public.organizations WHERE id=p_org),
      'rfc',perfil->>'rfc',
      'accesos',coalesce((SELECT jsonb_agg(to_jsonb(q)) FROM (
-       SELECT k.id,k.nombre,k.preparar,k.creado,k.vence,k.revocado,k.ultimo_uso,k.renovacion_de,
+       SELECT k.id,k.nombre,k.preparar,k.creado,k.vence,k.revocado,k.ultimo_uso,k.renovacion_de, coalesce(k.perfil->'modular'='true',false) AS modular,
          CASE WHEN k.modo='oauth' OR EXISTS(SELECT FROM public.mcp_oauth_accesos o WHERE o.acceso=k.id)
            THEN 'oauth' ELSE 'clave' END AS modo,
-         CASE WHEN k.revocado IS NOT NULL OR k.perfil<>perfil THEN 'revocada'
+         CASE WHEN k.revocado IS NOT NULL OR (k.perfil-'modular')<>perfil THEN 'revocada'
               WHEN k.vence<=clock_timestamp() THEN 'expirada'
               WHEN k.vence<=clock_timestamp()+interval '24 hours' THEN 'por_vencer'
               WHEN k.ultimo_uso IS NULL THEN 'pendiente'
@@ -41557,7 +41560,7 @@ BEGIN
          (SELECT count(*) FROM public.mcp_solicitudes t WHERE t.org=p_org AND t.persona=actor AND t.acceso=k.id AND t.acuse IS NULL
            AND t.vence>clock_timestamp() AND k.revocado IS NULL AND k.perfil=perfil) AS pendientes
        FROM public.mcp_accesos k WHERE k.org=p_org AND k.persona=actor
-       ORDER BY (k.vence>clock_timestamp() AND k.revocado IS NULL AND k.perfil=perfil) DESC,k.creado DESC,k.id
+       ORDER BY (k.vence>clock_timestamp() AND k.revocado IS NULL AND (k.perfil-'modular')=perfil) DESC,k.creado DESC,k.id
        LIMIT 55
      ) q),'[]'));
  END IF;
@@ -41673,7 +41676,12 @@ BEGIN
  IF FOUND AND (v_previo.org<>p_org OR v_previo.persona<>p_actor OR
     (v_previo.revocado IS NULL AND v_previo.vence>clock_timestamp()))
  THEN RAISE EXCEPTION 'MCP_OAUTH_VINCULADO'; END IF;
- v_perfil:=public._mcp_perfil(p_org,p_actor);
+ IF NOT p_prepare AND EXISTS(SELECT FROM public.organization_members
+   WHERE organization_id=p_org AND user_id=p_actor AND role::text NOT IN ('admin','admin_org','contador','tesorero')) THEN
+   v_perfil:=mcp_privado.perfil(p_org,p_actor);
+ ELSE
+   v_perfil:=public._mcp_perfil(p_org,p_actor);
+ END IF;
  IF (SELECT count(*) FROM public.mcp_accesos WHERE org=p_org AND persona=p_actor
      AND revocado IS NULL AND vence>clock_timestamp())>=5 THEN RAISE EXCEPTION 'MCP_MAXIMO'; END IF;
  v_emitido:=clock_timestamp();
@@ -41707,7 +41715,7 @@ BEGIN
    THEN RAISE EXCEPTION 'MCP_OAUTH_ACCESS' USING ERRCODE='42501'; END IF;
  v_resultado:=public.mcp_servicio(v_acceso.huella,p_action,p_args);
  IF p_action='contexto' THEN
-   RETURN jsonb_build_object('profileId',v_acceso.id,'scope',
+   RETURN (v_resultado-'preparar')||jsonb_build_object('profileId',v_acceso.id,'scope',
      CASE WHEN v_acceso.preparar AND p_prepare IS TRUE THEN 'prepare' ELSE 'read' END);
  END IF;
  RETURN v_resultado;
@@ -41803,16 +41811,21 @@ BEGIN
  IF p_accion='conectado' THEN
    SELECT * INTO a FROM public.mcp_accesos k
    WHERE k.huella=p_huella AND k.revocado IS NULL AND k.vence>clock_timestamp() FOR NO KEY UPDATE;
-   IF NOT FOUND OR a.perfil IS DISTINCT FROM public._mcp_perfil(a.org,a.persona)
+   IF NOT FOUND OR a.perfil IS DISTINCT FROM mcp_privado.actual(a)
    THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
    UPDATE public.mcp_accesos SET ultimo_uso=clock_timestamp()
     WHERE id=a.id AND (ultimo_uso IS NULL OR ultimo_uso<=clock_timestamp()-interval '1 minute');
    RETURN '{"ok":true}';
  END IF;
  SELECT * INTO a FROM public.mcp_accesos k WHERE k.huella=p_huella AND k.revocado IS NULL AND k.vence>clock_timestamp() FOR SHARE;
- IF NOT FOUND OR a.perfil IS DISTINCT FROM public._mcp_perfil(a.org,a.persona)
+ IF NOT FOUND OR a.perfil IS DISTINCT FROM mcp_privado.actual(a)
  THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
- IF p_accion='contexto' THEN RETURN jsonb_build_object('preparar',a.preparar); END IF;
+ IF p_accion='contexto' THEN
+   RETURN jsonb_build_object('preparar',a.preparar)||mcp_privado.contexto(a);
+ END IF;
+ IF a.perfil->'modular'='true' AND p_accion IS DISTINCT FROM 'lectura' THEN
+   RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501';
+ END IF;
  IF p_accion IN ('ag19_archivo_contexto','ag19_fuentes','ag19_preparar','ag19_expediente','ag19_estado') THEN
    IF jsonb_typeof(p_datos) IS DISTINCT FROM 'object' OR octet_length(p_datos::text)>
       (CASE WHEN p_accion='ag19_preparar' THEN 11542528 ELSE 8192 END) THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
@@ -41825,6 +41838,9 @@ BEGIN
           AND p_datos#>'{fiscal,version}'='2'::jsonb THEN 32768 ELSE 4096 END) THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
  SELECT public.check_ratelimit('mcp:'||a.org||':'||a.persona,60,60) INTO cuota;
  IF cuota->>'ok' IS DISTINCT FROM 'true' THEN RETURN '{"error":"MCP_LIMITE"}'; END IF;
+ IF p_accion='lectura' THEN
+   RETURN mcp_privado.leer(a,p_datos);
+ END IF;
  IF p_accion='consultar' AND p_datos->>'vista'='rep_fuente' THEN
    IF p_datos->'v2'='true'::jsonb THEN
      RETURN public._mcp_rep_fuente_v2(a.org,(p_datos->>'cuenta')::uuid,(p_datos->>'original')::uuid);
