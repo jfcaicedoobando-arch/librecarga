@@ -22,7 +22,7 @@ function Fila({ acceso, ocupado, guardar }: {
   const modificado = seleccion.length !== acceso.lecturas.length || seleccion.some(n => !acceso.lecturas.includes(n));
   return (
     <fieldset disabled={ocupado} className="min-w-0 space-y-2 border-t py-3">
-      <legend className="break-words pe-2 font-medium">{acceso.nombre} · {acceso.id.slice(0, 8)}</legend>
+      <legend className="break-words pr-2 font-medium">{acceso.nombre} · {acceso.id.slice(0, 8)}</legend>
       <p className="text-body-sm text-muted-foreground">
         {acceso.rol.replaceAll("_", " ")} · {acceso.modo === "clave" ? "Clave manual" : "OAuth"} · Vence {formatFechaHora(acceso.vence)}
       </p>

@@ -5,6 +5,11 @@ on:
     - cron: '0 8 * * *'
   workflow_dispatch:
     inputs:
+      validar_lecturas:
+        description: Añadir regresiones REP y laboratorios de lectura MCP con instalaciones separadas
+        type: boolean
+        required: false
+        default: false
       librecarga_sha:
         description: SHA completo revisado de LibreCarga (vacío para main)
         type: string
@@ -22,8 +27,15 @@ jobs:
   laboratorio:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    name: Integración aislada · ${{ matrix.perfil }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      max-parallel: 1
+      matrix:
+        perfil: ${{ fromJSON(inputs.validar_lecturas && '["puente","rep","fiscal","lecturas"]' || '["puente"]') }}
     env:
+      PERFIL: ${{ matrix.perfil }}
       PUENTE_CASES: ${{ github.workspace }}/casos-puente.txt
       LC_SHA: ${{ inputs.librecarga_sha || github.sha }}
       LP_SHA: ${{ inputs.librepaq_sha }}
@@ -58,6 +70,10 @@ jobs:
           path: LibreCarga
           fetch-depth: 0
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/.env
       - name: LibrePaq
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -66,6 +82,10 @@ jobs:
           path: LibrePaq
           fetch-depth: 0
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/.env
       - name: Verificar ambos árboles
         run: |
           test "$(git -C LibreCarga rev-parse HEAD)" = "$LC_SHA"
@@ -99,6 +119,7 @@ jobs:
           node --input-type=module -e "import { chromium } from 'playwright'; const browser = await chromium.launch({ headless: true }); await browser.close()"
       - name: Actualización, instalación limpia, API y recorridos en Chromium
         working-directory: LibreCarga
+        if: matrix.perfil == 'puente'
         id: lab
         shell: bash
         run: |
@@ -118,10 +139,32 @@ jobs:
         working-directory: LibreCarga
         run: node scripts/puente/ci-report.mjs
       - name: Conservar únicamente el resumen sin documentos ni trazas
-        if: always() && hashFiles('LibreCarga/evidencia-puente/ci.json') != ''
+        if: always() && matrix.perfil == 'puente' && hashFiles('LibreCarga/evidencia-puente/ci.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: puente-contable-${{ github.run_id }}-${{ github.run_attempt }}
           path: LibreCarga/evidencia-puente/ci.json
           if-no-files-found: error
           retention-days: 7
+      - name: Ejecutar con red de loopback y entorno vacío
+        if: matrix.perfil != 'puente'
+        working-directory: LibreCarga
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- bash -ec '
+            ip link set dev lo up
+            exec runuser -u "$1" -- env -i PATH="$2" HOME="$3" CI=true DENO_NO_UPDATE_CHECK=1 TZ=UTC \
+              node scripts/puente/mcp-lectura/laboratorio.mjs --perfil "$4" --id "ci-$4" \
+              --etapa 00 --lc "$5" --lp "$6"
+          ' bash "$(id -un)" "$PATH" "$HOME" "$PERFIL" "$LC_SHA" "$LP_SHA"
+      - name: Conservar únicamente las actas
+        if: always() && matrix.perfil != 'puente'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: acta-mcp-${{ matrix.perfil }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            LibreCarga/test-results/puente-browser/evidencia/*/resumen.json
+            LibreCarga/test-results/puente-browser/lecturas/*/resultado.json

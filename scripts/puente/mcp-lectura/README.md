@@ -8,7 +8,7 @@ Los procesos de prueba solo usan usuarios y referencias generados en el laborato
 
 ## Preparar las copias
 
-Usar árboles Git limpios de LibreCarga y LibrePaq en carpetas hermanas. Omitir los archivos de entorno de ambos árboles mediante checkout disperso. Precargar los paquetes correspondientes a cada archivo de bloqueo, Chromium de Playwright, Deno, Node, Bun y las imágenes fijadas por `node scripts/puente/ci-images.mjs both`. Confirmar el SHA de ambos proyectos. El flujo manual de GitHub está en [mcp-lecturas.yml](../../../.github/workflows/mcp-lecturas.yml).
+Usar árboles Git limpios de LibreCarga y LibrePaq en carpetas hermanas. Omitir los archivos de entorno de ambos árboles mediante checkout disperso. Precargar los paquetes correspondientes a cada archivo de bloqueo, Chromium de Playwright, Deno, Node, Bun y las imágenes fijadas por `node scripts/puente/ci-images.mjs both`. Confirmar el SHA de ambos proyectos. Para reproducir estas variantes en GitHub, ejecutar [puente-contable.yml](../../../.github/workflows/puente-contable.yml) con las dos revisiones completas y activar `validar_lecturas`. Se mantienen la ejecución normal y la programada del puente. Cada variante adicional usa su propio ejecutor.
 
 El ejecutor requiere Linux, una sesión desechable sin ruta por defecto, loopback encendido y acceso a un motor Docker local dedicado por socket Unix. Los diez servicios de datos se comunican exclusivamente por la red interna del puente. Comprobar también el aislamiento del anfitrión del motor. La ejecución local de referencia usa un motor anidado sin red externa. No montar sesiones, directorios personales, claves ni archivos de datos.
 

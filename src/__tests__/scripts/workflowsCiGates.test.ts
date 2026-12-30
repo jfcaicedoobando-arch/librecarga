@@ -46,6 +46,17 @@ describe("single CI workflow",()=> {
     }
     expect(lab).toContain("path: LibreCarga/evidencia-puente/ci.json");
   });
+  it("mantiene las lecturas opcionales y separadas del puente nocturno", () => {
+    const lab = readFileSync(".github/workflows/puente-contable.yml", "utf8");
+    expect(lab).toMatch(/validar_lecturas:[\s\S]*?type: boolean\s+required: false\s+default: false/);
+    expect(lab).toContain(`inputs.validar_lecturas && '["puente","rep","fiscal","lecturas"]' || '["puente"]'`);
+    expect(lab).toContain("max-parallel: 1");
+    expect(lab).toContain("if: matrix.perfil != 'puente'");
+    expect(lab).toContain("sudo unshare --net");
+    expect(lab).toContain("env -i PATH=");
+    expect(lab.match(/!\/\.env/g)).toHaveLength(2);
+    expect(lab).toContain("scripts/puente/mcp-lectura/laboratorio.mjs");
+  });
   it("shares one verified image batch and limits package writes to the main mirror", () => {
     const mirror = readFileSync(".github/workflows/ci-mirror.yml", "utf8");
     expect(mirror).toContain("branches: [main]");
