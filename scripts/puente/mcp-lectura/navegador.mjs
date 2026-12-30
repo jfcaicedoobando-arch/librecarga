@@ -30,11 +30,26 @@ export async function abrirNavegador(ctx) {
       ] }] },
     });
     const red = ctx.informe.red;
+    // El ERP solicita la ficha contable de origen por POST aunque sea de lectura.
+    // Resolver exclusivamente esa consulta con el RPC local. No hay función de sincronización en este perfil.
+    async function fichaLocal(r) {
+      const body = r.request().postDataJSON();
+      const ruta = { sale:"/facturacion/", purchase:"/compras/facturas/", shipment:"/embarques/" };
+      if(key!=="lc" || usuario.rol!=="admin_org" || !["sale","purchase","shipment"].includes(body?.action)
+        || body.org!==usuario.org || !/^[a-f0-9-]{36}$/.test(body.id) || target.pathname!==ruta[body.action]+body.id
+        || Object.keys(body).sort().join(",")!=="action,id,org") return false;
+      const db = ctx.verificar.db.lc;
+      const [{datos}] = await db`SELECT public.lp_origin_inspection(${body.org},${body.action},${body.id}) datos`;
+      red.inspeccionesOrigen = (red.inspeccionesOrigen ?? 0)+1;
+      await r.fulfill({json:datos});
+      return true;
+    }
     await context.route("**/*", async r => {
       const u = new URL(r.request().url());
       if (u.origin !== origin) red.externa++;
       else if (/^\/functions\/v1\/facturapi/.test(u.pathname)) red.pac++;
       else if (/^\/functions\/v1\/.*(correo|email|mail)/.test(u.pathname)) red.correo++;
+      else if (u.pathname==="/functions/v1/librepaq-sync" && r.request().method()==="POST" && await fichaLocal(r)) return;
       else if (/^\/functions\/v1\/(librepaq-sync|librecarga)(\/|$)/.test(u.pathname) && r.request().method() !== "GET") red.puente++;
       else return r.continue();
       await r.abort();

@@ -27,6 +27,8 @@ El perfil B mantiene un minuto de separación entre suites. Usa el emulador fisc
 
 En equipos compartidos se puede usar `LC_CI_WORKERS=2 bun run ci:local`. Esta opción reduce los procesos de Vitest sin alterar la matriz, las validaciones de cobertura ni los límites de tiempo. Los perfiles se ejecutan de uno en uno. Para las mediciones del servicio hay que reservar el equipo sin otras cargas.
 
+En C, cada alta y cada decisión pertenecen a un usuario sintético. Sólo la preparación de fotos históricas usa una transacción de carga con disparadores de réplica. La aplicación y las consultas vuelven al modo normal antes de cada recorrido. Las fichas de origen del ERP usan un POST de lectura. El navegador comprueba empresa, rol, ruta e ID y lo resuelve con `lp_origin_inspection` local. Se cuentan estas consultas aparte y se bloquea todo envío al puente.
+
 ## Evaluar los resultados
 
 Revisar `test-results/puente-browser/evidencia/<id>/resumen.json`. La bandera `ok` requiere que el ejecutor termine correctamente y retire los recursos que creó. Si falla la preparación, todos los casos funcionales de esa corrida siguen pendientes. El detalle de C se guarda en `test-results/puente-browser/lecturas/<id>/resultado.json`. Conservar las capturas locales junto al acta. Reportar los casos ausentes o interrumpidos por ID y diferenciar la cobertura de una etapa de la cobertura total.
