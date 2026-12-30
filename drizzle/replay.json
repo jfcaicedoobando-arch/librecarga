@@ -2256,5 +2256,13 @@
       "0283_librepaq_cadencia.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0284_comprobacion_aplicacion_0283.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0284_comprobacion_aplicacion_0283.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
