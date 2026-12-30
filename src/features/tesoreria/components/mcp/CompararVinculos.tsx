@@ -8,7 +8,7 @@ import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { formatoImporteRevision } from "../../domain/import/importesRevision";
 import type { DetalleMcp, PartidaMcp } from "../../services/mcp";
 
-type Resumen = Exclude<DetalleMcp["resumen"], { accion: "corregir_lote" }>;
+type Resumen = Exclude<DetalleMcp["resumen"], { accion: "corregir_lote" | "consolidacion_embarques" }>;
 
 export function Documentos({ partida: p, moneda }: { partida: Partial<PartidaMcp>; moneda: string }) {
   const { role } = usePermissions();
@@ -103,5 +103,17 @@ export function CompararVinculos({ resumen: r, cerrado, revision }: {
         </li>
       ))}
     </ol>
+  </>;
+}
+
+export function Clasificacion({ resumen: r }: { resumen: Resumen }) {
+  if (r.accion === "vinculos_individuales") return null;
+  return <>
+    <p>Clasificación actual · {r.naturaleza} · {r.soporte}</p>
+    {r.accion === "clasificar" && <>
+      <p>Clasificación propuesta · <strong>{r.naturalezaPropuesta} · {r.soportePropuesto}</strong></p>
+      <p>Verifica que cuentas con ese soporte. Sólo cambia la clasificación de la línea. Los vínculos y saldos se conservan.</p>
+      {r.remanenteBanco != null && <p>Pendiente del banco · {formatoImporteRevision(r.remanenteBanco, r.moneda)}</p>}
+    </>}
   </>;
 }

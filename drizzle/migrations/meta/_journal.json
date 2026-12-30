@@ -1912,6 +1912,13 @@
       "when": 1798587763689,
       "tag": "0272_comprobacion_aplicacion_0271",
       "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1798592400000,
+      "tag": "0273_consolidacion_embarques",
+      "breakpoints": true
     }
   ]
 }

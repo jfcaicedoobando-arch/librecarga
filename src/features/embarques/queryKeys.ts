@@ -1,4 +1,6 @@
 export const embarques = {
+  consolidacion: (org: string, id: string, persona: string | null, generacion: number) =>
+    ["embarques", "consolidacion", org, id, persona, generacion] as const,
   terminacion: (org: string, persona: string, rol: string, id: string, adjuntos: string) =>
     ['embarques', 'terminacion', org, persona, rol, id, adjuntos] as const,
   margenServicioRoot: (org: string) => ['embarques', 'margen-servicio', org] as const,

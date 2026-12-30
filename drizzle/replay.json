@@ -2168,5 +2168,13 @@
       "0272_comprobacion_aplicacion_0271.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0273_consolidacion_embarques.sql",
+    "sha256": "cc659c76fbc915dfcf3b33d4d75e3861f20b67c3ae875630e233e3ad57c361af",
+    "replays": [
+      "0273_consolidacion_embarques.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

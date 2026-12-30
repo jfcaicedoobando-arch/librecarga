@@ -353,3 +353,4 @@ supabase/tests/traspasos_historicos.sql
 supabase/tests/traspasos_mcp.sql
 supabase/tests/revision_individual_mcp.sql
 supabase/tests/mcp_permiso_rep.sql
+supabase/tests/consolidacion_embarques_mcp.sql

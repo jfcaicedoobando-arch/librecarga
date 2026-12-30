@@ -32,3 +32,10 @@ REVOKE EXECUTE ON FUNCTION public.fx_traspaso(text,jsonb) FROM service_role;
 
 REVOKE EXECUTE ON FUNCTION public._mcp_revision_individual(uuid,jsonb),
   public._mcp_aplicar_revision_individual(public.mcp_solicitudes) FROM authenticated, service_role;
+
+-- Reponer el aislamiento de las fotos y del ejecutor interno tras el GRANT del laboratorio.
+REVOKE ALL ON TABLE public.embarque_consolidaciones FROM authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION public._ag18_foto(uuid,uuid[],uuid[]), public._ag18_compra(uuid,uuid,uuid,uuid),
+  public._ag18_vista(uuid,jsonb), public._ag18_revisar(uuid,text,jsonb),
+  public._ag18_ejecutar(public.mcp_solicitudes) FROM authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION public.embarque_consolidacion(uuid,uuid) FROM service_role;

@@ -23,6 +23,7 @@ import { LoadingState, NotFoundState } from "./EmbarqueDetalleStates";
 import { useRegisterBreadcrumbLabel } from "@/lib/contexts/BreadcrumbContext";
 import { DemorasPorAutorizar } from '../components/demoras/DemorasPorAutorizar';
 import { AprobacionMargenBorrador } from '../components/AprobacionMargenBorrador';
+import { AvisoConsolidacion } from '../components/AvisoConsolidacion';
 import { useEtiquetasMargen } from '../hooks/useEtiquetasMargen';
 import { EtiquetaMargenBajo } from '../components/EtiquetaMargenBajo';
 import { useBorradorNotaEmbarque } from '../hooks/useBorradorNotaEmbarque';
@@ -122,6 +123,7 @@ export default function EmbarqueDetalle() {
               confirmarSalida={confirmarSalida}
             />
 
+            <AvisoConsolidacion org={embarque.organization_id} id={embarque.id} />
             <AprobacionMargenBorrador id={embarque.id} estado={embarque.estado} canEdit={canEdit} />
             <DemorasPorAutorizar embarqueId={embarque.id} />
             <EtiquetaMargenBajo data={etiquetas.data?.[embarque.id]} detalle />
