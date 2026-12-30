@@ -1989,6 +1989,13 @@
       "when": 1798661632435,
       "tag": "0283_librepaq_cadencia",
       "breakpoints": true
+    },
+    {
+      "idx": 284,
+      "version": "7",
+      "when": 1798663111695,
+      "tag": "0284_comprobacion_aplicacion_0283",
+      "breakpoints": true
     }
   ]
 }
