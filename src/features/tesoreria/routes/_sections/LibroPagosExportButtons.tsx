@@ -1,10 +1,7 @@
 /**
  * Botones de descarga (CSV / PDF) del libro maestro de pagos.
  */
-import { useState } from "react";
-import { FileSpreadsheet, FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Hint } from "@/components/shared/Hint";
+import { ExportCsvPdfButtons, type AlcanceExportacion } from "@/components/shared/ExportCsvPdfButtons";
 import { descargarBlob } from "@/lib/downloadBlob";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import {
@@ -17,7 +14,6 @@ import {
 import type { FiltrosLibroPagos, PagoLibro, TotalesLibroPagos } from "@/features/tesoreria/domain/libroPagos";
 import type { RangoFechas } from "@/features/tesoreria/domain/estadoCuenta";
 import { cargarEmisorReporte } from "@/pdf/emisor";
-import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 
 interface Props {
   pagos: PagoLibro[];
@@ -30,7 +26,6 @@ interface Props {
 }
 
 export function LibroPagosExportButtons({ pagos, rango, totales, organizationId, filtros, totalPeriodo, cuentaActiva }: Props) {
-  const [generandoPdf, setGenerandoPdf] = useState(false);
   const sinDatos = pagos.length === 0;
   const filas = filasLibroPagosExport(pagos);
 
@@ -49,9 +44,7 @@ export function LibroPagosExportButtons({ pagos, rango, totales, organizationId,
     }
   };
 
-  const descargarPdfPagos = async () => {
-    const scope = captureAuthOperationScope();
-    setGenerandoPdf(true);
+  const descargarPdfPagos = async (scope: AlcanceExportacion) => {
     try {
       const [{ descargarPdf }, { LibroPagosDocument }, emisor] = await Promise.all([
         import("@/pdf/render/descargarPdf"),
@@ -75,35 +68,18 @@ export function LibroPagosExportButtons({ pagos, rango, totales, organizationId,
         error,
         method: "LIBRO_PAGOS_PDF",
       });
-    } finally {
-      setGenerandoPdf(false);
     }
   };
 
   return (
     <div className="flex items-center gap-2">
-      <Hint label={sinDatos ? "No hay pagos para exportar" : undefined}>
-        <span className="inline-flex" tabIndex={sinDatos ? 0 : undefined}>
-          <Button
-            type="button" variant="outline" size="sm"
-            onClick={descargarCsv} disabled={sinDatos}
-          >
-            <FileSpreadsheet className="size-4" aria-hidden />
-            CSV
-          </Button>
-        </span>
-      </Hint>
-      <Hint label={sinDatos ? "No hay pagos para exportar" : undefined}>
-        <span className="inline-flex" tabIndex={sinDatos ? 0 : undefined}>
-          <Button
-            type="button" variant="outline" size="sm"
-            onClick={descargarPdfPagos} disabled={sinDatos} loading={generandoPdf}
-          >
-            <FileText className="size-4" aria-hidden />
-            {generandoPdf ? "Generando…" : "Exportar PDF"}
-          </Button>
-        </span>
-      </Hint>
+      <ExportCsvPdfButtons
+        sinDatos={sinDatos}
+        mensajeSinDatos="No hay pagos para exportar"
+        mostrarAyuda={false}
+        onCsv={descargarCsv}
+        onPdf={descargarPdfPagos}
+      />
     </div>
   );
 }

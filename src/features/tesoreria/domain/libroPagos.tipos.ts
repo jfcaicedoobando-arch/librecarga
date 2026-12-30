@@ -10,14 +10,11 @@ export type VistaLibroPagos = "todos" | "recibidos" | "realizados";
 export type FiltroConciliacion = "todos" | "conciliados" | "pendientes";
 export type FiltroRep = "todos" | "timbrado" | "pendiente" | "cancelado";
 
-export interface PagoLibro {
+export interface EncabezadoPago {
   id: string;
-  tipo: TipoPago;
   fecha: string;
   contraparte: string | null;
   contraparte_id: string | null;
-  documento_id: string | null;
-  documento_folio: string | null;
   moneda: string;
   monto: number;
   /** MNY-P2.3: `null` = pago legacy sin T/C registrado (no se asume 1). */
@@ -35,11 +32,17 @@ export interface PagoLibro {
   estado_rep: string | null;
   folio_rep: string | null;
   es_ajuste: boolean;
-  es_anticipo_aplicado: boolean;
   lote_id: string | null;
+  created_at: string | null;
+}
+
+export interface PagoLibro extends EncabezadoPago {
+  tipo: TipoPago;
+  documento_id: string | null;
+  documento_folio: string | null;
+  es_anticipo_aplicado: boolean;
   conciliado: boolean;
   movimiento_id: string | null;
-  created_at: string | null;
 }
 
 export interface LibroPagos {

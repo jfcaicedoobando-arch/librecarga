@@ -8,38 +8,15 @@
 
 import Decimal from "decimal.js";
 import { esPagoEfectivo } from "./conciliacionPago";
+import type { EncabezadoPago, TipoPago } from "./libroPagos.tipos";
 
-export type TipoPagoDetalle = "cobro" | "pago" | "anticipo" | "devolucion_anticipo" | "lote" | "lote_cobro" | "traspaso";
+export type TipoPagoDetalle = TipoPago | "lote" | "lote_cobro" | "traspaso";
 
-export interface PagoDetalleEncabezado {
-  id: string;
+export interface PagoDetalleEncabezado extends EncabezadoPago {
   tipo: TipoPagoDetalle;
-  fecha: string;
-  contraparte: string | null;
-  contraparte_id: string | null;
-  moneda: string;
-  monto: number;
-  /** MNY-P2.3: `null` = sin T/C registrado (no se asume 1). */
-  tipo_cambio: number | null;
-  /** MNY-P2.3: `null` = equivalente en pesos desconocido. */
-  monto_mxn: number | null;
-
-  metodo_pago: string | null;
-  referencia: string | null;
-  cuenta_bancaria_id: string | null;
-  cuenta_alias: string | null;
-  cuenta_banco: string | null;
-  notas: string | null;
-  embarque_id: string | null;
-  diferencia_cambiaria_mxn: number;
-  estado_rep: string | null;
-  folio_rep: string | null;
-  es_ajuste: boolean;
-  lote_id: string | null;
   estado: string | null;
   saldo_disponible: number | null;
   created_by: string | null;
-  created_at: string | null;
 }
 
 export interface MovimientoConciliado {
@@ -191,4 +168,3 @@ export function esDineroRecibido(tipo: TipoPagoDetalle): boolean {
 export function esperaMovimientoBancario(metodoPago: string | null): boolean {
   return !esPagoEfectivo(metodoPago);
 }
-

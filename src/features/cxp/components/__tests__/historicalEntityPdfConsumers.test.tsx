@@ -16,9 +16,10 @@ type MovimientoEstadoCuenta = ComponentProps<typeof EstadoCuentaExportButtons>["
 const h = vi.hoisted(() => ({
   current: null as ReturnType<typeof createHistoricalReadMock> | null,
   download: vi.fn(async (_document: ReactElement<Record<string, unknown>>, _filename: string) => undefined),
-  error: vi.fn(), success: vi.fn(),
+  csv: vi.fn(), error: vi.fn(), success: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client", () => ({ get supabase() { return h.current!.supabase; } }));
+vi.mock("@/lib/downloadBlob", () => ({ descargarBlob: h.csv }));
 vi.mock("@/pdf/render/descargarPdf", () => ({ descargarPdf: h.download }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: h.success, notifyError: h.error, notifyWarning: vi.fn() }));
 vi.mock("@/pdf/documents/EstadoCuentaProveedorDocument", () => ({ EstadoCuentaProveedorDocument: () => null }));
@@ -71,6 +72,27 @@ beforeEach(() => {
 });
 
 describe("consumidores PDF: DTO disponible y entidad dada de baja", () => {
+  it("descarga los movimientos de la bitácora en CSV con BOM", async () => {
+    render(<BitacoraTesoreriaExportButtons facturaId="entidad-a" folio="FP-1" filas={filas} />);
+    fireEvent.click(screen.getByRole("button", { name: "CSV" }));
+    expect(h.csv).toHaveBeenCalledExactlyOnceWith(expect.any(Blob), expect.stringMatching(/^bitacora-tesoreria-fp-1-.*\.csv$/));
+    const reader = new FileReader();
+    reader.readAsArrayBuffer(h.csv.mock.calls[0][0]);
+    await waitFor(() => expect(reader.readyState).toBe(FileReader.DONE));
+    if (!(reader.result instanceof ArrayBuffer)) throw new Error("CSV no disponible");
+    expect([...new Uint8Array(reader.result, 0, 3)]).toEqual([239, 187, 191]);
+    expect(h.success).toHaveBeenCalledWith(undefined, { title: "Bitácora descargada en CSV" });
+  });
+
+  it("avisa del fallo de descarga del CSV de bitácora sin anunciar éxito", () => {
+    const error = new Error("Descarga cancelada");
+    h.csv.mockImplementationOnce(() => { throw error; });
+    render(<BitacoraTesoreriaExportButtons facturaId="entidad-a" folio="FP-1" filas={filas} />);
+    fireEvent.click(screen.getByRole("button", { name: "CSV" }));
+    expect(h.error).toHaveBeenCalledWith(undefined, expect.objectContaining({ method: "BITACORA_TESORERIA_CSV", error }));
+    expect(h.success).not.toHaveBeenCalled();
+  });
+
   it.each(consumers)("$kind conserva datos y límites usando el resolver real", async ({ kind, table }) => {
     await start(kind);
     await waitFor(() => expect(h.download).toHaveBeenCalledOnce());
@@ -89,6 +111,7 @@ describe("consumidores PDF: DTO disponible y entidad dada de baja", () => {
         resumen: { saldoInicial: "MXN 1,000.00", saldoFinal: "MXN 1,016.00", cobertura: expect.stringContaining("No hay cobertura histórica anterior") },
         alcance: { filtro: "Búsqueda: A1 | Tipo: entradas", movimientosVisibles: 1, movimientosPeriodo: 2, salidas: "MXN 0.00" } });
     } else {
+      expect(h.download.mock.calls[0][1]).toMatch(/^bitacora-tesoreria-fp-1-.*\.pdf$/);
       expect(props.filas).toBe(filas);
       expect(props).toMatchObject({ folio: "FP-1", filtrosAplicados: "Sólo pagos eliminados" });
     }
@@ -110,12 +133,14 @@ describe("consumidores PDF: DTO disponible y entidad dada de baja", () => {
     h.current!.delays.set(table, new Promise<void>((resolve) => { release = resolve; }));
     const pending = start(kind);
     await waitFor(() => expect(h.current!.calls[0]?.table).toBe(table));
+    if (kind === "bitácora") expect(screen.getByText("Generando…").closest("button")).toBeDisabled();
     syncActiveOrganizationScope({ userId: "synthetic-user", organizationId: "org-b" });
     release();
     await pending;
     await waitFor(() => expect(h.error).toHaveBeenCalledWith(undefined, expect.objectContaining({ method,
       error: expect.objectContaining({ name: "AuthOperationChangedError" }),
     })));
+    if (kind === "bitácora") expect(screen.getByRole("button", { name: "Exportar PDF" })).toBeEnabled();
     expect(h.download).not.toHaveBeenCalled();
     expect(h.success).not.toHaveBeenCalled();
     expect(h.current!.supabase.rpc).not.toHaveBeenCalled();

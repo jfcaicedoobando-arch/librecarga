@@ -34,4 +34,16 @@ describe("detalle y libro preservan datos de NC/devolución", () => {
     expect((await fetchLibroPagos("2026-10-03", "2026-10-03", "org")).pagos[0]).toMatchObject(retorno);
     expect(mock.rpcCalls).toContainEqual({ fn: "pago_detalle", args: { p_tipo: "devolucion_anticipo", p_id: "a" } });
   });
+
+  it.each(["lote", "lote_cobro"] as const)("reserva %s al detalle y mantiene los defaults del libro", async (tipo) => {
+    const pago = { tipo, tipo_cambio: "0", moneda: "USD", es_ajuste: true, contraparte: "", monto: "12.45" };
+    mock.setRpcResult("pago_detalle", { data: { tipo, pago }, error: null });
+    mock.setRpcResult("libro_pagos", { data: { pagos: [pago] }, error: null });
+    const comun = { tipo_cambio: null, monto_mxn: null, es_ajuste: true, contraparte: null, monto: 12.45 };
+    const detalle = await fetchPagoDetalle({ tipo, id: "id" });
+    const libro = await fetchLibroPagos("2026-10-01", "2026-10-15");
+    expect(detalle.tipo).toBe(tipo);
+    expect(detalle.pago).toMatchObject({ ...comun, id: "", tipo });
+    expect(libro.pagos[0]).toMatchObject({ ...comun, id: "undefined", tipo: "pago" });
+  });
 });

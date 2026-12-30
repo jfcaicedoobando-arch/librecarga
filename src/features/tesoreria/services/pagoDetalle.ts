@@ -4,6 +4,8 @@
  * movimiento bancario conciliado y las facturas a las que se aplicó.
  */
 import { filasDeRegistros, registroOpcional } from "@/lib/domain/registros";
+import { num } from "@/lib/mappers/_helpers";
+import { datosPago, str, tipoPago } from "./pagoEncabezado";
 import { supabase } from "@/integrations/supabase/client";
 import type {
   AplicacionPago,
@@ -14,32 +16,10 @@ import type {
   TipoPagoDetalle,
 } from "@/features/tesoreria/domain/pagoDetalle";
 
-function num(v: unknown): number {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : 0;
-}
-
-function str(v: unknown): string | null {
-  return typeof v === "string" && v !== "" ? v : null;
-}
-
-/**
- * MNY-P2.1: `lote_cobro` es un tipo propio (depósito de cliente que cubre
- * varias facturas). Antes caía al default `pago` y el detalle se etiquetaba
- * como pago al proveedor, en rojo y con una sola factura.
- */
+/** Sólo el detalle identifica pagos y cobros en lote. */
 function tipo(v: unknown): TipoPagoDetalle {
-  return v === "cobro" || v === "pago" || v === "anticipo" || v === "devolucion_anticipo" || v === "lote" || v === "lote_cobro"
-    ? v
-    : "pago";
+  return v === "lote" || v === "lote_cobro" ? v : tipoPago(v);
 }
-
-/** MNY-P2.3: sin T/C registrado no se fabrica 1; el dato queda desconocido. */
-function numOrNull(v: unknown): number | null {
-  const n = Number(v);
-  return Number.isFinite(n) && n !== 0 ? n : null;
-}
-
 
 function mapPago(row: Record<string, unknown>): PagoDetalleEncabezado {
   return {
@@ -48,22 +28,7 @@ function mapPago(row: Record<string, unknown>): PagoDetalleEncabezado {
     fecha: String(row.fecha ?? ""),
     contraparte: str(row.contraparte),
     contraparte_id: str(row.contraparte_id),
-    moneda: String(row.moneda ?? "MXN"),
-    monto: num(row.monto),
-    tipo_cambio: numOrNull(row.tipo_cambio),
-    monto_mxn: row.monto_mxn == null ? null : num(row.monto_mxn),
-    metodo_pago: str(row.metodo_pago),
-
-    referencia: str(row.referencia),
-    cuenta_bancaria_id: str(row.cuenta_bancaria_id),
-    cuenta_alias: str(row.cuenta_alias),
-    cuenta_banco: str(row.cuenta_banco),
-    notas: str(row.notas),
-    embarque_id: str(row.embarque_id),
-    diferencia_cambiaria_mxn: num(row.diferencia_cambiaria_mxn),
-    estado_rep: str(row.estado_rep),
-    folio_rep: str(row.folio_rep),
-    es_ajuste: row.es_ajuste === true,
+    ...datosPago(row),
     lote_id: str(row.lote_id),
     estado: str(row.estado),
     saldo_disponible: row.saldo_disponible == null ? null : num(row.saldo_disponible),
