@@ -24,6 +24,7 @@
         "@sentry/deno",
         "facturapi",
         "jose",
+        "saxes",
         "unpdf",
         "@lovable.dev/email-js",
         "@react-email/render",
