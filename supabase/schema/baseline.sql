@@ -284,6 +284,111 @@ CREATE TABLE public.mcp_accesos (
     modo text DEFAULT 'clave'::text NOT NULL,
     rep_fiscal boolean DEFAULT false NOT NULL
 );
+CREATE FUNCTION public.current_user_org_id() RETURNS uuid
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT CASE
+    WHEN public.has_role(auth.uid(), 'super_admin'::app_role)
+      THEN COALESCE(
+             (SELECT s.organization_id FROM public.super_admin_org_activa s
+               WHERE s.user_id = auth.uid()),
+             public.default_user_org_id())
+    ELSE public.default_user_org_id()
+  END;
+$$;
+CREATE TABLE public.embarques (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    expediente text,
+    cliente_id uuid NOT NULL,
+    cliente_nombre text DEFAULT ''::text NOT NULL,
+    modo public.modo_transporte NOT NULL,
+    tipo public.tipo_operacion NOT NULL,
+    shipper text DEFAULT ''::text NOT NULL,
+    consignatario text DEFAULT ''::text NOT NULL,
+    descripcion_mercancia text DEFAULT ''::text NOT NULL,
+    peso_kg numeric DEFAULT 0 NOT NULL,
+    volumen_m3 numeric DEFAULT 0 NOT NULL,
+    piezas integer DEFAULT 0 NOT NULL,
+    incoterm public.incoterm DEFAULT 'FOB'::public.incoterm NOT NULL,
+    estado public.estado_embarque DEFAULT 'Confirmado'::public.estado_embarque NOT NULL,
+    operador text DEFAULT ''::text NOT NULL,
+    puerto_origen text,
+    puerto_destino text,
+    naviera text,
+    bl_master text,
+    bl_house text,
+    tipo_servicio public.tipo_servicio_maritimo,
+    contenedor text,
+    tipo_contenedor text,
+    aeropuerto_origen text,
+    aeropuerto_destino text,
+    aerolinea text,
+    mawb text,
+    hawb text,
+    ciudad_origen text,
+    ciudad_destino text,
+    transportista text,
+    carta_porte text,
+    etd date,
+    eta date,
+    fecha_llegada_real date,
+    fecha_creacion timestamp with time zone DEFAULT now() NOT NULL,
+    tipo_cambio_usd numeric,
+    tipo_cambio_eur numeric,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    tipo_carga text DEFAULT 'Carga General'::text NOT NULL,
+    msds_archivo text,
+    agente text,
+    cotizacion_id uuid,
+    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
+    tiene_proforma boolean DEFAULT false NOT NULL,
+    etd_original date,
+    eta_original date,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    created_by uuid,
+    created_by_email text,
+    vendedora_id uuid,
+    tarifa_id uuid,
+    carta_garantia boolean DEFAULT false NOT NULL,
+    dias_libres_destino integer DEFAULT 0 NOT NULL,
+    dias_almacenaje integer DEFAULT 0 NOT NULL,
+    seguro boolean DEFAULT false NOT NULL,
+    valor_seguro_usd numeric(14,2),
+    notas text,
+    cerrado_at timestamp with time zone,
+    cerrado_por uuid,
+    cerrado_snapshot jsonb,
+    reabierto_at timestamp with time zone,
+    reabierto_por uuid,
+    reabierto_motivo text,
+    tarifa_id_original uuid,
+    tarifa_id_aplicada uuid,
+    tarifa_delta_jsonb jsonb,
+    tarifa_decision text,
+    tarifa_revalidada_en timestamp with time zone,
+    tarifa_revalidada_por uuid,
+    facturado_historico boolean DEFAULT false NOT NULL,
+    cobro_cliente_status text DEFAULT 'pendiente'::text NOT NULL,
+    cobro_cliente_actualizado_at timestamp with time zone,
+    agente_id uuid,
+    naviera_id uuid,
+    sin_comision boolean,
+    puerto_origen_id uuid,
+    puerto_destino_id uuid,
+    CONSTRAINT embarques_cobro_cliente_status_check CHECK ((cobro_cliente_status = ANY (ARRAY['pendiente'::text, 'parcial'::text, 'pagado'::text]))),
+    CONSTRAINT embarques_eta_after_etd CHECK (((etd IS NULL) OR (eta IS NULL) OR (eta >= etd))),
+    CONSTRAINT embarques_medidas_no_negativas CHECK (((COALESCE(peso_kg, (0)::numeric) >= (0)::numeric) AND (COALESCE(volumen_m3, (0)::numeric) >= (0)::numeric) AND (COALESCE(piezas, 0) >= 0))),
+    CONSTRAINT embarques_peso_kg_nonneg CHECK ((peso_kg >= (0)::numeric)),
+    CONSTRAINT embarques_piezas_nonneg CHECK ((piezas >= 0)),
+    CONSTRAINT embarques_puertos_distintos_chk CHECK (((puerto_origen_id IS NULL) OR (puerto_destino_id IS NULL) OR (puerto_origen_id <> puerto_destino_id))),
+    CONSTRAINT embarques_tarifa_decision_chk CHECK (((tarifa_decision IS NULL) OR (tarifa_decision = ANY (ARRAY['sin_cambios'::text, 'mantenida_por_operaciones'::text, 'refrescada'::text, 'sustituida'::text, 'reaprobada_ventas'::text])))),
+    CONSTRAINT embarques_tc_eur_pos CHECK ((tipo_cambio_eur > (0)::numeric)),
+    CONSTRAINT embarques_tc_usd_pos CHECK ((tipo_cambio_usd > (0)::numeric)),
+    CONSTRAINT embarques_volumen_nonneg CHECK ((volumen_m3 >= (0)::numeric))
+);
 CREATE FUNCTION public._ag06_captura(empresa uuid, datos jsonb) RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -377,19 +482,6 @@ BEGIN
  END IF;
  RAISE EXCEPTION 'MCP_DATOS';
 END $$;
-CREATE FUNCTION public.current_user_org_id() RETURNS uuid
-    LANGUAGE sql STABLE SECURITY DEFINER
-    SET search_path TO 'public'
-    AS $$
-  SELECT CASE
-    WHEN public.has_role(auth.uid(), 'super_admin'::app_role)
-      THEN COALESCE(
-             (SELECT s.organization_id FROM public.super_admin_org_activa s
-               WHERE s.user_id = auth.uid()),
-             public.default_user_org_id())
-    ELSE public.default_user_org_id()
-  END;
-$$;
 CREATE TABLE public.bbva_movimientos (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
@@ -44387,98 +44479,6 @@ BEGIN
     'conceptos', v_conceptos
   );
 END $$;
-CREATE TABLE public.embarques (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    expediente text,
-    cliente_id uuid NOT NULL,
-    cliente_nombre text DEFAULT ''::text NOT NULL,
-    modo public.modo_transporte NOT NULL,
-    tipo public.tipo_operacion NOT NULL,
-    shipper text DEFAULT ''::text NOT NULL,
-    consignatario text DEFAULT ''::text NOT NULL,
-    descripcion_mercancia text DEFAULT ''::text NOT NULL,
-    peso_kg numeric DEFAULT 0 NOT NULL,
-    volumen_m3 numeric DEFAULT 0 NOT NULL,
-    piezas integer DEFAULT 0 NOT NULL,
-    incoterm public.incoterm DEFAULT 'FOB'::public.incoterm NOT NULL,
-    estado public.estado_embarque DEFAULT 'Confirmado'::public.estado_embarque NOT NULL,
-    operador text DEFAULT ''::text NOT NULL,
-    puerto_origen text,
-    puerto_destino text,
-    naviera text,
-    bl_master text,
-    bl_house text,
-    tipo_servicio public.tipo_servicio_maritimo,
-    contenedor text,
-    tipo_contenedor text,
-    aeropuerto_origen text,
-    aeropuerto_destino text,
-    aerolinea text,
-    mawb text,
-    hawb text,
-    ciudad_origen text,
-    ciudad_destino text,
-    transportista text,
-    carta_porte text,
-    etd date,
-    eta date,
-    fecha_llegada_real date,
-    fecha_creacion timestamp with time zone DEFAULT now() NOT NULL,
-    tipo_cambio_usd numeric,
-    tipo_cambio_eur numeric,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    tipo_carga text DEFAULT 'Carga General'::text NOT NULL,
-    msds_archivo text,
-    agente text,
-    cotizacion_id uuid,
-    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
-    tiene_proforma boolean DEFAULT false NOT NULL,
-    etd_original date,
-    eta_original date,
-    deleted_at timestamp with time zone,
-    deleted_by uuid,
-    created_by uuid,
-    created_by_email text,
-    vendedora_id uuid,
-    tarifa_id uuid,
-    carta_garantia boolean DEFAULT false NOT NULL,
-    dias_libres_destino integer DEFAULT 0 NOT NULL,
-    dias_almacenaje integer DEFAULT 0 NOT NULL,
-    seguro boolean DEFAULT false NOT NULL,
-    valor_seguro_usd numeric(14,2),
-    notas text,
-    cerrado_at timestamp with time zone,
-    cerrado_por uuid,
-    cerrado_snapshot jsonb,
-    reabierto_at timestamp with time zone,
-    reabierto_por uuid,
-    reabierto_motivo text,
-    tarifa_id_original uuid,
-    tarifa_id_aplicada uuid,
-    tarifa_delta_jsonb jsonb,
-    tarifa_decision text,
-    tarifa_revalidada_en timestamp with time zone,
-    tarifa_revalidada_por uuid,
-    facturado_historico boolean DEFAULT false NOT NULL,
-    cobro_cliente_status text DEFAULT 'pendiente'::text NOT NULL,
-    cobro_cliente_actualizado_at timestamp with time zone,
-    agente_id uuid,
-    naviera_id uuid,
-    sin_comision boolean,
-    puerto_origen_id uuid,
-    puerto_destino_id uuid,
-    CONSTRAINT embarques_cobro_cliente_status_check CHECK ((cobro_cliente_status = ANY (ARRAY['pendiente'::text, 'parcial'::text, 'pagado'::text]))),
-    CONSTRAINT embarques_eta_after_etd CHECK (((etd IS NULL) OR (eta IS NULL) OR (eta >= etd))),
-    CONSTRAINT embarques_medidas_no_negativas CHECK (((COALESCE(peso_kg, (0)::numeric) >= (0)::numeric) AND (COALESCE(volumen_m3, (0)::numeric) >= (0)::numeric) AND (COALESCE(piezas, 0) >= 0))),
-    CONSTRAINT embarques_peso_kg_nonneg CHECK ((peso_kg >= (0)::numeric)),
-    CONSTRAINT embarques_piezas_nonneg CHECK ((piezas >= 0)),
-    CONSTRAINT embarques_puertos_distintos_chk CHECK (((puerto_origen_id IS NULL) OR (puerto_destino_id IS NULL) OR (puerto_origen_id <> puerto_destino_id))),
-    CONSTRAINT embarques_tarifa_decision_chk CHECK (((tarifa_decision IS NULL) OR (tarifa_decision = ANY (ARRAY['sin_cambios'::text, 'mantenida_por_operaciones'::text, 'refrescada'::text, 'sustituida'::text, 'reaprobada_ventas'::text])))),
-    CONSTRAINT embarques_tc_eur_pos CHECK ((tipo_cambio_eur > (0)::numeric)),
-    CONSTRAINT embarques_tc_usd_pos CHECK ((tipo_cambio_usd > (0)::numeric)),
-    CONSTRAINT embarques_volumen_nonneg CHECK ((volumen_m3 >= (0)::numeric))
-);
 CREATE FUNCTION public.portal_orden_eta(fila public.embarques) RETURNS integer[]
     LANGUAGE sql IMMUTABLE PARALLEL SAFE
     SET search_path TO ''
