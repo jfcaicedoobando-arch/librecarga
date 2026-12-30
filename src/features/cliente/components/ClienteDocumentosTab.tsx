@@ -34,6 +34,7 @@ import {
   useEliminarDocumentoCliente,
 } from "@/features/cliente/hooks/useClienteDocumentos";
 import { useDescargaDocumentoCliente } from "@/features/cliente/hooks/useDescargaDocumentoCliente";
+import { FacturasHistoricas } from "@/features/facturacion";
 
 interface Props {
   clienteId: string;
@@ -94,6 +95,7 @@ export function ClienteDocumentosTab({
         onAgregar={canEdit ? abrirSubida : undefined}
       />
 
+      <FacturasHistoricas cliente={clienteId} empresa={organizationId} />
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
           <CardTitle>

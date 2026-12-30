@@ -7,7 +7,8 @@ export function useRevisionPago(movimiento: MovimientoBBVA | null, vinculo?: Vin
   const [revisarPago, mostrarPago] = useState<string | null>(null);
   const cargoDirecto = !!vinculo?.directo;
   const mostrarCandidatos = !cargoDirecto || movimiento?.id === revisarPago;
-  const consulta = useSugerirCandidatos(!mostrarCandidatos || movimiento?.traspaso_id ? null : movimiento);
+  const solicitar = mostrarCandidatos && !movimiento?.traspaso_id && movimiento?.estado_conciliacion === "Pendiente";
+  const consulta = useSugerirCandidatos(solicitar ? movimiento : null);
   const alternar = () => mostrarPago(mostrarCandidatos ? null : movimiento?.id ?? null);
   return { cargoDirecto, mostrarCandidatos, alternar, consulta };
 }

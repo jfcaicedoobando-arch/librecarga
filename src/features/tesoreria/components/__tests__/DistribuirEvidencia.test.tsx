@@ -24,6 +24,37 @@ const boton = (name: RegExp) => screen.getByRole("button", { name });
 const click = (name: RegExp) => fireEvent.click(boton(name));
 const buscar = (value: string) => fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
 
+it("oculta otras fechas al entrar y mantiene los importes al contraer la lista", () => {
+  const enviar = montar(Array.from({ length: 22 }, (_, i) => pago("DOC-" + i, i + 1, primera)));
+  expect(screen.getByText("0 de 22 apuntes")).toBeVisible();
+  expect(screen.queryByRole("spinbutton")).toBeNull();
+  click(/Ver otras fechas \(22\)/);
+  expect(screen.getAllByRole("spinbutton")).toHaveLength(22);
+  click(/Aplicar USD 22.00/);
+  click(/Ocultar otros apuntes/);
+  expect(screen.getByText(/Con importe fuera del filtro: 1/)).toBeVisible();
+  click(/Sólo elegidos/);
+  expect(screen.getByRole("spinbutton")).toHaveValue(22);
+  expect(enviar).not.toHaveBeenCalled();
+});
+
+it("explica el motivo y las referencias de un abono ignorado sin sugerir un segundo apunte", () => {
+  const abono: Apunte = { ...pago("A", 100), importe: 100, estadoConciliacion: "Ignorado",
+    referencia: "01", motivoIgnorar: "Pendiente de comprobar" };
+  const enviar = montar([abono], { ...linea, importe: 100 });
+  click(/Ignorado · Revisar motivo/);
+  expect(screen.getByText("Ya incluido en el saldo del auxiliar")).toBeVisible();
+  expect(screen.getByText("Referencia del banco · SWIFT-26")).toBeVisible();
+  expect(screen.getByText("Referencia del auxiliar · 01")).toBeVisible();
+  expect(screen.queryByText("Crear cargo")).toBeNull();
+  expect(enviar).not.toHaveBeenCalled();
+});
+
+it("tampoco sugiere crear un abono si la coincidencia ya se aplicó", () => {
+  montar([{ ...pago("A", 100, fecha, 100), importe: 100 }], { ...linea, importe: 100 });
+  expect(screen.queryByText("Crear cargo")).toBeNull();
+});
+
 it("filtra por fecha y folio, encuentra los dos empates del otro día y no cambia las partidas", () => {
   const enviar = montar([
     pago("DOC-A", 5811), pago("DOC-B", 5648), pago("DOC-C", 12411), pago("DOC-D", 5953), pago("DOC-E", 5353),

@@ -3,17 +3,22 @@
  * Extraído de `conciliacion.ts` para respetar el límite de 200 líneas.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { run } from "@/lib/supabase/response";
+import { unwrap } from "@/lib/supabase/response";
 import { mapConciliacionError, MovimientoVinculoError } from "./conciliacionErrors";
 import {
   bitacoraDesconciliarMovimiento,
   bitacoraIgnorarMovimiento,
 } from "./conciliacionBitacora";
 
-export async function desconciliarMovimiento(movId: string) {
-  await run(
-    supabase
-      .from("bbva_movimientos")
+export async function desconciliarMovimiento(movId: string, reactivar = false) {
+  const tabla = supabase.from("bbva_movimientos");
+  const cambio = reactivar
+    ? tabla.update({ estado_conciliacion: "Pendiente" })
+      .eq("estado_conciliacion", "Ignorado")
+      .is("pago_factura_id", null).is("pago_factura_lote_id", null)
+      .is("pago_proveedor_id", null).is("pago_proveedor_lote_id", null)
+      .is("anticipo_proveedor_id", null).is("traspaso_id", null)
+    : tabla
       // MNY-02: hay que limpiar TODOS los vínculos bancarios. Antes sólo se
       // borraban los dos individuales, así que un movimiento que volvía a
       // Pendiente seguía apuntando al lote o al anticipo anterior.
@@ -27,10 +32,11 @@ export async function desconciliarMovimiento(movId: string) {
         conciliado_por: null,
         conciliado_at: null,
       })
-      .eq("id", movId)
-      .is("deleted_at", null),
-  );
-  await bitacoraDesconciliarMovimiento(movId);
+      .eq("estado_conciliacion", "Conciliado");
+  const filas = await unwrap(cambio.eq("id", movId).is("deleted_at", null).select("id"));
+  if (filas?.length !== 1) throw new MovimientoVinculoError("LC_MOVIMIENTO_TRANSICION_INVALIDA",
+    "El apunte cambió o conserva vínculos. Vuelve a consultarlo antes de continuar.");
+  await bitacoraDesconciliarMovimiento(movId, reactivar);
 }
 
 export async function ignorarMovimiento(movId: string, motivo: string) {

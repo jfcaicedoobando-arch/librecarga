@@ -6,12 +6,14 @@ import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/formatters";
 import { invalidarFacturasYPagos } from "../../hooks/invalidarFacturasYPagos";
 import { facturas } from "../../queryKeys";
+import type { FacturaMigrada } from "../../domain/compararImporteXml";
 import {
   aplicarExterna, confirmarExterno, cotejarXml,
   type DocumentoExterno, type ExpedienteExterno, type VistaExterna,
 } from "../../services/cfdiExterno";
 
 type Props = {
+  migrada?: FacturaMigrada;
   facturaId: string; expediente: ExpedienteExterno; editable: boolean; saldo: number;
 };
 type Vista = Awaited<ReturnType<typeof cotejarXml>>;
@@ -56,7 +58,7 @@ function Autorizacion({ aplicar, ejecutar }: {
   </>;
 }
 
-function Cotejo({ facturaId, procesar }: Pick<Props, "facturaId"> & { procesar: Procesar }) {
+function Cotejo({ facturaId, migrada, procesar }: Pick<Props, "facturaId" | "migrada"> & { procesar: Procesar }) {
   const [fuente, setFuente] = useState("Bóveda de LibrePaq");
   const [vista, setVista] = useState<Vista>();
   const [completo, setCompleto] = useState(false);
@@ -90,7 +92,7 @@ function Cotejo({ facturaId, procesar }: Pick<Props, "facturaId"> & { procesar: 
         <Input aria-label="Vista previa privada del XML" type="file" accept=".xml" onChange={e => {
           const archivo = e.target.files?.[0];
           e.target.value = "";
-          if (archivo) procesar(async () => setVista(await cotejarXml(facturaId, archivo, fuente)));
+          if (archivo) procesar(async () => setVista(await cotejarXml(facturaId, archivo, fuente, migrada)));
         }} />
       </label>
     </>}
@@ -162,7 +164,7 @@ export function CfdiExterno(props: Props) {
           {editable && ingreso && d.resumen.tipo === "E" &&
             <Aplicacion {...props} documento={d} ingreso={ingreso} procesar={procesar} />}
         </div>)}
-        {editable && <Cotejo facturaId={facturaId} procesar={procesar} />}
+        {editable && <Cotejo facturaId={facturaId} migrada={props.migrada} procesar={procesar} />}
       </fieldset>
       {pendiente && <p role="status">Revisando expediente…</p>}
       {error && <p role="alert" className="text-destructive">{error}</p>}

@@ -1823,6 +1823,454 @@ BEGIN
    (SELECT public.banco_version_linea(e) FROM public.banco_evidencias e WHERE e.id=linea AND e.organization_id=org_id),public._ag18_foto(org_id,ids,fs))::text,'UTF8')),'hex');
  RETURN vista||jsonb_build_object('revision',firma);
 END $$;
+CREATE FUNCTION public._ag19_acceso(empresa uuid, actor uuid) RETURNS void
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+BEGIN
+ IF actor IS NULL OR empresa IS NULL OR NOT EXISTS(
+   SELECT 1 FROM public.organizations o JOIN public.lp_connections l ON l.org=o.id
+   WHERE o.id=empresa AND o.activo AND lower(trim(o.nombre))='elogistix' AND l.conciliacion_2027)
+   OR public.has_any_role_in_org_exact(actor,ARRAY['admin','admin_org','contador','super_admin']::public.app_role[],empresa) IS NOT TRUE
+ THEN RAISE EXCEPTION 'AG19_PERMISO' USING ERRCODE='42501'; END IF;
+END $$;
+CREATE FUNCTION public._ag19_ajuste(f public.facturas) RETURNS uuid
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+ SELECT p.id FROM public.pagos_factura p
+ WHERE p.organization_id=f.organization_id AND p.factura_id=f.id AND p.deleted_at IS NULL
+   AND p.fecha_pago=f.fecha_emision AND p.moneda=f.moneda AND p.monto_aplicado_factura=f.total AND p.monto=f.total
+   AND upper(btrim(p.referencia))='AJUSTE-LEGACY'
+   AND p.lote_id IS NULL AND p.refacturacion_id IS NULL AND p.cuenta_bancaria_id IS NULL
+   AND p.uuid_rep IS NULL AND p.estado_rep='NoAplica'
+   AND p.rep_cancelado_en IS NULL AND p.rep_cancellation_status='none'
+   AND p.facturapi_rep_id IS NULL AND p.facturapi_rep_claim_at IS NULL AND p.facturapi_rep_pendiente_id IS NULL
+   AND NOT EXISTS (SELECT FROM public.pagos_factura otro WHERE otro.factura_id=f.id
+      AND otro.id<>p.id AND otro.deleted_at IS NULL)
+   AND NOT EXISTS (SELECT FROM public.bbva_movimientos m WHERE m.pago_factura_id=p.id AND m.deleted_at IS NULL)
+$$;
+CREATE TABLE public.ag19_depositos (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid NOT NULL,
+    autor uuid NOT NULL,
+    acceso uuid,
+    clave uuid NOT NULL,
+    linea uuid NOT NULL,
+    cuenta uuid NOT NULL,
+    pedido jsonb NOT NULL,
+    originales jsonb NOT NULL,
+    resumen jsonb NOT NULL,
+    creado timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    vence timestamp with time zone DEFAULT (clock_timestamp() + '00:30:00'::interval) NOT NULL,
+    confirmado timestamp with time zone,
+    acuse jsonb,
+    aviso bytea,
+    revision_fiscal date,
+    CONSTRAINT ag19_depositos_check CHECK ((((confirmado IS NULL) = (acuse IS NULL)) AND ((acuse IS NULL) = (aviso IS NULL))))
+);
+ALTER TABLE ONLY public.ag19_depositos FORCE ROW LEVEL SECURITY;
+CREATE FUNCTION public._ag19_confirmar(s public.ag19_depositos, datos jsonb) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE res jsonb; v_aviso bytea; m public.bbva_movimientos; recibo jsonb; fila jsonb; ficha jsonb;
+ fichas jsonb:='[]'; aplicado uuid; version_mov text; empresa uuid:=s.organization_id;
+BEGIN
+ IF s.autor IS DISTINCT FROM auth.uid() OR empresa IS DISTINCT FROM public.org_scope()
+    OR public.es_escritor_financiero(s.autor) IS NOT TRUE OR datos->>'revision' IS DISTINCT FROM s.resumen->>'revision'
+ THEN RAISE EXCEPTION 'AG19_PERMISO'; END IF;
+ IF s.acuse IS NOT NULL THEN RETURN public._ag19_presentar(s); END IF;
+ IF s.vence<=clock_timestamp() OR (s.acceso IS NOT NULL AND NOT EXISTS(
+     SELECT FROM public.mcp_accesos k WHERE k.id=s.acceso AND k.org=empresa AND k.persona=s.autor
+     AND k.vence>clock_timestamp() AND k.revocado IS NULL AND k.preparar AND k.perfil=public._mcp_perfil(empresa,s.autor) FOR SHARE))
+ THEN RAISE EXCEPTION 'AG19_CAMBIO'; END IF;
+ IF datos->'ordenante' IS DISTINCT FROM 'true'::jsonb
+    OR (s.resumen->>'modo'='historico' AND datos->'fiscal' IS DISTINCT FROM 'true'::jsonb)
+    OR coalesce(length(datos->>'archivo'),0) NOT BETWEEN 20 AND 5700000 THEN RAISE EXCEPTION 'AG19_AVISO'; END IF;
+ BEGIN
+  v_aviso:=decode(datos->>'archivo','base64');
+ EXCEPTION WHEN invalid_parameter_value OR invalid_text_representation THEN RAISE EXCEPTION 'AG19_AVISO';
+ END;
+ IF octet_length(v_aviso) NOT BETWEEN 16 AND 4194304 OR substring(v_aviso from 1 for 5)<>convert_to('%PDF-','UTF8')
+    OR position(convert_to('%%EOF','UTF8') in substring(v_aviso from greatest(1,octet_length(v_aviso)-1024)))=0
+ THEN RAISE EXCEPTION 'AG19_AVISO'; END IF;
+ res:=public._ag19_resumen(empresa,s.autor,s.pedido,s.originales);
+ IF res IS DISTINCT FROM s.resumen OR res->>'bloqueo' IS NOT NULL THEN RAISE EXCEPTION 'AG19_CAMBIO'; END IF;
+ FOR fila IN SELECT value FROM jsonb_array_elements(res->'facturas') LOOP
+   ficha:=public._ag19_guardar_factura(empresa,s.autor,(res->>'cliente')::uuid,(fila->>'documento')::uuid,
+     s.originales->>(fila->>'documento'),fila->>'revision',res->>'motivo');
+   fichas:=fichas||jsonb_build_array(ficha->'id');
+ END LOOP;
+ IF res->>'movimiento' IS NULL THEN
+   INSERT INTO public.bbva_movimientos(organization_id,cuenta_bancaria_id,fecha,concepto,referencia,cargo,abono,hash_dedupe,importado_por)
+   VALUES(empresa,s.cuenta,(res->>'fecha')::date,'Cobro ERP anterior · '||left(res->>'nombreCliente',100),
+     res->>'referencia',0,(res->>'importe')::numeric,'ag19-'||s.linea,s.autor) RETURNING * INTO m;
+ ELSE
+   IF res->>'modo'='ignorado' THEN
+     -- No se usa la desconciliación genérica, que también limpiaría vínculos.
+     UPDATE public.bbva_movimientos SET estado_conciliacion='Pendiente',motivo_ignorar='',conciliado_por=NULL,conciliado_at=NULL
+       WHERE id=(res->>'movimiento')::uuid AND organization_id=empresa AND cuenta_bancaria_id=s.cuenta
+         AND estado_conciliacion='Ignorado';
+     IF NOT FOUND THEN RAISE EXCEPTION 'AG19_CAMBIO'; END IF;
+   END IF;
+   SELECT * INTO STRICT m FROM public.bbva_movimientos WHERE id=(res->>'movimiento')::uuid AND organization_id=empresa;
+ END IF;
+ SELECT b.xmin::text INTO version_mov FROM public.bbva_movimientos b WHERE b.id=m.id;
+ PERFORM public.banco_operar(s.cuenta,'confirmar',jsonb_build_object('solicitud',s.id,'modo','remesa',
+   'partidas',jsonb_build_array(jsonb_build_object('linea',s.linea,'movimiento',m.id,'importe',res->'importe',
+     'motivo',res->>'motivo','version',version_mov,'versionLinea',res->>'versionLinea',
+     'versionSaldo',public.banco_version_saldo(m,0)))));
+ SELECT a.id INTO STRICT aplicado FROM public.banco_aplicaciones a WHERE a.solicitud=s.id AND a.autor=s.autor
+    AND a.evidencia_id=s.linea AND a.movimiento_id=m.id AND a.importe=(res->>'importe')::numeric AND a.reverso IS NULL;
+ IF s.vence<=clock_timestamp() OR public._ag19_saldo(empresa,s.cuenta) IS DISTINCT FROM
+    (res->>'saldo')::numeric+(res->>'efecto')::numeric THEN RAISE EXCEPTION 'AG19_CAMBIO'; END IF;
+ recibo:=jsonb_build_object('movimiento',m.id,'aplicacion',aplicado,'fichas',fichas);
+ UPDATE public.ag19_depositos SET acuse=recibo,confirmado=clock_timestamp(),aviso=v_aviso,
+   revision_fiscal=CASE WHEN res->>'modo'='historico' THEN public.fecha_negocio_mx() END
+ WHERE id=s.id RETURNING * INTO s;
+ INSERT INTO public.bitacora_actividad(organization_id,usuario_id,accion,modulo,entidad_id,entidad_nombre,detalles)
+ VALUES(empresa,s.autor,'ag19_deposito','tesoreria',s.linea,'Depósito revisado',recibo||jsonb_build_object('propuesta',s.id,'modo',res->>'modo'));
+ RETURN public._ag19_presentar(s);
+END $$;
+CREATE FUNCTION public._ag19_consultar_facturas(p_org uuid, p_cliente uuid) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+ SELECT coalesce(jsonb_agg((a.resumen-'revision')||jsonb_build_object('creado',a.creado)
+   ORDER BY a.folio::int),'[]'::jsonb)
+ FROM public.ag19_facturas a
+ JOIN public.clientes c ON c.id=a.cliente_id AND c.organization_id=a.organization_id AND c.deleted_at IS NULL
+ WHERE a.organization_id=p_org AND a.cliente_id=p_cliente
+$$;
+CREATE FUNCTION public._ag19_encabezado(p_xml text) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $_$
+DECLARE x xml; h record;
+BEGIN
+ IF coalesce(octet_length(p_xml),0) NOT BETWEEN 100 AND 1048576 OR p_xml ~* '<!(DOCTYPE|ENTITY)'
+ THEN RAISE EXCEPTION 'CXCE_XML'; END IF;
+ x:=xmlparse(document ltrim(p_xml,chr(65279)));
+ SELECT * INTO STRICT h FROM XMLTABLE(
+   XMLNAMESPACES('http://www.sat.gob.mx/cfd/4' AS c,'http://www.sat.gob.mx/TimbreFiscalDigital' AS t),
+   '/c:Comprobante[@Version="4.0" and @TipoDeComprobante="I" and @MetodoPago="PPD" and @Moneda="USD"]'
+   PASSING x COLUMNS folio text PATH '@Folio' NOT NULL, fecha timestamp PATH '@Fecha' NOT NULL,
+   uuid uuid PATH 'c:Complemento/t:TimbreFiscalDigital/@UUID' NOT NULL,
+   subtotal numeric PATH '@SubTotal' NOT NULL, total numeric PATH '@Total' NOT NULL,
+   descuento numeric PATH '@Descuento' DEFAULT 0,
+   iva numeric PATH 'c:Impuestos/@TotalImpuestosTrasladados' DEFAULT 0,
+   retenciones int PATH 'count(c:Impuestos/c:Retenciones/c:Retencion)',
+   otros int PATH 'count(c:Impuestos/c:Traslados/c:Traslado[not(@Impuesto="002")])',
+   complementos int PATH 'count(c:Complemento/t:TimbreFiscalDigital)'
+ ) AS datos;
+ IF h.folio !~ '^[1-9][0-9]{0,2}$' OR length(h.folio)>3 OR h.complementos<>1
+   OR h.otros<>0 OR h.retenciones<>0 OR h.descuento<>0 OR h.total NOT BETWEEN 0.01 AND 999999999999.99
+   OR h.subtotal<=0 OR h.iva<0 OR h.subtotal+h.iva<>h.total OR round(h.subtotal,2)<>h.subtotal
+ THEN RAISE EXCEPTION 'CXCE_CONCEPTO'; END IF;
+ RETURN to_jsonb(h);
+EXCEPTION WHEN OTHERS THEN
+ IF SQLERRM LIKE 'CXCE_%' THEN RAISE; END IF;
+ RAISE EXCEPTION 'CXCE_XML';
+END $_$;
+CREATE FUNCTION public._ag19_factura(p_org uuid, p_cliente uuid, p_documento uuid, p_xml text) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE
+ h jsonb; x jsonb; d public.cliente_documentos; f public.facturas; muestra public.facturas;
+ previo public.ag19_facturas; bloqueo text; ajuste uuid; v_huella text; total numeric; base numeric; iva numeric;
+ ficha jsonb; clave uuid; ref text; tercero text;
+BEGIN
+ SELECT cd.* INTO d FROM public.cliente_documentos cd WHERE cd.id=p_documento AND cd.organization_id=p_org
+   AND cd.cliente_id=p_cliente AND cd.deleted_at IS NULL AND lower(cd.nombre) LIKE '%.xml'
+   AND cd.archivo LIKE 'clientes/'||p_cliente::text||'/%';
+ IF d.id IS NULL OR d.tamano_bytes IS DISTINCT FROM octet_length(p_xml) THEN RAISE EXCEPTION 'CXCE_IDENTIDAD'; END IF;
+ SELECT upper(btrim(c.rfc)) INTO tercero FROM public.clientes c
+   WHERE c.id=p_cliente AND c.organization_id=p_org AND c.deleted_at IS NULL;
+ IF nullif(tercero,'') IS NULL THEN RAISE EXCEPTION 'CXCE_IDENTIDAD'; END IF;
+ h:=public._ag19_encabezado(p_xml);
+ clave:=(h->>'uuid')::uuid; ref:=h->>'folio'; total:=(h->>'total')::numeric;
+ base:=(h->>'subtotal')::numeric; iva:=(h->>'iva')::numeric;
+ v_huella:=encode(sha256(convert_to(p_xml,'UTF8')),'hex');
+ -- Un UUID o folio archivado, sustituido o nativo impide derivar una ficha ausente.
+ IF EXISTS(SELECT FROM public.facturas z WHERE z.organization_id=p_org
+     AND (upper(btrim(z.uuid_fiscal))=upper(clave::text) OR
+      (z.numero=ref AND coalesce(z.serie,'')='' AND (z.deleted_at IS NOT NULL OR z.cliente_id<>p_cliente))))
+ THEN RAISE EXCEPTION 'CXCE_DUPLICADO'; END IF;
+ SELECT z.* INTO f FROM public.facturas z WHERE z.organization_id=p_org AND z.numero=ref AND coalesce(z.serie,'')='';
+ muestra:=f;
+ IF f.id IS NULL THEN
+   muestra.id:=p_documento; muestra.numero:=ref; muestra.organization_id:=p_org; muestra.cliente_id:=p_cliente;
+   muestra.moneda:='USD'; muestra.fecha_emision:=(h->>'fecha')::date; muestra.estado:='Emitida';
+ ELSIF f.cliente_id IS DISTINCT FROM p_cliente OR f.moneda<>'USD' OR f.fecha_emision IS DISTINCT FROM (h->>'fecha')::date
+   OR f.cancelado_en IS NOT NULL OR f.cancelacion_solicitada_en IS NOT NULL OR f.facturapi_claim_at IS NOT NULL
+   OR coalesce(f.metodo_pago,'PPD')<>'PPD' OR f.evaluacion_fiscal IS NOT NULL
+ THEN RAISE EXCEPTION 'CXCE_IDENTIDAD'; END IF;
+ -- Sólo la copia en memoria recibe el importe original. Jamás se relaja
+ -- el cotejo de ag09_fiscal ni se actualiza la fila operativa.
+ muestra.total:=total;
+ x:=public._ag09_xml(muestra,NULL,p_xml);
+ IF abs((SELECT sum((v->>'importe')::numeric) FROM jsonb_array_elements(x->'conceptos') v)-base)>=0.005
+    OR coalesce((SELECT round(sum((v->>'iva')::numeric),2) FROM jsonb_array_elements(x->'conceptos') v),0)<>iva
+    OR EXISTS(SELECT FROM jsonb_array_elements(x->'conceptos') v WHERE (v->>'descuento')::numeric<>0
+       OR (v->>'retenciones')::int<>0 OR (v->>'importe')::numeric NOT BETWEEN 0 AND 999999999999.99
+       OR ((v->>'traslados')::int>0 AND v->>'impuesto' IS DISTINCT FROM '002'))
+ THEN RAISE EXCEPTION 'CXCE_CONCEPTO'; END IF;
+ IF EXISTS(SELECT FROM public.cxc_cfdi_externo e WHERE e.organization_id=p_org
+    AND (e.uuid_cfdi=clave OR (e.factura_id=f.id AND e.tipo='I'))
+    AND (e.factura_id IS DISTINCT FROM f.id OR e.uuid_cfdi<>clave OR e.tipo<>'I' OR e.huella<>v_huella))
+ THEN RAISE EXCEPTION 'CXCE_DUPLICADO'; END IF;
+ SELECT a.* INTO previo FROM public.ag19_facturas a WHERE a.organization_id=p_org
+   AND (a.uuid_cfdi=clave OR a.documento_id=p_documento OR a.folio=ref);
+ IF previo.id IS NOT NULL THEN
+   IF previo.uuid_cfdi<>clave OR previo.cliente_id<>p_cliente OR previo.resumen->>'huella' IS DISTINCT FROM v_huella
+   THEN RAISE EXCEPTION 'CXCE_DUPLICADO'; END IF;
+   bloqueo:='El comprobante ya se aplicó a un cobro histórico.';
+ ELSIF f.id IS NOT NULL THEN
+   ajuste:=public._ag19_ajuste(f);
+   IF EXISTS(SELECT FROM public.cxc_cfdi_externo e WHERE e.factura_id=f.id AND (e.tipo<>'I'
+       OR (SELECT ce.pendientes FROM public.cxc_cotejo_externo ce WHERE ce.documento=e.id
+            ORDER BY ce.creado DESC,ce.id DESC LIMIT 1)))
+      OR EXISTS(SELECT FROM public.factura_notas_credito nc WHERE nc.factura_id=f.id
+         AND nc.deleted_at IS NULL AND nc.estado<>'Cancelada')
+   THEN bloqueo:='Revisa el REP o la nota de crédito vinculada antes de aplicar.';
+   ELSIF f.total<>total AND (f.total<>base OR iva<=0)
+   THEN bloqueo:='La diferencia supera el cotejo de subtotal e IVA. Revisa el ERP anterior.';
+   ELSIF ajuste IS NULL OR f.estado<>'Pagada' OR public._saldo_factura_calc(f.id) IS DISTINCT FROM 0
+   THEN bloqueo:='Revisa el pago o el saldo de la factura. Se requiere un único ajuste de migración sin vínculo bancario.';
+   END IF;
+ END IF;
+ ficha:=jsonb_build_object('id',previo.id,'cliente',p_cliente,'documento',p_documento,'factura',f.id,'folio',ref,
+  'uuid',clave,'fecha',muestra.fecha_emision,'moneda','USD','subtotal',base,'iva',iva,'total',total,'tc',x->'tc',
+  'subtotalMigrado',f.subtotal,'ivaMigrado',f.iva,'totalMigrado',f.total,'tcMigrado',f.tipo_cambio,'diferencia',total-f.total,
+  'estado',CASE WHEN f.id IS NULL THEN 'ausente' WHEN f.total<>total THEN 'incompleta' ELSE 'coincide' END,
+  'huella',v_huella,'ajuste',ajuste,'bloqueo',bloqueo);
+ RETURN ficha||jsonb_build_object('revision',encode(sha256(convert_to(jsonb_build_array(ficha,d.archivo,d.updated_at,
+   f.updated_at,public.fecha_negocio_mx())::text,'UTF8')),'hex'));
+END $$;
+CREATE FUNCTION public._ag19_fuentes(empresa uuid, actor uuid, datos jsonb) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE cliente uuid:=(datos->>'cliente')::uuid; archivos jsonb:=coalesce(datos->'documentos','[]');
+ rutas jsonb; rfc text;
+BEGIN
+ PERFORM public._ag19_acceso(empresa,actor);
+ IF jsonb_typeof(archivos)<>'array' OR jsonb_array_length(archivos)>10 THEN RAISE EXCEPTION 'AG19_DATOS'; END IF;
+ IF cliente IS NOT NULL THEN
+  SELECT upper(trim(c.rfc)) INTO rfc FROM public.clientes c WHERE c.id=cliente AND c.organization_id=empresa AND c.deleted_at IS NULL;
+  IF nullif(rfc,'') IS NULL THEN RAISE EXCEPTION 'AG19_XML'; END IF;
+ END IF;
+ SELECT coalesce(jsonb_object_agg(d.id,d.archivo),'{}') INTO rutas FROM public.cliente_documentos d
+ WHERE d.organization_id=empresa AND d.cliente_id=cliente AND d.deleted_at IS NULL
+   AND d.id IN (SELECT value::uuid FROM jsonb_array_elements_text(archivos))
+   AND d.archivo LIKE 'clientes/'||cliente::text||'/%' AND d.archivo NOT LIKE '%..%'
+   AND lower(d.nombre) LIKE '%.xml' AND d.tamano_bytes BETWEEN 1 AND 1048576;
+ IF (SELECT count(*) FROM jsonb_object_keys(rutas))<>jsonb_array_length(archivos) THEN RAISE EXCEPTION 'AG19_XML'; END IF;
+ RETURN jsonb_build_object('org',empresa,'actor',actor,'rfcCliente',rfc,'rutas',rutas);
+END $$;
+CREATE FUNCTION public._ag19_guardar_factura(p_org uuid, p_actor uuid, p_cliente uuid, p_documento uuid, p_xml text, p_revision text, p_motivo text) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE ficha jsonb; id_ficha uuid; h jsonb;
+BEGIN
+ IF p_actor IS NULL OR p_actor IS DISTINCT FROM auth.uid() OR p_org IS DISTINCT FROM public.org_scope()
+    OR public.rls_tenant_scope_ok(p_org) IS NOT TRUE
+    OR public.has_any_role_in_org_exact(p_actor,ARRAY['admin','admin_org','contador','super_admin']::public.app_role[],p_org) IS NOT TRUE
+    OR coalesce(length(btrim(p_motivo)),0) NOT BETWEEN 10 AND 500
+ THEN RAISE EXCEPTION 'CXCE_ACCESO' USING ERRCODE='42501'; END IF;
+ h:=public._ag19_encabezado(p_xml);
+ PERFORM 1 FROM public.clientes c WHERE c.organization_id=p_org AND c.id=p_cliente FOR SHARE;
+ PERFORM 1 FROM public.cliente_documentos d WHERE d.organization_id=p_org AND d.id=p_documento FOR UPDATE;
+ PERFORM 1 FROM public.facturas f WHERE f.organization_id=p_org AND f.numero=h->>'folio' AND coalesce(f.serie,'')='' FOR UPDATE;
+ PERFORM 1 FROM public.pagos_factura p JOIN public.facturas f ON f.id=p.factura_id
+   WHERE f.organization_id=p_org AND f.numero=h->>'folio' AND coalesce(f.serie,'')='' ORDER BY p.id FOR UPDATE OF p;
+ ficha:=public._ag19_factura(p_org,p_cliente,p_documento,p_xml);
+ IF p_revision IS NULL OR ficha->>'revision' IS DISTINCT FROM p_revision OR ficha->>'bloqueo' IS NOT NULL
+ THEN RAISE EXCEPTION 'CXCE_REVISION'; END IF;
+ id_ficha:=gen_random_uuid();
+ ficha:=ficha||jsonb_build_object('id',id_ficha);
+ INSERT INTO public.ag19_facturas(id,organization_id,cliente_id,factura_id,documento_id,uuid_cfdi,folio,resumen,autor,motivo)
+ VALUES(id_ficha,p_org,p_cliente,(ficha->>'factura')::uuid,p_documento,(ficha->>'uuid')::uuid,ficha->>'folio',ficha,p_actor,btrim(p_motivo));
+ RETURN ficha;
+END $$;
+CREATE TABLE public.mcp_accesos (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    org uuid NOT NULL,
+    persona uuid NOT NULL,
+    perfil jsonb NOT NULL,
+    huella text NOT NULL,
+    preparar boolean NOT NULL,
+    creado timestamp with time zone DEFAULT now() NOT NULL,
+    vence timestamp with time zone NOT NULL,
+    revocado timestamp with time zone,
+    nombre text DEFAULT 'Asistente MCP'::text NOT NULL,
+    ultimo_uso timestamp with time zone,
+    renovacion_de uuid,
+    modo text DEFAULT 'clave'::text NOT NULL,
+    rep_fiscal boolean DEFAULT false NOT NULL
+);
+CREATE FUNCTION public._ag19_mcp(a public.mcp_accesos, accion text, datos jsonb) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE s public.ag19_depositos; res jsonb;
+BEGIN
+ PERFORM public._ag19_acceso(a.org,a.persona);
+ IF accion='ag19_estado' THEN
+   SELECT * INTO s FROM public.ag19_depositos WHERE id=(datos->>'id')::uuid AND organization_id=a.org
+     AND autor=a.persona AND acceso=a.id;
+   IF NOT FOUND THEN RAISE EXCEPTION 'MCP_ACCESO'; END IF;
+   res:=public._ag19_presentar(s);
+ ELSIF accion='ag19_expediente' THEN
+   PERFORM public._ag19_fuentes(a.org,a.persona,datos);
+   RETURN jsonb_build_object('cliente',datos->'cliente','documentos',coalesce((
+     SELECT jsonb_agg(jsonb_build_object('id',d.id,'fecha',d.fecha_documento,'bytes',d.tamano_bytes,
+       'uuidIndicado',lower(substring(d.nombre from '(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'))) ORDER BY d.id)
+       FROM public.cliente_documentos d WHERE d.organization_id=a.org AND d.cliente_id=(datos->>'cliente')::uuid
+       AND d.deleted_at IS NULL AND lower(d.nombre) LIKE '%.xml' AND d.tamano_bytes BETWEEN 1 AND 1048576),'[]'),
+       'facturas',public._ag19_consultar_facturas(a.org,(datos->>'cliente')::uuid));
+ ELSIF a.preparar IS NOT TRUE THEN RAISE EXCEPTION 'MCP_ACCESO';
+ ELSIF accion='ag19_archivo_contexto' THEN RETURN public._ag19_fuentes(a.org,a.persona,datos)-'rutas';
+ ELSIF accion='ag19_fuentes' THEN RETURN public._ag19_fuentes(a.org,a.persona,datos);
+ ELSIF accion='ag19_preparar' THEN
+   res:=public._ag19_preparar(a.org,a.persona,a.id,datos->'pedido',datos->'originales');
+ ELSE RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ RETURN res-ARRAY['referencia','referenciaMovimiento','motivo','motivoIgnorar','conceptoIgnorado','nombreCliente','versionLinea'];
+END $$;
+CREATE FUNCTION public._ag19_preparar(empresa uuid, actor uuid, conexion uuid, datos jsonb, xmls jsonb) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE s public.ag19_depositos; res jsonb; intento uuid:=(datos->>'clave')::uuid;
+BEGIN
+ PERFORM public._ag19_acceso(empresa,actor);
+ PERFORM pg_advisory_xact_lock(hashtextextended('ag19:'||empresa||actor||intento,0));
+ SELECT * INTO s FROM public.ag19_depositos x WHERE x.organization_id=empresa AND x.autor=actor AND x.clave=intento;
+ IF FOUND THEN
+   IF s.pedido<>datos OR s.acceso IS DISTINCT FROM conexion OR s.originales IS DISTINCT FROM xmls
+     THEN RAISE EXCEPTION 'AG19_CAMBIO'; END IF;
+   RETURN public._ag19_presentar(s);
+ END IF;
+ res:=public._ag19_resumen(empresa,actor,datos,xmls);
+ INSERT INTO public.ag19_depositos(organization_id,autor,acceso,clave,linea,cuenta,pedido,originales,resumen)
+   VALUES(empresa,actor,conexion,intento,(res->>'linea')::uuid,(res->>'cuenta')::uuid,datos,xmls,res) RETURNING * INTO s;
+ RETURN public._ag19_presentar(s);
+END $$;
+CREATE FUNCTION public._ag19_presentar(s public.ag19_depositos) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+ SELECT s.resumen||jsonb_build_object('id',s.id,'vence',s.vence,'acuse',s.acuse);
+$$;
+CREATE FUNCTION public._ag19_proteger_apunte() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+BEGIN
+ IF EXISTS(SELECT FROM public.ag19_depositos s WHERE s.acuse IS NOT NULL AND s.acuse->>'movimiento'=OLD.id::text
+   AND s.organization_id=OLD.organization_id) THEN RAISE EXCEPTION 'AG19_REVISAR'; END IF;
+ IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+ RETURN NEW;
+END $$;
+CREATE FUNCTION public._ag19_resumen(empresa uuid, actor uuid, datos jsonb, xmls jsonb) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE
+ c public.cuentas_bancarias; e public.banco_evidencias; r public.banco_revision;
+ m public.bbva_movimientos; cliente uuid:=(datos->>'cliente')::uuid; nombre text;
+ elegido uuid:=(datos->>'movimiento')::uuid; originales jsonb; h jsonb; doc text;
+ cambio numeric:=(datos->>'tipoCambio')::numeric; total numeric:=0; bloqueo text;
+ facturas jsonb:='[]'; res jsonb; candidato uuid; motivo text:=btrim(datos->>'motivo');
+BEGIN
+ PERFORM public._ag19_acceso(empresa,actor);
+ IF datos-ARRAY['clave','cuenta','linea','statementId','version','cliente','documentos','movimiento','tipoCambio','motivo']<>'{}'
+   OR (datos->>'clave')::uuid IS NULL OR jsonb_typeof(datos->'motivo') IS DISTINCT FROM 'string'
+   OR length(motivo) NOT BETWEEN 10 AND 400 OR jsonb_typeof(xmls) IS DISTINCT FROM 'object'
+   OR octet_length(xmls::text)>11534336
+ THEN RAISE EXCEPTION 'AG19_DATOS'; END IF;
+ SELECT * INTO c FROM public.cuentas_bancarias b WHERE b.id=(datos->>'cuenta')::uuid
+   AND b.organization_id=empresa AND b.activa AND b.deleted_at IS NULL AND b.moneda='USD'
+   AND upper(trim(b.banco))='BBVA' AND right(regexp_replace(b.numero_cuenta,'[^0-9]','','g'),4)='5614' FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'AG19_PERMISO'; END IF;
+ SELECT b.* INTO e FROM public.banco_evidencias b
+ JOIN public.banco_estados d ON d.id=(datos->>'statementId')::uuid AND d.organization_id=b.organization_id
+    AND d.cuenta_id=b.cuenta_id AND d.digest=b.origen AND d.moneda=b.moneda AND d.motivo_retiro IS NULL
+    AND d.version=(datos->>'version')::int AND b.fecha BETWEEN d.desde AND d.hasta
+ JOIN public.banco_versiones v ON v.estado_id=d.id AND v.version=d.version AND v.estado='verified'
+ WHERE b.id=(datos->>'linea')::uuid AND b.organization_id=empresa AND b.cuenta_id=c.id
+   AND b.importe>0 AND b.moneda='USD' AND b.fecha BETWEEN DATE '2026-08-01' AND DATE '2026-08-31'
+   AND EXISTS(SELECT FROM jsonb_to_recordset(v.lectura->'lines') x(id uuid,date date,amount numeric)
+     WHERE x.id=b.id AND x.date=b.fecha AND x.amount=b.importe) FOR SHARE OF b,d,v;
+ IF NOT FOUND OR c.fecha_saldo_inicial IS NULL OR e.fecha<c.fecha_saldo_inicial
+    OR e.fecha<=public.cierre_periodo_fecha(empresa) OR e.fecha>public.fecha_negocio_mx()
+ THEN RAISE EXCEPTION 'AG19_PERIODO'; END IF;
+ SELECT * INTO r FROM public.banco_revision WHERE evidencia_id=e.id ORDER BY id DESC LIMIT 1;
+ IF r.aclaracion OR r.historica OR r.contraparte IS NOT NULL OR r.naturaleza='Traspaso'
+   OR EXISTS(SELECT FROM public.banco_aplicaciones a WHERE a.evidencia_id=e.id)
+   OR EXISTS(SELECT FROM public.ag19_depositos a WHERE a.linea=e.id AND a.acuse IS NOT NULL)
+ THEN RAISE EXCEPTION 'AG19_REVISAR'; END IF;
+ -- Una coincidencia excluida, de otra cuenta USD o del mismo identificador
+ -- bancario en otra fecha obliga a inspeccionar el apunte antes de darlo de alta.
+ FOR candidato IN SELECT b.id FROM public.bbva_movimientos b
+ JOIN public.cuentas_bancarias t ON t.id=b.cuenta_bancaria_id AND t.organization_id=empresa AND t.moneda='USD'
+ WHERE b.organization_id=empresa AND b.deleted_at IS NULL AND b.abono=e.importe AND b.cargo=0
+   AND b.fecha BETWEEN DATE '2026-08-01' AND DATE '2026-08-31'
+   AND (b.fecha=e.fecha OR (length(trim(e.referencia))>=6 AND lower(trim(b.referencia))=lower(trim(e.referencia))))
+ ORDER BY b.id FOR UPDATE OF b LOOP
+   IF elegido IS DISTINCT FROM candidato THEN RAISE EXCEPTION 'AG19_MOVIMIENTO'; END IF;
+ END LOOP;
+ IF elegido IS NOT NULL THEN
+   SELECT * INTO m FROM public.bbva_movimientos b WHERE b.id=elegido AND b.cuenta_bancaria_id=c.id
+     AND b.organization_id=empresa AND b.deleted_at IS NULL AND b.fecha=e.fecha AND b.abono=e.importe AND b.cargo=0
+     AND num_nonnulls(b.pago_factura_id,b.pago_factura_lote_id,b.pago_proveedor_id,b.pago_proveedor_lote_id,
+       b.anticipo_proveedor_id,b.traspaso_id)=0
+     AND NOT EXISTS(SELECT FROM public.banco_aplicaciones a WHERE a.movimiento_id=b.id) FOR UPDATE;
+   IF NOT FOUND OR m.estado_conciliacion::text IS DISTINCT FROM
+       (CASE WHEN cliente IS NULL THEN 'Ignorado' ELSE 'Pendiente' END)
+   THEN RAISE EXCEPTION 'AG19_MOVIMIENTO'; END IF;
+ END IF;
+ IF cliente IS NULL THEN
+   IF elegido IS NULL OR xmls<>'{}' OR datos ? 'documentos' OR cambio IS NOT NULL THEN RAISE EXCEPTION 'AG19_DATOS'; END IF;
+ ELSE
+   IF cambio IS NULL OR NOT (cambio>1 AND cambio<1000 AND round(cambio,6)=cambio)
+     OR r.naturaleza NOT IN ('Cobro','Por identificar') OR jsonb_typeof(datos->'documentos') IS DISTINCT FROM 'array'
+     OR jsonb_array_length(datos->'documentos') NOT BETWEEN 1 AND 10 THEN RAISE EXCEPTION 'AG19_DATOS'; END IF;
+   SELECT cte.nombre INTO nombre FROM public.clientes cte WHERE cte.id=cliente AND cte.organization_id=empresa AND cte.deleted_at IS NULL FOR SHARE;
+   originales:=public._ag19_fuentes(empresa,actor,datos)->'rutas';
+   IF (SELECT count(*) FROM jsonb_object_keys(xmls))<>jsonb_array_length(datos->'documentos') THEN RAISE EXCEPTION 'AG19_XML'; END IF;
+   FOR doc IN SELECT value FROM jsonb_array_elements_text(datos->'documentos') ORDER BY value LOOP
+     IF NOT (originales ? doc AND xmls ? doc) THEN RAISE EXCEPTION 'AG19_XML'; END IF;
+     h:=public._ag19_factura(empresa,cliente,doc::uuid,xmls->>doc);
+     IF h->>'moneda'<>'USD' OR (h->>'fecha')::date>e.fecha OR EXISTS (SELECT FROM jsonb_array_elements(facturas) p
+        WHERE p->>'uuid'=h->>'uuid' OR p->>'folio'=h->>'folio') THEN RAISE EXCEPTION 'AG19_XML'; END IF;
+     total:=total+(h->>'total')::numeric;
+     bloqueo:=coalesce(bloqueo,h->>'bloqueo');
+     facturas:=facturas||jsonb_build_array(h);
+   END LOOP;
+   IF total<>e.importe THEN bloqueo:='La suma de los XML difiere del abono. Revisa el desglose del ordenante.'; END IF;
+ END IF;
+ res:=jsonb_build_object('linea',e.id,'cuenta',c.id,'fecha',e.fecha,'moneda',e.moneda,'importe',e.importe,
+   'modo',CASE WHEN cliente IS NULL THEN 'ignorado' ELSE 'historico' END,'cliente',cliente,'nombreCliente',nombre,
+   'tipoCambio',cambio,'movimiento',m.id,'referencia',e.referencia,'referenciaMovimiento',m.referencia,
+   'motivo',motivo,'saldo',public._ag19_saldo(empresa,c.id),'efecto',CASE WHEN m.id IS NULL THEN e.importe ELSE 0 END,
+   'bloqueo',bloqueo,'facturas',facturas,'versionLinea',public.banco_version_linea(e),'conceptoIgnorado',CASE WHEN cliente IS NULL THEN m.concepto END,'motivoIgnorar',m.motivo_ignorar);
+ RETURN res||jsonb_build_object('revision',encode(sha256(convert_to(jsonb_build_array(res,datos,public.fecha_negocio_mx(),
+   to_jsonb(m),c.fecha_saldo_inicial,c.saldo_inicial,r.id)::text,'UTF8')),'hex'));
+END $$;
+CREATE FUNCTION public._ag19_saldo(empresa uuid, cuenta uuid) RETURNS numeric
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+ SELECT coalesce(c.saldo_inicial,0)+coalesce(sum(m.abono-m.cargo),0)
+ FROM public.cuentas_bancarias c LEFT JOIN public.bbva_movimientos m ON m.cuenta_bancaria_id=c.id
+  AND m.organization_id=c.organization_id AND m.deleted_at IS NULL
+  AND m.fecha BETWEEN c.fecha_saldo_inicial AND DATE '2026-08-31'
+ WHERE c.id=cuenta AND c.organization_id=empresa GROUP BY c.id,c.saldo_inicial;
+$$;
 CREATE FUNCTION public._almacenaje_assert_operacion(p_org uuid) RETURNS void
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'public'
@@ -11996,22 +12444,6 @@ BEGIN
  END IF;
  RETURN NEW;
 END $$;
-CREATE TABLE public.mcp_accesos (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    org uuid NOT NULL,
-    persona uuid NOT NULL,
-    perfil jsonb NOT NULL,
-    huella text NOT NULL,
-    preparar boolean NOT NULL,
-    creado timestamp with time zone DEFAULT now() NOT NULL,
-    vence timestamp with time zone NOT NULL,
-    revocado timestamp with time zone,
-    nombre text DEFAULT 'Asistente MCP'::text NOT NULL,
-    ultimo_uso timestamp with time zone,
-    renovacion_de uuid,
-    modo text DEFAULT 'clave'::text NOT NULL,
-    rep_fiscal boolean DEFAULT false NOT NULL
-);
 CREATE FUNCTION public._mcp_rep_estado(a public.mcp_accesos, datos jsonb) RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -16697,6 +17129,47 @@ BEGIN
 EXCEPTION WHEN NO_DATA_FOUND OR TOO_MANY_ROWS THEN RAISE EXCEPTION 'CXCE_REP';
  WHEN UNIQUE_VIOLATION THEN RAISE EXCEPTION 'CXCE_DUPLICADO';
 END $_$;
+CREATE FUNCTION public.ag19_consultar_facturas(p_cliente uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE org uuid:=public.org_scope(); actor uuid:=auth.uid();
+BEGIN
+ IF actor IS NULL OR org IS NULL OR public.rls_tenant_scope_ok(org) IS NOT TRUE
+    OR public.has_any_role_in_org_exact(actor,ARRAY['admin','admin_org','contador','super_admin','tesorero',
+       'auxiliar_contable','ejecutivo_cobranza']::public.app_role[],org) IS NOT TRUE
+ THEN RETURN '[]'::jsonb; END IF;
+ RETURN public._ag19_consultar_facturas(org,p_cliente);
+END $$;
+CREATE FUNCTION public.ag19_erp(p_accion text, p_datos jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE empresa uuid:=public.org_scope(); actor uuid:=auth.uid(); s public.ag19_depositos;
+BEGIN
+ IF auth.role() IS DISTINCT FROM 'authenticated' OR public.rls_tenant_scope_ok(empresa) IS NOT TRUE
+ THEN RAISE EXCEPTION 'AG19_PERMISO' USING ERRCODE='42501'; END IF;
+ PERFORM public._ag19_acceso(empresa,actor);
+ IF p_accion='fuentes' THEN RETURN public._ag19_fuentes(empresa,actor,p_datos); END IF;
+ IF p_accion='consultar' THEN
+   RETURN (SELECT coalesce(jsonb_agg(public._ag19_presentar(x) ORDER BY x.creado DESC),'[]')
+     FROM public.ag19_depositos x WHERE x.organization_id=empresa AND x.linea=(p_datos->>'linea')::uuid
+       AND (x.acuse IS NOT NULL OR (x.autor=actor AND x.vence>clock_timestamp())));
+ END IF;
+ SELECT * INTO s FROM public.ag19_depositos x WHERE x.id=(p_datos->>'id')::uuid AND x.organization_id=empresa
+   AND (x.autor=actor OR x.acuse IS NOT NULL) FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'AG19_PERMISO' USING ERRCODE='42501'; END IF;
+ IF p_accion='leer' THEN RETURN public._ag19_presentar(s); END IF;
+ IF p_accion='descargar' AND s.aviso IS NOT NULL THEN RETURN to_jsonb(encode(s.aviso,'base64')); END IF;
+ IF p_accion='confirmar' THEN RETURN public._ag19_confirmar(s,p_datos); END IF;
+ RAISE EXCEPTION 'AG19_DATOS';
+END $$;
+CREATE FUNCTION public.ag19_preparar_web(p_org uuid, p_actor uuid, p_datos jsonb, p_xmls jsonb) RETURNS jsonb
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+ SELECT public._ag19_preparar(p_org,p_actor,NULL,p_datos,p_xmls);
+$$;
 CREATE FUNCTION public.agente_aprobar_tarifa(_tarifa_id uuid, _estado text, _motivo text DEFAULT NULL::text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -20821,7 +21294,8 @@ BEGIN
          WHERE v.evidencia_id=b.id ORDER BY v.id DESC LIMIT 1) r ON true
        LEFT JOIN LATERAL (
          SELECT jsonb_agg(jsonb_build_object('id',z.id,'movimiento',z.movimiento_id,'importe',z.importe,'motivo',z.motivo,
-       'cobros',CASE WHEN num_nonnulls(m.pago_factura_id,m.pago_factura_lote_id)>0 THEN 1 ELSE 0 END))
+       'historicoERP',EXISTS(SELECT FROM public.ag19_depositos hg
+      WHERE hg.id=z.solicitud AND hg.organization_id=org AND hg.acuse->>'aplicacion'=z.id::text),'cobros',CASE WHEN num_nonnulls(m.pago_factura_id,m.pago_factura_lote_id)>0 THEN 1 ELSE 0 END))
            FILTER(WHERE z.reverso IS NULL AND NOT EXISTS (SELECT FROM public.banco_aplicaciones t WHERE t.reverso=z.id)) info,
            jsonb_agg(jsonb_build_object('id',z.id,'movimiento',z.movimiento_id,'importe',z.importe,'motivo',z.motivo,
              'reverso',z.reverso,'fecha',m.fecha,'referencia',m.referencia,'autor',z.autor,'creado',z.creado,
@@ -20881,6 +21355,8 @@ BEGIN
      IF motivo IS NULL THEN RAISE EXCEPTION 'LC_BANCO_MOTIVO'; END IF;
      IF p_accion='revertir' THEN
        SELECT * INTO STRICT original FROM public.banco_aplicaciones WHERE id=(fila->>'vinculo')::uuid AND reverso IS NULL;
+       IF EXISTS(SELECT FROM public.ag19_depositos hg WHERE hg.id=original.solicitud
+    AND hg.organization_id=org AND hg.acuse->>'aplicacion'=original.id::text) THEN RAISE EXCEPTION 'AG19_REVISAR'; END IF;
        importe:=original.importe;
      ELSE
        importe:=(fila->>'importe')::numeric;
@@ -41131,7 +41607,8 @@ BEGIN
      WHERE a.id=v_id AND a.revocado IS NULL AND a.vence>clock_timestamp() FOR SHARE;
  END IF;
  IF NOT FOUND THEN RAISE EXCEPTION 'MCP_OAUTH_ACCESS' USING ERRCODE='42501'; END IF;
- IF p_action='preparar' AND NOT (p_prepare IS TRUE AND v_acceso.preparar)
+ IF p_action IN ('preparar','ag19_archivo_contexto','ag19_fuentes','ag19_preparar')
+   AND NOT (p_prepare IS TRUE AND v_acceso.preparar)
    THEN RAISE EXCEPTION 'MCP_OAUTH_ACCESS' USING ERRCODE='42501'; END IF;
  v_resultado:=public.mcp_servicio(v_acceso.huella,p_action,p_args);
  IF p_action='contexto' THEN
@@ -41241,6 +41718,13 @@ BEGIN
  IF NOT FOUND OR a.perfil IS DISTINCT FROM public._mcp_perfil(a.org,a.persona)
  THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
  IF p_accion='contexto' THEN RETURN jsonb_build_object('preparar',a.preparar); END IF;
+ IF p_accion IN ('ag19_archivo_contexto','ag19_fuentes','ag19_preparar','ag19_expediente','ag19_estado') THEN
+   IF jsonb_typeof(p_datos) IS DISTINCT FROM 'object' OR octet_length(p_datos::text)>
+      (CASE WHEN p_accion='ag19_preparar' THEN 11542528 ELSE 8192 END) THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+   SELECT public.check_ratelimit('mcp:'||a.org||':'||a.persona,60,60) INTO cuota;
+   IF cuota->>'ok' IS DISTINCT FROM 'true' THEN RETURN '{"error":"MCP_LIMITE"}'; END IF;
+   RETURN public._ag19_mcp(a,p_accion,p_datos);
+ END IF;
  IF p_datos IS NULL OR jsonb_typeof(p_datos)<>'object' OR octet_length(p_datos::text)>
   (CASE WHEN p_accion='preparar' AND a.preparar AND p_datos->>'accion'='proponer_rep'
           AND p_datos#>'{fiscal,version}'='2'::jsonb THEN 32768 ELSE 4096 END) THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
@@ -55007,6 +55491,20 @@ CREATE TABLE public.aeropuertos (
     hub_carga boolean DEFAULT false NOT NULL,
     CONSTRAINT aeropuertos_iata_check CHECK ((iata ~ '^[A-Z0-9]{3}$'::text))
 );
+CREATE TABLE public.ag19_facturas (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid NOT NULL,
+    cliente_id uuid NOT NULL,
+    factura_id uuid,
+    documento_id uuid NOT NULL,
+    uuid_cfdi uuid NOT NULL,
+    folio text NOT NULL,
+    resumen jsonb NOT NULL,
+    autor uuid NOT NULL,
+    motivo text NOT NULL,
+    creado timestamp with time zone DEFAULT clock_timestamp() NOT NULL
+);
+ALTER TABLE ONLY public.ag19_facturas FORCE ROW LEVEL SECURITY;
 CREATE TABLE public.agente_users (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     user_id uuid NOT NULL,
@@ -58008,6 +58506,20 @@ CREATE TABLE public.vendedora_config (
 );
 ALTER TABLE ONLY public.aeropuertos
     ADD CONSTRAINT aeropuertos_pkey PRIMARY KEY (iata);
+ALTER TABLE ONLY public.ag19_depositos
+    ADD CONSTRAINT ag19_depositos_organization_id_autor_clave_key UNIQUE (organization_id, autor, clave);
+ALTER TABLE ONLY public.ag19_depositos
+    ADD CONSTRAINT ag19_depositos_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ag19_facturas
+    ADD CONSTRAINT ag19_facturas_documento_id_key UNIQUE (documento_id);
+ALTER TABLE ONLY public.ag19_facturas
+    ADD CONSTRAINT ag19_facturas_factura_id_key UNIQUE (factura_id);
+ALTER TABLE ONLY public.ag19_facturas
+    ADD CONSTRAINT ag19_facturas_organization_id_folio_key UNIQUE (organization_id, folio);
+ALTER TABLE ONLY public.ag19_facturas
+    ADD CONSTRAINT ag19_facturas_organization_id_uuid_cfdi_key UNIQUE (organization_id, uuid_cfdi);
+ALTER TABLE ONLY public.ag19_facturas
+    ADD CONSTRAINT ag19_facturas_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.agente_users
     ADD CONSTRAINT agente_users_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.agente_users
@@ -58592,6 +59104,10 @@ ALTER TABLE ONLY public.vendedora_config
     ADD CONSTRAINT vendedora_config_organization_id_user_id_key UNIQUE (organization_id, user_id);
 ALTER TABLE ONLY public.vendedora_config
     ADD CONSTRAINT vendedora_config_pkey PRIMARY KEY (id);
+CREATE INDEX ag19_apunte ON public.ag19_depositos USING btree (((acuse ->> 'movimiento'::text))) WHERE (acuse IS NOT NULL);
+CREATE INDEX ag19_facturas_cliente ON public.ag19_facturas USING btree (organization_id, cliente_id);
+CREATE INDEX ag19_historial ON public.ag19_depositos USING btree (organization_id, linea, creado DESC);
+CREATE UNIQUE INDEX ag19_un_abono ON public.ag19_depositos USING btree (linea) WHERE (acuse IS NOT NULL);
 CREATE UNIQUE INDEX almacenaje_salida_abierta ON public.almacenaje_salidas USING btree (servicio_id) WHERE (estado = 'solicitada'::text);
 CREATE UNIQUE INDEX almacenaje_servicios_cotizacion_activa ON public.almacenaje_servicios USING btree (cotizacion_id) WHERE ((deleted_at IS NULL) AND (cotizacion_id IS NOT NULL));
 CREATE UNIQUE INDEX almacenaje_servicios_embarque_activo ON public.almacenaje_servicios USING btree (embarque_id) WHERE ((deleted_at IS NULL) AND (embarque_id IS NOT NULL));
@@ -59077,6 +59593,7 @@ CREATE TRIGGER a00_h14_guard_escritura BEFORE INSERT OR DELETE OR UPDATE ON publ
 CREATE TRIGGER a00_h14_guard_escritura BEFORE INSERT OR DELETE OR UPDATE ON public.seguros_embarque FOR EACH ROW EXECUTE FUNCTION public._h14_guard_escritor_baja();
 CREATE TRIGGER a01_sustitucion_rep_guard BEFORE UPDATE ON public.pagos_factura FOR EACH ROW WHEN ((old.uuid_rep IS NOT NULL)) EXECUTE FUNCTION public._sustitucion_rep_guard();
 CREATE TRIGGER ag09_proteger_rep BEFORE DELETE OR UPDATE OF deleted_at, organization_id, factura_id, lote_id, monto, moneda, tipo_cambio, monto_aplicado_factura, fecha_pago, forma_pago, uuid_rep, estado_rep, facturapi_rep_id, facturapi_rep_claim_at, facturapi_rep_pendiente_id, rep_cancelado_en, refacturacion_id ON public.pagos_factura FOR EACH ROW EXECUTE FUNCTION public._ag09_proteger_rep();
+CREATE TRIGGER ag19_proteger_apunte BEFORE DELETE OR UPDATE OF deleted_at, abono, cargo, fecha, cuenta_bancaria_id, organization_id, estado_conciliacion, referencia, pago_factura_id, pago_factura_lote_id, pago_proveedor_id, pago_proveedor_lote_id, anticipo_proveedor_id, traspaso_id ON public.bbva_movimientos FOR EACH ROW EXECUTE FUNCTION public._ag19_proteger_apunte();
 CREATE TRIGGER b05_cliente_autorizacion_guard BEFORE INSERT OR UPDATE ON public.clientes FOR EACH ROW EXECUTE FUNCTION public._cliente_autorizacion_guard();
 CREATE TRIGGER b05_comision_excepcion_no_propia BEFORE INSERT OR UPDATE ON public.comisiones_excepciones FOR EACH ROW EXECUTE FUNCTION public._comision_excepcion_no_propia();
 CREATE TRIGGER b10_demora_autorizacion BEFORE INSERT OR UPDATE ON public.conceptos_costo FOR EACH ROW EXECUTE FUNCTION public._demora_autorizacion_guard();
@@ -59568,6 +60085,22 @@ CREATE TRIGGER zz_pago_factura_viva BEFORE INSERT OR UPDATE ON public.pagos_fact
 CREATE TRIGGER zz_pagos_factura_no_sobrepago BEFORE INSERT OR UPDATE ON public.pagos_factura FOR EACH ROW EXECUTE FUNCTION public.tg_pago_factura_no_sobrepago();
 CREATE TRIGGER zzz_pagos_factura_calc_ret BEFORE INSERT OR UPDATE OF factura_id, monto, moneda, tipo_cambio, monto_aplicado_factura, ret_isr, ret_iva, estado_rep, facturapi_rep_id, deleted_at ON public.pagos_factura FOR EACH ROW EXECUTE FUNCTION public.calc_pago_retenciones();
 CREATE TRIGGER zzzz_pagos_factura_rep_isr BEFORE INSERT OR UPDATE ON public.pagos_factura FOR EACH ROW EXECUTE FUNCTION public._isr_guard_timbrado_rep();
+ALTER TABLE ONLY public.ag19_depositos
+    ADD CONSTRAINT ag19_depositos_acceso_fkey FOREIGN KEY (acceso) REFERENCES public.mcp_accesos(id);
+ALTER TABLE ONLY public.ag19_depositos
+    ADD CONSTRAINT ag19_depositos_cuenta_fkey FOREIGN KEY (cuenta) REFERENCES public.cuentas_bancarias(id);
+ALTER TABLE ONLY public.ag19_depositos
+    ADD CONSTRAINT ag19_depositos_linea_fkey FOREIGN KEY (linea) REFERENCES public.banco_evidencias(id);
+ALTER TABLE ONLY public.ag19_depositos
+    ADD CONSTRAINT ag19_depositos_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE ONLY public.ag19_facturas
+    ADD CONSTRAINT ag19_facturas_cliente_id_fkey FOREIGN KEY (cliente_id) REFERENCES public.clientes(id);
+ALTER TABLE ONLY public.ag19_facturas
+    ADD CONSTRAINT ag19_facturas_documento_id_fkey FOREIGN KEY (documento_id) REFERENCES public.cliente_documentos(id);
+ALTER TABLE ONLY public.ag19_facturas
+    ADD CONSTRAINT ag19_facturas_factura_id_fkey FOREIGN KEY (factura_id) REFERENCES public.facturas(id);
+ALTER TABLE ONLY public.ag19_facturas
+    ADD CONSTRAINT ag19_facturas_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
 ALTER TABLE ONLY public.agente_users
     ADD CONSTRAINT agente_users_agente_id_fkey FOREIGN KEY (agente_id) REFERENCES public.costeo_agentes(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.agente_users
@@ -60731,6 +61264,10 @@ CREATE POLICY "Ver plantillas propias o compartidas de la org" ON public.cotizac
   WHERE ((m.organization_id = cotizacion_plantillas.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))) AND ((visibilidad = 'org'::text) OR (usuario_id = ( SELECT auth.uid() AS uid)))));
 ALTER TABLE public.aeropuertos ENABLE ROW LEVEL SECURITY;
 CREATE POLICY aeropuertos_select_auth ON public.aeropuertos FOR SELECT TO authenticated USING (true);
+ALTER TABLE public.ag19_depositos ENABLE ROW LEVEL SECURITY;
+CREATE POLICY ag19_depositos_scope ON public.ag19_depositos AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (false);
+ALTER TABLE public.ag19_facturas ENABLE ROW LEVEL SECURITY;
+CREATE POLICY ag19_facturas_scope ON public.ag19_facturas AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (false);
 ALTER TABLE public.agente_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.alertas_sistema ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.almacenaje_salidas ENABLE ROW LEVEL SECURITY;
@@ -61197,6 +61734,20 @@ REVOKE ALL ON FUNCTION public._ag18_ejecutar(p_s public.mcp_solicitudes) FROM PU
 REVOKE ALL ON FUNCTION public._ag18_foto(org_id uuid, embarques_ids uuid[], facturas_ids uuid[]) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag18_revisar(org_id uuid, paso text, d jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag18_vista(org_id uuid, d jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_acceso(empresa uuid, actor uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_ajuste(f public.facturas) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_confirmar(s public.ag19_depositos, datos jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_consultar_facturas(p_org uuid, p_cliente uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_encabezado(p_xml text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_factura(p_org uuid, p_cliente uuid, p_documento uuid, p_xml text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_fuentes(empresa uuid, actor uuid, datos jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_guardar_factura(p_org uuid, p_actor uuid, p_cliente uuid, p_documento uuid, p_xml text, p_revision text, p_motivo text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_mcp(a public.mcp_accesos, accion text, datos jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_preparar(empresa uuid, actor uuid, conexion uuid, datos jsonb, xmls jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_presentar(s public.ag19_depositos) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_proteger_apunte() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_resumen(empresa uuid, actor uuid, datos jsonb, xmls jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag19_saldo(empresa uuid, cuenta uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._almacenaje_assert_operacion(p_org uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._almacenaje_assert_operacion(p_org uuid) TO authenticated;
 GRANT ALL ON FUNCTION public._almacenaje_assert_operacion(p_org uuid) TO service_role;
@@ -61883,6 +62434,12 @@ REVOKE ALL ON FUNCTION public.ag06_reasignar(p_factura uuid, p_destino uuid, p_c
 GRANT ALL ON FUNCTION public.ag06_reasignar(p_factura uuid, p_destino uuid, p_costo uuid, p_version text, p_motivo text, p_intento uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.ag09_fiscal(p_factura uuid, p_accion text, p_datos jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.ag09_fiscal(p_factura uuid, p_accion text, p_datos jsonb) TO authenticated;
+REVOKE ALL ON FUNCTION public.ag19_consultar_facturas(p_cliente uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ag19_consultar_facturas(p_cliente uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.ag19_erp(p_accion text, p_datos jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ag19_erp(p_accion text, p_datos jsonb) TO authenticated;
+REVOKE ALL ON FUNCTION public.ag19_preparar_web(p_org uuid, p_actor uuid, p_datos jsonb, p_xmls jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ag19_preparar_web(p_org uuid, p_actor uuid, p_datos jsonb, p_xmls jsonb) TO service_role;
 REVOKE ALL ON FUNCTION public.agente_aprobar_tarifa(_tarifa_id uuid, _estado text, _motivo text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.agente_aprobar_tarifa(_tarifa_id uuid, _estado text, _motivo text) TO authenticated;
 GRANT ALL ON FUNCTION public.agente_aprobar_tarifa(_tarifa_id uuid, _estado text, _motivo text) TO service_role;

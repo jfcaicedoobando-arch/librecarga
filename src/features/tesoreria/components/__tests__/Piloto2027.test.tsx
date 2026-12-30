@@ -142,6 +142,13 @@ it("clasifica y guarda una aclaración sin confundir soporte con deducibilidad",
 it("distribuye y exige motivo, saldo disponible y sentido", async () => {
   mostrar();
   await detalle();
+  const historica = screen.getByLabelText(/Operación histórica para cotejar/);
+  fireEvent.click(historica);
+  expect(screen.getByText(/Guarda la evidencia y coteja/)).toBeVisible();
+  fireEvent.click(historica);
+  fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "15" } });
+  click(/Ir a la justificación/);
+  expect(screen.getByLabelText(/Justificación/)).toHaveFocus();
   fireEvent.change(screen.getByLabelText(/Justificación/), { target: { value: "Soporte SWIFT" } });
   fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "41" } });
   expect(screen.getByText("El importe excede el saldo disponible")).toBeDisabled();
@@ -150,6 +157,15 @@ it("distribuye y exige motivo, saldo disponible y sentido", async () => {
   await screen.findByText("Cruce bancario confirmado.");
   expect(rpc.mock.calls[1][1].p_datos).toMatchObject({ modo: "remesa", partidas: [{ importe: 15 }] });
 });
+it("evita la reversión parcial de depósitos con expediente histórico", async () => {
+  const vinculo = { id: "a", movimiento: "m", importe: 40, motivo: "Cobro ERP", historicoERP: true };
+  rpc.mockResolvedValueOnce({ data: { ...datos, filas: [{ ...linea, importe: 40, vinculos: [vinculo] }] } });
+  mostrar();
+  await detalle();
+  expect(screen.getByText(/Depósito con expediente · Requiere revisión integral/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Revertir vínculo/ })).toBeNull();
+});
+
 it("revierte sólo el vínculo elegido", async () => {
   rpc.mockResolvedValueOnce({
     data: {

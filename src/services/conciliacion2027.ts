@@ -30,6 +30,8 @@ type Contract = Omit<Database, "public"> & {
         Returns: Json;
       };
       ag09_fiscal: { Args: { p_factura: string; p_accion: string; p_datos: Json }; Returns: Json };
+      ag19_erp: { Args: { p_accion: string; p_datos: Json }; Returns: Json };
+      ag19_consultar_facturas: { Args: { p_cliente: string }; Returns: Json };
       banco_expediente_cobro: { Args: { p_linea: string; p_accion: string; p_datos: Json }; Returns: Json };
       banco_corregir_lote: { Args: { p_linea: string; p_movimiento: string; p_datos: Json }; Returns: Json };
       banco_operar: { Args: { p_cuenta: string; p_accion: string; p_datos: Json }; Returns: Json };

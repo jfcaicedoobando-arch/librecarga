@@ -4,6 +4,13 @@ import { enlacesRep } from "./rep.ts";
 import { z } from "npm:zod@4.6.7";
 
 const erroresFx = new Map([
+  ["AG19_DATOS", "Verifica folios, cliente, documentos y tipo de cambio."],
+  ["AG19_PERMISO", "Comprueba tus permisos contables en la empresa activa."],
+  ["AG19_REVISAR", "Revisa las aplicaciones existentes y la clasificación de la línea."],
+  ["AG19_CAMBIO", "La propuesta cambió o venció. Vuelve a revisar el abono."],
+  ["AG19_PERIODO", "Revisa el periodo y la versión del estado de agosto."],
+  ["AG19_MOVIMIENTO", "Hay un apunte posible, ignorado o con vínculos. Revisa el auxiliar antes de continuar."],
+  ["AG19_XML", "Revisa los XML originales y el cliente del expediente."],
   ["LC_FX_REVISAR", "Vuelve a consultar el par y comprueba ambas evidencias en Tesorería."],
   ["LC_FX_EXISTENTE", "Ya hay un movimiento posible. Comprueba los dos auxiliares antes de continuar."],
   ["LC_FX_AMBIGUA", "No hay una coincidencia única. Revisa las dos cuentas en Tesorería."],

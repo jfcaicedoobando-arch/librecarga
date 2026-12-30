@@ -76,7 +76,7 @@ export function BandejaEvidencia({ cuenta, periodo, datosCuenta, cambiarPeriodo,
           </details>
         )}
         {!periodoInvalido && mes &&
-          <RevisionMes key={`${cuenta}:${mes}`} cuenta={cuenta} mes={mes} lineaInicial={linea} captura={captura} navegacion={navegacion} />}
+          <RevisionMes key={`${cuenta}:${mes}`} cuenta={cuenta} datosCuenta={datosCuenta} mes={mes} lineaInicial={linea} captura={captura} navegacion={navegacion} />}
     </section>
   );
 }
@@ -85,7 +85,7 @@ function puedeConfirmarSeleccion(elegidas: number, marcados: number, cargando: b
   return elegidas > 0 && elegidas === marcados && !cargando && !guardando && elegidas <= 500;
 }
 
-function RevisionMes(props: ParametrosRevision & { captura?: Captura }) {
+function RevisionMes(props: ParametrosRevision & { captura?: Captura; datosCuenta?: CuentaPdf }) {
   const { cuenta, mes, captura, navegacion } = props;
   const revision = useRevisionBancaria(props);
   const { q, error, errorConsulta, marcados, descargar, accion, seleccionar, detalleId, enfocarDetalle } = revision;
@@ -123,6 +123,7 @@ function RevisionMes(props: ParametrosRevision & { captura?: Captura }) {
           <section data-lc-detail="" key={activa.linea.id} id={detalleId} ref={enfocarDetalle} tabIndex={-1} hidden={!abierta}
             aria-label="Detalle de la línea bancaria" className="min-w-0 space-y-2 scroll-mt-20">
             <RevisarEvidencia
+              datosCuenta={props.datosCuenta}
               key={activa.linea.id + activa.linea.versionLinea} cuenta={cuenta} linea={activa.linea} datos={q.data}
               volverAMovimientos={() => seleccionar("")}
               descarga={<Button variant="outline" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2"

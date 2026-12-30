@@ -2184,5 +2184,21 @@
       "0274_comprobacion_aplicacion_0273.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0275_ag19_facturas.sql",
+    "sha256": "52f45a6d79a134ac3c2b0fefb367faeb53332d3c34421ad3e25bc70e16b7a2a5",
+    "replays": [
+      "0275_ag19_facturas.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0276_ag19_depositos.sql",
+    "sha256": "3097f744861830842d354d4c5915a4deae189bf7f1e1de3dbaa4601f0901a244",
+    "replays": [
+      "0276_ag19_depositos.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

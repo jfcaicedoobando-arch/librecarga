@@ -34,6 +34,12 @@ Deno.test("OAuth exige la concesión fiscal además de preparar y del permiso po
     const tools = (await response.json()).result.tools;
     const fiscal = tools.filter((t: { annotations: { destructiveHint: boolean } }) => t.annotations.destructiveHint);
     equal(fiscal.length, scope === "lc.read lc.prepare lc.rep" ? 2 : 0);
+    const archivo = tools.find((t: { name: string }) => t.name === "lc_archivar_xml_boveda");
+    if (scope.includes("lc.prepare")) {
+      equal(archivo.annotations.openWorldHint, true);
+      equal(archivo.securitySchemes[0].scopes.join(" "), "lc.read lc.prepare");
+      equal(archivo._meta.securitySchemes[0].scopes.join(" "), "lc.read lc.prepare");
+    } else equal(archivo, undefined);
     for (const t of fiscal) equal(t.securitySchemes[0].scopes.join(" "), scope);
   }
 });

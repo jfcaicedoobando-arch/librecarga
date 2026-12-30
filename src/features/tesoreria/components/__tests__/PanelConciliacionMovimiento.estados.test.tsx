@@ -1,15 +1,19 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MovimientoBBVA, SugerenciasResultado } from "../../domain/conciliacionTypes";
 
 const { leerCandidatos, mutar } = vi.hoisted(() => ({ leerCandidatos: vi.fn(), mutar: vi.fn() }));
+const { feedback, cambiarEstado } = vi.hoisted(() => ({
+  feedback: vi.fn<(opciones: { mutationFn: (id: string) => Promise<void>; successTitle: string }) => void>(),
+  cambiarEstado: vi.fn(),
+}));
 vi.mock("@/features/tesoreria/services", () => ({
-  sugerirCandidatosDetalle: leerCandidatos, esMovimientoManual: () => false,
+  sugerirCandidatosDetalle: leerCandidatos, esMovimientoManual: () => false, desconciliarMovimiento: cambiarEstado,
 }));
 vi.mock("@/lib/query", () => ({ queryKeys: { tesoreria: { candidatos: (id: string | null) => ["candidatos-h20", id] } } }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: vi.fn() }));
-vi.mock("@/hooks/shared", () => ({ useMutationWithFeedback: vi.fn() }));
+vi.mock("@/hooks/shared", () => ({ useMutationWithFeedback: feedback }));
 vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: () => ({ canCapturarMovimientoBancario: false }) }));
 vi.mock("@/components/shared/FormDialogShell", () => ({ FormDialogShell: () => null }));
 vi.mock("@/features/tesoreria/components/DetallePagoSheet", () => ({ DetallePagoSheet: () => null }));
@@ -23,6 +27,7 @@ vi.mock("@/features/tesoreria/hooks", async () => {
 });
 
 import { PanelConciliacionMovimiento } from "../PanelConciliacionMovimiento";
+import { useDesconciliar } from "../../hooks/useTesoreriaMovimientos";
 
 const movimiento: MovimientoBBVA = {
   id: "mov-ficticio", cuenta_bancaria_id: "cuenta-ficticia", organization_id: "org-ficticia",
@@ -94,6 +99,22 @@ beforeEach(() => {
 afterEach(() => {
   expect(mutar).not.toHaveBeenCalled();
   client.clear();
+});
+
+it("envía la transición de reactivación y comunica su resultado por separado", async () => {
+  renderHook(() => useDesconciliar(true));
+  const [config] = feedback.mock.lastCall!;
+  expect(config.successTitle).toBe("Movimiento reactivado");
+  await config.mutationFn("ignorado");
+  expect(cambiarEstado).toHaveBeenCalledWith("ignorado", true);
+});
+
+it("bloquea reactivar un ignorado si conserva una relación de pago", () => {
+  montar({ ...movimiento, estado_conciliacion: "Ignorado", pago_factura_id: "cobro" });
+  expect(screen.getByText(/Ya incluido en el saldo del auxiliar/)).toBeVisible();
+  expect(screen.getByText(/Este apunte tiene relaciones previas/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Reactivar/ })).toBeNull();
+  expect(leerCandidatos).not.toHaveBeenCalled();
 });
 
 describe("candidatos de conciliación: lectura y recuperación", () => {

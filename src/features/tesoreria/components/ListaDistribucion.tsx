@@ -152,9 +152,13 @@ export function ListaDistribucion(props: Props) {
   const [filtros, cambiar] = useState(todos);
   const [verOtros, mostrarOtros] = useState(false);
   const filtrando = !!(filtros.texto || filtros.fecha || filtros.elegidos);
-  const otras = opciones.slice(exactas);
-  const mostrarMas = !filtrando && exactas > 0 && otras.length > 0 && !otras.some(m => !!montos[m.id]);
-  const visibles = mostrarMas && !verOtros ? opciones.slice(0, exactas) : filtrar(props, filtros);
+  // Primero el importe exacto. Si no coincide, conservar a la vista todo el día.
+  // La búsqueda explícita y «Sólo elegidos» también incluyen otras fechas.
+  const delDia = opciones.filter(m => m.fecha === fecha);
+  const iniciales = exactas ? opciones.slice(0, exactas) : delDia;
+  const restantes = opciones.length - iniciales.length;
+  const mostrarMas = !filtrando && restantes > 0;
+  const visibles = mostrarMas && !verOtros ? iniciales : filtrar(props, filtros);
   const ids = new Set(visibles.map(m => m.id));
   const ocultos = opciones.filter(m => !!montos[m.id] && !ids.has(m.id)).length;
   const distintas = visibles.filter(m => m.importe < 0 && diferente(m, fecha, props.referencia)).length;
@@ -173,7 +177,12 @@ export function ListaDistribucion(props: Props) {
         <p>Coincidencia por importe disponible. Comprueba el folio y la fecha con el soporte antes de aplicar.</p>
       )}
       <AvisoReferencias cantidad={distintas} />
-      {!visibles.length && <p>Sin coincidencias. Prueba con otro folio o quita los filtros.</p>}
+      {mostrarMas && (
+        <Button type="button" size="sm" variant="outline" aria-expanded={verOtros} onClick={() => mostrarOtros(!verOtros)}>
+          {verOtros ? "Ocultar otros apuntes" : exactas ? `Otros apuntes para distribuir (${restantes})` : `Ver otras fechas (${restantes})`}
+        </Button>
+      )}
+      {!visibles.length && <p>{mostrarMas ? "Sin apuntes disponibles este día." : "Sin coincidencias. Prueba con otro folio o quita los filtros."}</p>}
       <div className="lc-ledger">
         {visibles.map(m => (
           <FilaDistribucion key={m.id} m={m} moneda={moneda} fecha={fecha} saldo={saldo} montos={montos}
@@ -181,11 +190,6 @@ export function ListaDistribucion(props: Props) {
             documentos={props.documentos} referencia={props.referencia} />
         ))}
       </div>
-      {mostrarMas && (
-        <Button type="button" size="sm" variant="ghost" aria-expanded={verOtros} onClick={() => mostrarOtros(!verOtros)}>
-          {verOtros ? "Ocultar otros apuntes" : `Otros apuntes para distribuir (${otras.length})`}
-        </Button>
-      )}
     </>
   );
 }

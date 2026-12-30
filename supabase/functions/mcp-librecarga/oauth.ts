@@ -1,3 +1,4 @@
+import { accionesRep } from "./repAcciones.ts";
 import { createRemoteJWKSet, customFetch, jwtVerify } from "npm:jose@6.2.18";
 
 type Data = Record<string, unknown>;
@@ -140,7 +141,7 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
         challenge: invalid + ', error_description="Verifica el acceso en el ERP"',
       }, invoke);
     },
-    toolDescriptors(tools: { annotations: { readOnlyHint: boolean; openWorldHint?: boolean }; _meta?: Data }[]) {
+    toolDescriptors(tools: { name: string; annotations: { readOnlyHint: boolean }; _meta?: Data }[]) {
       const profile = {
         name: prefix + "_perfil",
         description: "Identifica la cuenta autorizada para esta conexión.",
@@ -152,7 +153,7 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
       return [...tools, profile].map(tool => {
         const securitySchemes = [{
           type: "oauth2",
-          scopes: tool.annotations.readOnlyHint ? [readScope] : tool.annotations.openWorldHint ? [...scopes, repScope] : scopes,
+          scopes: tool.annotations.readOnlyHint ? [readScope] : accionesRep.some(a => a.name === tool.name) ? [...scopes, repScope] : scopes,
         }];
         return {
           ...tool, securitySchemes,

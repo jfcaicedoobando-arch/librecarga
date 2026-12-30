@@ -26,7 +26,7 @@ it.each([
   ["Consultar agosto", "c1", "2026-08", null],
 ] as const)("descarta la propuesta anterior al navegar con %s", async (nombre, cuenta, mes, linea) => {
   const onUrlUpdate = vi.fn();
-  render(<NuqsTestingAdapter searchParams="?cuenta=c1&mes=2026-07&linea=l57&fx=anterior" onUrlUpdate={onUrlUpdate} hasMemory>
+  render(<NuqsTestingAdapter searchParams="?cuenta=c1&mes=2026-07&linea=l57&fx=anterior&ag19=cobro" onUrlUpdate={onUrlUpdate} hasMemory>
     <TesoreriaConciliacion />
   </NuqsTestingAdapter>);
   fireEvent.click(screen.getByRole("button", { name: nombre }));
@@ -36,6 +36,7 @@ it.each([
   expect(params.get("mes")).toBe(mes);
   expect(params.get("linea")).toBe(linea);
   expect(params.has("fx")).toBe(false);
+  expect(params.has("ag19")).toBe(false);
 });
 
 it("abrir y cerrar una línea conserva el mes y la cuenta en la URL", async () => {

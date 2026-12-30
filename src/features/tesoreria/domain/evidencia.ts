@@ -97,7 +97,8 @@ export const bandeja = z.object({
         })
         .nullable(),
       vinculos: z.array(
-        z.object({ id: z.string(), movimiento: z.string(), importe: z.number(), motivo: z.string(), cobros: z.number().int().nonnegative().optional() }),
+        z.object({ id: z.string(), movimiento: z.string(), importe: z.number(), motivo: z.string(),
+          historicoERP: z.boolean().optional(), cobros: z.number().int().nonnegative().optional() }),
       ),
     }),
   ),

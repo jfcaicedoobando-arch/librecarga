@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useBorradorRevision } from "../hooks/useBorradorRevision";
+import { MarcaHistorica } from "./MarcaHistorica";
 import { NotaRevision } from "./NotaRevision";
 import { formatDate } from "@/lib/formatters";
 import { RevertirVinculo } from "./RevertirVinculo";
@@ -21,6 +22,8 @@ import { HistorialBancario } from "./HistorialBancario";
 import { useSoporteDeposito } from "../hooks/useExpedienteCobro";
 import { CorregirLoteCobro } from "./CorregirLoteCobro";
 import { DistribuirEvidencia } from "./DistribuirEvidencia";
+import { CobroAg19 } from "./ag19/CobroAg19";
+import type { CuentaPdf } from "../domain/estadoPdf";
 
 const PagoHistorico = lazy(() => import("./PagoHistorico"));
 const etiquetaClasificacion = (aclaracion: boolean) => aclaracion ? "Guardar aclaración" : "Guardar clasificación";
@@ -28,6 +31,7 @@ const admitePago = (l: Linea, distribuir: boolean, captura: boolean, aclaracion:
   distribuir && captura && !aclaracion && l.importe < 0 && !!l.statementId && !!l.version;
 
 interface Props {
+  datosCuenta?: CuentaPdf;
   volverAMovimientos?: () => void;
   descarga?: ReactNode;
   alRevisarTraspaso?: (activo: boolean) => void;
@@ -44,31 +48,6 @@ const opcionales = (linea: Linea) => ({
   relacionada: !!linea.revision?.contraparte,
 });
 
-function MarcaHistorica({ apertura, manual, asignar, bloqueada, traspaso, abono }: {
-  apertura?: string | null; manual: boolean; asignar: (valor: boolean) => void; bloqueada: boolean;
-  traspaso: boolean; abono: boolean;
-}) {
-  const id = useId();
-  return (
-    <div className="space-y-1.5">
-      <div data-clasificacion="" className="flex items-start gap-2">
-        <Checkbox id={id} checked={!!apertura || manual} disabled={!!apertura || bloqueada}
-          onCheckedChange={(v) => asignar(v === true)} />
-        <Label htmlFor={id} className="font-normal leading-snug">Operación histórica para cotejar en LibrePaq</Label>
-      </div>
-      {apertura ? (
-        <p className="rounded-md bg-muted p-3">
-          Incluido en la apertura del {formatDate(apertura)}.{" "}
-          {traspaso ? "Documenta el traspaso entre estados." : abono
-            ? "Confirma el ordenante y la factura con Contabilidad."
-            : "Confirma el beneficiario y el soporte con Contabilidad."}{" "}
-          Guarda la evidencia sin registrar otro {abono ? "abono" : "cargo"}.
-        </p>
-      ) : manual && <p>Guarda la evidencia y coteja el registro con Contabilidad en LibrePaq sin duplicarlo.</p>}
-    </div>
-  );
-}
-
 function puedeClasificar(detalle: string, traspaso: boolean, aclaracion: boolean) {
   return !!detalle.trim() && (!traspaso || aclaracion);
 }
@@ -77,7 +56,7 @@ function permiteCaptura(cerrado: boolean, relacionada: boolean, traspaso: boolea
   return !cerrado && !relacionada && !traspaso;
 }
 
-export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, captura, editar,
+export function RevisarEvidencia({ cuenta, datosCuenta, datos, linea: l, ocupado, enviar, captura, editar,
   volverAMovimientos, descarga, alRevisarTraspaso }: Props) {
   const natId = useId();
   const sopId = useId();
@@ -155,7 +134,9 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
           <EncabezadoRevision linea={l} datos={datos} />
           <HistorialBancario linea={l} moneda={datos.moneda} cuenta={cuenta} movimientos={datos.movimientos} />
         </>}>
-      {divisas => <>
+      {divisas => <CobroAg19 cuenta={cuenta} datosCuenta={datosCuenta} datos={datos} linea={l} ocupado={ocupado}
+        editable={distribuir && capturable && !divisas && !aclaracion} editar={editarSeccion("cobro")}>
+      {revisarCobro => <>
       {deposito.lectura}
       <fieldset disabled={bloqueado} className="min-w-0 space-y-3">
         <legend className="sr-only">Acciones de revisión bancaria</legend>
@@ -174,8 +155,9 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
                 <span className="font-mono">{referencia}</span> · {formatoImporteRevision(v.importe, datos.moneda)}
                 {l.vinculos.length > 1 && <> · <span className="font-mono">{v.id.slice(0, 8)}</span></>}
               </span>
-              <RevertirVinculo vinculo={v} referencia={referencia} moneda={datos.moneda} bloqueado={bloqueado}
-                revertir={async (motivo) => Boolean(await enviar("revertir", { partidas: [{ vinculo: v.id, motivo }] }))} />
+              {v.historicoERP ? <p>Depósito con expediente · Requiere revisión integral</p> :
+                <RevertirVinculo vinculo={v} referencia={referencia} moneda={datos.moneda} bloqueado={bloqueado}
+                  revertir={async (motivo) => Boolean(await enviar("revertir", { partidas: [{ vinculo: v.id, motivo }] }))} />}
             </div>
           );
         })}
@@ -186,11 +168,12 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar, cap
         )}
         {distribuir && (
           <DistribuirEvidencia {...deposito.props} cuenta={cuenta} captura={capturable && !divisas ? captura : null} editar={editarSeccion("reparto")}
-            linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} irANota={() => nota.current?.focus()} />
+            revisarCobro={revisarCobro} linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} irANota={() => nota.current?.focus()} />
         )}
         {deposito.abono && <CorregirLoteCobro linea={l} datos={datos} cuenta={cuenta} />}
       </fieldset>
       </>}
+      </CobroAg19>}
       </TraspasoHistorico>
     </div>
   );

@@ -2,6 +2,7 @@ import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { z } from "zod";
 import { clienteConciliacion } from "@/services/conciliacion2027";
 import type { Json } from "@/integrations/supabase/types";
+import { compararImporteXml, type FacturaMigrada } from "../domain/compararImporteXml";
 
 const concepto = z.object({
   linea: z.number(), importe: z.number(), descripcion: z.string(), objeto: z.string(),
@@ -40,13 +41,14 @@ const errores: Record<string, string> = {
   CXCE_ACCESO: "Se requiere autorización contable de la empresa activa.",
 };
 
-async function consultar(id: string, accion: string, datos: Json) {
+async function consultar(id: string, accion: string, datos: Json, diagnostico?: () => string | null) {
   const sesion = captureAuthDataScope();
   const { data, error } = await clienteConciliacion().rpc("ag09_fiscal", {
     p_factura: id, p_accion: accion, p_datos: datos,
   });
   sesion.assertCurrent();
   if (error && accion === "leer" && error.code === "PGRST202") return null;
+  if (error?.message === "CXCE_ORIGINAL") throw new Error(diagnostico?.() ?? errores.CXCE_ORIGINAL);
   if (error) throw new Error(errores[error.message] ?? "No se confirmó el resultado. Actualiza la factura antes de reintentar.");
   return data;
 }
@@ -63,14 +65,15 @@ export async function consultarExterno(id: string) {
   return expediente.nullable().parse(await consultar(id, "leer", {}));
 }
 
-export async function cotejarXml(id: string, archivo: File, fuente: string) {
+export async function cotejarXml(id: string, archivo: File, fuente: string, migrada?: FacturaMigrada) {
   if (!archivo.name.toLowerCase().endsWith(".xml") || !archivo.size || archivo.size > 1048576) {
     throw new Error(errores.CXCE_XML);
   }
   const sesion = captureAuthDataScope();
   const xml = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await archivo.arrayBuffer());
   sesion.assertCurrent();
-  const resultado = vista.parse(await consultar(id, "vista", { xml, fuente }));
+  const resultado = vista.parse(await consultar(id, "vista", { xml, fuente },
+    () => migrada ? compararImporteXml(xml, migrada) : null));
   return { ...resultado, fuente, xml, verificarSesion: sesion.assertCurrent };
 }
 
