@@ -32,7 +32,7 @@ const { values: { etapa, lc, lp, id } } = parseArgs({ options: {
   etapa: { type: "string" }, lc: { type: "string" }, lp: { type: "string" }, id: { type: "string" },
 } });
 assert.match(id, /^[a-z][a-z0-9-]{1,40}$/);
-assert(["00","01","02","03"].includes(etapa), "Etapa no disponible");
+assert(["00","01","02","03","04"].includes(etapa), "Etapa no disponible");
 assert.equal(casos.length, 120);
 assert.equal(new Set(casos.map(c => c.id)).size, 120);
 const carpeta = path.join(out, "lecturas", id);
@@ -149,7 +149,7 @@ try {
   for (const c of informe.casos.filter(c=>c.estado==="aprobado")) {
     assert.equal(c.llamadas,informe.llamadas.filter(l=>l.caso===c.id).length,c.id);
   }
-  informe.estado = "aprobado";
+  informe.estado = etapa==="04" ? "pendiente de comparación" : "aprobado";
 } catch (e) {
   informe.estado = "fallido";
   informe.incidencia = detalle(e);
@@ -172,5 +172,5 @@ try {
   informe.fin = new Date().toISOString();
   guardar();
   console.log("Etapa", etapa, informe.estado, informe.aprobados, "IDs de 120", archivo);
-  if (informe.estado !== "aprobado") process.exitCode = 1;
+  if (!["aprobado","pendiente de comparación"].includes(informe.estado)) process.exitCode = 1;
 }

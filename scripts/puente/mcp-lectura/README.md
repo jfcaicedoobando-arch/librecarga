@@ -20,8 +20,12 @@ En la raíz de LibreCarga, con `LC_SHA` y `LP_SHA` fijados antes de la corrida, 
 set -euo pipefail
 node scripts/puente/mcp-lectura/laboratorio.mjs --perfil rep --id prueba-rep --lc "$LC_SHA" --lp "$LP_SHA" --etapa 00
 node scripts/puente/mcp-lectura/laboratorio.mjs --perfil fiscal --id prueba-fiscal --lc "$LC_SHA" --lp "$LP_SHA" --etapa 00
-node scripts/puente/mcp-lectura/laboratorio.mjs --perfil lecturas --id prueba-c --lc "$LC_SHA" --lp "$LP_SHA" --etapa 00
+node scripts/puente/mcp-lectura/laboratorio.mjs --perfil lecturas --id prueba-c --lc "$LC_SHA" --lp "$LP_SHA" --etapa 04
 ```
+
+La etapa 04 invoca las dos instalaciones de C en serie con sufijos `-a` y `-b`. R10 sigue pendiente hasta que se retiren ambos entornos y se comprueben los resultados de los otros 119 casos. Se comparan las dos revisiones, los historiales, las rutas, los resultados y las llamadas de ambos lados. El identificador aleatorio del acuse creado en H3-09, los contadores técnicos de actividad y los tiempos varían. En cada instalación se aplican los límites de rendimiento de forma independiente.
+
+Para reproducir sólo una etapa de C se puede elegir 00, 01, 02 o 03. Se exigen 14, 48, 83 o 119 casos respectivamente. R06 recorre 600 páginas completas por cuenta y mes o por día de emisión. Cada posición se coteja con el ID sintético y el importe en centavos de la divisa prevista. R07 usa cinco sesiones concurrentes con 20 recorridos por sesión y las nueve lecturas. El tiempo se mide desde la petición HTTP hasta recibir el JSON completo, después de esperar la cuota. El percentil 95 se calcula con la observación 95 de las cien muestras ordenadas. En el cotejo se exige una delegación de lectura válida de LibrePaq para cada sesión.
 
 El perfil B mantiene un minuto de separación entre suites. Usa el emulador fiscal de la [regresión de REP](../rep/README.md). Cada invocación verifica que las bases están vacías y reconstruye los dos historiales antes de crear usuarios. El perfil C recibe la clave pública de un emisor efímero de prueba, verifica firmas OAuth en el servidor real y nunca configura una clave del proveedor fiscal. Las salidas ajenas al laboratorio provocan un fallo.
 

@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.171] - 2026-12-30
+
+- **Asistentes de IA y MCP.** Cada empresa puede autorizar por conexión nueve consultas sobre excepciones bancarias, facturación, solicitudes, cartera, cotejo con LibrePaq, simulación de remesas, alertas de embarques, margen y seguimiento comercial. Las consultas respetan los permisos del titular.
+- **Embarques.** La pantalla de margen evita solicitar la verificación documental a perfiles sin ese permiso.
+
 ## [13.824.170] - 2026-12-30
 
 - **LibrePaq.** La sincronización automática admite una clave propia en Vault. Conserva la programación cada cinco minutos, los acuses de las pólizas y las pausas de cada empresa.

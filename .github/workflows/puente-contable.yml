@@ -156,7 +156,7 @@ jobs:
             ip link set dev lo up
             exec runuser -u "$1" -- env -i PATH="$2" HOME="$3" CI=true DENO_NO_UPDATE_CHECK=1 TZ=UTC \
               node scripts/puente/mcp-lectura/laboratorio.mjs --perfil "$4" --id "ci-$4" \
-              --etapa 00 --lc "$5" --lp "$6"
+              --etapa 04 --lc "$5" --lp "$6"
           ' bash "$(id -un)" "$PATH" "$HOME" "$PERFIL" "$LC_SHA" "$LP_SHA"
       - name: Conservar únicamente las actas
         if: always() && matrix.perfil != 'puente'

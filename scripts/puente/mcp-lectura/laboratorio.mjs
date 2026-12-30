@@ -11,9 +11,9 @@ import { out } from "../browser/apps.mjs";
 import { assertLocalDocker, docker, net, root } from "../local-docker.mjs";
 import { previo, verificar } from "./aislamiento.mjs";
 
-const { values: { perfil, etapa, lc, lp, id } } = parseArgs({ options: {
+const { values: { perfil, etapa, lc, lp, id, parte } } = parseArgs({ options: {
   perfil: { type: "string" }, etapa: { type: "string" }, lc: { type: "string" },
-  lp: { type: "string" }, id: { type: "string" },
+  lp: { type: "string" }, id: { type: "string" }, parte:{type:"string"},
 } });
 assert(["rep","fiscal","lecturas"].includes(perfil));
 assert.match(id, /^[a-z][a-z0-9-]{1,40}$/);
@@ -25,6 +25,13 @@ assert(!fs.existsSync(salida) && !fs.existsSync(previoArchivo), "Usa un identifi
 const versiones = { lc, lp };
 previo(versiones);
 assertLocalDocker();
+const doble = perfil==="lecturas" && etapa==="04";
+if (doble && parte===undefined) {
+  const { repetir } = await import("./repetir.mjs");
+  repetir(id,versiones);
+  process.exit(0);
+}
+if (parte!==undefined) assert(doble && ["a","b"].includes(parte) && id.endsWith("-"+parte));
 const tomados = docker(["ps","-a","--format","{{.Names}}"]).stdout.split(/\r?\n/);
 assert(!tomados.some(n => /^pc-(lc|lp)-/.test(n)), "Servicios del puente ya ocupados");
 const redPrevia = docker(["network","inspect",net], { ignore: true });
@@ -70,7 +77,7 @@ try {
   if (perfil === "lecturas") {
     run("mcp-lectura/run","--etapa",etapa,"--id",id,"--lc",lc,"--lp",lp);
     const r = JSON.parse(fs.readFileSync(path.join(previoArchivo,"resultado.json"),"utf8"));
-    assert.equal(r.estado,"aprobado");
+    assert.equal(r.estado,doble ? "pendiente de comparación" : "aprobado");
     assert.deepEqual(r.versiones, versiones);
     resumen.aprobados = r.aprobados;
   } else {
