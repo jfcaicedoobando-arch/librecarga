@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { cambiarLecturas } from "../../services/mcp";
+import { cambiarLecturas } from "../../services/mcpLecturas";
 import { LecturasMcp } from "./LecturasMcp";
 
 const mock = vi.hoisted(() => ({ rpc: vi.fn(), role: "admin_org" }));

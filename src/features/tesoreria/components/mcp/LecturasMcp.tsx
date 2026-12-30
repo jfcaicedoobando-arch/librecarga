@@ -4,7 +4,8 @@ import { SectionHeading } from "@/components/shared/SectionHeading";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { formatFechaHora } from "@/lib/formatters";
-import { cambiarLecturas, consultarLectores, type OpcionesLectura, type SesionAccesoMcp } from "../../services/mcp";
+import { cambiarLecturas, consultarLectores, type OpcionesLectura } from "../../services/mcpLecturas";
+import type { SesionAccesoMcp } from "../../services/mcp";
 
 const etiquetas: Record<string, string> = {
   lc_cuentas: "Cuentas enmascaradas",
