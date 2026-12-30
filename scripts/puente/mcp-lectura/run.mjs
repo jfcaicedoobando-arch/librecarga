@@ -1,3 +1,4 @@
+import { abrirNavegador } from "./navegador.mjs";
 import assert from "node:assert/strict";
 import { parseArgs } from "node:util";
 import fs from "node:fs";
@@ -70,6 +71,7 @@ try {
   await sembrar(ctx);
   ctx.lc = await iniciarMcp("lc", informe.red, ctx.terminar);
   ctx.lp = await iniciarMcp("lp", informe.red, ctx.terminar);
+  ctx.visitar = await abrirNavegador(ctx);
   await comunes(ctx);
   await probar("R03", async () => {
     assert(informe.red.jwks > 0 && informe.red.rpc > 0);

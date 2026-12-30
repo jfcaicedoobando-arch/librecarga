@@ -34,13 +34,14 @@ export async function conexion(ctx, usuario, modo = "modular", protocolo = versi
     assert(r.ok);
   };
   ctx.terminar.push(revocar);
+  let revision = null;
   function conVersion(version) {
     const cliente = transporte(ctx, { url, token: alta.token, usuario, modo, version });
     return {
       ...cliente, id: alta.id, usuario, modo, version, revocar, conVersion,
       habilitar: async (lista, administrador = ctx.admin, esperado = 200) => {
-        const r = await erp(administrador, "configurar_lecturas", { id: alta.id, lecturas: lista }, esperado);
-        if (esperado === 200) assert.deepEqual(r.lecturas, [...lista].sort());
+        const r = await erp(administrador, "configurar_lecturas", { id: alta.id, lecturas: lista, revision }, esperado);
+        if (esperado === 200) { assert.deepEqual(r.lecturas, [...lista].sort()); revision = r.revisionLecturas; }
         return r;
       },
     };

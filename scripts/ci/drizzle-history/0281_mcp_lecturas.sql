@@ -57,8 +57,11 @@ LANGUAGE sql STABLE SET search_path='' AS $$
  SELECT CASE WHEN public.has_role(a.persona,'super_admin'::public.app_role)
    THEN EXISTS(SELECT 1 FROM public.super_admin_org_activa s
      WHERE s.user_id=a.persona AND s.organization_id=a.org)
-   ELSE NOT EXISTS(SELECT 1 FROM public.organization_members m
-     WHERE m.user_id=a.persona AND m.organization_id<>a.org) END
+   ELSE a.org=(SELECT m.organization_id FROM public.organization_members m
+     LEFT JOIN public.organizations o ON o.id=m.organization_id WHERE m.user_id=a.persona
+     ORDER BY CASE WHEN EXISTS(SELECT FROM public.embarques e WHERE e.organization_id=m.organization_id)
+       OR EXISTS(SELECT FROM public.cotizaciones c WHERE c.organization_id=m.organization_id) THEN 0 ELSE 1 END,
+       CASE WHEN coalesce(o.nombre,'') ILIKE '%demo%' THEN 1 ELSE 0 END,m.created_at,m.organization_id LIMIT 1) END
 $$;
 
 CREATE FUNCTION mcp_privado.puede(a public.mcp_accesos, nombre text) RETURNS boolean
@@ -90,6 +93,20 @@ BEGIN
    'lecturas',visibles,'revisionLecturas',p.revision);
 END $$;
 
+-- La lista de administración se calcula con el perfil vigente de cada titular.
+-- No devuelve su identidad, secreto, huella, datos fiscales ni el detalle de sus solicitudes.
+CREATE FUNCTION mcp_privado.opciones(a public.mcp_accesos) RETURNS jsonb
+LANGUAGE plpgsql SET search_path='' AS $
+DECLARE disponibles text[];
+BEGIN
+ IF a.perfil IS DISTINCT FROM mcp_privado.actual(a) OR mcp_privado.activa(a) IS NOT TRUE THEN RETURN NULL; END IF;
+ disponibles:=ARRAY(SELECT n FROM unnest(mcp_privado.catalogo()) n WHERE mcp_privado.puede(a,n) ORDER BY n);
+ IF cardinality(disponibles)=0 THEN RETURN NULL; END IF;
+ RETURN mcp_privado.contexto(a)||jsonb_build_object('id',a.id,'nombre',a.nombre,'rol',a.perfil->>'rol',
+    'modo',a.modo,'vence',a.vence,'disponibles',disponibles);
+EXCEPTION WHEN insufficient_privilege THEN RETURN NULL;
+END $;
+
 CREATE FUNCTION mcp_privado.configurar(org_id uuid, actor uuid, accion text, datos jsonb) RETURNS jsonb
 LANGUAGE plpgsql SET search_path='' AS $$
 DECLARE a public.mcp_accesos; perfil jsonb; emitido timestamptz; secreto text; nombres text[];
@@ -114,17 +131,24 @@ BEGIN
      AND k.vence>clock_timestamp() AND k.perfil=mcp_privado.actual(k)),'[]'));
  END IF;
  perfil:=public._mcp_perfil(org_id,actor);
- IF accion IS DISTINCT FROM 'configurar_lecturas' OR perfil->>'rol' NOT IN ('admin','admin_org') THEN
+ IF accion NOT IN ('configurar_lecturas','lectores_autorizables') OR perfil->>'rol' NOT IN ('admin','admin_org') THEN
    RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501';
+ END IF;
+ IF accion='lectores_autorizables' THEN
+   RETURN jsonb_build_object('accesos',coalesce((SELECT jsonb_agg(opcion ORDER BY opcion->>'nombre',opcion->>'id')
+    FROM (SELECT mcp_privado.opciones(k) opcion FROM public.mcp_accesos k WHERE k.org=org_id
+      AND k.revocado IS NULL AND k.vence>clock_timestamp()) t WHERE opcion IS NOT NULL),'[]'::jsonb));
  END IF;
  SELECT * INTO a FROM public.mcp_accesos k WHERE k.id=(datos->>'id')::uuid AND k.org=org_id
    AND k.revocado IS NULL AND k.vence>clock_timestamp() FOR NO KEY UPDATE;
  IF NOT FOUND OR a.perfil IS DISTINCT FROM mcp_privado.actual(a)
  THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
- IF jsonb_typeof(datos->'lecturas') IS DISTINCT FROM 'array' OR datos-'id'-'lecturas'<>'{}'
+ IF NOT (datos ? 'revision') OR datos->>'revision' IS DISTINCT FROM (mcp_privado.contexto(a)->>'revisionLecturas')
+ THEN RAISE EXCEPTION 'MCP_VERSION'; END IF;
+ IF jsonb_typeof(datos->'lecturas') IS DISTINCT FROM 'array' OR datos-'id'-'lecturas'-'revision'<>'{}'
     OR octet_length(datos::text)>2048 THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
  nombres:=ARRAY(SELECT DISTINCT n FROM jsonb_array_elements_text(datos->'lecturas') n ORDER BY n);
- IF cardinality(nombres)<>jsonb_array_length(datos->'lecturas') OR
+ IF (cardinality(nombres)>0 AND mcp_privado.activa(a) IS NOT TRUE) OR cardinality(nombres)<>jsonb_array_length(datos->'lecturas') OR
     EXISTS(SELECT FROM unnest(nombres) n WHERE mcp_privado.puede(a,n) IS NOT TRUE)
  THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
  INSERT INTO mcp_privado.permisos(acceso,nombres,autorizado_por) VALUES(a.id,nombres,actor)
@@ -167,7 +191,7 @@ BEGIN
  def:=pg_get_functiondef('public.mcp_erp(uuid,text,jsonb)'::regprocedure);
  previo:='perfil:=public._mcp_perfil(p_org,actor);';
  IF cardinality(string_to_array(def,previo))<>2 THEN RAISE EXCEPTION 'MCP_ERP_DRIFT'; END IF;
- EXECUTE replace(def,previo,$nuevo$IF p_accion IN ('crear_lector','mis_lecturas','configurar_lecturas') THEN
+ EXECUTE replace(def,previo,$nuevo$IF p_accion IN ('crear_lector','mis_lecturas','configurar_lecturas','lectores_autorizables') THEN
    RETURN mcp_privado.configurar(p_org,actor,p_accion,p_datos);
  END IF;
  $nuevo$||previo);

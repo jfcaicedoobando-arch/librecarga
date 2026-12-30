@@ -1,3 +1,4 @@
+import { cotejarCuenta, verificarPermiso } from "./navegador.mjs";
 import assert from "node:assert/strict";
 import catalogo from "../../../supabase/functions/mcp-librecarga/catalogo.fixture.json" with { type: "json" };
 import { conexion, seleccion } from "./cliente.mjs";
@@ -37,9 +38,10 @@ export async function comunes(ctx) {
     await modular.habilitar([]);
     assert.deepEqual(await nombres(modular), []);
     await modular.leer(cuentas, {}, { rpc: -32602 });
-    await modular.habilitar([cuentas]);
+    const captura = await verificarPermiso(ctx, modular);
+    assert.deepEqual(await nombres(modular), [cuentas]);
     await restringido.revocar();
-    return { permitida: "A", denegadas: ["B", "operador"], bajaInmediata: true };
+    return { captura, permitida: "A", denegadas: ["B", "operador"], bajaInmediata: true };
   });
   await caso("B03", async () => {
     const t = await modular.listar();
@@ -84,7 +86,12 @@ export async function comunes(ctx) {
     assert.deepEqual(a, esperado);
     assert(!JSON.stringify(a).includes(cuentaB));
     await modular.leer(cuentas, { org: ctx.otra.org }, { rpc: -32602 });
-    return a;
+    const b = await segunda.leer(cuentas);
+    const capturas = [
+      await cotejarCuenta(ctx, ctx.admin, a.cuentas[0], "1234560252", 1280),
+      await cotejarCuenta(ctx, ctx.otra, b.cuentas[0], "1234560141", 360),
+    ];
+    return { ...a, capturas };
   });
   await caso("B08", async () => {
     const c = await conexion(ctx, ctx.admin, "lectura");
