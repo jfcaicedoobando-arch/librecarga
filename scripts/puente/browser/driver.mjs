@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import { login } from "../local-fixtures.mjs";
 import { checkNetwork, serve, startRoles, url } from "./apps.mjs";
 
-export async function runLocal(test) {
+export async function runLocal(test, observer = null) {
   checkNetwork();
   const stops = [];
   let browser;
@@ -33,9 +33,19 @@ export async function runLocal(test) {
           }],
         },
       });
-      await ctx.route("**/*", (r) => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
-      await ctx.routeWebSocket("**/*", (socket) => socket.close());
+      await ctx.route("**/*", (r) => {
+        const target = new URL(r.request().url());
+        if (target.origin === origin) return r.continue();
+        observer?.blocked(target.origin);
+        return r.abort();
+      });
+      await ctx.routeWebSocket("**/*", (socket) => {
+        const target = new URL(socket.url());
+        if (target.host !== new URL(origin).host) observer?.blocked(target.origin);
+        return socket.close();
+      });
       const page = await ctx.newPage();
+      if (observer) page.on("download", () => observer.download());
       const errors = [], api = [], issues = [];
       page.setDefaultTimeout(18000);
       if (key === "lp") {

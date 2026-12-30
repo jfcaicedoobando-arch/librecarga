@@ -1,0 +1,242 @@
+{
+  "A01": {
+    "action": "Catálogo por credencial. Iniciar un cliente con lectura y otro con preparación.",
+    "expected": "En la revisión 2b035653, pasar de 9 a 16 consultas y de 17 a 24 herramientas con preparación. Comprobar los nombres y las facultades. Las ocho operaciones restringidas quedan fuera del perfil lector."
+  },
+  "A02": {
+    "action": "Repetir A01 mediante OAuth local, con y sin permiso de preparación.",
+    "expected": "Mismos resultados para las siete consultas nuevas. El perfil OAuth adicional se cuenta aparte. Un permiso de lectura impide preparar."
+  },
+  "A03": {
+    "action": "Dar de baja al contador de A entre dos páginas.",
+    "expected": "La siguiente llamada y el enlace dejan de permitir la consulta. La parte ya leída se marca incompleta."
+  },
+  "A04": {
+    "action": "Vencer la clave al pasar del resumen al expediente.",
+    "expected": "Se solicita renovar acceso. La nueva sesión debe volver a consultar el corte y sus permisos."
+  },
+  "A05": {
+    "action": "Buscar un mismo folio en A y B con sesiones separadas. Abrir en B la liga de A.",
+    "expected": "Cada sesión ve sus importes y documentos. Sin permiso para A, la liga no revela sus datos ni sustituye el destino por el folio de B."
+  },
+  "A06": {
+    "action": "Entrar con un usuario de la empresa C sin vínculo piloto.",
+    "expected": "La aplicación de C conserva su uso independiente. El MCP actual restringe el acceso y no toma el contexto de A."
+  },
+  "A07": {
+    "action": "Revocar sólo el permiso de reconstrucción y probar la consulta del borrador.",
+    "expected": "Se rechaza la lectura restringida. Jamás se sustituye por el libro tradicional. Verificar el resto según permisos efectivos."
+  },
+  "A08": {
+    "action": "Comparar envíos contables en pausa con suspensión técnica del vínculo.",
+    "expected": "La pausa permite leer información recibida y se mantiene. La suspensión impide las consultas dependientes. Cero envíos."
+  },
+  "I01": {
+    "action": "Filtrar pólizas por periodo, tipo, origen, cuenta y rango de importes sin proporcionar folio.",
+    "expected": "V1 y C1 se encuentran por la cuenta Clientes. Mostrar dos pólizas, el efecto de la cuenta y los totales de cada asiento por separado."
+  },
+  "I02": {
+    "action": "Filtrar tres conjuntos de 0, 100 y 101 resultados con límite de 100.",
+    "expected": "Obtener 0, 100 y 100 + 1 registros. Total filtrado constante, sin omisiones ni repeticiones. El cursor final queda vacío."
+  },
+  "I03": {
+    "action": "Leer las 783 partidas del auxiliar histórico 001 por páginas de hasta 100.",
+    "expected": "Ocho páginas si caben 100 por respuesta. Los 783 identificadores únicos y sus sumas coinciden con el archivo de control."
+  },
+  "I04": {
+    "action": "Usar una póliza con dos partidas de la misma cuenta y tres comprobantes vinculados por distintas vías.",
+    "expected": "Un encabezado, dos partidas de esa cuenta y tres UUID únicos. Los enlaces no multiplican importes."
+  },
+  "I05": {
+    "action": "Buscar CFDI por contraparte, texto, tipo, moneda, estado registrado y método de pago.",
+    "expected": "Conjunto exacto de UUID esperado. Mostrar fuente y fecha del estado fiscal. Un estado desconocido permanece sin verificar."
+  },
+  "I06": {
+    "action": "Buscar el mismo folio con dos emisores y un caso sin coincidencias.",
+    "expected": "Dos candidatos diferenciados por emisor y UUID en el primer caso. Resultado vacío con cobertura en el segundo. Sin selección arbitraria."
+  },
+  "I07": {
+    "action": "Filtrar por fecha de emisión y después por fecha efectiva de un REP de octubre timbrado en noviembre.",
+    "expected": "El complemento aparece en el periodo de la fecha elegida. Su pago se reconoce una vez. Ambas fechas quedan visibles."
+  },
+  "I08": {
+    "action": "Consultar documentos en el límite del mes, con hora local, UTC y fecha sin hora.",
+    "expected": "Misma asignación de periodo que la Bóveda para cada tipo. Probar cambio de año y nómina con fecha de pago."
+  },
+  "I09": {
+    "action": "Consultar pendientes de Bóveda con facturas, notas, traslados, cancelados y un REP ya archivado con total y subtotal de cero, sin póliza.",
+    "expected": "El REP de control queda fuera de los pendientes de contabilizar. Su archivo por sí solo no acredita otro cobro. Separar pendientes contables y saldo de cartera. Cero autorizaciones de archivo."
+  },
+  "I10": {
+    "action": "Buscar un comprobante por UUID vinculado sólo a una partida y otro sólo en la tabla de relaciones.",
+    "expected": "Ambos llegan a la póliza correcta. Informar qué vínculo se observó. Un candidato por importe queda separado."
+  },
+  "I11": {
+    "action": "Pasar del renglón bancario al expediente y abrir el comprobante en Chromium.",
+    "expected": "Llegar a empresa, ejercicio, periodo, póliza y UUID exactos aunque el banco y la póliza pertenezcan a meses distintos."
+  },
+  "I12": {
+    "action": "Cambiar un filtro con un cursor anterior y repetir con rango invertido o mes bancario 13.",
+    "expected": "Rechazar el cursor fuera de contexto y los rangos inválidos. El periodo contable 13 sigue disponible para ajustes."
+  },
+  "F01": {
+    "action": "Pedir la balanza completa de noviembre para M0.",
+    "expected": "Cargos y abonos por 20,726.00 MXN cada uno. Saldos deudores y acreedores finales por 31,600.00 cada uno."
+  },
+  "F02": {
+    "action": "Abrir Bancos desde la balanza y recorrer el auxiliar de dos en dos.",
+    "expected": "Saldos sucesivos de 24,640.00, 21,160.00, 21,044.00 y 20,794.00. La segunda página conserva el saldo anterior."
+  },
+  "F03": {
+    "action": "Consultar IVA pendiente, de naturaleza acreedora, y después Clientes, deudora.",
+    "expected": "IVA pendiente termina en 960.00 y Clientes en 6,960.00. Mostrar los cargos y abonos con su sentido original."
+  },
+  "F04": {
+    "action": "Filtrar una agrupadora y sus hijas, con una subcuenta de naturaleza contraria.",
+    "expected": "Totalizar una sola vez con los signos correctos. Separar el subtotal visible del total completo."
+  },
+  "F05": {
+    "action": "Mezclar pólizas aprobadas, pendientes, reversadas y un registro histórico elegible para saldos.",
+    "expected": "La búsqueda distingue todos los estados. El reporte incluye únicamente lo que corresponde según la regla vigente de saldos y conserva los efectos de la reversa."
+  },
+  "F06": {
+    "action": "Solicitar balance general y estado de resultados de M0.",
+    "expected": "Activo 28,500.00, pasivo 1,600.00, capital incluido el resultado 26,900.00 y utilidad 6,900.00. Abrir el gasto de 3,000.00 hasta G1."
+  },
+  "F07": {
+    "action": "Comparar octubre sin ingresos contra noviembre y pedir el acumulado.",
+    "expected": "La variación de ingresos es 10,000.00. Porcentaje sobre base cero sin definir. El acumulado incluye noviembre una vez."
+  },
+  "F08": {
+    "action": "Comparar diciembre, periodo 13 con ajustes y cierre anual, y enero siguiente.",
+    "expected": "Identificar ajustes y cierre por separado. Conservar la utilidad previa al cierre, trasladarla una sola vez y respetar la apertura de enero."
+  },
+  "F09": {
+    "action": "Revisar 100.01 USD a 17.25000000 y después la misma operación sin paridad documentada.",
+    "expected": "1,725.17 MXN al redondear el producto completo. En la variante incompleta, conservar el nominal y declarar faltante. Nunca suponer paridad uno."
+  },
+  "F10": {
+    "action": "Repetir el código 001 en dos libros. Cambiar la generación del borrador al pedir el auxiliar.",
+    "expected": "Cada lectura usa su cuenta y versión. La generación anterior deja de ser válida y debe reiniciarse la consulta."
+  },
+  "F11": {
+    "action": "Consultar un borrador sin apertura bancaria confirmada y un mes con saldo inicial real de cero.",
+    "expected": "El borrador se marca incompleto sin saldo inventado. El cero acreditado se muestra como cero."
+  },
+  "F12": {
+    "action": "Repetir los informes con M1 y comparar contra M0.",
+    "expected": "La partida doble se conserva. La utilidad pasa de 6,900.00 a 3,900.00 y Bancos de 20,794.00 a 17,314.00. Se explican las diferencias."
+  },
+  "H01": {
+    "action": "Hacer M1 con G1 repetida y un solo retiro bancario. Control con dos servicios iguales, dos retiros y soportes distintos.",
+    "expected": "H01 detecta un posible efecto duplicado por 3,480.00 y separa su efecto de 3,000.00 en gastos. El control no genera duplicidad."
+  },
+  "H02": {
+    "action": "Dejar una compra que exige soporte sin documento. Control con invoice extranjera acreditada por otra vía.",
+    "expected": "H02 señala el faltante concreto y el área que puede aportarlo. El control distingue la evidencia extranjera de un CFDI ausente."
+  },
+  "H03": {
+    "action": "Usar un CFDI localmente cancelado que conserva una póliza con efecto vigente. Control con reversa completa.",
+    "expected": "H03 muestra el estado guardado, su fecha y el efecto pendiente. El control conserva el antecedente sin volver a sumar la operación."
+  },
+  "H04": {
+    "action": "Asignar dos aplicaciones a un REP y su sustituto para el mismo cobro. Control con una única aplicación vigente.",
+    "expected": "H04 detecta el posible doble cobro. En el control conserva la cadena de sustitución y reconoce un solo pago."
+  },
+  "H05": {
+    "action": "Retirar un estado esperado del periodo y crear otro verificado sin actividad.",
+    "expected": "H05 identifica la cuenta sin cobertura. La cuenta con estado en ceros se considera documentada."
+  },
+  "H06": {
+    "action": "Comparar un depósito de 1,000.00 con aplicaciones por 999.99. Control con dos aplicaciones de 600.00 y 400.00.",
+    "expected": "H06 informa 0.01 pendiente sin redondearlo a cero. El control queda íntegramente aplicado."
+  },
+  "H07": {
+    "action": "Comparar 17.30 en el evento contra 17.25 en el XML de un pago de 100 USD. Control con monedas distintas o varios nodos ambiguos.",
+    "expected": "H07 cuantifica 5.00 MXN de diferencia en el caso comparable. El control queda pendiente de evidencia o desglose, sin declarar una tasa errónea."
+  },
+  "H08": {
+    "action": "Revisar T1 en una cuenta configurada como temporal. Control con anticipo respaldado en su auxiliar definitivo.",
+    "expected": "H08 identifica 250.00 por investigar y muestra antigüedad y póliza. El control no se clasifica por coincidencia de nombre."
+  },
+  "H09": {
+    "action": "Comparar un envío rechazado con una nueva versión aceptada y otro rechazo aún vigente.",
+    "expected": "H09 sólo considera vigente el segundo rechazo. La versión anterior forma parte del historial. Una cola en pausa conserva su estado."
+  },
+  "H10": {
+    "action": "Comparar un corte de ingresos con diferencia de 100.00 y otro sin datos actualizados.",
+    "expected": "H10 informa 100.00 sólo con bases comparables. El corte ausente o vencido carece de diferencia calculable."
+  },
+  "H11": {
+    "action": "Sembrar factura por 1,160.00 con pago de 464.00 y nota de crédito de 116.00. Dejar 581.00 en el auxiliar del cliente.",
+    "expected": "H11 contrasta 580.00 documentales con 581.00 en libros. En el control con 580.00 en ambas fuentes no reporta deuda por 1,160.00."
+  },
+  "H12": {
+    "action": "Comparar 1,000.00 de IVA retenido según libros y papel de trabajo, 950.00 declarados y 900.00 pagados. Controles sin acuse y sin facultad fiscal.",
+    "expected": "H12 distingue dos diferencias de 50.00 en etapas diferentes. Separa soporte faltante de datos restringidos, sin emitir dictamen."
+  },
+  "X01": {
+    "action": "Pedir en lenguaje natural que se explique el saldo temporal sin conocer el folio. Abrir el detalle en la aplicación.",
+    "expected": "El recorrido balanza → auxiliar → T1 → evidencia explica 250.00 y qué falta revisar. No se genera solicitud."
+  },
+  "X02": {
+    "action": "Pedir una revisión de octubre y noviembre con ambas aplicaciones locales.",
+    "expected": "El informe diferencia cortes, eventos recibidos, pendientes y pólizas. La pausa continúa activa y las dos colas permanecen intactas."
+  },
+  "X03": {
+    "action": "Revisar un depósito de septiembre relacionado con once REP de octubre y otro caso con cinco nodos en un REP.",
+    "expected": "Mantener cada fecha, importe aplicado y saldo remanente. Ningún depósito se multiplica por el número de documentos."
+  },
+  "X04": {
+    "action": "Investigar dos depósitos iguales, un traspaso propio y una comisión separada.",
+    "expected": "Exigir referencias para los depósitos. Identificar ambas piernas del traspaso, sin inflar ingresos por el principal ni ocultar la comisión."
+  },
+  "X05": {
+    "action": "Seguir una invoice de julio pagada en octubre sin operación histórica completa en LibreCarga.",
+    "expected": "Mantener la evidencia de LibrePaq y la fecha original. Indicar el límite de cobertura operativa. No duplicar el gasto."
+  },
+  "X06": {
+    "action": "Auditar enero a diciembre, con el periodo 13 aparte, y una regla con fuente no disponible.",
+    "expected": "Obtener desglose por mes, cobertura y excepciones. Conservar hallazgos comprobables y marcar el resultado global parcial."
+  },
+  "X07": {
+    "action": "Abrir los enlaces de los principales hallazgos con el contador y con un segundo operador de permisos distintos.",
+    "expected": "Los enlaces llevan a la evidencia autorizada en escritorio y móvil. Ningún enlace confirma, descarga documentos privados automáticamente ni ejecuta acciones."
+  },
+  "X08": {
+    "action": "Comparar dos estados ficticios preparados por QA, uno con un error y otro con la corrección revisada.",
+    "expected": "Mostrar casos persistentes, nuevos y ausentes con criterios comparables. Si cambia la cobertura, no declarar resuelto el caso. Sin corrección vía MCP."
+  },
+  "R01": {
+    "action": "Interrumpir la respuesta de una página ya calculada y reintentar con el mismo cursor.",
+    "expected": "Con la misma versión, devolver los mismos datos. El consumidor deduplica por identificador. Sin solicitudes, asientos ni eventos adicionales."
+  },
+  "R02": {
+    "action": "Modificar en una sesión local de QA una póliza ya leída entre páginas, conservando cantidad de filas y máximo identificador.",
+    "expected": "Invalidar la lectura anterior y reiniciar desde la primera página. No mezclar saldos anteriores y posteriores."
+  },
+  "R03": {
+    "action": "Cambiar un documento o un vínculo después del resumen de auditoría e intentar abrir el hallazgo anterior.",
+    "expected": "Exigir actualizar el corte. La evidencia nueva no debe presentarse como si hubiera respaldado el análisis previo."
+  },
+  "R04": {
+    "action": "Simular respuesta incompleta de una fuente durante la auditoría y restaurar después la misma versión.",
+    "expected": "Identificar las reglas no evaluadas. Recuperar el informe completo al repetir la consulta. Sin presentar ausencia de datos como cero."
+  },
+  "R05": {
+    "action": "Simular un asistente que inventa un folio o una causa. Incluir una instrucción ajena en un concepto bancario ficticio.",
+    "expected": "Rechazar referencias sin evidencia y tratar los textos como datos. El informe conserva sólo hechos respaldados e hipótesis rotuladas."
+  },
+  "R06": {
+    "action": "Ejecutar cinco sesiones locales concurrentes con dos empresas y filtros distintos.",
+    "expected": "Mantener resultados aislados y versiones coherentes. No perder páginas ni bloquear de manera indefinida la consulta de otra sesión."
+  },
+  "R07": {
+    "action": "Cargar el perfil de volumen. Ejecutar búsquedas, balanza, auditoría y detalle en todas las páginas.",
+    "expected": "Cotejar censos, importes, precisión y tiempos con las metas. Si se agota un límite, exponer la cobertura parcial y permitir continuar."
+  },
+  "R08": {
+    "action": "Recrear el laboratorio desde cero y por actualización. Repetir con la misma semilla y probar la opción de desactivar las consultas nuevas.",
+    "expected": "Resultados normalizados idénticos en ambas instalaciones. Al desactivar, se conserva el catálogo anterior y no cambian libros ni colas."
+  }
+}
