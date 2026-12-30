@@ -41821,7 +41821,10 @@ BEGIN
  IF NOT FOUND OR a.perfil IS DISTINCT FROM mcp_privado.actual(a)
  THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
  IF p_accion='contexto' THEN
-   RETURN jsonb_build_object('preparar',a.preparar)||mcp_privado.contexto(a);
+   res:=mcp_privado.contexto(a);
+   -- Un perfil financiero sin lecturas extra conserva el contrato histórico, también en OAuth.
+   IF res->'modular'='false' AND res->'lecturas'='[]' THEN res:='{}'; END IF;
+   RETURN jsonb_build_object('preparar',a.preparar)||res;
  END IF;
  IF a.perfil->'modular'='true' AND p_accion IS DISTINCT FROM 'lectura' THEN
    RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501';
