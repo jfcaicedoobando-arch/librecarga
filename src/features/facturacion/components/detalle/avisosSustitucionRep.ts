@@ -5,7 +5,7 @@ import type { AccionSustitucion, VistaRep } from "../../services/sustitucionRep"
 import { formatCurrency } from "@/lib/formatters";
 import { tituloTimbrado } from "../../utils/uuidCorto";
 import { nombreRep } from "./nombreRep";
-import { conflictoSat, incidenciaCancelacion, seguimientoCancelacion } from "./presentacionSustitucionRep";
+import { cancelacionVinculada, conflictoSat, incidenciaCancelacion, seguimientoCancelacion } from "./presentacionSustitucionRep";
 
 const mensajes = {
   preparada: {
@@ -52,6 +52,9 @@ export function instruccionRep(vista: VistaRep) {
   }
   if (vista.fase === "cancelando" && vista.vigenciaSat?.estado === "Cancelado") {
     return "Falta verificar y archivar el acuse. " + seguimientoCancelacion;
+  }
+  if (cancelacionVinculada(vista)) {
+    return "El SAT puede mostrar «No cancelable» tras vincular el sustituto con la clave 04. Verifica ambos UUID para solicitar la cancelación con motivo 01.";
   }
   if (["preparada", "emitido", "coincide", "bloqueada"].includes(vista.fase) && conflictoSat(vista)) {
     return "Sustitución detenida. Revisa con Contabilidad el estado del REP original ante el SAT.";

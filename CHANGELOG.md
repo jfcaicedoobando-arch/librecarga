@@ -2,10 +2,14 @@
 
 ## Sin publicar
 
-## [13.824.164] - 2026-12-29
+## [13.824.165] - 2026-12-29
 
 - **Embarques.** Los expedientes consolidados se enlazan entre sí. El origen cancelado por duplicidad queda en el historial y se excluye de las estadísticas operativas y la rentabilidad por embarque.
 - **Tesorería y MCP.** Puedes comparar el pago, la compra y los documentos de dos expedientes cerrados. Una sola propuesta reúne la corrección completa. Solo un administrador de la empresa puede aprobarla en LibreCarga tras revisar el soporte, los importes y el destino.
+
+## [13.824.164] - 2026-12-29
+
+- **Facturación y MCP.** Si el SAT muestra «No cancelable» tras vincular un REP sustituto verificado, puedes solicitar la cancelación del original con motivo 01. LibreCarga vuelve a comprobar la vigencia de ambos comprobantes antes de enviar la solicitud y mantiene por separado las dos autorizaciones.
 
 ## [13.824.163] - 2026-12-29
 

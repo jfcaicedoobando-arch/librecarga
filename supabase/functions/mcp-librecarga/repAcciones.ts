@@ -1,7 +1,7 @@
 import { z } from "npm:zod@4.6.7";
 import { baseRep, revisionDeVista } from "./rep.ts";
 import type { Invoke } from "./handler.ts";
-import { originalCancelable, type VigenciaRep } from "../_shared/vigenciaRep.ts";
+import { noCancelableSinTramite, originalCancelable, type VigenciaRep } from "../_shared/vigenciaRep.ts";
 
 const propia = { ...baseRep, solicitud: z.uuid().toLowerCase().describe("Solicitud propia de lc_preparar_sustitucion_rep. Consérvala para todo el trámite.") };
 const revision = z.string().regex(/^[a-f0-9]{64}$/).describe("Revisión exacta de la propuesta que revisó la persona.");
@@ -48,6 +48,7 @@ export type CanalRep = {
 type Resultado = {
   error?: string;
   vigenciaSat?: VigenciaRep;
+  cancelacionPorSustitucion?: boolean;
   pendiente?: string;
   comparacion?: Datos;
 };
@@ -62,7 +63,13 @@ export async function habilitadoRep(canal: CanalRep, digest: string) {
 
 const fallo = (error = "MCP_REP_VERSION") => ({ data: null, error });
 const misma = (valor: unknown, uuid: string) => typeof valor === "string" && valor.toLowerCase() === uuid;
-function orientar(e: Datos, { vigenciaSat: sat, pendiente, comparacion }: Resultado) {
+
+function listoParaMotivo01(e: Datos, sat: VigenciaRep) {
+  return etapa("cancelar", e) && !!e.sustituto && !e.solicitado && typeof e.original === "string" &&
+    noCancelableSinTramite(sat, e.original);
+}
+
+function orientar(e: Datos, { vigenciaSat: sat, pendiente, comparacion, cancelacionPorSustitucion }: Resultado) {
   const salida = { ...e, ...(sat && { vigenciaSat: sat }), ...(comparacion && { comparacion }) };
   if (e.fase === "emitiendo" && pendiente) return { ...salida, pendiente };
   if (!sat || sat.estado === "Pruebas") return salida;
@@ -73,6 +80,10 @@ function orientar(e: Datos, { vigenciaSat: sat, pendiente, comparacion }: Result
     }
     if (sat.estado === "Cancelado") return { ...salida, siguientePaso:
       "El SAT registra el original cancelado. Falta verificar y guardar el acuse. Seguimiento automático cada 30 minutos." };
+  }
+  if (cancelacionPorSustitucion && listoParaMotivo01(e, sat)) {
+    return { ...salida, cancelacionPorSustitucion: true, requiereRevisionHumana: true,
+      siguientePaso: "El SAT puede indicar «No cancelable» al vincular el sustituto. Muestra ambos UUID y pide la segunda autorización para cancelar el original con motivo 01 mediante lc_cancelar_original_rep." };
   }
   if (["sin_intento", "emitido"].includes(String(e.fase)) && !originalCancelable(sat)) {
     return detener("No autorices otra operación. Verifica la situación del original con el SAT y Contabilidad.");

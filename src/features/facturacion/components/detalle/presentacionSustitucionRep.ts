@@ -1,3 +1,4 @@
+import { esUuid } from "@/lib/esUuid";
 import type { EstadoRepAbierto } from "../../services/estadosRep";
 import type { VistaRep } from "../../services/sustitucionRep";
 import { foliosRep, nombreRep } from "./nombreRep";
@@ -46,7 +47,17 @@ export function encabezado({ error, vista }: Estado, folio: string, seguimiento?
   return { titulo, descripcion, nuevo };
 }
 
+// Sólo el servidor acredita el XML con relación 04. La señal vale para esta consulta y este par de UUID.
+export function cancelacionVinculada(vista: VistaRep) {
+  const sat = vista.vigenciaSat;
+  return vista.cancelacionPorSustitucion === true && vista.fase === "emitido" &&
+    sat?.estado === "Vigente" && sat.cancelabilidad === "No cancelable" && sat.estatusCancelacion === null &&
+    !!sat.consultadoEl && sat.original.toUpperCase() === vista.original && vista.fiscal?.conciliado !== false &&
+    esUuid(vista.original) && esUuid(vista.sustituto) && vista.sustituto?.toUpperCase() !== vista.original;
+}
+
 export function conflictoSat(vista?: VistaRep) {
+  if (vista?.cancelacionPorSustitucion === true) return !cancelacionVinculada(vista);
   const sat = vista?.vigenciaSat;
   return sat?.estado === "Cancelado" || sat?.estado === "No encontrado" ||
     sat?.cancelabilidad === "No cancelable" || sat?.estatusCancelacion === "En proceso";

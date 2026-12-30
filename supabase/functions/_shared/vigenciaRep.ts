@@ -24,6 +24,12 @@ export function originalCancelable(sat: VigenciaRep) {
     (sat.cancelabilidad === "Cancelable con aceptación" || sat.cancelabilidad === "Cancelable sin aceptación");
 }
 
+// Este estado por sí solo no acredita una relación 04 ni autoriza una cancelación.
+export function noCancelableSinTramite(sat: VigenciaRep, original: string) {
+  return sat.estado === "Vigente" && sat.original.toUpperCase() === original.toUpperCase() &&
+    !!sat.consultadoEl && sat.cancelabilidad === "No cancelable" && sat.estatusCancelacion === null;
+}
+
 export function vigenciaNoVerificable(original: string): VigenciaRep {
   return { original, fuente: "SAT", estado: "No verificable", cancelabilidad: null,
     estatusCancelacion: null, consultadoEl: null };

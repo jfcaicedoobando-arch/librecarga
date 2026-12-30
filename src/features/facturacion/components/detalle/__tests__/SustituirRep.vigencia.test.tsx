@@ -57,6 +57,30 @@ it.each([
   expect(invoke).toHaveBeenCalledOnce();
 });
 
+it("con vínculo 04 confirmado sólo ofrece el segundo permiso y envía el UUID exacto una vez", async () => {
+  const nuevo = sustituto.toLowerCase();
+  const emitido = { ...vista, fase: "emitido", sustituto: nuevo, cancelacionPorSustitucion: true,
+    vigenciaSat: { ...sat, cancelabilidad: "No cancelable" } };
+  invoke.mockResolvedValueOnce({ data: emitido })
+    .mockResolvedValueOnce({ data: { ...vista, fase: "cancelando", sustituto: nuevo, vigenciaSat: undefined } });
+  abrir("propuesta");
+  expect(await screen.findByText("No cancelable")).toBeVisible();
+  expect(screen.getByText(/puede mostrar .*clave 04.*motivo 01/)).toBeVisible();
+  expect(screen.queryByText("Timbrar sustituto")).toBeNull();
+  const enviar = screen.getByRole("button", { name: "Solicitar cancelación del original" });
+  expect(enviar).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: /Verifiqué ambos UUID/ }));
+  expect(enviar).toBeEnabled();
+  fireEvent.click(enviar);
+  expect(await screen.findByText(/cada 30 minutos/)).toBeVisible();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(invoke.mock.calls.map(([, r]) => r.body)).toEqual([
+    { pago_id: "cobro", original, propuestaMcp: "propuesta", sustitucion: "vista" },
+    { pago_id: "cobro", original, propuestaMcp: "propuesta", sustitucion: "cancelar", confirmar: true,
+      revision: vista.revision, sustituto: nuevo },
+  ]);
+});
+
 it("una cancelación en proceso impide una segunda solicitud aunque el sustituto ya tenga UUID", async () => {
   invoke.mockResolvedValueOnce({ data: { ...vista, fase: "emitido", sustituto, vigenciaSat: { ...sat, estatusCancelacion: "En proceso" } } });
   abrir();

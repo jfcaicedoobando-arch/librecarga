@@ -34,7 +34,7 @@ export function canalFiscal(db: SupabaseClient, perfil?: string): CanalRep {
       const { vigenciaSat, pendiente, fecha, recibido, moneda, fiscal } = resultado;
       const comparacion = { fecha, recibido, moneda, tipoCambio: fiscal?.tipoCambio, fuente: fiscal?.fuente,
         totalMxn: fiscal?.totalMxn, iva: fiscal?.iva, ivaMxn: fiscal?.ivaMxn };
-      return { vigenciaSat, pendiente, comparacion };
+      return { vigenciaSat, pendiente, comparacion, cancelacionPorSustitucion: resultado.cancelacionPorSustitucion === true };
     },
   };
 }
