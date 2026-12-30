@@ -1940,6 +1940,13 @@
       "when": 1798595336826,
       "tag": "0276_ag19_depositos",
       "breakpoints": true
+    },
+    {
+      "idx": 277,
+      "version": "7",
+      "when": 1798597760337,
+      "tag": "0277_comprobacion_aplicacion_0276",
+      "breakpoints": true
     }
   ]
 }

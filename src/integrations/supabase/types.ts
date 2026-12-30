@@ -48,6 +48,166 @@ export type Database = {
         }
         Relationships: []
       }
+      ag19_depositos: {
+        Row: {
+          acceso: string | null
+          acuse: Json | null
+          autor: string
+          aviso: string | null
+          clave: string
+          confirmado: string | null
+          creado: string
+          cuenta: string
+          id: string
+          linea: string
+          organization_id: string
+          originales: NonNullable<Json>
+          pedido: NonNullable<Json>
+          resumen: NonNullable<Json>
+          revision_fiscal: string | null
+          vence: string
+          _ag19_presentar: Json | null
+        }
+        ComputedFields: "_ag19_presentar"
+        Insert: {
+          acceso?: string | null
+          acuse?: Json | null
+          autor: string
+          aviso?: string | null
+          clave: string
+          confirmado?: string | null
+          creado?: string
+          cuenta: string
+          id?: string
+          linea: string
+          organization_id: string
+          originales: NonNullable<Json>
+          pedido: NonNullable<Json>
+          resumen: NonNullable<Json>
+          revision_fiscal?: string | null
+          vence?: string
+        }
+        Update: {
+          acceso?: string | null
+          acuse?: Json | null
+          autor?: string
+          aviso?: string | null
+          clave?: string
+          confirmado?: string | null
+          creado?: string
+          cuenta?: string
+          id?: string
+          linea?: string
+          organization_id?: string
+          originales?: NonNullable<Json>
+          pedido?: NonNullable<Json>
+          resumen?: NonNullable<Json>
+          revision_fiscal?: string | null
+          vence?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ag19_depositos_acceso_fkey"
+            columns: ["acceso"]
+            isOneToOne: false
+            referencedRelation: "mcp_accesos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ag19_depositos_cuenta_fkey"
+            columns: ["cuenta"]
+            isOneToOne: false
+            referencedRelation: "cuentas_bancarias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ag19_depositos_linea_fkey"
+            columns: ["linea"]
+            isOneToOne: false
+            referencedRelation: "banco_evidencias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ag19_depositos_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ag19_facturas: {
+        Row: {
+          autor: string
+          cliente_id: string
+          creado: string
+          documento_id: string
+          factura_id: string | null
+          folio: string
+          id: string
+          motivo: string
+          organization_id: string
+          resumen: NonNullable<Json>
+          uuid_cfdi: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          cliente_id: string
+          creado?: string
+          documento_id: string
+          factura_id?: string | null
+          folio: string
+          id?: string
+          motivo: string
+          organization_id: string
+          resumen: NonNullable<Json>
+          uuid_cfdi: string
+        }
+        Update: {
+          autor?: string
+          cliente_id?: string
+          creado?: string
+          documento_id?: string
+          factura_id?: string | null
+          folio?: string
+          id?: string
+          motivo?: string
+          organization_id?: string
+          resumen?: NonNullable<Json>
+          uuid_cfdi?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ag19_facturas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ag19_facturas_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: true
+            referencedRelation: "cliente_documentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ag19_facturas_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: true
+            referencedRelation: "facturas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ag19_facturas_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agente_users: {
         Row: {
           agente_id: string
@@ -8820,13 +8980,14 @@ export type Database = {
           uuid_fiscal: string | null
           uuid_verificado: boolean
           uuid_verificado_fecha: string | null
+          _ag19_ajuste: string | null
           _isr_proyectar_retenciones_rep: {
             pago_id: string
             ret_isr: number
             ret_iva: number
           } | null
         }
-        ComputedFields: "_isr_proyectar_retenciones_rep"
+        ComputedFields: "_ag19_ajuste" | "_isr_proyectar_retenciones_rep"
         Insert: {
           acuse_cancelacion_fecha?: string | null
           acuse_cancelacion_status?: string | null
@@ -13821,6 +13982,97 @@ export type Database = {
         Returns: Json
       }
       _ag18_vista: { Args: { d: Json; org_id: string }; Returns: Json }
+      _ag19_acceso: {
+        Args: { actor: string; empresa: string }
+        Returns: undefined
+      }
+      _ag19_ajuste: {
+        Args: {
+          f: Omit<
+            Database["public"]["Tables"]["facturas"]["Row"],
+            Database["public"]["Tables"]["facturas"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      _ag19_confirmar: {
+        Args: {
+          datos: Json
+          s: Omit<
+            Database["public"]["Tables"]["ag19_depositos"]["Row"],
+            Database["public"]["Tables"]["ag19_depositos"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _ag19_consultar_facturas: {
+        Args: { p_cliente: string; p_org: string }
+        Returns: Json
+      }
+      _ag19_encabezado: { Args: { p_xml: string }; Returns: Json }
+      _ag19_factura: {
+        Args: {
+          p_cliente: string
+          p_documento: string
+          p_org: string
+          p_xml: string
+        }
+        Returns: Json
+      }
+      _ag19_fuentes: {
+        Args: { actor: string; datos: Json; empresa: string }
+        Returns: Json
+      }
+      _ag19_guardar_factura: {
+        Args: {
+          p_actor: string
+          p_cliente: string
+          p_documento: string
+          p_motivo: string
+          p_org: string
+          p_revision: string
+          p_xml: string
+        }
+        Returns: Json
+      }
+      _ag19_mcp: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["mcp_accesos"]["Row"],
+            Database["public"]["Tables"]["mcp_accesos"]["ComputedFields"]
+          >
+          accion: string
+          datos: Json
+        }
+        Returns: Json
+      }
+      _ag19_preparar: {
+        Args: {
+          actor: string
+          conexion: string
+          datos: Json
+          empresa: string
+          xmls: Json
+        }
+        Returns: Json
+      }
+      _ag19_presentar: {
+        Args: {
+          s: Omit<
+            Database["public"]["Tables"]["ag19_depositos"]["Row"],
+            Database["public"]["Tables"]["ag19_depositos"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _ag19_resumen: {
+        Args: { actor: string; datos: Json; empresa: string; xmls: Json }
+        Returns: Json
+      }
+      _ag19_saldo: {
+        Args: { cuenta: string; empresa: string }
+        Returns: number
+      }
       _almacenaje_assert_operacion: {
         Args: { p_org: string }
         Returns: undefined
@@ -14985,6 +15237,12 @@ export type Database = {
       }
       ag09_fiscal: {
         Args: { p_accion: string; p_datos: Json; p_factura: string }
+        Returns: Json
+      }
+      ag19_consultar_facturas: { Args: { p_cliente: string }; Returns: Json }
+      ag19_erp: { Args: { p_accion: string; p_datos: Json }; Returns: Json }
+      ag19_preparar_web: {
+        Args: { p_actor: string; p_datos: Json; p_org: string; p_xmls: Json }
         Returns: Json
       }
       agente_aprobar_tarifa: {
