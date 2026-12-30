@@ -1,6 +1,7 @@
 import { Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AvanzarEstadoButton } from "./AvanzarEstadoButton";
+import type { VerificacionDocumentalPendiente } from "../../hooks/useDocsFaltantesParaEstado";
 
 export interface AccionPrincipalArgs {
   canEdit: boolean;
@@ -11,6 +12,7 @@ export interface AccionPrincipalArgs {
   avanzandoEstado: boolean;
   bloqueadoPorDocs: boolean;
   docsFaltantes: string[];
+  sinVerificar?: VerificacionDocumentalPendiente;
   cierreBloqueadoPorChecklist: boolean;
   /** v13.823.366 — Faltantes para confirmar (preflight antes del diálogo). */
   faltantesConfirmado: string[];
@@ -35,6 +37,7 @@ export function AccionPrincipalEmbarque(a: AccionPrincipalArgs) {
         avanzandoEstado={a.avanzandoEstado}
         bloqueadoPorDocs={a.bloqueadoPorDocs}
         docsFaltantes={a.docsFaltantes}
+        sinVerificar={a.sinVerificar}
         cierreBloqueadoPorChecklist={a.cierreBloqueadoPorChecklist}
         faltantesConfirmado={a.faltantesConfirmado}
         onIrAEditar={a.goEditar}

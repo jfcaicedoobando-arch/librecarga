@@ -3,7 +3,7 @@ import { captureEdgeException, wrapEdgeHandler } from "../_shared/sentry.ts";
 import { tomarCronLock, soltarCronLock } from "../_shared/cronLock.ts";
 import { authenticate } from "../_shared/auth.ts";
 import { customerAccess } from "./access.ts";
-import { closingRequest } from "./closing.ts";
+import { closingRequest, reconcile } from "./closing.ts";
 import { exceptionRequest, type ExceptionInput } from "./exceptions.ts";
 import { assertHistoryMonth, historyRequest } from "./history.ts";
 import { platformRequest } from "./platform.ts";
@@ -15,6 +15,7 @@ import { synchronize, synchronizeAll } from "./delivery.ts";
 import { checkStatementDestination } from "./preflight.ts";
 import { statementRequest } from "./statements.ts";
 import { bankPulse } from "./pulse.ts";
+import { type BridgeReadDiagnostics, requireBridgeReadResult, startBridgeReadDiagnostics, syncErrorBody } from "./readDiagnostics.ts";
 
 type Input = ExceptionInput & {
   action: string;
@@ -65,18 +66,20 @@ async function status(db: SupabaseClient, org: string, input: Input, canManage: 
     canManage,
   };
 }
-async function userRequest(req: Request, input: Input) {
+async function userRequest(req: Request, input: Input, diagnostics?: BridgeReadDiagnostics) {
   const { org, action } = input;
   const { userId, adminClient: db, anonClient } = await authenticate(req);
   if (action === "statement-check") return checkStatementDestination(db, anonClient, input);
   if (action === "statement") return statementRequest(db, anonClient, input);
   if (typeof action === "string" && action.startsWith("admin")) return platformRequest(db, userId, input);
+  diagnostics?.enter("access");
   const canManage = await customerAccess(db, anonClient, userId, org, action);
   if (action === "status") return status(db, org, input, canManage);
-  return customerRequest(db, org, action, input, userId);
+  return customerRequest(db, input, userId, diagnostics);
 }
 
-async function customerRequest(db: SupabaseClient, org: string, action: string, input: Input, userId: string) {
+async function customerRequest(db: SupabaseClient, input: Input, userId: string, diagnostics?: BridgeReadDiagnostics) {
+  const { org, action } = input;
   if (action === "connect") {
     const cutoff = input.cutoff ?? "";
     const result = input.recoverReceipt === true
@@ -86,14 +89,16 @@ async function customerRequest(db: SupabaseClient, org: string, action: string, 
     if (current.data?.state === "paused") await publishStatus(db, current.data);
     return result;
   }
-  const link: Link | null = requireResult(
+  diagnostics?.enter("connection");
+  const link: Link | null = requireBridgeReadResult(
     await db.from("lp_connections").select("*").eq("org", org).maybeSingle(),
+    diagnostics,
   );
   if (["exceptions", "exception-action", "exception-history"].includes(action)) return exceptions(db, userId, input, link);
   if (["shipment", "sale", "purchase"].includes(action)) return inspectOrigin(db, input, link);
   if (!link || !link.company || link.state === "revoked") throw new SyncError("Vincula la empresa.", 409);
   if (link.state === "connecting") throw new SyncError("Completa primero la vinculación.", 409);
-  return linkedRequest(db, input, link, userId);
+  return linkedRequest(db, input, link, userId, diagnostics);
 }
 
 async function exceptions(db: SupabaseClient, userId: string, input: Input, link: Link | null) {
@@ -116,7 +121,9 @@ async function inspectOrigin(db: SupabaseClient, input: Input, link: Link | null
   }));
 }
 
-async function linkedRequest(db: SupabaseClient, input: Input, link: Link, userId: string) {
+async function linkedRequest(
+  db: SupabaseClient, input: Input, link: Link, userId: string, diagnostics?: BridgeReadDiagnostics,
+) {
   const { org, action } = input;
   if (action === "revoke" && link.company) {
     try {
@@ -124,8 +131,9 @@ async function linkedRequest(db: SupabaseClient, input: Input, link: Link, userI
     } catch (error) {
       if (!(error instanceof SyncError && error.message === "LC_NOT_CONNECTED")) throw error;
     }
-  } else if (!["pause", "sync"].includes(action) && link.rfc !== await fiscalRfc(db, org)) {
-    throw new SyncError("Cambió el RFC de la empresa.", 409);
+  } else if (!["pause", "sync"].includes(action)) {
+    diagnostics?.enter("fiscal-identity");
+    if (link.rfc !== await fiscalRfc(db, org)) throw new SyncError("Cambió el RFC de la empresa.", 409);
   }
   if (["revoke", "pause", "resume"].includes(action)) {
     if (action === "resume") assertHistoryMonth(link, input.historyMonth, input.cutoff);
@@ -141,14 +149,14 @@ async function linkedRequest(db: SupabaseClient, input: Input, link: Link, userI
     if (state !== "revoked") await publishStatus(db, updated);
     return { state };
   }
-  if (["history-preview", "seed-month", "seed"].includes(action)) return historyRequest(db, link, input, userId);
-  return movementRequest(db, input, link);
+  if (["history-preview", "seed-month", "seed"].includes(action)) return historyRequest(db, link, input, userId, diagnostics);
+  return movementRequest(db, input, link, diagnostics);
 }
 
-async function movementRequest(db: SupabaseClient, input: Input, link: Link) {
+async function movementRequest(db: SupabaseClient, input: Input, link: Link, diagnostics?: BridgeReadDiagnostics) {
   const { org, action } = input;
   if (action === "catalogs") return request(link, "catalogs");
-  if (action === "closing-detail" || action === "share-close") return closingRequest(db, link, input);
+  if (action === "closing-detail" || action === "share-close") return closingRequest(db, link, input, undefined, diagnostics);
   if (action === "detail" && input.id) {
     const row = requireResult(
       await db.from("lp_outbox").select("kind,source,payload,poliza_id,status").eq("org", org).eq("id", input.id)
@@ -173,24 +181,8 @@ async function movementRequest(db: SupabaseClient, input: Input, link: Link) {
   }
   if (action === "sync") return synchronize(db, link);
   if (action === "retry" && input.id) return retry(db, org, input.id);
-  if (action === "reconciliation") return reconcile(db, link, input);
+  if (action === "reconciliation") return reconcile(db, link, input, diagnostics);
   throw new SyncError("Acción inválida.", 400);
-}
-
-async function reconcile(db: SupabaseClient, link: Link, input: Input) {
-  const { org, period, metric } = input;
-  if (!metric && input.monthly === true) return closingRequest(db, link, input);
-  if (!period || !/^\d{4}-\d\d-\d\d$/.test(period)) throw new SyncError("Acción inválida.", 400);
-  if (metric === "origin") {
-    const page = input.page ?? 0;
-    if (!Number.isSafeInteger(page) || page < 0 || page > 100000) throw new SyncError("Página inválida.", 400);
-    return requireResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: period, p_page: page })).rows;
-  }
-  if (metric) return request(link, "reconciliation", { period, metric, page: input.page });
-  const actual = await request(link, "reconciliation", { period });
-  const expected = requireResult(await db.rpc("lp_balances", { p_org: org, p_period: period }));
-  const pending = requireResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: period }));
-  return { actual, expected, originPending: pending.count };
 }
 
 async function retry(db: SupabaseClient, org: string, id: string) {
@@ -239,20 +231,24 @@ Deno.serve(wrapEdgeHandler("librepaq-sync", async (req: Request) => {
     Response.json(body, { status, headers: { ...headers, "Cache-Control": "no-store" } });
   if (req.method === "OPTIONS") return new Response(null, { headers });
   if (req.method !== "POST") return json({ error: "POST" }, 405);
+  let diagnostics: BridgeReadDiagnostics | undefined;
   try {
     const input = await req.json().catch(() => null);
     if (!input?.action) return json({ error: "Solicitud inválida." }, 400);
     if (input.action === "bank-pulse") return await bankPulse(req.headers, cronDb, json);
-    if (input.action !== "cron") return json(await userRequest(req, input));
+    diagnostics = startBridgeReadDiagnostics(input.action);
+    if (input.action !== "cron") return json(await userRequest(req, input, diagnostics));
     return await runCronSync(req, json);
   } catch (error) {
     const status = error instanceof SyncError ? error.status
       : error instanceof Error && error.message.startsWith("401:") ? 401 : 503;
     if (status >= 500) {
       // No enviar documentos, credenciales, respuestas de la contraparte ni identificadores fiscales.
-      await captureEdgeException(new Error("Fallo de sincronización con LibrePaq"), { fn: "librepaq-sync" });
+      await captureEdgeException(new Error("Fallo de sincronización con LibrePaq"), {
+        fn: "librepaq-sync", status_code: status, extra: diagnostics?.context(),
+      });
     }
-    if (error instanceof SyncError) return json({ error: error.message }, status);
+    if (error instanceof SyncError) return json(syncErrorBody(error), status);
     return json(
       { error: status === 401 ? "Inicia sesión." : "Integración temporalmente no disponible." },
       status,

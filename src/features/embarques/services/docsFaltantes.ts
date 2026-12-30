@@ -13,5 +13,8 @@ export async function fetchDocsFaltantesParaEstado(
     p_estado_destino: estadoDestino,
   });
   if (error) throw error;
-  return data ?? [];
+  if (!Array.isArray(data) || !data.every((documento) => typeof documento === "string")) {
+    throw new Error("No se pudieron verificar los requisitos documentales.");
+  }
+  return data;
 }

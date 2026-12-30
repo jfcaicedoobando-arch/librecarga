@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { closingRequest } from "./closing.ts";
 import { type Link, type SupabaseClient, SyncError } from "./client.ts";
+import { startBridgeReadDiagnostics, syncErrorBody } from "./readDiagnostics.ts";
 
 const period = "2025-02-28";
 const cutoff = "2025-01-01";
@@ -15,7 +16,8 @@ const destination = {
   actual: expected, period, cutoff, closed: true, yearClosed: false, origin: null,
   coverage: { pending: 2, blocked: 1, rejected: 1, approved: 4, linked: 0, unmapped: ["banks"] },
 };
-const db = (data: unknown) => ({ rpc: () => ({ data, error: null }) }) as unknown as SupabaseClient;
+const db = (data: unknown, error: { code: string; message: string } | null = null) =>
+  ({ rpc: () => ({ data, error }) }) as unknown as SupabaseClient;
 const denied = (status: number) => (error: unknown) => error instanceof SyncError && error.status === status;
 
 Deno.test("la consulta mensual no comparte datos y detecta un corte anterior", async () => {
@@ -28,6 +30,37 @@ Deno.test("la consulta mensual no comparte datos y detecta un corte anterior", a
   assert.equal(result.closing.closed, true);
   assert.equal(result.originPending, 1);
   assert.equal(result.actual.banks, null);
+});
+
+Deno.test("solo el guard conocido del corte devuelve el codigo esperado en las lecturas", async () => {
+  const send = async () => { throw Error("No debe consultar LibrePaq tras el rechazo local"); };
+  const guard = { code: "22023", message: "Verifica la vinculación, el corte y la fecha de conciliación" };
+  for (const action of ["reconciliation", "closing-detail"]) {
+    const input = { action, period, metric: "banks" };
+    await assert.rejects(closingRequest(db(null, guard), dummy, input, send), {
+      status: 409, code: "LC_BRIDGE_CLOSING_REVIEW_REQUIRED",
+    });
+    await assert.rejects(closingRequest(db(null), dummy, { ...input, period: "2025-02-29" }, send), {
+      status: 422, code: "LC_BRIDGE_INVALID_PERIOD",
+    });
+  }
+  await assert.rejects(() => closingRequest(db(null, guard), dummy, { action: "share-close", period }, send), denied(503));
+});
+
+Deno.test("conserva el 503 del cierre y registra solo la fase y el codigo tecnico seguro", async () => {
+  const diagnostics = startBridgeReadDiagnostics("reconciliation")!;
+  const send = async () => { throw Error("No debe consultar LibrePaq tras el fallo local"); };
+  const privateDetail = "detalle no reconocido del servidor";
+  await assert.rejects(
+    closingRequest(db(null, { code: "22023", message: privateDetail }), dummy, { action: "reconciliation", period }, send, diagnostics),
+    (error: unknown) => {
+      assert(error instanceof SyncError);
+      assert.equal(error.status, 503);
+      assert.deepEqual(syncErrorBody(error), { error: "No se pudo consultar la integración." });
+      return true;
+    },
+  );
+  assert.deepEqual(diagnostics.context(), { action: "reconciliation", phase: "closing-summary", technical_code: "22023" });
 });
 
 Deno.test("compartir obtiene los importes de PostgreSQL y no reenvía extras ni reemplazos del navegador", async () => {

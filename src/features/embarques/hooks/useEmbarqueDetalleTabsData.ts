@@ -1,5 +1,10 @@
 import type { EmbarqueRow } from "@/features/embarques/types/embarque";
+import type { DocumentoEmbarqueRow } from "./useEmbarques";
 import { useEmbarqueFinancials } from "./useEmbarqueFinancials";
+import { useDocsFaltantesParaEstado } from "./useDocsFaltantesParaEstado";
+import { useValidacionCierre } from "./useCierreEmbarque";
+import { sincronizarCheckDocumentosCierre } from "../utils/cierreDocsSync";
+import { getSiguienteEstado } from "./useEmbarqueEstadoActions.helpers";
 import {
   useEmbarqueConceptosDetalle,
   useEmbarqueDocumentosDetalle,
@@ -34,4 +39,22 @@ export function useEmbarqueDetalleTabsData(embarque: EmbarqueRow, activeTab: str
     notas: notas.data ?? SIN_FILAS,
     query: activeQuery[activeTab as keyof typeof activeQuery],
   };
+}
+
+export function useResumenDocsDetalle(
+  embarque: EmbarqueRow, estadoVisual: string, documentos: DocumentoEmbarqueRow[],
+) {
+  const siguienteEstado = getSiguienteEstado(estadoVisual);
+  const embarqueId = embarque.id;
+  const { faltantes: docsFaltantes, sinVerificar } = useDocsFaltantesParaEstado(embarqueId, siguienteEstado);
+  const { data: cierreCheck } = useValidacionCierre(embarqueId);
+  const verificacionCierrePendiente = siguienteEstado === "Cerrado" ? sinVerificar : undefined;
+  const pendientes = {
+    documentos: sinVerificar ? undefined : docsFaltantes.length,
+    cierre: cierreCheck && !cierreCheck.cerrado && !verificacionCierrePendiente
+      ? sincronizarCheckDocumentosCierre(cierreCheck.checks ?? [], docsFaltantes).filter((c) => !c.ok).length : undefined,
+  };
+  const avisoDocumentos = siguienteEstado === getSiguienteEstado(embarque.estado) ? undefined : sinVerificar;
+  const docsRequeridos = sinVerificar ? undefined : documentos.filter((d) => d.estado !== "No aplica").length;
+  return { docsFaltantes, docsRequeridos, sinVerificar, siguienteEstado, avisoDocumentos, verificacionCierrePendiente, pendientes };
 }

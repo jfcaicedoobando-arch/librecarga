@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, AlertTriangle } from "lucide-react";
-import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { DetailTable, DetailTableHead, DetailTableRow } from "@/components/shared/DetailTable";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -10,6 +9,7 @@ import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
 import { todayLocalISO } from "@/lib/date/today";
 import { bridge, type Comparison, metricKeys, metrics, money } from "./bridge";
+import { BridgeQueryFeedback } from "./BridgeQueryFeedback";
 import { compareMetric } from "./closing";
 import { ClosingSource } from "./ClosingSource";
 import { ClosingSummary } from "./ClosingSummary";
@@ -59,8 +59,8 @@ export function Reconciliation({ org, cutoff }: { org: string; cutoff?: string }
         </Alert>
       )}
       {result.error && (
-        <ErrorStateInline
-          message={result.error.message}
+        <BridgeQueryFeedback
+          error={result.error}
           onRetry={() => void result.refetch()}
           retrying={result.isFetching}
         />
