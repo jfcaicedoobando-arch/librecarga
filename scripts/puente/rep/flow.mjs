@@ -99,7 +99,10 @@ export async function escenario({a,lc,lp,browser,pac,report},modo,canal,semilla)
   const revisar=()=>lc("lc_previsualizar_sustitucion_rep",base);
   if (modo==="fecha"||modo==="faltante") {
     const causa=modo==="fecha"?/fecha del abono/i:/Falta el XML/i;
-    await assert.rejects(revisar,causa);
+    // La interfaz explica el respaldo faltante y el conector usa el mensaje de recuperación exacta.
+    const code=modo==="fecha"?"MCP_REP_FECHA":"MCP_REP_XML";
+    const message=modo==="fecha"?causa:/No pude recuperar el XML exacto/i;
+    await assert.rejects(revisar,{code,message});
     const b=await browser.abrir(directo,360);
     try {
       await b.dialog.getByRole("alert").filter({hasText:causa}).waitFor();

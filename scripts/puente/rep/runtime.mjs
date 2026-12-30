@@ -101,7 +101,7 @@ export async function conectar(key, port, actor, report, stops, fiscal = false) 
     const data = res.structuredContent;
     report.mcp.push({name, error:res.isError===true, fase:data?.fase, estado:data?.estadoPropuesta,
       puedePreparar:data?.puedePreparar, esperaRevision:data?.requiereRevisionHumana});
-    if(res.isError) throw Error(name+" "+res.content[0].text.slice(0,200));
+    if(res.isError) throw Object.assign(Error(name+" "+res.content[0].text.slice(0,200)), { code:data?.error });
     return data;
   };
 }
