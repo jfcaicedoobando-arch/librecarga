@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { cuentaA, cuentaB, persona } from "./semilla.mjs";
 import { bancos, cobro, factura, foto, h1, h3, linea, movimiento, org, uid } from "./semilla01.mjs";
 import { conexion } from "./cliente.mjs";
+import { address } from "../local-fixtures.mjs";
 import { erp } from "./servidor.mjs";
 
 function historial(c,n,cantidad=1,cuenta=cuentaA) {
@@ -111,7 +112,7 @@ export async function solicitudes(ctx,c) {
     await foto(ctx,movimiento(ctx,uid(760),linea(317,3),1000,0));
     const s = await proponer(ctx,c,3,{accion:"vincular",destino:uid(760)});
     const f = await propia(s.id);
-    let decisiones = 0;
+    let decisiones = 0, status;
     const captura = await ctx.visitar(ctx.admin,f.url,1280,"decision",async page=>{
       const boton = page.getByRole("button",{name:"Vincular movimiento existente",exact:true});
       await boton.waitFor();
@@ -120,13 +121,14 @@ export async function solicitudes(ctx,c) {
       await page.route("**/rest/v1/rpc/mcp_erp",async route=>{
         const req = route.request();
         if(req.method()!=="POST" || req.postDataJSON()?.p_accion!=="aprobar") return route.fallback();
-        const respuesta = await route.fetch({ maxRedirects:0 });
-        assert.equal(respuesta.status(),200);
+        status = await route.fetch({ url:address("lc")+"/rest/v1/rpc/mcp_erp",maxRedirects:0 })
+          .then(res=>res.status(),()=>0);
         decisiones++;
         await route.abort("failed");
       });
       await Promise.all([page.waitForEvent("requestfailed",r=>r.url().endsWith("/rpc/mcp_erp")),boton.click()]);
     });
+    assert.equal(status,200);
     const recuperada = await propia(s.id,{estado:"registrada"});
     assert.equal(recuperada.acuse,s.id);
     const detalle = await c.leer("lc_estado",{id:s.id});

@@ -30,6 +30,11 @@ function destino(f: z.infer<typeof solicitud>, base: string) {
     link.searchParams.set("ag19", f.id);
     return { url: link.href, lector: "lc_estado_deposito_historico" };
   }
+  if (f.accion === "traspaso_historico" && f.linea) {
+    link.searchParams.set("linea", f.linea);
+    link.searchParams.set("fx", f.id);
+    return { url: link.href, lector: "lc_estado" };
+  }
   const compras = enlaceProveedor({ id: f.id, cuenta: f.cuenta, fecha: f.fecha, resumen: f }, base);
   link.searchParams.set("mcp", f.id);
   return { url: compras?.revision ?? link.href, lector: "lc_estado" };

@@ -7,11 +7,11 @@ const pagina = cantidad.max(9999);
 const causa = z.enum(["remanente", "aclaracion", "sin_aviso", "lote", "sin_determinar"]);
 const entrada = z.strictObject({
   mes, cuenta: id.optional(), moneda: moneda.optional(), causa: causa.optional(), cursor: cursor.optional(),
-  linea: id.optional(), statementId: id.optional(), version: z.int().positive().optional(),
+  linea: id.optional(), lote: id.optional().describe("Lote a cotejar expresamente con esta línea de la misma cuenta y fecha."), statementId: id.optional(), version: z.int().positive().optional(),
   paginaHistorial: pagina.optional(), aplicacion: id.optional(), paginaDocumentos: pagina.optional(),
 }).refine(p => p.linea
   ? !!(p.cuenta && p.statementId && p.version && !p.cursor) && !!p.aplicacion === (p.paginaDocumentos !== undefined)
-  : [p.statementId, p.version, p.aplicacion, p.paginaHistorial, p.paginaDocumentos].every(x => x === undefined));
+  : [p.lote, p.statementId, p.version, p.aplicacion, p.paginaHistorial, p.paginaDocumentos].every(x => x === undefined));
 
 const detalle = z.object({
   source_id: id, totalHistorial: cantidad, paginaHistorial: pagina, siguienteHistorial: cantidad.nullable(),

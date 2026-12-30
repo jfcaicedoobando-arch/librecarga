@@ -13,6 +13,8 @@ import { sembrar } from "./semilla.mjs";
 import { observadores } from "./integridad.mjs";
 import { conexion } from "./cliente.mjs";
 import { h1,h2,h3,preparar01 } from "./semilla01.mjs";
+import { grupo01, protocolos, variantes, vistas } from "./variantes.mjs";
+import { persona } from "./semilla.mjs";
 import { solicitudes } from "./solicitudes.mjs";
 import { facturacion } from "./facturacion.mjs";
 import { excepciones, cruceCobro } from "./excepciones.mjs";
@@ -68,7 +70,7 @@ async function probar(codigo, accion) {
   }
 }
 
-const obligatorios = codigo => (etapa >= "01" && /^H[123]-|^X0[12]$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
+const obligatorios = codigo => (etapa >= "01" && /^H[123]-|^X0[12]$|^R0[58]$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
 try {
   await probar("R01", async () => previo(informe.versiones));
   await probar("R02", async () => informe.historial = await verificar());
@@ -80,13 +82,19 @@ try {
   await comunes(ctx);
   if (etapa >= "01") {
     await preparar01(ctx);
-    const principal = await conexion(ctx,ctx.admin,"preparacion");
-    await principal.habilitar([h1,h2,h3]);
+    const principal = await conexion(ctx,await persona("qa-fiscal","contador"),"lectura");
+    await principal.habilitar([h1,h2]);
     await excepciones(ctx,principal);
     await facturacion(ctx,principal);
     await cruceCobro(ctx,principal);
-    await solicitudes(ctx,principal);
     await principal.revocar();
+    const titular = await conexion(ctx,ctx.admin,"preparacion");
+    await titular.habilitar([h1,h3]);
+    await solicitudes(ctx,titular);
+    await titular.revocar();
+    await variantes(ctx,grupo01,1);
+    await protocolos(ctx,[grupo01]);
+    await vistas(ctx);
   }
   await probar("R03", async () => {
     assert(informe.red.jwks > 0 && informe.red.rpc > 0);

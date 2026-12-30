@@ -40,14 +40,14 @@ DECLARE
  ini date:=((p->>'mes')||'-01')::date; fin date:=(ini+interval '1 month')::date-1;
  meses jsonb; filas jsonb; resumen jsonb; detalle jsonb; linea uuid:=(p->>'linea')::uuid;
 BEGIN
- IF p-ARRAY['mes','cuenta','moneda','causa','cursor','linea','statementId','version','paginaHistorial','paginaDocumentos','aplicacion']<>'{}'
+ IF p-ARRAY['mes','cuenta','moneda','causa','cursor','lote','linea','statementId','version','paginaHistorial','paginaDocumentos','aplicacion']<>'{}'
  THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
  SELECT coalesce(jsonb_agg(m ORDER BY m->>'cuenta'),'[]') INTO meses
  FROM jsonb_array_elements(public._mcp_cobertura_bancaria(a.org,
    jsonb_build_object('inicio',ini,'fin',fin,'cuenta',p->'cuenta'))->'meses') m
  WHERE NOT p?'moneda' OR p->>'moneda'=m->>'moneda';
  IF linea IS NOT NULL THEN
-   detalle:=public._mcp_detalle_bancario(a.org,p-'mes'-'moneda'-'causa');
+   detalle:=public._mcp_detalle_bancario(a.org,p-'mes'-'moneda'-'causa'-'lote');
    IF (detalle#>>'{renglones,0,fecha}')::date NOT BETWEEN ini AND fin OR jsonb_array_length(detalle->'renglones')<>1
      OR (p?'moneda' AND p->>'moneda'<>detalle->>'moneda') THEN RAISE EXCEPTION 'MCP_VERSION'; END IF;
  END IF;
@@ -103,7 +103,8 @@ BEGIN
        'aplicaciones',CASE WHEN q.compatible THEN q.importe::text END,
        'diferenciaAuxiliar',CASE WHEN q.compatible THEN (q.auxiliar-q.importe)::text END,
        'diferenciaBanco',(q.auxiliar-b.importe)::text) ORDER BY q.id) datos
-     FROM lotes q WHERE q.cuenta=b.cuenta_id AND q.moneda::text=b.moneda AND q.fecha=b.fecha AND t.lotes?q.lote::text
+     FROM lotes q WHERE q.cuenta=b.cuenta_id AND q.moneda::text=b.moneda AND q.fecha=b.fecha AND b.importe>0
+       AND (t.lotes?q.lote::text OR (linea IS NOT NULL AND (p->>'lote')::uuid=q.lote))
    ) l ON true
  ), causas AS (
    SELECT *,array_remove(ARRAY[CASE WHEN saldo>0 THEN 'remanente' END,
@@ -131,7 +132,7 @@ BEGIN
  INTO filas,resumen FROM salida;
  IF resumen->>'proyeccion'<>'true' THEN RAISE EXCEPTION 'MCP_PROYECCION'; END IF;
  IF linea IS NOT NULL THEN
-   IF filas IS NULL THEN RAISE EXCEPTION 'MCP_VERSION'; END IF;
+   IF filas IS NULL OR (p?'lote' AND NOT coalesce(filas#>'{0,lotes}','[]') @> jsonb_build_array(jsonb_build_object('id',p->'lote'))) THEN RAISE EXCEPTION 'MCP_VERSION'; END IF;
    resumen:=resumen||jsonb_build_object('detalle',detalle#>'{renglones,0}');
  END IF;
  RETURN mcp_privado.pagina(a,'lc_excepciones_mes',p,filas,resumen);
@@ -217,8 +218,10 @@ BEGIN
    SELECT s.id,s.cuenta,s.creada,s.vence,s.resumen->>'accion' accion,'ordinaria' familia,
      s.acuse->>'estado' decision,CASE WHEN s.datos->>'accion' NOT IN ('clasificar','vinculos_individuales','consolidacion_embarques')
        THEN s.acuse->>'motivo' END motivo, s.acuse IS NOT NULL resuelta,
-     jsonb_build_object('fecha',s.resumen->>'fecha','factura',s.resumen->>'factura','linea',s.resumen->>'linea') info
+     jsonb_build_object('fecha',s.resumen->>'fecha','factura',CASE WHEN s.datos->>'accion'='reasignar' THEN s.datos->>'factura' END,
+       'linea',coalesce(s.datos->>'linea',s.resumen->>'linea')) info
    FROM public.mcp_solicitudes s WHERE s.org=a.org AND s.persona=a.persona AND s.acceso=a.id
+     AND (a.perfil->>'rol'<>'tesorero' OR s.datos->>'accion' NOT IN ('reasignar','factura_proveedor'))
    UNION ALL
    SELECT h.id,h.cuenta,h.creado,h.vence,'deposito_historico','historica',
      CASE WHEN h.acuse IS NOT NULL THEN 'registrada' END,NULL,h.acuse IS NOT NULL,

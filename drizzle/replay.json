@@ -2259,7 +2259,7 @@
   },
   {
     "file": "0284_mcp_excepciones.sql",
-    "sha256": "8569240a33e440fe5dc9608e3a945774b67134212e1000463c82037efa27ec3c",
+    "sha256": "a31c047840ef2c552aeae255d04d081815d521355ad3d8802e1602d5d6fe1a2e",
     "replays": [
       "0284_mcp_excepciones.sql"
     ],
