@@ -303,6 +303,8 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public.mcp_oauth_servicio(text, text, text, boolean, text, jsonb)'),
   -- 0225. El servicio consume la autorización. La programación es privada.
   ('public.lp_consume_bank_pulse(text)'),
+  -- 0281. La verificación de la clave del trabajo contable es exclusiva del servidor.
+  ('public.lp_cron_authorized(text)'),
   -- 0231. El sello sólo se genera a partir de la lectura del servidor.
   ('public.banco_pdf_sellar(uuid, uuid, uuid, uuid, text, jsonb, jsonb, boolean)');
 

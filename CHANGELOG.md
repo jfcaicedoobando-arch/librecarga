@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.170] - 2026-12-30
+
+- **LibrePaq.** La sincronización automática admite una clave propia en Vault. Conserva la programación cada cinco minutos, los acuses de las pólizas y las pausas de cada empresa.
+
 ## [13.824.169] - 2026-12-30
 
 - **Embarques.** Si falla la verificación de documentos, aparece un aviso con opción de reintentar y el avance queda bloqueado hasta comprobar los requisitos.
