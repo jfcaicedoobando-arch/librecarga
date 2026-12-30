@@ -70,6 +70,139 @@ BEGIN
  RETURN mcp_privado.pagina(a,'lc_alertas_embarques',p,filas,resumen);
 END $$;
 
+-- Comparativo de costos por concepto y moneda. La compra bruta conserva las
+-- asignaciones por renglón. El resultado neto procede exclusivamente del P&L.
+CREATE FUNCTION mcp_privado.columnas(e public.embarques) RETURNS jsonb
+LANGUAGE sql STABLE SET search_path='' AS $$
+ WITH cot AS (
+   SELECT c.id,c.version,c.version_aceptada FROM public.cotizaciones c
+   WHERE c.organization_id=e.organization_id AND c.id=e.cotizacion_id AND c.deleted_at IS NULL
+ ), aceptados AS (
+   SELECT k.concepto,k.moneda,k.costo_total monto FROM public.cotizacion_costos k
+   JOIN cot c ON k.cotizacion_id=c.id AND c.version_aceptada=c.version
+   WHERE k.organization_id=e.organization_id AND k.deleted_at IS NULL
+   UNION ALL
+   SELECT k.concepto,k.moneda,k.costo_total FROM public.cotizacion_costos_historico k
+   JOIN cot c ON k.cotizacion_id=c.id AND c.version_aceptada<>c.version AND k.version=c.version_aceptada
+   WHERE k.organization_id=e.organization_id
+ ), costos AS MATERIALIZED (
+   SELECT cc.id,cc.concepto,cc.moneda::text moneda,cc.monto FROM public.conceptos_costo cc
+   WHERE cc.embarque_id=e.id AND cc.organization_id=e.organization_id AND cc.deleted_at IS NULL
+     AND cc.origen<>'ajuste_factura_proveedor'
+ ), cambios AS (
+   SELECT DISTINCT ON (lower(trim(j->>'concepto')),upper(j->>'moneda'))
+     lower(trim(j->>'concepto')) concepto,upper(j->>'moneda') moneda,(j->>'monto_actual')::numeric monto
+   FROM jsonb_array_elements(CASE WHEN jsonb_typeof(e.tarifa_delta_jsonb->'costos_refrescados')='array'
+     THEN e.tarifa_delta_jsonb->'costos_refrescados' ELSE '[]' END) WITH ORDINALITY x(j,i)
+   WHERE j->>'monto_actual' ~ '^-?[0-9]{1,18}([.][0-9]{1,12})?$' ORDER BY 1,2,i
+ ), compras AS (
+   SELECT c.concepto,p.id,p.moneda::text moneda,v.monto*coalesce(nullif(v.cantidad,0),1) monto,
+     p.tipo_cambio_usd tc,p.fecha_emision fecha
+   FROM costos c JOIN public.proveedor_facturas_conceptos v ON v.concepto_costo_id=c.id
+     AND v.organization_id=e.organization_id AND v.monto>0
+   JOIN public.proveedor_facturas p ON p.id=v.proveedor_factura_id AND p.organization_id=e.organization_id
+     AND p.deleted_at IS NULL AND p.estado NOT IN ('Borrador','Cancelada') AND p.estado_aprobacion IS DISTINCT FROM 'rechazada'
+   UNION ALL
+   SELECT '(sin desglose)',p.id,p.moneda::text,p.subtotal,p.tipo_cambio_usd,p.fecha_emision
+   FROM public.proveedor_facturas p WHERE p.organization_id=e.organization_id AND p.embarque_id=e.id
+     AND p.deleted_at IS NULL AND p.estado NOT IN ('Borrador','Cancelada') AND p.estado_aprobacion IS DISTINCT FROM 'rechazada'
+     AND NOT EXISTS(SELECT FROM public.proveedor_facturas_conceptos v JOIN public.conceptos_costo cc
+       ON cc.id=v.concepto_costo_id AND cc.organization_id=e.organization_id AND cc.deleted_at IS NULL
+         AND cc.origen<>'ajuste_factura_proveedor' WHERE v.proveedor_factura_id=p.id AND v.monto>0)
+ ), convertido AS (
+   SELECT c.*,t.tc vigente,CASE WHEN c.moneda='MXN' THEN 1 WHEN c.moneda='USD' THEN e.tipo_cambio_usd
+     WHEN c.moneda='EUR' THEN e.tipo_cambio_eur END base
+   FROM compras c LEFT JOIN LATERAL public.tc_para_documento(c.fecha,c.moneda,c.tc,
+     CASE WHEN c.moneda='EUR' THEN e.tipo_cambio_eur ELSE e.tipo_cambio_usd END) t ON true
+ ), consolidado AS (
+   SELECT lower(trim(concepto)) concepto,moneda,sum(monto) FILTER(WHERE clase='oferta') cotizado,
+     sum(monto) FILTER(WHERE clase='presupuesto') presupuesto,
+     sum(monto) FILTER(WHERE clase='factura') facturado,
+     coalesce(jsonb_agg(DISTINCT id ORDER BY id) FILTER(WHERE id IS NOT NULL),'[]') facturas
+   FROM (SELECT concepto,moneda,monto,'oferta' clase,NULL::uuid id FROM aceptados
+     UNION ALL SELECT concepto,moneda,monto,'presupuesto',NULL FROM costos
+     UNION ALL SELECT concepto,moneda,monto,'factura',id FROM compras) q
+   GROUP BY 1,2
+ ), ejes AS (
+   SELECT c.*,coalesce(t.monto,c.cotizado,c.presupuesto) ajustado,t.monto IS NOT NULL sellado
+   FROM consolidado c LEFT JOIN cambios t USING(concepto,moneda)
+ )
+ SELECT jsonb_build_object('cotizacion',(SELECT id FROM cot),'versionAceptada',(SELECT version_aceptada FROM cot),
+   'efectoCambioComprasMxn',(SELECT CASE WHEN bool_and(vigente IS NOT NULL AND base IS NOT NULL AND (moneda='MXN' OR base>1))
+      THEN round(sum(monto*(vigente-base)),2)::text END FROM convertido),
+   'columnas',coalesce((SELECT jsonb_agg(jsonb_build_object('concepto',concepto,'moneda',moneda,
+     'cotizado',cotizado::text,'ajustado',ajustado::text,'presupuesto',presupuesto::text,'ajusteSellado',sellado,
+     'facturado',facturado::text,'facturas',facturas,'cambioTarifa',(ajustado-cotizado)::text,
+     'cambioOperativo',(presupuesto-ajustado)::text,'cambioCompra',(facturado-ajustado)::text)
+     ORDER BY concepto,moneda) FROM ejes),'[]'))
+$$;
+
+CREATE FUNCTION mcp_privado.rentabilidad(e public.embarques,minimo numeric) RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE
+ r jsonb:=public.pnl_financiero_embarque(e.id); costos boolean; ingresos boolean;
+ faltan int:=(r#>>'{costos_documentacion,sin_documentar}')::int;
+ primas int:=(r#>>'{seguros_cobertura,inconsistentes}')::int;
+ ventas int:=(r#>>'{ingresos_documentacion,facturas}')::int;
+ sin_tc int:=(r->>'excluidos_sin_tc')::int;
+ venta numeric; costo numeric; utilidad numeric; margen numeric;
+BEGIN
+ costos:=r->>'estado_costos'='completo' AND faltan=0 AND primas=0;
+ ingresos:=r->>'estado_ingresos'='completo' AND ventas>0;
+ IF costos THEN costo:=(r#>>'{costo,real_mxn}')::numeric; END IF;
+ IF ingresos THEN venta:=(r#>>'{venta,real_mxn}')::numeric; END IF;
+ IF costos AND ingresos AND sin_tc=0 THEN
+   utilidad:=(r->>'utilidad_mxn')::numeric;
+   IF venta>0 THEN margen:=(r->>'margen_real_pct')::numeric; END IF;
+ END IF;
+ RETURN mcp_privado.columnas(e)||jsonb_build_object('id',e.id,'expediente',e.expediente,
+   'fecha',(e.fecha_creacion AT TIME ZONE 'America/Mexico_City')::date,'ventaMxn',venta::text,
+   'costoMxn',costo::text,'utilidadMxn',utilidad::text,'margenPct',round(margen,4)::text,
+   'minimoPct',minimo::text,'debajoDelMinimo',margen<minimo,
+   'efectoVentaMxn',CASE WHEN sin_tc=0 THEN (venta-(r#>>'{venta,presupuestada_mxn}')::numeric)::text END,
+   'efectoCostoMxn',CASE WHEN sin_tc=0 THEN ((r#>>'{costo,presupuestado_mxn}')::numeric-costo)::text END,
+   'completa',utilidad IS NOT NULL,'conceptosSinSoporte',faltan,'ventasDocumentadas',ventas,
+   'segurosVinculados',(r#>>'{seguros_cobertura,vinculados}')::int,
+   'creditosVenta',(r#>>'{ingresos_documentacion,notas_credito_activas}')::int,
+   'motivos',array_remove(ARRAY[
+     CASE WHEN costos IS NOT TRUE THEN 'costo_sin_documentar' END,
+     CASE WHEN ingresos IS NOT TRUE THEN 'venta_sin_documentar' END,
+     CASE WHEN sin_tc>0 OR (r#>>'{ingresos_documentacion,facturas_sin_valoracion}')::int>0 THEN 'sin_tasa' END,
+     CASE WHEN primas>0 THEN 'seguro_incompleto' END,
+     CASE WHEN venta<=0 THEN 'venta_no_positiva' END,
+     CASE WHEN (r#>>'{ingresos_documentacion,repartos_provisionales}')::int>0 THEN 'reparto_provisional' END,
+     CASE WHEN (r->>'facturas_sobreasignadas')::int>0 THEN 'sobreasignacion' END,
+     CASE WHEN (r->>'costo_sin_asignar_mxn')::numeric>0 THEN 'asignacion_parcial' END],NULL));
+END $$;
+
+CREATE FUNCTION mcp_privado.margen(a public.mcp_accesos,p jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE
+ uno uuid:=(p->>'embarque')::uuid; ini date:=(p->>'inicio')::date; fin date:=(p->>'fin')::date;
+ filas jsonb; resumen jsonb; minimo numeric;
+BEGIN
+ IF p-ARRAY['inicio','fin','embarque','cursor']<>'{}'
+   OR (uno IS NOT NULL AND (ini IS NOT NULL OR fin IS NOT NULL)) THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ IF uno IS NULL THEN PERFORM mcp_privado.rango(p); END IF;
+ SELECT CASE WHEN valor#>>'{}' ~ '^[0-9]{1,3}([.][0-9]+)?$' THEN (valor#>>'{}')::numeric END INTO minimo
+ FROM public.configuracion WHERE organization_id=a.org AND categoria='comercial' AND clave='margen_minimo_utilidad_pct';
+ IF minimo IS NULL OR minimo NOT BETWEEN 0 AND 100 THEN minimo:=8; END IF;
+ WITH resultados AS MATERIALIZED (
+   SELECT e.id,e.fecha_creacion,mcp_privado.rentabilidad(e,minimo) dato FROM public.embarques e
+   WHERE e.organization_id=a.org AND e.deleted_at IS NULL
+     AND CASE WHEN uno IS NOT NULL THEN e.id=uno ELSE (
+       e.estado NOT IN ('Cancelado','Cotización','Borrador') AND
+       e.fecha_creacion>= (ini::timestamp AT TIME ZONE 'America/Mexico_City') AND
+       e.fecha_creacion< ((fin+1)::timestamp AT TIME ZONE 'America/Mexico_City')) END
+ )
+ SELECT jsonb_agg(dato ORDER BY fecha_creacion DESC,id),
+   jsonb_build_object('completos',count(*) FILTER(WHERE dato->>'completa'='true'),
+     'incompletos',count(*) FILTER(WHERE dato->>'completa'='false'))
+ INTO filas,resumen FROM resultados;
+ IF uno IS NOT NULL AND filas IS NULL THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+ RETURN mcp_privado.pagina(a,'lc_margen_embarque',p,filas,resumen,25);
+END $$;
+
 CREATE OR REPLACE FUNCTION mcp_privado.catalogo() RETURNS text[]
 LANGUAGE sql IMMUTABLE SET search_path='' AS $$
  SELECT ARRAY['lc_cuentas','lc_excepciones_mes',
@@ -78,7 +211,8 @@ LANGUAGE sql IMMUTABLE SET search_path='' AS $$
    'lc_cartera',
    'lc_simular_remesa',
    'lc_cotejo_contable',
-   'lc_alertas_embarques']::text[]
+   'lc_alertas_embarques',
+   'lc_margen_embarque']::text[]
 $$;
 
 CREATE OR REPLACE FUNCTION mcp_privado.dominio(a public.mcp_accesos,n text,p jsonb) RETURNS jsonb
@@ -92,6 +226,7 @@ BEGIN
  IF n='lc_simular_remesa' THEN RETURN mcp_privado.remesa(a,p); END IF;
  IF n='lc_cotejo_contable' THEN RETURN mcp_privado.cotejo(a,p); END IF;
  IF n='lc_alertas_embarques' THEN RETURN mcp_privado.alertas(a,p); END IF;
+ IF n='lc_margen_embarque' THEN RETURN mcp_privado.margen(a,p); END IF;
  RAISE EXCEPTION 'MCP_DATOS';
 END $$;
 

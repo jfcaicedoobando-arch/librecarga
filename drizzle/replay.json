@@ -2275,7 +2275,7 @@
   },
   {
     "file": "0286_mcp_operaciones.sql",
-    "sha256": "164efb53198fb5ac5bd14ea67e09674dcb72314cff58af08ae36f7bfa2bc3a83",
+    "sha256": "aef11314c02dc46cd4bbea136f40dfcb3468f7965ed2c9d693d5a6f4ea024805",
     "replays": [
       "0286_mcp_operaciones.sql"
     ],
