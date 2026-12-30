@@ -46,12 +46,15 @@ export function descriptores(p: Permiso) {
 }
 
 export async function consultar(
-  lector: Lector, filtros: Data, p: Permiso, invoke: Invoke, digest: string, base: string,
+  lector: Lector, filtros: Data, { lecturas: p, invoke, digest, base }: {
+    lecturas: Permiso; invoke: Invoke; digest: string; base: string;
+  },
 ) {
   const r = await invoke(digest, "lectura", { nombre: lector.name, filtros, revision: p.revision });
   if (r.error || !r.data || r.data.error) return { error: r.error ?? r.data?.error ?? "MCP_DATOS" };
   // Una autorización o selección de empresa puede cambiar durante el cálculo.
   // Volver a pedir el contexto antes de entregar el resultado evita reutilizarlo.
+  await invoke(digest, "conectado", {}).catch(() => undefined);
   const ctx = await invoke(digest, "contexto", {});
   const vigente = permiso(ctx.data);
   if (ctx.error || vigente.revision !== p.revision || !vigente.nombres.includes(lector.name)) {

@@ -61,6 +61,11 @@ function transport(req: Request, base: string) {
   return headers;
 }
 
+function autorizacionOAuth(oauth: OAuthSession) {
+  const lecturas = oauth.lecturas ?? permiso();
+  return { lecturas, write: oauth.write && !lecturas.modular };
+}
+
 async function authenticate(req: Request, invoke: Invoke, base: string, oauth?: OAuthSession) {
   const headers = transport(req, base);
   if (headers instanceof Response) return headers;
@@ -71,7 +76,7 @@ async function authenticate(req: Request, invoke: Invoke, base: string, oauth?: 
   if (!/^application\/json(?:;|$)/i.test(req.headers.get("Content-Type") ?? ""))
     return new Response(null, { status: 415, headers });
   if (Number(req.headers.get("Content-Length")) > MAX_BYTES) return new Response(null, { status: 413, headers });
-  if (oauth) return { lecturas: oauth.lecturas ?? permiso(), write: oauth.write && !oauth.lecturas?.modular, headers, digest: "", base, invoke, oauth };
+  if (oauth) return { ...autorizacionOAuth(oauth), headers, digest: "", base, invoke, oauth };
   if (!token) return unauthorized();
   const digest = await hash(token);
   const ctx = await invoke(digest, "contexto", {});
@@ -202,22 +207,28 @@ function perfilMcp(params: Data, oauth: OAuthSession, result: Reply, fail: Fail)
   return result({ structuredContent: profile, content: [{ type: "text", text: JSON.stringify(profile) }] });
 }
 
-async function dispatchTool(params: Data, access: Access, result: Reply, fail: Fail) {
-  const { write, digest, invoke, base, oauth, canal } = access;
-  if (params.name === "lc_perfil" && oauth) return perfilMcp(params, oauth, result, fail);
+async function dispatchLectura(params: Data, access: Access, result: Reply, fail: Fail) {
+  const { base } = access;
   const lector = habilitadas(access.lecturas).find(t => t.name === params.name);
   if (lector) {
     const args = lector.schema.safeParse(params.arguments === undefined ? {} : params.arguments);
     if (!args.success) return fail(-32602, "Revisa los filtros e inicia de nuevo sin cursor", 200);
-    const r = await consultar(lector, args.data, access.lecturas, invoke, digest, base);
+    const r = await consultar(lector, args.data, access);
     if (!r.salida) return result({
       isError: true, structuredContent: failure(r.error, base),
       content: [{ type: "text", text: safeError(typeof r.error === "string" ? r.error : undefined) }],
     });
-    await invoke(digest, "conectado", {}).catch(() => undefined);
     return result({ structuredContent: r.salida, content: [{ type: "text", text: JSON.stringify(r.salida) }] });
   }
   if (access.lecturas.modular) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
+  return undefined;
+}
+
+async function dispatchTool(params: Data, access: Access, result: Reply, fail: Fail) {
+  const { write, digest, invoke, base, oauth, canal } = access;
+  if (params.name === "lc_perfil" && oauth) return perfilMcp(params, oauth, result, fail);
+  const lectura = await dispatchLectura(params, access, result, fail);
+  if (lectura) return lectura;
   const call = toolCall(params.name, params.arguments, write, !!canal);
   if (!call) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
   if (call.action === "descargar_xml_rep" || call.action === "transferir_reps") {
