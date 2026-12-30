@@ -203,6 +203,67 @@ BEGIN
  RETURN mcp_privado.pagina(a,'lc_margen_embarque',p,filas,resumen,25);
 END $$;
 
+-- La cartera personal de cotizaciones usa created_by. El KAM no sustituye al responsable.
+-- En Pricing la nueva versión sólo se cierra con una cotización viva posterior o simultánea.
+CREATE FUNCTION mcp_privado.comercial(a public.mcp_accesos,p jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE
+ rol text:=a.perfil->>'rol'; vista text:=p->>'vista'; actor uuid:=(p->>'responsable')::uuid;
+ solicitud uuid:=(p->>'solicitud')::uuid; filas jsonb;
+ dias int:=coalesce((p->>'diasMinimos')::int,CASE WHEN vista='pricing' THEN 0 ELSE 5 END);
+ corte timestamptz:=((mcp_privado.ahora() AT TIME ZONE 'America/Mexico_City')-dias*interval '1 day') AT TIME ZONE 'America/Mexico_City';
+BEGIN
+ IF p-ARRAY['vista','diasMinimos','segmento','mios','responsable','solicitud','cursor']<>'{}'
+    OR coalesce(vista,'') NOT IN ('sin_respuesta','pricing') OR dias NOT BETWEEN 0 AND 3650
+    OR p->>'segmento' NOT IN ('clientes','prospectos') OR (vista='pricing' AND p?'segmento')
+    OR (vista='sin_respuesta' AND solicitud IS NOT NULL) THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ IF rol='ejecutivo_pricing' AND vista<>'pricing' THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+ IF rol IN ('vendedor','ejecutivo_pricing') OR p->>'mios'='true' THEN
+   IF actor IS NOT NULL AND actor<>a.persona THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+   actor:=a.persona;
+ END IF;
+ IF vista='sin_respuesta' THEN
+   SELECT jsonb_agg(jsonb_build_object(
+       'id',c.id,'folio',c.folio,'estado','enviada','oportunidad',o.id,
+       'responsable',c.created_by,'kam',c.vendedor_id,'segmento',CASE WHEN c.es_prospecto THEN 'prospectos' ELSE 'clientes' END,
+       'origen',CASE WHEN c.fecha_envio IS NULL THEN 'creacion' ELSE 'envio' END,
+       'desde',coalesce(c.fecha_envio,c.created_at),'dias',mcp_privado.hoy()-
+          (coalesce(c.fecha_envio,c.created_at) AT TIME ZONE 'America/Mexico_City')::date)
+       ORDER BY c.fecha_envio NULLS LAST,c.created_at,c.id)
+   INTO filas FROM public.cotizaciones c
+   LEFT JOIN public.crm_oportunidades o ON o.id=c.oportunidad_id AND o.organization_id=a.org AND o.deleted_at IS NULL
+   WHERE c.organization_id=a.org AND c.deleted_at IS NULL AND c.estado='Enviada'
+     AND (c.oportunidad_id IS NULL OR (o.id IS NOT NULL AND (rol<>'vendedor' OR o.vendedor_id=a.persona)))
+     AND (actor IS NULL OR actor=c.created_by) AND coalesce(c.fecha_envio,c.created_at)<=corte
+     AND (NOT p?'segmento' OR c.es_prospecto=(p->>'segmento'='prospectos'));
+ ELSE
+   WITH solicitudes AS MATERIALIZED (
+     SELECT s.id,s.folio,s.oportunidad_id,s.solicitante_id,s.asignada_a,s.version,s.recotizada_at,
+       coalesce(s.respondida_at,s.recotizada_at,s.created_at) desde
+     FROM public.crm_solicitudes_pricing s
+     JOIN public.crm_oportunidades o ON o.id=s.oportunidad_id AND o.organization_id=a.org AND o.deleted_at IS NULL
+     WHERE s.organization_id=a.org AND s.deleted_at IS NULL AND s.estado='respondida'
+       AND (solicitud IS NULL OR s.id=solicitud)
+       AND (rol<>'vendedor' OR (o.vendedor_id=a.persona AND s.solicitante_id=a.persona))
+       AND (actor IS NULL OR actor=CASE WHEN rol='ejecutivo_pricing' THEN s.asignada_a ELSE s.solicitante_id END)
+   ), vigente AS (
+     SELECT DISTINCT ON (s.id) s.id,c.id cotizacion
+     FROM solicitudes s JOIN public.cotizaciones c ON c.pricing_solicitud_id=s.id
+     WHERE c.organization_id=a.org AND c.deleted_at IS NULL AND c.estado<>'Archivada'
+       AND (s.recotizada_at IS NULL OR c.created_at>=s.recotizada_at)
+     ORDER BY s.id,c.created_at DESC,c.id
+   )
+   SELECT jsonb_agg(jsonb_build_object(
+       'id',s.id,'folio',s.folio,'estado',CASE WHEN v.id IS NULL THEN 'por_cotizar' ELSE 'cotizada' END,
+       'oportunidad',s.oportunidad_id,'responsable',s.solicitante_id,'asignada',s.asignada_a,
+       'version',s.version,'cotizacion',CASE WHEN rol<>'ejecutivo_pricing' THEN v.cotizacion END,
+       'desde',s.desde,'dias',mcp_privado.hoy()-(s.desde AT TIME ZONE 'America/Mexico_City')::date)
+       ORDER BY s.desde,s.id) INTO filas FROM solicitudes s LEFT JOIN vigente v ON s.id=v.id
+   WHERE s.desde<=corte AND (v.id IS NULL OR solicitud IS NOT NULL);
+   IF solicitud IS NOT NULL AND filas IS NULL THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+ END IF;
+ RETURN mcp_privado.pagina(a,'lc_seguimiento_comercial',p,filas,jsonb_build_object('vista',vista,'diasMinimos',dias),10);
+END $$;
 CREATE OR REPLACE FUNCTION mcp_privado.catalogo() RETURNS text[]
 LANGUAGE sql IMMUTABLE SET search_path='' AS $$
  SELECT ARRAY['lc_cuentas','lc_excepciones_mes',
@@ -212,7 +273,8 @@ LANGUAGE sql IMMUTABLE SET search_path='' AS $$
    'lc_simular_remesa',
    'lc_cotejo_contable',
    'lc_alertas_embarques',
-   'lc_margen_embarque']::text[]
+   'lc_margen_embarque',
+   'lc_seguimiento_comercial']::text[]
 $$;
 
 CREATE OR REPLACE FUNCTION mcp_privado.dominio(a public.mcp_accesos,n text,p jsonb) RETURNS jsonb
@@ -227,6 +289,7 @@ BEGIN
  IF n='lc_cotejo_contable' THEN RETURN mcp_privado.cotejo(a,p); END IF;
  IF n='lc_alertas_embarques' THEN RETURN mcp_privado.alertas(a,p); END IF;
  IF n='lc_margen_embarque' THEN RETURN mcp_privado.margen(a,p); END IF;
+ IF n='lc_seguimiento_comercial' THEN RETURN mcp_privado.comercial(a,p); END IF;
  RAISE EXCEPTION 'MCP_DATOS';
 END $$;
 

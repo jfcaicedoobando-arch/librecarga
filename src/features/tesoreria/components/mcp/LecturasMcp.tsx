@@ -17,6 +17,7 @@ const etiquetas: Record<string, string> = {
   lc_cotejo_contable: "Cotejo con LibrePaq",
   lc_alertas_embarques: "Alertas de embarques",
   lc_margen_embarque: "Margen real por embarque",
+  lc_seguimiento_comercial: "Seguimiento comercial y Pricing",
 };
 
 type Props = { sesion: SesionAccesoMcp };
