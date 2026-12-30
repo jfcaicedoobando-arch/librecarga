@@ -91,4 +91,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0288_mcp_operaciones.sql", "779849709c6753b55009537b1f5e10c13f415d724c81b1699e54b4141e2b8359"],
   ["0289_comprobacion_aplicacion_0285_0288.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0290_librepaq_tandas.sql", "a4d263c8995e1b32f9ab97e282dee440ae1b92c15c93e6541e1ef4c572014ba7"],
+  ["0291_comprobacion_aplicacion_0290.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
 ];
