@@ -39615,6 +39615,21 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
+CREATE FUNCTION public.lp_cron_authorized(p_digest text) RETURNS boolean
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+BEGIN
+ IF p_digest IS NULL OR p_digest !~ '^[0-9a-f]{64}$'
+    OR to_regclass('vault.decrypted_secrets') IS NULL THEN RETURN false; END IF;
+ RETURN (
+   SELECT count(*)=1 AND coalesce(bool_and(
+     s.decrypted_secret ~ '^lp1_[0-9a-f]{64}$'
+     AND sha256(convert_to(s.decrypted_secret,'UTF8'))=decode(p_digest,'hex')
+   ),false)
+   FROM vault.decrypted_secrets s WHERE s.name='librepaq_cron_secret'
+ );
+END $_$;
 CREATE FUNCTION public.lp_customs_category(label text) RETURNS text
     LANGUAGE sql IMMUTABLE STRICT
     SET search_path TO ''
@@ -63624,6 +63639,8 @@ REVOKE ALL ON FUNCTION public.lp_commission_support(p_org uuid, p_kind text, p_s
 REVOKE ALL ON FUNCTION public.lp_consume_bank_pulse(p_digest text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.lp_consume_bank_pulse(p_digest text) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_control_revision() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_cron_authorized(p_digest text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lp_cron_authorized(p_digest text) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_customs_category(label text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_day(t timestamp with time zone) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_document_split(p_org uuid, k text, doc uuid, face numeric) FROM PUBLIC;

@@ -8,7 +8,7 @@ import { exceptionRequest, type ExceptionInput } from "./exceptions.ts";
 import { assertHistoryMonth, historyRequest } from "./history.ts";
 import { platformRequest } from "./platform.ts";
 import { buildCors } from "../_shared/cors.ts";
-import { timingSafeEqual } from "../_shared/timingSafe.ts";
+import { authorizedCron } from "./cronAuth.ts";
 import { connect, recoverConnection, fiscalRfc, type Link, request, requireResult, SyncError } from "./client.ts";
 import { publishStatus } from "./monitor.ts";
 import { synchronize, synchronizeAll } from "./delivery.ts";
@@ -210,8 +210,12 @@ function cronDb() {
 }
 
 async function runCronSync(req: Request, json: (body: unknown, status?: number) => Response) {
-  const secret = Deno.env.get("CRON_SECRET");
-  if (!secret || !timingSafeEqual(secret, req.headers.get("X-Cron-Secret") ?? "")) {
+  const allowed = await authorizedCron(req.headers, Deno.env.get("CRON_SECRET"), async (digest) => {
+    const result = await cronDb().rpc("lp_cron_authorized", { p_digest: digest });
+    if (result.error) throw new SyncError("No se pudo validar la programación.", 503);
+    return result.data;
+  });
+  if (!allowed) {
     return json({ error: "Acceso denegado." }, 401);
   }
   const db = cronDb();

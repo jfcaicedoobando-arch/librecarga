@@ -2232,5 +2232,13 @@
       "0280_comprobacion_aplicacion_0279.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0281_librepaq_cron_vault.sql",
+    "sha256": "5cb4e7e6cd100cd0b5301a1c1f5e5c8e3b95889a07a62d14bb1963ab8e2f415d",
+    "replays": [
+      "0281_librepaq_cron_vault.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

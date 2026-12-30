@@ -81,4 +81,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0278_librepaq_paridad_rep.sql", "1ad7fc6b57dacc75525f4b85e0e8d320914c300d4c2f79d2067f38ef1fe84a2d"],
   ["0279_mcp_paridad_cobro.sql", "74007f7759dbdeb2d192476cdfa9b7adc9768f6095f4177be0bfe913616e3273"],
   ["0280_comprobacion_aplicacion_0279.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
+  ["0281_librepaq_cron_vault.sql", "5cb4e7e6cd100cd0b5301a1c1f5e5c8e3b95889a07a62d14bb1963ab8e2f415d"],
 ];
