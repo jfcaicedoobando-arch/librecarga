@@ -198,4 +198,28 @@ BEGIN
   IF NOT value @> '{"state":"cancelled","foreign":false,"fiscalCancellationConfirmed":true}'
     THEN RAISE EXCEPTION 'No se comprobó la baja de la factura %',value; END IF;
 END $foreign$;
+
+-- Un lote completo y su resto deben ser disjuntos incluso dentro del mismo minuto.
+DO $batch$
+DECLARE
+  tenant uuid:=gen_random_uuid();
+  claimed integer;
+BEGIN
+  INSERT INTO public.organizations(id,nombre) VALUES(tenant,'Puente QA cadencia');
+  INSERT INTO public.lp_connections(org,company,rfc,cutoff,state)
+    VALUES(tenant,'puente-cadencia','AAA010101AAA','2026-01-01','active');
+  INSERT INTO public.lp_outbox(org,kind,source)
+    SELECT tenant,'sale',gen_random_uuid()::text FROM generate_series(1,61);
+  SELECT count(*) INTO claimed FROM public.lp_claim(tenant);
+  IF claimed<>60 OR (SELECT count(*) FROM public.lp_outbox
+      WHERE org=tenant AND status='sending' AND attempts=1 AND next_attempt=now()+interval '3 minutes')<>60
+    OR (SELECT status FROM public.lp_outbox WHERE org=tenant ORDER BY version DESC LIMIT 1)<>'queued'
+  THEN RAISE EXCEPTION 'Lote, orden o reserva de librepaq-sync incorrectos'; END IF;
+  UPDATE public.lp_connections SET suspended=true WHERE org=tenant;
+  IF EXISTS (SELECT FROM public.lp_claim(tenant)) THEN RAISE EXCEPTION 'Ignoró la suspensión'; END IF;
+  UPDATE public.lp_connections SET suspended=false WHERE org=tenant;
+  SELECT count(*) INTO claimed FROM public.lp_claim(tenant);
+  IF claimed<>1 OR EXISTS (SELECT FROM public.lp_outbox WHERE org=tenant AND attempts<>1)
+    THEN RAISE EXCEPTION 'La segunda toma perdió o repitió un aviso'; END IF;
+END $batch$;
 ROLLBACK;
