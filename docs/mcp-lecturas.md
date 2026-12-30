@@ -36,18 +36,17 @@ El cursor pertenece a la conexión, sus permisos, los filtros y la versión de l
 | `lc_excepciones_mes` | `mes` en formato AAAA-MM, cuenta, moneda y causa opcionales. Hasta 100 líneas únicas. Las causas pueden coincidir. La falta de cobertura y el límite de cuatro documentos por cuenta se indican en el resumen. Para ver historial de una línea se usan su cuenta, `linea`, `statementId` y versión. Se pueden recorrer los eventos y documentos con `paginaHistorial`, `aplicacion` y `paginaDocumentos`. Un `lote` explícito sirve para contrastar las tres bases del cálculo. |
 | `lc_pendientes_facturacion` | `inicio` y `fin` inclusivos de hasta 366 días, cliente y tipo opcionales. Se separan REP pendiente o en error por fecha del cobro, borradores desde el 1 de julio de 2026 por emisión y ventas por ETA desde el 1 de abril de 2026 hasta hoy más tres días. Los conceptos pendientes conservan su divisa y se informa si falta tasa. Un cobro conciliado puede requerir revisar su REP. |
 | `lc_mis_solicitudes` | Filtra por cuenta, estado, familia y rango de creación en horario de Ciudad de México. Se entregan hasta 50 por página de la conexión en uso. La vigencia se acota al acceso. Los últimos diez minutos se marcan cuando sigue pendiente. Un trámite iniciado o una decisión confirmada conservan su seguimiento, incluso después del vencimiento de preparación. |
+| `lc_cartera` | Las vistas `cobrar` y `pagar` agrupan saldos abiertos por divisa. La referencia reclasifica su antigüedad. En `flujo` se proyectan cuatro semanas con tasas de los documentos y DOF para bancos. Revisar siempre las exclusiones por tasa y horizonte. |
+| `lc_cotejo_contable` | La vista `eventos` admite inicio y fin hasta 93 días, filtra por ID opcional y separa el envío local, recepción por versión y acuse. La vista `banco` pide cuenta, mes y libro. La vista `corte` compara cinco métricas tradicionales a la fecha indicada. `corteCartera` permite detectar un saldo de otra fecha. |
+| `lc_simular_remesa` | Hasta diez depósitos con estado, versión y línea. Las partidas se identifican por apunte e importe en centavos. Un reparto con varios depósitos o más de diez partidas requiere revisión en el ERP. El resultado incluye una revisión para repetir la simulación y descartar cálculos desactualizados. |
 
-## Contrato previsto para el cotejo entre sistemas
+## Cotejo con LibrePaq
 
-El adaptador deberá comprobar la relación LC–LP vigente, el alcance propio de lectura en LibrePaq y el libro solicitado. La vía de lectura no debe aceptar claves ni destinos como argumentos del asistente. El permiso de un sistema no concede el del otro.
+Para obtener ambos lados se necesita una delegación adicional de lectura. En la configuración privada del servidor, `LC_MCP_LP_LECTURA` contiene una lista JSON con una entrada por acceso. Cada entrada identifica `acceso`, `org`, `company` y `token`. La última propiedad corresponde a una clave de **lectura** emitida por el titular autorizado en LibrePaq para la empresa vinculada. El administrador la configura directamente por el canal de secretos. Nunca incluirla en chat, argumentos del MCP, archivos del repositorio o evidencias. Se usa el mismo proyecto de `LIBREPAQ_URL`. La conexión renovada requiere su propia delegación.
 
-- `lp_recepcion_bancaria` verifica la empresa de destino, el mes, la cuenta y el soporte recibido.
-- `lp_estado_recepcion` compara evento y versión exactos. Una respuesta vacía no demuestra rechazo. Las páginas deben agotarse.
-- `lp_conciliacion_libro` distingue la evidencia, la incorporación, la aplicación y la póliza. La clave de la línea de origen es `source_id` en LibreCarga y `sourceId` en LibrePaq.
-- `lp_control_periodo` usa el libro tradicional o un borrador reconstruido identificado. Una selección ambigua requiere elegir el borrador.
-- `lp_expediente_poliza` aporta el detalle permitido. Las cifras sólo se cotejan con cobertura y fechas compatibles.
+El servidor verifica empresa y libro con `lp_control_periodo` antes y después de consultar. Usa `lp_estado_recepcion` para ID y versión de eventos y `lp_conciliacion_libro` para cada original con equivalencia, versión y soporte coincidentes. El libro `reconstruido` exige `idLibro`. Para las cinco métricas del libro tradicional se consulta el cierre mensual del vínculo autorizado sin compartir el origen. Una equivalencia ausente da N/D. No se envían eventos ni se modifica la pausa.
 
-Sin acceso de destino comprobado corresponde una respuesta parcial del origen. La pausa sigue vigente, sin reenvíos ni consultas fiscales externas.
+Cuando falte una autorización, caduque la delegación, cambie el libro o no sea posible agotar las páginas de destino dentro del límite de lectura, el resultado indica `solo_origen`. Una consulta sin confirmación de recepción no justifica un reenvío. Para acotar búsquedas amplias, usar un mes o un evento concreto. Las dos bases se consultan por separado. Hay que repetir la consulta ante cambios concurrentes.
 
 ## Reproducibilidad
 
