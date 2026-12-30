@@ -6,14 +6,17 @@ import { Button } from "@/components/ui/button";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { useDiaNegocio } from "@/hooks/shared/useDiaNegocio";
+import type { VerificacionDocumentalPendiente } from "../../hooks/useDocsFaltantesParaEstado";
+import { AvisoVerificacionDocumental } from "../tabDocumentos/AvisoVerificacionDocumental";
 
 const FORM_ID = "form-confirmar-fecha-entrega";
 
-export function ConfirmarFechaEntrega({ fechaLlegada, isPending = false, confirmar, cerrar }: {
+export function ConfirmarFechaEntrega({ fechaLlegada, isPending = false, confirmar, cerrar, sinVerificar }: {
   fechaLlegada?: string;
   isPending?: boolean;
   confirmar: (fecha: string) => void | Promise<void>;
   cerrar: () => void;
+  sinVerificar?: VerificacionDocumentalPendiente;
 }) {
   const hoy = useDiaNegocio();
   const [fecha, setFecha] = useState(hoy);
@@ -25,7 +28,7 @@ export function ConfirmarFechaEntrega({ fechaLlegada, isPending = false, confirm
       : fechaLlegada && fecha < fechaLlegada
         ? `La entrega no puede ser anterior a la llegada real (${fechaLlegada}).`
         : null;
-  const bloqueado = fechaInvalida || Boolean(errorFecha) || isPending;
+  const bloqueado = fechaInvalida || Boolean(errorFecha) || isPending || !!sinVerificar;
 
   return (
     <FormDialogShell
@@ -51,6 +54,7 @@ export function ConfirmarFechaEntrega({ fechaLlegada, isPending = false, confirm
         </>
       }
     >
+      <AvisoVerificacionDocumental estado={sinVerificar} />
       <div className="space-y-1.5">
         <Label htmlFor="fecha-efectiva-entrega">Fecha efectiva de entrega</Label>
         <DatePickerMx

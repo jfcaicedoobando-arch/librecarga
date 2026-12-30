@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
+import { ReglaNegocioError } from "@/lib/errors/reglaNegocio";
 import LibrePaq from "../LibrePaq";
 import { Movements } from "../BridgePanels";
 import type { HistoryPreview } from "../bridge";
@@ -220,5 +221,18 @@ describe("Históricos de LibrePaq", () => {
     click("Consultar mes");
     expect(await screen.findByText(/Sin movimientos para preparar/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Preparar solo/ })).toBeNull();
+  });
+
+  it("muestra el rechazo esperado como aviso y deja volver a consultar el mes", async () => {
+    mount();
+    await screen.findByRole("button", { name: "Consultar mes" });
+    mock.bridge.mockRejectedValueOnce(new ReglaNegocioError("Revisa la vinculación y la fecha de corte."));
+    click("Consultar mes");
+    const mensaje = await screen.findByText(/Revisa la vinculación y la fecha de corte/);
+    expect(mensaje.closest('[role="status"]')).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Preparar solo/ })).toBeNull();
+    click("Reintentar");
+    expect(await screen.findByText(previewTitle)).toBeVisible();
+    expect(actions()).toEqual(["status", "history-preview", "history-preview"]);
   });
 });

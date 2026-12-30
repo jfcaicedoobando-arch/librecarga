@@ -26,6 +26,7 @@ import { CierreHistorialCard } from "./cierre/CierreHistorialCard";
 import { CerrarEmbarqueDialog, ReabrirEmbarqueDialog } from "./cierre/CierreDialogs";
 import { CIERRE_PERMISO_COPY } from "./cierre/cierrePermisoCopy";
 import { sincronizarCheckDocumentosCierre } from "../utils/cierreDocsSync";
+import type { VerificacionDocumentalPendiente } from "../hooks/useDocsFaltantesParaEstado";
 
 interface Props {
   embarqueId: string;
@@ -39,12 +40,13 @@ interface Props {
    */
   docsRequeridos?: number;
   docsFaltantes?: string[];
+  sinVerificar?: VerificacionDocumentalPendiente;
   mostrarTabsFinancieras?: boolean;
 }
 
 // eslint-disable-next-line complexity
 export function TabCierre({
-  embarqueId, estatus, modo, expediente, docsRequeridos, docsFaltantes, mostrarTabsFinancieras,
+  embarqueId, estatus, modo, expediente, docsRequeridos, docsFaltantes, mostrarTabsFinancieras, sinVerificar,
 }: Props) {
   const validacion = useValidacionCierre(embarqueId);
   const historial = useCierreLog(embarqueId);
@@ -57,7 +59,7 @@ export function TabCierre({
 
   const dlg = useCierreDialog();
   const validando = validacion.isLoading || validacion.isFetching;
-  const resultadoVigente = validando || validacion.isError ? undefined : validacion.data;
+  const resultadoVigente = validando || validacion.isError || sinVerificar ? undefined : validacion.data;
   const checks = sincronizarCheckDocumentosCierre(resultadoVigente?.checks ?? [], docsFaltantes);
   const { esCerrado, listoParaCierre, puedeReabrir, pendientes, ofrecerCierre, cierreDisponible, cierreForzado } =
     resolverAccionesCierre({
@@ -170,6 +172,7 @@ export function TabCierre({
         onConfirmTextChange={dlg.setConfirmText}
         forzado={cierreForzado}
         puedeConfirmar={puedeConfirmarCierre}
+        sinVerificar={sinVerificar}
         isPending={cerrarMut.isPending}
         onConfirm={() => {
           if (puedeConfirmarCierre) cerrarMut.mutate(cierreForzado ? dlg.confirmText : undefined, { onSuccess: dlg.resetCerrar });

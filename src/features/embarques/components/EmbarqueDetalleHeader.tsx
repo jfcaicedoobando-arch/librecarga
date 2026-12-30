@@ -19,6 +19,7 @@ import { SalidaPendienteAlert } from "./header/SalidaPendienteAlert";
 import { Hint } from "@/components/shared/Hint";
 import { useState } from "react";
 import { ConfirmarFechaEntrega } from "./tracking/ConfirmarFechaEntrega";
+import { AvisoVerificacionDocumental } from "./tabDocumentos/AvisoVerificacionDocumental";
 
 /**
  * v13.309.50 · PR-S2-B: el header ahora consume internamente
@@ -42,15 +43,12 @@ interface Props {
   onNavigateTab: (tab: "documentos" | "tracking" | "cierre") => void;
   confirmarSalida?: (accion: () => void) => void;
 }
-
-
 export function EmbarqueDetalleHeader({
   embarque, embarqueId, estadoVisual, siguienteEstado, canEdit,
   trackingPending, tieneLinkActivo, onCompartirTracking, onRevocarTracking,
   onAbrirEliminar, onAbrirDuplicar,
   onNavigateTab, confirmarSalida,
 }: Props) {
-
   const volver = useVolver("/embarques");
   const [capturaEntrega, setCapturaEntrega] = useState(false);
   const { isAdmin, role } = usePermissions();
@@ -63,7 +61,7 @@ export function EmbarqueDetalleHeader({
     handleReabrir, reabrirEmbarque,
     handleCancelar, tieneDeudaPendiente,
     warnCierreOpen, setWarnCierreOpen, confirmarCierreSinProforma, conceptosSinProforma,
-    docsFaltantes, docsBloqueantes, faltantesConfirmado,
+    docsFaltantes, docsBloqueantes, faltantesConfirmado, sinVerificar,
     warnDocsOpen, setWarnDocsOpen, blockDocsOpen, setBlockDocsOpen,
     blockFechaLlegadaOpen, setBlockFechaLlegadaOpen,
     confirmarAvanceConDocsPendientes,
@@ -141,13 +139,17 @@ export function EmbarqueDetalleHeader({
               reabriendoEstado: reabrirEmbarque.isPending,
               docsFaltantes,
               bloqueadoPorDocs,
-              faltantesConfirmado,
+              faltantesConfirmado, sinVerificar,
               cancelandoEmbarque: avanzarEstado.isPending,
               tieneDeudaPendiente,
             }}
             cierre={{ cierreEsSiguiente, rolPuedeCerrar, cierrePuedeAvanzar, cierreMotivoBloqueo }}
             acciones={{
-              onAvanzarEstado: () => siguienteEstado === "Entregado" ? setCapturaEntrega(true) : void handleAvanzarEstado(),
+              onAvanzarEstado: () => {
+                if (sinVerificar) return;
+                if (siguienteEstado === "Entregado") setCapturaEntrega(true);
+                else void handleAvanzarEstado();
+              },
               onCompartirTracking,
               onRevocarTracking,
               onAbrirEliminar,
@@ -161,13 +163,14 @@ export function EmbarqueDetalleHeader({
           />
         }
       />
-
+      <AvisoVerificacionDocumental estado={sinVerificar} />
       <SalidaPendienteAlert estado={embarque.estado} etd={embarque.etd} />
       {capturaEntrega && <ConfirmarFechaEntrega
         fechaLlegada={embarque.fecha_llegada_real ?? undefined}
-        isPending={avanzarEstado.isPending}
+        isPending={avanzarEstado.isPending} sinVerificar={sinVerificar}
         cerrar={() => setCapturaEntrega(false)}
         confirmar={async (fecha) => {
+          if (sinVerificar) return;
           await handleAvanzarEstado(fecha);
           setCapturaEntrega(false);
         }}
@@ -179,7 +182,7 @@ export function EmbarqueDetalleHeader({
         onWarnCierreOpenChange={setWarnCierreOpen}
         onConfirmarCierreSinProforma={confirmarCierreSinProforma}
         conceptosSinProforma={conceptosSinProforma}
-        docsFaltantes={docsFaltantes}
+        docsFaltantes={docsFaltantes} sinVerificar={sinVerificar}
         warnDocsOpen={warnDocsOpen}
         onWarnDocsOpenChange={setWarnDocsOpen}
         blockDocsOpen={blockDocsOpen}
@@ -190,7 +193,6 @@ export function EmbarqueDetalleHeader({
         onBlockFechaLlegadaOpenChange={setBlockFechaLlegadaOpen}
         onIrATracking={onIrATracking}
       />
-
     </>
   );
 }

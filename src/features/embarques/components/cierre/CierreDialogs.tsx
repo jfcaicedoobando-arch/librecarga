@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { CIERRE_MOTIVO_MIN } from "@/features/embarques/hooks/useCierreDialog";
+import type { VerificacionDocumentalPendiente } from "../../hooks/useDocsFaltantesParaEstado";
+import { AvisoVerificacionDocumental } from "../tabDocumentos/AvisoVerificacionDocumental";
 
 interface CerrarDialogProps {
   open: boolean;
@@ -20,6 +22,7 @@ interface CerrarDialogProps {
   isPending: boolean;
   onConfirm: () => void;
   forzado?: boolean;
+  sinVerificar?: VerificacionDocumentalPendiente;
 }
 
 export function CerrarEmbarqueDialog({
@@ -31,6 +34,7 @@ export function CerrarEmbarqueDialog({
   isPending,
   onConfirm,
   forzado = false,
+  sinVerificar,
 }: CerrarDialogProps) {
   const palabra = forzado ? "FORZAR CIERRE" : "CERRAR";
   return (
@@ -63,6 +67,7 @@ export function CerrarEmbarqueDialog({
         </>
       }
     >
+      <AvisoVerificacionDocumental estado={sinVerificar} />
       <div className="space-y-2">
         <Label htmlFor="confirm-cerrar">Confirmación</Label>
         <Input

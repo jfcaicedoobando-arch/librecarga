@@ -9,6 +9,8 @@
  */
 import { AlertTriangle, FileWarning, CalendarClock } from "lucide-react";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
+import type { VerificacionDocumentalPendiente } from "../hooks/useDocsFaltantesParaEstado";
+import { AvisoVerificacionDocumental } from "./tabDocumentos/AvisoVerificacionDocumental";
 
 interface Props {
   siguienteEstado: string | null;
@@ -19,6 +21,7 @@ interface Props {
   conceptosSinProforma: number;
   // Docs faltantes
   docsFaltantes: string[];
+  sinVerificar?: VerificacionDocumentalPendiente;
   warnDocsOpen: boolean;
   onWarnDocsOpenChange: (open: boolean) => void;
   blockDocsOpen: boolean;
@@ -34,7 +37,7 @@ interface Props {
 export function EmbarqueHeaderDialogs({
   siguienteEstado,
   warnCierreOpen, onWarnCierreOpenChange, onConfirmarCierreSinProforma, conceptosSinProforma,
-  docsFaltantes,
+  docsFaltantes, sinVerificar,
   warnDocsOpen, onWarnDocsOpenChange,
   blockDocsOpen, onBlockDocsOpenChange,
   onConfirmarAvanceConDocsPendientes, onIrADocumentos,
@@ -47,13 +50,16 @@ export function EmbarqueHeaderDialogs({
         onOpenChange={onWarnCierreOpenChange}
         title="Hay conceptos sin facturar"
         confirmLabel="Cerrar de todas formas"
+        confirmDisabled={!!sinVerificar}
         onConfirm={onConfirmarCierreSinProforma}
         description={
           <>
             Este embarque tiene <strong>{conceptosSinProforma}</strong> concepto(s) de venta sin proforma generada. Si lo cierras ahora tendrás que pedirle a un administrador que lo reabra para poder facturar. ¿Cerrar de todas formas?
           </>
         }
-      />
+      >
+        {sinVerificar && <AvisoVerificacionDocumental estado={sinVerificar} />}
+      </ConfirmActionDialog>
 
       <ConfirmActionDialog
         open={warnDocsOpen}
@@ -61,8 +67,9 @@ export function EmbarqueHeaderDialogs({
         title="Faltan documentos"
         titleIcon={<AlertTriangle className="h-5 w-5 text-warning" aria-hidden />}
         confirmLabel="Avanzar de todos modos"
+        confirmDisabled={!!sinVerificar}
         onConfirm={onConfirmarAvanceConDocsPendientes}
-        description={
+        description={sinVerificar ? undefined :
           <div className="space-y-2">
             <p>Aún no se han cargado los siguientes documentos para pasar a <strong>{siguienteEstado}</strong>:</p>
             <ul className="list-disc list-inside text-body">
@@ -71,7 +78,9 @@ export function EmbarqueHeaderDialogs({
             <p>Puedes continuar y subirlos más tarde. ¿Avanzar de todos modos?</p>
           </div>
         }
-      />
+      >
+        {sinVerificar && <AvisoVerificacionDocumental estado={sinVerificar} />}
+      </ConfirmActionDialog>
 
       <ConfirmActionDialog
         open={blockDocsOpen}
@@ -82,7 +91,7 @@ export function EmbarqueHeaderDialogs({
         confirmLabel="Ir a Documentos"
         cancelLabel="Cerrar"
         onConfirm={onIrADocumentos}
-        description={
+        description={sinVerificar ? undefined :
           <div className="space-y-2">
             <p>Para pasar a <strong>{siguienteEstado}</strong> es obligatorio tener cargados (o marcados como "No aplica") estos documentos:</p>
             <ul className="list-disc list-inside text-body">
@@ -90,7 +99,9 @@ export function EmbarqueHeaderDialogs({
             </ul>
           </div>
         }
-      />
+      >
+        {sinVerificar && <AvisoVerificacionDocumental estado={sinVerificar} />}
+      </ConfirmActionDialog>
 
       <ConfirmActionDialog
         open={blockFechaLlegadaOpen}

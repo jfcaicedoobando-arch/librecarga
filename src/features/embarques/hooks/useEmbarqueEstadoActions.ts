@@ -40,7 +40,7 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
   const { isAdmin, canEditOperations, isSuperAdmin } = usePermissions();
   const puedeSincronizarEstado = isAdmin || isSuperAdmin || canEditOperations;
 
-  const { faltantes: docsFaltantes, bloqueante: docsBloqueantes } =
+  const { faltantes: docsFaltantes, bloqueante: docsBloqueantes, sinVerificar } =
     useDocsFaltantesParaEstado(id, siguienteEstado);
 
   const cierre = useCierreGate(siguienteEstado, id);
@@ -50,7 +50,7 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
   );
 
   const usuarioEmail = user?.email ?? "";
-  useAutoSyncEstadoEmbarque(embarque, puedeSincronizarEstado, usuarioEmail);
+  useAutoSyncEstadoEmbarque(embarque, puedeSincronizarEstado && !sinVerificar, usuarioEmail);
 
   const { handleReabrir, reabrirEmbarque, handleCancelar } =
     useEmbarqueReabrirCancelar(embarque, id, usuarioEmail);
@@ -99,7 +99,8 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
   }, []);
 
   const ejecutarAvance = useCallback(async (siguiente: string, fechaEntrega?: string): Promise<boolean> => {
-    if (!embarque || !id) return false;
+    if (!embarque || !id || sinVerificar || siguiente !== siguienteEstado) return false;
+    if (docsBloqueantes && docsFaltantes.length > 0) { setBlockDocsOpen(true); return false; }
     try {
       // O1.11: llave estable entre reintentos para no duplicar la transición.
       const resultado = await avanzarEstado.mutateAsync({
@@ -127,10 +128,11 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
       notificarErrorAvance(err, embarque.estado, siguiente);
       return false;
     }
-  }, [embarque, id, avanzarEstado, usuarioEmail, registrarActividad, notificarErrorAvance, reqIdAvance]);
+  }, [embarque, id, sinVerificar, siguienteEstado, docsBloqueantes, docsFaltantes.length,
+    avanzarEstado, usuarioEmail, registrarActividad, notificarErrorAvance, reqIdAvance]);
 
   const handleAvanzarEstado = async (fechaEntrega?: string): Promise<boolean> => {
-    if (!embarque || !id) return false;
+    if (!embarque || !id || sinVerificar) return false;
     const siguiente = getSiguienteEstado(embarque.estado);
     if (!siguiente) return false;
     if (siguiente === "Confirmado") {
@@ -166,26 +168,25 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
   };
 
   const confirmarCierreSinProforma = useCallback(async () => {
+    if (sinVerificar) return;
     setWarnCierreOpen(false);
     await ejecutarAvance("Cerrado");
-  }, [ejecutarAvance]);
+  }, [ejecutarAvance, sinVerificar]);
 
   const confirmarAvanceConDocsPendientes = useCallback(async () => {
+    if (!embarque || !siguienteEstado || sinVerificar) return;
     setWarnDocsOpen(false);
-    if (!embarque) return;
-    const siguiente = getSiguienteEstado(embarque.estado);
-    if (!siguiente) return;
     const fecha = fechaPendiente.current;
     fechaPendiente.current = undefined;
-    await ejecutarAvance(siguiente, fecha);
-  }, [embarque, ejecutarAvance]);
+    await ejecutarAvance(siguienteEstado, fecha);
+  }, [embarque, siguienteEstado, sinVerificar, ejecutarAvance]);
 
   return {
     handleAvanzarEstado, avanzarEstado, handleReabrir, reabrirEmbarque,
     handleCancelar,
     tieneDeudaPendiente,
     warnCierreOpen, setWarnCierreOpen, confirmarCierreSinProforma, conceptosSinProforma,
-    docsFaltantes, docsBloqueantes, faltantesConfirmado,
+    docsFaltantes, docsBloqueantes, faltantesConfirmado, sinVerificar,
     warnDocsOpen, setWarnDocsOpen, blockDocsOpen, setBlockDocsOpen,
     blockFechaLlegadaOpen, setBlockFechaLlegadaOpen,
     confirmarAvanceConDocsPendientes, siguienteEstado,
@@ -195,4 +196,3 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
     cierreMotivoBloqueo: cierre.motivo,
   };
 }
-

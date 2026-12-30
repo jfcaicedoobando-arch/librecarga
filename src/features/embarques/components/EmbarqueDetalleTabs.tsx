@@ -5,8 +5,7 @@ import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { EmbarqueDetalleTabsBar } from "@/features/embarques/components/_sections/EmbarqueDetalleTabsBar";
 import { Separator } from "@/components/ui/separator";
 import { AlertaBorrador } from "@/features/embarques/components/_sections/AlertaBorrador";
-
-import { useEmbarqueDetalleTabsData } from "@/features/embarques/hooks/useEmbarqueDetalleTabsData";
+import { useEmbarqueDetalleTabsData, useResumenDocsDetalle } from "@/features/embarques/hooks/useEmbarqueDetalleTabsData";
 import { useContenedoresEmbarque } from "@/features/embarques/hooks/useContenedoresEmbarque";
 import { monedasExtranjerasActivas, tieneContenedorOperativo } from "@/features/embarques/domain/pnlPresentacion";
 import type { EmbarqueDetalleTabsProps, PnlView } from "./_sections/embarqueDetalleTabsTypes";
@@ -16,10 +15,6 @@ import { EDITAR_DOCUMENTOS_EMBARQUE } from "@/lib/access/permissionMatrix.operac
 import { hasRole } from "@/lib/access/permissionMatrix";
 import { TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE } from "@/lib/access/permissionMatrix.finanzas";
 import { useGarantiasContenedor } from "@/features/embarques/hooks/useGarantiasContenedor";
-import { useDocsFaltantesParaEstado } from "@/features/embarques/hooks/useDocsFaltantesParaEstado";
-import { getSiguienteEstado } from "@/features/embarques/hooks/useEmbarqueEstadoActions.helpers";
-import { useValidacionCierre } from "@/features/embarques/hooks/useCierreEmbarque";
-import { sincronizarCheckDocumentosCierre } from "@/features/embarques/utils/cierreDocsSync";
 import { labelExpediente } from "@/lib/domain/labelExpediente";
 import { useAlmacenajeOperacion } from "@/features/almacenaje/hooks/useAlmacenajeOperacion";
 
@@ -81,13 +76,8 @@ export function EmbarqueDetalleTabs({
   const { conceptosVenta, conceptosCosto, documentos, facturas, financials, query } =
     useEmbarqueDetalleTabsData(embarque, activeTab);
   const { mostrarGarantias, permitePnlContenedor } = useOpcionesContenedor(embarqueId, esMaritimo, activeTab);
-  const siguienteEstado = getSiguienteEstado(estadoVisual);
-  const { faltantes: docsFaltantes } = useDocsFaltantesParaEstado(embarqueId, siguienteEstado);
-  const { data: cierreCheck } = useValidacionCierre(embarqueId);
-  const pendientes = useMemo(() => ({
-    documentos: docsFaltantes.length,
-    cierre: cierreCheck?.cerrado ? 0 : sincronizarCheckDocumentosCierre(cierreCheck?.checks ?? [], docsFaltantes).filter((c) => !c.ok).length,
-  }), [docsFaltantes, cierreCheck]);
+  const { docsFaltantes, docsRequeridos, sinVerificar, siguienteEstado, avisoDocumentos, verificacionCierrePendiente, pendientes } =
+    useResumenDocsDetalle(embarque, estadoVisual, documentos);
   const folio = labelExpediente(embarque.expediente, embarque.id, embarque.estado);
   const monedasExtranjeras = useMemo(
     () => monedasExtranjerasActivas(conceptosVenta, conceptosCosto),
@@ -119,9 +109,9 @@ export function EmbarqueDetalleTabs({
         <TabsContent value="almacenaje">
           <TabAlmacenaje embarqueId={embarqueId} />
         </TabsContent>
-
         <TabsContent value="documentos">
-          <TabDocumentos embarque={embarque} documentos={documentos} docsFaltantes={docsFaltantes} siguienteEstado={siguienteEstado} canEdit={canEditDocumentos} />
+          <TabDocumentos embarque={embarque} documentos={documentos} docsFaltantes={docsFaltantes}
+            siguienteEstado={siguienteEstado} docsSinVerificar={!!sinVerificar} avisoDocumentos={avisoDocumentos} canEdit={canEditDocumentos} />
         </TabsContent>
         <TabsContent value="costos" className="space-y-6">
           <TabCostos
@@ -183,8 +173,8 @@ export function EmbarqueDetalleTabs({
             estatus={embarque.estado ?? ""}
             modo={embarque.modo}
             expediente={embarque.expediente || ""}
-            docsRequeridos={documentos.filter((d) => d.estado !== "No aplica").length}
-            docsFaltantes={docsFaltantes}
+            docsRequeridos={docsRequeridos}
+            docsFaltantes={docsFaltantes} sinVerificar={verificacionCierrePendiente}
             mostrarTabsFinancieras={mostrarTabsFinancieras}
           />
         </TabsContent>
