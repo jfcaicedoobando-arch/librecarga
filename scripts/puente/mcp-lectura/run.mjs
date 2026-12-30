@@ -81,6 +81,7 @@ try {
   ctx.visitar = await abrirNavegador(ctx);
   await comunes(ctx);
   if (etapa >= "01") {
+    ctx.caso = "preparacion";
     await preparar01(ctx);
     const principal = await conexion(ctx,await persona("qa-fiscal","contador"),"lectura");
     await principal.habilitar([h1,h2]);
@@ -88,6 +89,7 @@ try {
     await facturacion(ctx,principal);
     await cruceCobro(ctx,principal);
     await principal.revocar();
+    ctx.caso = "preparacion";
     const titular = await conexion(ctx,ctx.admin,"preparacion");
     await titular.habilitar([h1,h3]);
     await solicitudes(ctx,titular);
@@ -112,6 +114,9 @@ try {
     return { comparaciones: informe.comprobaciones, diferencias: 0, tecnicas, saldo };
   });
   for (const c of informe.casos.filter(c => obligatorios(c.id))) assert.equal(c.estado,"aprobado",c.id);
+  for (const c of informe.casos.filter(c=>c.estado==="aprobado")) {
+    assert.equal(c.llamadas,informe.llamadas.filter(l=>l.caso===c.id).length,c.id);
+  }
   informe.estado = "aprobado";
 } catch (e) {
   informe.estado = "fallido";
