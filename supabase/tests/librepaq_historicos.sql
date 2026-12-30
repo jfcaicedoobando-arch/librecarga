@@ -199,7 +199,7 @@ BEGIN
     THEN RAISE EXCEPTION 'No se comprobó la baja de la factura %',value; END IF;
 END $foreign$;
 
--- Un lote completo y su resto deben ser disjuntos incluso dentro del mismo minuto.
+-- Las tres tandas del minuto y el resto deben ser disjuntos.
 DO $batch$
 DECLARE
   tenant uuid:=gen_random_uuid();
@@ -211,15 +211,21 @@ BEGIN
   INSERT INTO public.lp_outbox(org,kind,source)
     SELECT tenant,'sale',gen_random_uuid()::text FROM generate_series(1,61);
   SELECT count(*) INTO claimed FROM public.lp_claim(tenant);
-  IF claimed<>60 OR (SELECT count(*) FROM public.lp_outbox
-      WHERE org=tenant AND status='sending' AND attempts=1 AND next_attempt=now()+interval '3 minutes')<>60
+  IF claimed<>20 OR (SELECT count(*) FROM public.lp_outbox
+      WHERE org=tenant AND status='sending' AND attempts=1 AND next_attempt=now()+interval '3 minutes')<>20
     OR (SELECT status FROM public.lp_outbox WHERE org=tenant ORDER BY version DESC LIMIT 1)<>'queued'
   THEN RAISE EXCEPTION 'Lote, orden o reserva de librepaq-sync incorrectos'; END IF;
   UPDATE public.lp_connections SET suspended=true WHERE org=tenant;
   IF EXISTS (SELECT FROM public.lp_claim(tenant)) THEN RAISE EXCEPTION 'Ignoró la suspensión'; END IF;
   UPDATE public.lp_connections SET suspended=false WHERE org=tenant;
+  FOR cycle IN 2..3 LOOP
+    SELECT count(*) INTO claimed FROM public.lp_claim(tenant);
+    IF claimed<>20 OR (SELECT count(*) FROM public.lp_outbox
+        WHERE org=tenant AND status='sending' AND attempts=1)<>20*cycle
+    THEN RAISE EXCEPTION 'Tanda % equivocada o repetida',cycle; END IF;
+  END LOOP;
   SELECT count(*) INTO claimed FROM public.lp_claim(tenant);
   IF claimed<>1 OR EXISTS (SELECT FROM public.lp_outbox WHERE org=tenant AND attempts<>1)
-    THEN RAISE EXCEPTION 'La segunda toma perdió o repitió un aviso'; END IF;
+    THEN RAISE EXCEPTION 'La última toma perdió o repitió un aviso'; END IF;
 END $batch$;
 ROLLBACK;

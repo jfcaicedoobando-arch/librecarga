@@ -2304,5 +2304,13 @@
       "0289_comprobacion_aplicacion_0285_0288.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0290_librepaq_tandas.sql",
+    "sha256": "a4d263c8995e1b32f9ab97e282dee440ae1b92c15c93e6541e1ef4c572014ba7",
+    "replays": [
+      "0290_librepaq_tandas.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
