@@ -8,8 +8,7 @@
  *  - PUE = la operación YA está pagada ⇒ FormaPago debe ser una clave real del
  *    catálogo c_FormaPago, distinta de "99".
  *
- * Espejo Deno de `src/lib/financial/formaMetodoPago.ts` (las edge
- * functions no pueden importar `src/`; se duplica a propósito).
+ * La UI y las funciones de emisión comparten esta política sin dependencias de Deno.
  *
  * Referencia: https://wwwmat.sat.gob.mx/consultas/35025/formato-de-factura-electronica-%28anexo-20%29
  */

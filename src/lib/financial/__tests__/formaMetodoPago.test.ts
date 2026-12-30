@@ -23,6 +23,13 @@ describe("validarFormaMetodoPago", () => {
     expect(validarFormaMetodoPago("99", "PUE")[0].message).toBe(MSG_PUE_REQUIERE_FORMA_REAL);
   });
 
+  it("muestra primero el método y después la forma cuando ambos son inválidos", () => {
+    expect(validarFormaMetodoPago("07", "PXX")).toEqual([
+      { field: "metodo_pago", message: "Método de pago SAT requerido (PUE o PPD)." },
+      { field: "forma_pago", message: "La forma de pago no pertenece al catálogo SAT c_FormaPago." },
+    ]);
+  });
+
   it("bloquea claves fuera del catálogo o ausentes", () => {
     expect(validarFormaMetodoPago("", "PUE")).toHaveLength(1);
     expect(validarFormaMetodoPago("77", "PUE")).toHaveLength(1);

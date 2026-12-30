@@ -8,7 +8,7 @@ import { promoverFactura } from "../facturapi-recuperar-claim/promoverFactura.ts
 
 const uuid = "12345678-1234-1234-1234-123456789ABC";
 const xml = (id = uuid) => `<cfdi:Comprobante><cfdi:Receptor UsoCFDI="S01"/><tfd:TimbreFiscalDigital UUID="${id}"/></cfdi:Comprobante>`;
-function fakeDb() {
+function fakeDb(errorStorage = false) {
   const state: Record<string, unknown> = { id: "f1", organization_id: "org1", deleted_at: null, facturapi_id: "PENDING:1", uso_cfdi: "G03" };
   let patch: Record<string, unknown> = {};
   let matched = true;
@@ -35,12 +35,18 @@ function fakeDb() {
     };
     return query;
   }
-  const storage = { from: () => ({ upload: () => Promise.resolve({ data: null, error: null }) }) };
+  const uploads: unknown[] = [];
+  const storage = { from: (bucket: string) => ({
+    upload(path: string, bytes: Uint8Array, opts?: { contentType?: string; upsert?: boolean }) {
+      uploads.push({ bucket, path, xml: new TextDecoder().decode(bytes), opts, claim: state.facturapi_id });
+      return Promise.resolve({ data: null, error: errorStorage ? { message: "storage_error" } : null });
+    },
+  }) };
   const rpc = (name: string, row: Record<string, unknown>) => {
     events.push({ name, ...row });
     return Promise.resolve({ error: null });
   };
-  return { client: { from: (table: string) => table in tables ? selectRows(tables[table]) : chain, storage, rpc }, state, events, tables };
+  return { client: { from: (table: string) => table in tables ? selectRows(tables[table]) : chain, storage, rpc }, state, events, tables, uploads };
 }
 const factura = { id: "f1", cliente_id: "c1", organization_id: "org1", uso_cfdi: "G03", serie: "A", numero: "BORRADOR-1", facturapi_id: "PENDING:1", facturapi_claim_at: null };
 const invoice = { id: "remote1", uuid, use: "G03", series: "A", folio_number: 1 };
@@ -97,9 +103,11 @@ Deno.test("recuperación: XML del mismo UUID sincroniza uso y mantiene compare-a
 Deno.test("emisión exitosa con XML distinto informa ambos usos sin reintento; sin XML omite efectivo", async () => {
   const originalFetch = globalThis.fetch;
   try {
-    for (const xmlDisponible of [true, false]) {
+    const path = "org1/emitidas/" + uuid + ".xml";
+    for (const escenario of ["ok", "sin_xml", "sin_storage"]) {
+      const xmlDisponible = escenario !== "sin_xml";
       globalThis.fetch = () => Promise.resolve(xmlDisponible ? new Response(xml()) : new Response("unavailable", { status: 503 }));
-      const db = fakeDb();
+      const db = fakeDb(escenario === "sin_storage");
       const enviados: unknown[] = [];
       const ctx = {
         serie: "A", uso_cfdi: "G03", metodo_pago: "PUE", forma_pago: "03", moneda: "MXN", tipo_cambio: 1,
@@ -115,6 +123,17 @@ Deno.test("emisión exitosa con XML distinto informa ambos usos sin reintento; s
       assertEquals(res.status, 200);
       const body = await res.json();
       assertEquals(body.uuid, uuid);
+      assertEquals(db.uploads, xmlDisponible ? [{
+        bucket: "facturas", path, xml: xml(), opts: { contentType: "application/xml", upsert: true }, claim: "PENDING:1",
+      }] : []);
+      assertEquals(body.xml_backup, escenario === "ok"
+        ? { status: "ok", path, usoCfdi: "S01" }
+        : xmlDisponible
+        ? { status: "error", path: null, error: "storage_error", usoCfdi: "S01" }
+        : { status: "error", path: null, error: "facturapi_503" });
+      assertEquals(db.state.factura_xml_backup_path, escenario === "ok" ? path : null);
+      assertEquals(db.state.facturapi_id, "remote1");
+      assertEquals(db.state.uuid_fiscal, uuid);
       assertEquals(body.uso_cfdi_solicitado, "G03");
       assertEquals(body.uso_cfdi_efectivo, xmlDisponible ? "S01" : undefined);
       assertEquals(body.fuente_uso_cfdi, xmlDisponible ? "xml" : undefined);
