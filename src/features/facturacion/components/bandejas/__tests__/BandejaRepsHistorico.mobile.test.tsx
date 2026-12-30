@@ -1,20 +1,20 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { FilaRepHistorico } from "@/features/facturacion/hooks/useBandejas";
 import { BandejaRepsHistorico } from "../BandejaRepsHistorico";
 
-const { paged, consultar } = vi.hoisted(() => ({ paged: vi.fn(), consultar: vi.fn() }));
+const { paged, consultar, descargar } = vi.hoisted(() => ({ paged: vi.fn(), consultar: vi.fn(), descargar: vi.fn() }));
 vi.mock("@/hooks/shared", () => ({ useOrgFilter: () => ({ organizationId: "demo" }), useIsMobile: () => true }));
 vi.mock("@/features/facturacion/hooks/useBandejas", () => ({ useRepsHistorico: paged }));
 vi.mock("@/features/facturacion/hooks/useConsultarRep", () => ({ useConsultarRep: consultar }));
 vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: () => ({ canEmitirFactura: true }) }));
 vi.mock("../../../services/buscarSustituto", () => ({
   buscarSustituto: async () => [{ factura_id: "factura", pago_id: "cobro", factura_numero: "F100",
-    folio: "P187", fase: "emitido", sustituto: "00000000-0000-4000-8000-0000000000BB" }],
+    folio: "P187", fase: "emitido", original: "00000000-0000-4000-8000-0000000000AA", sustituto: "00000000-0000-4000-8000-0000000000BB" }],
 }));
-vi.mock("@/features/facturacion/services/descargarCfdiFacturapi", () => ({ descargarCfdiFacturapi: vi.fn() }));
+vi.mock("@/features/facturacion/services/descargarCfdiFacturapi", () => ({ descargarCfdiFacturapi: descargar }));
 vi.mock("@/components/shared/dataTable/ResponsiveDataTable", () => ({
   ResponsiveDataTable: ({ data, mobileCard, emptyState }: {
     data: FilaRepHistorico[]; mobileCard: (row: FilaRepHistorico) => ReactNode; emptyState: ReactNode;
@@ -27,6 +27,20 @@ const rep = { id: "rep1", folio_rep: "R-01", factura_numero: "F-01", cliente_nom
   fecha_pago: "2026-11-04", monto: 100, moneda: "MXN", rep_cancellation_status: "verifying" };
 
 describe("Histórico de complementos de pago", () => {
+  it.each(["xml", "pdf"])("descarga el %s del UUID de la tarjeta sin consultar al SAT", async tipo => {
+    descargar.mockClear();
+    const uuidRep = "00000000-0000-4000-8000-0000000000BB";
+    paged.mockReturnValue({ ...estado, rows: [{ ...rep, uuid_rep: uuidRep }], count: 1 });
+    const mutate = vi.fn();
+    consultar.mockReturnValue({ mutate, isPending: false });
+    render(<BandejaRepsHistorico />);
+    const boton = screen.getByRole("button", { name: `Descargar ${tipo.toUpperCase()} del REP R-01` });
+    fireEvent.click(boton);
+    await waitFor(() => expect(boton).toBeEnabled());
+    expect(descargar).toHaveBeenCalledExactlyOnceWith({ tipo, pagoId: rep.id, uuidRep });
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
   it("muestra un sustituto aunque el histórico aún no lo tenga y lo quita al cambiar el término", async () => {
     consultar.mockReturnValue({ mutate: vi.fn(), isPending: false });
     paged.mockReturnValue({ ...estado, search: "p-187", activeCount: 1 });

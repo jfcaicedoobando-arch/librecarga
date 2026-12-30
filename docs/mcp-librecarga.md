@@ -137,3 +137,15 @@ La revisión comienza con dos expedientes cerrados de una misma empresa, cliente
 6. Recupera el acuse con `lc_estado`. Reconsulta el auxiliar, las dos compras y los expedientes. El cargo bancario requiere un cotejo y una aprobación independientes. No se transfiere dinero ni se reanuda la integración con LibrePaq. Los eventos del puente pueden quedar en cola.
 
 El ensayo `supabase/tests/consolidacion_embarques_mcp.sql` se ejecuta únicamente sobre el laboratorio aislado con datos ficticios y termina con ROLLBACK.
+
+## Descargar o archivar REP por UUID
+
+En **Facturación → Cobros**, elige XML o PDF junto al UUID preciso del original o del sustituto. El estado del acuse no determina qué archivo se descarga. Si hay discrepancias entre el comprobante y el pago se bloquea la descarga. La emisión, el acuse y los movimientos permanecen intactos.
+
+En MCP se requiere el permiso fiscal del perfil y, con OAuth, los alcances `lc.read`, `lc.prepare` y `lc.rep`. Las dos herramientas admiten sólo pagos reales en cuentas activas de esa empresa.
+
+* Si necesitas el archivo, usa `lc_descargar_xml_rep` con `cuenta` y `uuid`. La respuesta lleva un recurso adjunto de tipo `application/xml` en base64 y un recibo con nombre, bytes y SHA-256. Protege ese archivo como cualquier CFDI. El servidor busca el respaldo privado y sólo si está ausente consulta Facturapi. Una falla de permisos o de validación detiene la lectura.
+* Para la Bóveda, confirma con la persona la lista exacta y solicita en LibrePaq `lp_autorizar_reps_librecarga` con `uuids` y `confirmar=true`. En los cinco minutos siguientes llama en LibreCarga a `lc_transferir_reps_librepaq` con la `referencia`, `confirmar=true` y `documentos`, una lista de pares `{cuenta, uuid}`. El servidor envía directamente de 1 a 10 XML a la empresa vinculada. Admite 1 MiB por documento, 5 MiB de XML por lote y 7 MB de solicitud.
+* Conserva la referencia y el orden. Si pierdes la respuesta, reintenta con los mismos datos. El acuse conserva el resultado del primer envío. Si la autorización venció antes de usarse, revisa la Bóveda y pide una nueva para los faltantes. El receptor archiva el lote completo o rechaza la operación. Un UUID idéntico ya archivado se reporta como `existente`. Una discrepancia requiere revisión.
+
+Este canal funciona durante la pausa contable. El vínculo debe estar vigente y sin suspensión. Archivar no genera pólizas, propuestas ni envíos contables, ni mueve las relaciones de pólizas anteriores. La vigencia en SAT se comprueba por separado.

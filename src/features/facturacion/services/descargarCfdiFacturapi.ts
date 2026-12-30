@@ -17,6 +17,8 @@ export interface DescargarCfdiOpts {
   tipo: CfdiTipo;
   facturaId?: string;
   pagoId?: string;
+  /** Un cobro puede tener varios REP. El UUID selecciona el documento mostrado. */
+  uuidRep?: string;
   notaCreditoId?: string;
 }
 
@@ -52,7 +54,9 @@ function solicitarArchivo(opts: DescargarCfdiOpts, token: string): Promise<Respo
   return fetch(`${baseUrl.replace(/\/$/, "")}/functions/v1/facturapi-descargar`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: key },
-    body: JSON.stringify({ tipo: opts.tipo, factura_id: opts.facturaId, pago_id: opts.pagoId, nota_credito_id: opts.notaCreditoId }),
+    body: JSON.stringify({
+      tipo: opts.tipo, factura_id: opts.facturaId, pago_id: opts.pagoId, uuid_rep: opts.uuidRep, nota_credito_id: opts.notaCreditoId,
+    }),
   });
 }
 
@@ -101,12 +105,16 @@ export async function fetchCfdiFacturapi(opts: DescargarCfdiOpts): Promise<CfdiB
     throw new DescargaCfdiError(fallo.message, fallo.status, fallo.code, fallo.requestId, originalRequestId);
   }
 
+  // Una versión previa del proxy podría ignorar uuid_rep y devolver el REP actual del cobro.
+  if (opts.uuidRep && res.headers.get("X-REP-UUID")?.toUpperCase() !== opts.uuidRep.toUpperCase()) {
+    throw new DescargaCfdiError("No se pudo confirmar el UUID del REP. Actualiza el cobro e inténtalo de nuevo.", 409, "rep_uuid");
+  }
   const blob = await res.blob();
   await validarUsuarioSesion(userId, null);
   scope.assertCurrent();
   const disposition = res.headers.get("Content-Disposition") ?? "";
   const match = /filename="?([^"]+)"?/i.exec(disposition);
-  const filename = match?.[1] ?? `cfdi.${opts.tipo}`;
+  const filename = match?.[1] ?? (opts.uuidRep ? `REP_${opts.uuidRep}.${opts.tipo}` : `cfdi.${opts.tipo}`);
   return { blob, filename };
 }
 

@@ -9,12 +9,12 @@
  * con los headers correctos.
  *
  * Entrada (POST):
- *   { tipo: "pdf" | "xml", factura_id?: string, pago_id?: string }
+ *   { tipo: "pdf" | "xml", factura_id?: string, pago_id?: string, uuid_rep?: string }
  *
  * Salida: archivo binario (Content-Type application/pdf | application/xml)
  *         con Content-Disposition de descarga.
  */
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import {
@@ -26,16 +26,15 @@ import {
 } from "../_shared/facturapiAuth.ts";
 import { authenticateOrRespond, authorizeOrgRole, authorizePortalCliente, ROLES_DESCARGA_CFDI } from "../_shared/auth.ts";
 import { extractFacturapiMessage } from "../_shared/facturapiClient.ts";
-import { jsonResponse, makeJson } from "../_shared/response.ts";
+import { makeJson } from "../_shared/response.ts";
 import { buildFilename, type CfdiTipoDoc } from "../_shared/facturaFilename.ts";
-
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+import { responderRep } from "./rep.ts";
 
 interface ReqBody {
   tipo?: "pdf" | "xml";
   factura_id?: string;
   pago_id?: string;
+  uuid_rep?: string;
   nota_credito_id?: string;
 }
 
@@ -242,13 +241,8 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar", async (req) => {
   const auth = await authenticateOrRespond(req, json);
   if (auth instanceof Response) return auth;
 
-  const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    global: { headers: { Authorization: auth.authHeader } },
-    auth: { persistSession: false },
-  });
-
   const body = (await req.json().catch(() => ({}))) as ReqBody;
-  const tipo = body.tipo;
+  const tipo = body?.tipo;
   if (tipo !== "pdf" && tipo !== "xml") {
     return json({ error: "tipo_invalido", message: "tipo debe ser 'pdf' o 'xml'" }, 400);
   }
@@ -258,9 +252,9 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar", async (req) => {
     // El cliente del portal ve sus propios CFDI (no es miembro de la org).
     (await authorizePortalCliente(auth.adminClient, auth.userId, clienteId, orgId));
 
-  // RTC-01: los genéricos por defecto de `createClient` difieren entre el
-  // callsite y la firma del helper; se alinea el tipo sin cambiar el runtime.
-  const target = await resolveTarget(supabase as Parameters<typeof resolveTarget>[0], body, puedeAcceder);
+  // Un UUID explícito nunca debe degradarse al comprobante actual del pago.
+  if (body.uuid_rep !== undefined) return responderRep(req, body, auth, puedeAcceder);
+  const target = await resolveTarget(auth.anonClient, body, puedeAcceder);
   if (!target.ok) return json(target.body, target.status);
 
   // La llave se resuelve con cliente SERVICE_ROLE (sin el JWT del usuario):
@@ -268,9 +262,8 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar", async (req) => {
   // org, así que el cliente user-scoped devolvía "org sin FacturApi" (412)
   // para clientes del portal y roles operativos. La autorización del
   // documento ya se validó arriba.
-  const adminClient: SupabaseClient = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const resolved = await resolveFacturapiKey(
-    facturapiResolverClient(adminClient),
+    facturapiResolverClient(auth.adminClient),
     target.data.organizationId,
     target.data.ambiente,
   );

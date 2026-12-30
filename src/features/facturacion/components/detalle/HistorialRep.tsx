@@ -5,17 +5,18 @@ import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
 import { consultarHistorialRep, type RegistroRep } from "../../services/historialRep";
+import { DocumentoRep } from "./DescargasRep";
 
 interface Props { id: string; uuid: string; cerrar: () => void }
 
-function Datos({ registro, uuid }: { registro: RegistroRep; uuid: string }) {
+function Datos({ registro, uuid, id }: { registro: RegistroRep; uuid: string; id: string }) {
   const f = registro.fiscal;
   const decimal = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 6 });
   return <div className="lc-finance lc-comparison space-y-3 text-body-sm">
     <p role="status" className="text-section">{registro.acuseVerificado ? "Sustitución completada · Acuse verificado" : "Acuse por verificar"}</p>
-    <dl className="space-y-1 break-all">
-      <dt className="text-muted-foreground">UUID original cancelado</dt><dd>{registro.original}</dd>
-      <dt className="text-muted-foreground">UUID vigente</dt><dd>{uuid}</dd>
+    <dl className="space-y-3">
+      <DocumentoRep pagoId={id} uuid={registro.original} tipo="original" titulo="UUID original cancelado" />
+      <DocumentoRep pagoId={id} uuid={uuid} tipo="sustituto" titulo="UUID vigente" />
     </dl>
     <p>Sustitución completada el {formatDate(registro.cerrado)}</p>
     <p className="text-muted-foreground">{sinFechaFiscal}. La fecha de cierre corresponde al trámite.</p>
@@ -65,6 +66,6 @@ export function HistorialRep({ id, uuid, cerrar }: Props) {
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {!error && registro === undefined && <p role="status">Consultando el historial…</p>}
     {registro === null && <p role="status">Este REP no tiene sustituciones finalizadas en LibreCarga.</p>}
-    {registro && <Datos registro={registro} uuid={uuid} />}
+    {registro && <Datos registro={registro} uuid={uuid} id={id} />}
   </FormDialogShell>;
 }

@@ -37,7 +37,7 @@ describe("FacturaPagosMobileCard", () => {
     render(<QueryClientProvider client={new QueryClient()}>
       <FacturaPagosMobileCard
         row={{ id: "p1", fecha_pago: "2026-12-22", monto: 1228500, monto_aplicado_factura: 63000,
-          moneda: "MXN", forma_pago: "03", estado_rep: "Timbrado", serie_rep: "REP-", folio_rep: 10572 }}
+          moneda: "MXN", forma_pago: "03", estado_rep: "Timbrado", serie_rep: "REP-", folio_rep: 10572, uuid_rep: "uuid-vigente" }}
         facturaId="f1" monedaFactura="USD" canEdit onEliminar={vi.fn()} onCancelarRep={vi.fn()}
         onPreviewRep={onPreviewRep}
       />
@@ -50,6 +50,6 @@ describe("FacturaPagosMobileCard", () => {
     expect(menu.parentElement?.parentElement).toHaveClass("flex-wrap");
     expect(menu).toHaveClass("size-11");
     fireEvent.click(screen.getByRole("button", { name: "Previsualizar PDF del REP" }));
-    expect(onPreviewRep).toHaveBeenCalledWith("p1", "REP-10572");
+    expect(onPreviewRep).toHaveBeenCalledWith("p1", "REP-10572", "uuid-vigente");
   });
 });

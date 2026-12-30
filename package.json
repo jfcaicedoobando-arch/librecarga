@@ -184,6 +184,7 @@
     "postgres": "4.3.0",
     "react-email": "6.11.21",
     "rollup-plugin-visualizer": "^7.3.0",
+    "saxes": "6.0.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",

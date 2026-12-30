@@ -9,7 +9,7 @@ import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Button } from "@/components/ui/button";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { useOrgFilter } from "@/hooks/shared";
-import { useRepsHistorico } from "@/features/facturacion/hooks/useBandejas";
+import { useRepsHistorico, type FilaRepHistorico } from "@/features/facturacion/hooks/useBandejas";
 import { descargarCfdiFacturapi } from "@/features/facturacion/services/descargarCfdiFacturapi";
 import { useConsultarRep } from "@/features/facturacion/hooks/useConsultarRep";
 
@@ -53,11 +53,11 @@ function BandejaRepsHistoricoContenido({ organizationId }: { organizationId: str
   const [descargando, setDescargando] = useState<string | null>(null);
 
 
-  const descargar = useCallback(async (pagoId: string, tipo: "pdf" | "xml") => {
+  const descargar = useCallback(async (rep: FilaRepHistorico, tipo: "pdf" | "xml") => {
     const scope = captureAuthOperationScope();
-    setDescargando(`${pagoId}:${tipo}`);
+    setDescargando(`${rep.id}:${tipo}`);
     try {
-      await descargarCfdiFacturapi({ tipo, pagoId });
+      await descargarCfdiFacturapi({ tipo, pagoId: rep.id, uuidRep: rep.uuid_rep ?? undefined });
     } catch (err) {
       if (!scope.isCurrent() || err instanceof AuthOperationChangedError) return;
       // UIA-13: el detalle técnico va al log/Sentry; al usuario se le dice qué hacer.
@@ -74,7 +74,7 @@ function BandejaRepsHistoricoContenido({ organizationId }: { organizationId: str
 
   const columns = useMemo(
     () => buildRepsHistoricoColumns({
-      onDescargar: (id, tipo) => void descargar(id, tipo),
+      onDescargar: descargar,
       descargando,
       onActualizarSat: (id) => consultar.mutate(id),
       actualizando,
@@ -132,7 +132,7 @@ function BandejaRepsHistoricoContenido({ organizationId }: { organizationId: str
                   <Button
                     size="icon" variant="outline" className="min-h-11 min-w-11"
                     loading={descargando === `${r.id}:pdf`}
-                    onClick={() => void descargar(r.id, "pdf")}
+                    onClick={() => void descargar(r, "pdf")}
                     aria-label={`Descargar PDF del REP ${r.folio_rep}`}
                   >
                     <FileDown className="size-4" />
@@ -140,7 +140,7 @@ function BandejaRepsHistoricoContenido({ organizationId }: { organizationId: str
                   <Button
                     size="icon" variant="outline" className="min-h-11 min-w-11"
                     loading={descargando === `${r.id}:xml`}
-                    onClick={() => void descargar(r.id, "xml")}
+                    onClick={() => void descargar(r, "xml")}
                     aria-label={`Descargar XML del REP ${r.folio_rep}`}
                   >
                     <FileCode className="size-4" />

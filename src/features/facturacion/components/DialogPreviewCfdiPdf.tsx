@@ -25,6 +25,7 @@ interface Props {
   /** Se debe proveer exactamente uno. */
   facturaId?: string;
   pagoId?: string;
+  uuidRep?: string;
   notaCreditoId?: string;
   /** Título del diálogo. Ej. "Nota de crédito A-25" */
   title: string;
@@ -36,11 +37,12 @@ export function DialogPreviewCfdiPdf({
   onOpenChange,
   facturaId,
   pagoId,
+  uuidRep,
   notaCreditoId,
   title,
   description,
 }: Props) {
-  const [pdf, setPdf] = useState<{ blob: Blob; url: string; pagoId?: string } | null>(null);
+  const [pdf, setPdf] = useState<{ blob: Blob; url: string; pagoId?: string; uuidRep?: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
@@ -50,11 +52,11 @@ export function DialogPreviewCfdiPdf({
     const scope = captureAuthOperationScope();
     let currentUrl: string | null = null;
     setLoading(true);
-    fetchCfdiFacturapi({ tipo: "pdf", facturaId, pagoId, notaCreditoId })
+    fetchCfdiFacturapi({ tipo: "pdf", facturaId, pagoId, uuidRep, notaCreditoId })
       .then(({ blob }) => {
         if (revoked || !scope.isCurrent()) return;
         currentUrl = crearUrlPdf(blob);
-        setPdf({ blob, url: currentUrl, pagoId });
+        setPdf({ blob, url: currentUrl, pagoId, uuidRep });
       })
       .catch((err) => {
         if (revoked || !scope.isCurrent() || err instanceof AuthOperationChangedError) return;
@@ -74,13 +76,13 @@ export function DialogPreviewCfdiPdf({
       if (currentUrl) URL.revokeObjectURL(currentUrl);
       setPdf(null);
     };
-  }, [open, facturaId, pagoId, notaCreditoId, onOpenChange]);
+  }, [open, facturaId, pagoId, uuidRep, notaCreditoId, onOpenChange]);
 
   const handleDescargar = async () => {
     const scope = captureAuthOperationScope();
     setDownloading(true);
     try {
-      await descargarCfdiFacturapi({ tipo: "pdf", facturaId, pagoId, notaCreditoId });
+      await descargarCfdiFacturapi({ tipo: "pdf", facturaId, pagoId, uuidRep, notaCreditoId });
     } catch (err) {
       if (!scope.isCurrent() || err instanceof AuthOperationChangedError) return;
       notifyError(undefined, {
@@ -119,7 +121,7 @@ export function DialogPreviewCfdiPdf({
       }
     >
       <div className="h-[70dvh] w-full rounded-md border bg-muted/20 overflow-hidden flex items-center justify-center">
-        {loading || !pdf || pdf.pagoId !== pagoId ? (
+        {loading || !pdf || pdf.pagoId !== pagoId || pdf.uuidRep !== uuidRep ? (
           <div className="flex items-center gap-2 text-body text-muted-foreground">
             <Loader2 className="size-4 animate-spin" /> Generando vista previa…
           </div>

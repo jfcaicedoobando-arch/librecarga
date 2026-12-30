@@ -5,6 +5,7 @@ import { herramientasTraspaso } from "./traspaso.ts";
 import { herramientasLote } from "./lote.ts";
 import { z } from "npm:zod@4.6.7";
 import { herramientasRep } from "./rep.ts";
+import { documentosRep } from "./repDocumentos.ts";
 import { accionesRep } from "./repAcciones.ts";
 import { herramientasIndividuales } from "./individuales.ts";
 import { herramientaVinculos } from "./vinculos.ts";
@@ -161,12 +162,13 @@ const tools = [
   ...herramientasAg19,
   ...herramientasRep,
   ...accionesRep,
+  ...documentosRep,
 ] as const;
 
-const escribe = (action: string) => ["preparar", "ag19_preparar", "archivar_xml_boveda", "fiscal"].includes(action);
+const escribe = (action: string) => ["preparar", "ag19_preparar", "archivar_xml_boveda", "transferir_reps", "fiscal"].includes(action);
 
 function permitido(accion: string, write: boolean, fiscal: boolean) {
-  if (accion === "fiscal") return write && fiscal;
+  if (accion === "fiscal" || documentosRep.some(t => t.action === accion)) return write && fiscal;
   return write || !escribe(accion);
 }
 
@@ -181,7 +183,8 @@ export function listTools(write: boolean, fiscal = false) {
         readOnlyHint: !escribe(t.action),
         destructiveHint: t.action === "fiscal" && t.paso !== "consultar",
         idempotentHint: t.action !== "archivar_xml_boveda",
-        openWorldHint: t.action === "archivar_xml_boveda" || t.action === "fiscal" || t.name === "lc_previsualizar_sustitucion_rep",
+        openWorldHint: documentosRep.some(d => d.action === t.action) ||
+          t.action === "archivar_xml_boveda" || t.action === "fiscal" || t.name === "lc_previsualizar_sustitucion_rep",
       },
     }));
 }

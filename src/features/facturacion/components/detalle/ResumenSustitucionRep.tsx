@@ -7,6 +7,7 @@ import type { VistaRep } from "../../services/sustitucionRep";
 import { RevisionFiscalRep } from "./RevisionFiscalRep";
 import { ComparativoPagoMxn } from "./ComparativoPagoMxn";
 import { instruccionRep } from "./avisosSustitucionRep";
+import { DescargasRep } from "./DescargasRep";
 
 function ComparacionImportes({ v }: { v: VistaRep }) {
   const diferencia = sumarMontos([v.recibido, -v.anterior]);
@@ -29,7 +30,9 @@ function ComparacionImportes({ v }: { v: VistaRep }) {
   </div>;
 }
 
-function IdentificadorRep({ tipo, uuid, folio }: { tipo: "original" | "sustituto"; uuid: string; folio?: string | null }) {
+function IdentificadorRep({ pagoId, tipo, uuid, folio }: {
+  pagoId: string; tipo: "original" | "sustituto"; uuid: string; folio?: string | null;
+}) {
   const [aviso, mostrar] = useState("");
   async function copiar() {
     try {
@@ -42,9 +45,12 @@ function IdentificadorRep({ tipo, uuid, folio }: { tipo: "original" | "sustituto
   return <div>
     <dt className="flex flex-wrap items-center justify-between gap-1">
       <span className="text-muted-foreground wrap-anywhere">UUID {tipo}{folio && " · " + folio}</span>
-      <Button type="button" variant="outline" size="sm" onClick={copiar}>
-        <Copy aria-hidden />Copiar {tipo}
-      </Button>
+      <span className="inline-flex flex-wrap gap-1.5">
+        <DescargasRep pagoId={pagoId} uuid={uuid} tipo={tipo} folio={folio} />
+        <Button type="button" variant="outline" size="sm" onClick={copiar}>
+          <Copy aria-hidden />Copiar {tipo}
+        </Button>
+      </span>
     </dt>
     <dd>
       <span className="block select-all text-balance wrap-anywhere font-mono">{uuid}</span>
@@ -78,10 +84,10 @@ export function ComparacionRep({ v, children }: { v: VistaRep; children: ReactNo
   </div>;
 }
 
-export function IdentificadoresRep({ v, folio, nuevo }: { v: VistaRep; folio: string; nuevo?: string | null }) {
+export function IdentificadoresRep({ pagoId, v, folio, nuevo }: { pagoId: string; v: VistaRep; folio: string; nuevo?: string | null }) {
   return <dl className="lc-section grid gap-2 text-body-sm">
     {!v.sustituto && <div><dt className="text-muted-foreground">UUID de la factura</dt><dd className="select-all text-balance wrap-anywhere font-mono">{v.factura}</dd></div>}
-    <IdentificadorRep key={v.original} tipo="original" uuid={v.original} folio={folio} />
-    {v.sustituto && <IdentificadorRep key={v.sustituto} tipo="sustituto" uuid={v.sustituto} folio={nuevo} />}
+    <IdentificadorRep key={v.original} pagoId={pagoId} tipo="original" uuid={v.original} folio={folio} />
+    {v.sustituto && <IdentificadorRep key={v.sustituto} pagoId={pagoId} tipo="sustituto" uuid={v.sustituto} folio={nuevo} />}
   </dl>;
 }

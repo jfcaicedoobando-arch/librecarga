@@ -20,6 +20,8 @@ const erroresFx = new Map([
 ]);
 
 const erroresRep = new Map([
+  ["MCP_REP_XML", "No pude recuperar el XML exacto. Verifica el UUID, la cuenta, el respaldo y el tamaño del lote."],
+  ["MCP_REP_BOVEDA", "Envío sin confirmar. Revisa la Bóveda y reintenta con la misma referencia y los mismos documentos en el mismo orden."],
   ["MCP_REP_SOLICITUD", "No encontré una única propuesta propia. Revisa el historial local y proporciona la solicitud exacta."],
   ["MCP_REP_PERMISO", "Verifica el permiso de sustitución fiscal de esta conexión y la vigencia de tu propuesta."],
   ["MCP_REP_VIGENCIA", "No se confirmó que el original esté vigente y sea cancelable. Consulta su estado antes de autorizar."],

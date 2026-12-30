@@ -69,8 +69,9 @@ export function FacturaPagosSection({
   const registrarActividad = useRegistrarActividad();
   const [pagoAEliminar, setPagoAEliminar] = useState<string | null>(null);
   const [pagoACancelar, setPagoACancelar] = useState<PagoRow | null>(null);
-  const [previewRep, setPreviewRep] = useState<{ id: string; label: string } | null>(null);
-  const abrirPreview = useCallback((id: string, label: string) => setPreviewRep({ id, label }), []);
+  const [previewRep, setPreviewRep] = useState<{ id: string; label: string; uuidRep?: string } | null>(null);
+  const abrirPreview = useCallback((id: string, label: string, uuidRep?: string) => setPreviewRep({ id, label, uuidRep }), []);
+  const { id: pagoId, uuidRep } = previewRep ?? {};
 
   const repController = useCancelarRepController(pagoACancelar, facturaId, facturaNumero);
 
@@ -156,7 +157,8 @@ export function FacturaPagosSection({
       <DialogPreviewCfdiPdf
         open={!!previewRep}
         onOpenChange={(o) => !o && setPreviewRep(null)}
-        pagoId={previewRep?.id}
+        pagoId={pagoId}
+        uuidRep={uuidRep}
         title={previewRep ? `Complemento de pago ${previewRep.label}` : "Complemento de pago"}
       />
 

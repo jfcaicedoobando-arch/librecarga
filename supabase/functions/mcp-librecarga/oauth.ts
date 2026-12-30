@@ -1,3 +1,4 @@
+import { documentosRep } from "./repDocumentos.ts";
 import { accionesRep } from "./repAcciones.ts";
 import { createRemoteJWKSet, customFetch, jwtVerify } from "npm:jose@6.2.18";
 
@@ -153,7 +154,8 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
       return [...tools, profile].map(tool => {
         const securitySchemes = [{
           type: "oauth2",
-          scopes: tool.annotations.readOnlyHint ? [readScope] : accionesRep.some(a => a.name === tool.name) ? [...scopes, repScope] : scopes,
+          scopes: [...accionesRep, ...documentosRep].some(a => a.name === tool.name)
+            ? [...scopes, repScope] : tool.annotations.readOnlyHint ? [readScope] : scopes,
         }];
         return {
           ...tool, securitySchemes,
