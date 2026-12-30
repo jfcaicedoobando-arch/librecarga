@@ -18203,7 +18203,6 @@ export type Database = {
         Returns: Json
       }
       lp_consume_bank_pulse: { Args: { p_digest: string }; Returns: Json }
-      lp_cron_authorized: { Args: { p_digest: string }; Returns: boolean }
       lp_customs_category: { Args: { label: string }; Returns: string }
       lp_day: { Args: { t: string }; Returns: string }
       lp_document_split: {
