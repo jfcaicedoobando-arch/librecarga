@@ -2211,7 +2211,7 @@
   },
   {
     "file": "0278_librepaq_paridad_rep.sql",
-    "sha256": "ea2da1bc1eef44ac902536a50689f7ef0158ba0fee593641e29785df93105770",
+    "sha256": "1ad7fc6b57dacc75525f4b85e0e8d320914c300d4c2f79d2067f38ef1fe84a2d",
     "replays": [
       "0278_librepaq_paridad_rep.sql"
     ],
@@ -2219,7 +2219,7 @@
   },
   {
     "file": "0279_mcp_paridad_cobro.sql",
-    "sha256": "9ce5faf117108819caa548b25de621f9ccc9e08505427e9456cfbda9d06271b0",
+    "sha256": "74007f7759dbdeb2d192476cdfa9b7adc9768f6095f4177be0bfe913616e3273",
     "replays": [
       "0279_mcp_paridad_cobro.sql"
     ],

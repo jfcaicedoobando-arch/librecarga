@@ -8,21 +8,21 @@ BEGIN
  cuerpo:=pg_get_functiondef('public._mcp_rep_estado(public.mcp_accesos,jsonb)'::regprocedure);
  ancla:=$a$'recibido',p.monto,'moneda',p.moneda,$a$;
  IF cardinality(string_to_array(cuerpo,ancla))<>2 OR position('paridadPuente' IN cuerpo)>0
-   THEN RAISE EXCEPTION 'LC_0279_REP'; END IF;
+   THEN RAISE EXCEPTION '0279 · Revisar la consulta de estado del REP en _mcp_rep_estado'; END IF;
  EXECUTE replace(cuerpo,ancla,ancla||$b$
    'paridadPuente',public.lp_paridad_cobro(a.org,p.id),$b$);
 
  cuerpo:=pg_get_functiondef('public._mcp_documentos(uuid,jsonb)'::regprocedure);
  ancla:=$a$'importePago',p.monto::text,'monedaPago',p.moneda,$a$;
  IF cardinality(string_to_array(cuerpo,ancla))<>2 OR position('paridadPuente' IN cuerpo)>0
-   THEN RAISE EXCEPTION 'LC_0279_DOCUMENTOS'; END IF;
+   THEN RAISE EXCEPTION '0279 · Revisar la búsqueda de facturas en _mcp_documentos'; END IF;
  EXECUTE replace(cuerpo,ancla,ancla||$b$
        'paridadPuente',public.lp_paridad_cobro(org_,p.id),$b$);
 
  cuerpo:=pg_get_functiondef('public._mcp_linea_pagina(public.banco_evidencias,integer,integer,uuid)'::regprocedure);
  ancla:=$a$'repEstado',p.estado_rep,'repEmitido',p.uuid_rep IS NOT NULL$a$;
  IF cardinality(string_to_array(cuerpo,ancla))<>2 OR position('paridadPuente' IN cuerpo)>0
-   THEN RAISE EXCEPTION 'LC_0279_LINEA'; END IF;
+   THEN RAISE EXCEPTION '0279 · Revisar las aplicaciones en _mcp_linea_pagina'; END IF;
  EXECUTE replace(cuerpo,ancla,ancla||$b$,
              'paridadPuente',public.lp_paridad_cobro(e.organization_id,p.id)$b$);
 END $paridad$;
@@ -36,7 +36,7 @@ BEGIN
  cuerpo:=pg_get_functiondef('public._mcp_envios(uuid,jsonb)'::regprocedure);
  ancla:=$a$q.payload->>'date' preparada,$a$;
  IF cardinality(string_to_array(cuerpo,ancla))<>2 OR position('tc_preparado' IN cuerpo)>0
-   THEN RAISE EXCEPTION 'LC_0279_PREPARADO'; END IF;
+   THEN RAISE EXCEPTION '0279 · Revisar la versión preparada en _mcp_envios'; END IF;
  cuerpo:=replace(cuerpo,ancla,ancla||$b$
      CASE WHEN jsonb_typeof(q.payload->'rate')='number' THEN q.payload->'rate' END tc_preparado,
      CASE WHEN q.kind='rep' THEN q.payload->>'paymentOn'
@@ -44,7 +44,7 @@ BEGIN
      $b$);
  ancla:=$a$'categoria',p.actual->>'category','validacionPrevista',CASE$a$;
  IF cardinality(string_to_array(cuerpo,ancla))<>2 OR position('paridadPuente' IN cuerpo)>0
-   THEN RAISE EXCEPTION 'LC_0279_VIGENTE'; END IF;
+   THEN RAISE EXCEPTION '0279 · Revisar la fuente vigente en _mcp_envios'; END IF;
  EXECUTE replace(cuerpo,ancla,$b$'tcPreparado',p.tc_preparado,
       'tcVigente',CASE WHEN jsonb_typeof(p.actual->'rate')='number' THEN p.actual->'rate' END,
       'discrepanciaTc',CASE WHEN jsonb_typeof(p.actual->'rate')='number' THEN p.tc_preparado<>p.actual->'rate' END,

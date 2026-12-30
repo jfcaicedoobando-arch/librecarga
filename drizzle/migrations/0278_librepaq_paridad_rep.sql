@@ -87,7 +87,7 @@ DECLARE cuerpo text:=pg_get_functiondef('public.lp_source_base(uuid,text,text,da
 BEGIN
  ancla:=$a$fx:=public.lp_rate(rowdata.currency,rowdata.doc_rate,rowdata.day);
   IF rowdata.currency$a$;
- IF cardinality(string_to_array(cuerpo,ancla))<>2 THEN RAISE EXCEPTION 'LC_0278_PARIDAD'; END IF;
+ IF cardinality(string_to_array(cuerpo,ancla))<>2 THEN RAISE EXCEPTION '0278 · Revisar el cálculo de paridad de lp_source_base'; END IF;
  cambio:=$b$IF p_kind IN ('rep','receipt') AND v_variant='' AND rowdata.currency IN ('USD','EUR')
      AND tx_state IN ('active','pending') THEN
     fx:=CASE WHEN rowdata.doc_rate>1 AND rowdata.doc_rate<'Infinity'::numeric THEN rowdata.doc_rate END;
@@ -98,7 +98,7 @@ BEGIN
   IF rowdata.currency$b$;
  cuerpo:=replace(cuerpo,ancla,cambio);
  ancla:=$a$ext:=ext||jsonb_build_object('applications',public.lp_applications(p_org,p_kind,v_id,v_variant='lot'));$a$;
- IF cardinality(string_to_array(cuerpo,ancla))<>2 THEN RAISE EXCEPTION 'LC_0278_DIFERENCIA'; END IF;
+ IF cardinality(string_to_array(cuerpo,ancla))<>2 THEN RAISE EXCEPTION '0278 · Revisar las aplicaciones de lp_source_base'; END IF;
  -- Una aplicación directa en la misma divisa conserva los nominales. El
  -- diferencial en MXN usa la valuación a centavos de cada lado (como 0167).
  EXECUTE replace(cuerpo,ancla,ancla||$b$
