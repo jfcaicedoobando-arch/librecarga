@@ -93,7 +93,7 @@ export function salidaHerramienta(name: unknown, data: Data, oauth: boolean): Da
     out.partidas = Array.isArray(data.partidas) ? data.partidas.map(partidaSegura) : [];
     return out;
   }
-  if (name === "lc_consultar_banco" || name === "lc_detalle_operativo" || name === "lc_estado_envios" || oauth)
+  if (oauth || ["lc_consultar_banco", "lc_detalle_operativo", "lc_estado_envios"].includes(String(name)))
     return oauthToolOutput(name, data);
   if (name === "lc_buscar_factura") return facturas.parse(data);
   if (name === "lc_revisar_lote_cobros" && "ajustes" in data)
@@ -105,6 +105,10 @@ export function salidaHerramienta(name: unknown, data: Data, oauth: boolean): Da
   return data;
 }
 
+function conOpciones(data: Data) {
+  return "posibilidades" in data ? { ...data, posibilidades: opciones(data.posibilidades) } : data;
+}
+
 // La salida OAuth conserva los identificadores, importes y estados para conciliar.
 // Las referencias y notas completas quedan disponibles en la revisión dentro del ERP.
 export function oauthToolOutput(name: unknown, data: Data): Data {
@@ -112,7 +116,7 @@ export function oauthToolOutput(name: unknown, data: Data): Data {
     case "lc_estado_envios":
       return envios(data);
     case "lc_detalle_operativo":
-      return detalle.parse("posibilidades" in data ? { ...data, posibilidades: opciones(data.posibilidades) } : data);
+      return detalle.parse(conOpciones(data));
     case "lc_consultar_banco":
       return {
         ...select(data, ["pagina", "siguientePagina", "moneda", "cuenta"]),
