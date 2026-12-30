@@ -14,6 +14,7 @@ const etiquetas: Record<string, string> = {
   lc_mis_solicitudes: "Mis solicitudes y acuses",
   lc_cartera: "Cartera y flujo proyectado",
   lc_simular_remesa: "Simulación de remesas",
+  lc_cotejo_contable: "Cotejo con LibrePaq",
 };
 
 type Props = { sesion: SesionAccesoMcp };

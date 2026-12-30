@@ -112,6 +112,85 @@ BEGIN
  RETURN mcp_privado.pagina(a,'lc_cartera',p,filas,resumen);
 END $$;
 
+-- Cotejo local. La cuenta destino y el acceso son internos al servidor, nunca parámetros del asistente.
+CREATE FUNCTION mcp_privado.envios(a public.mcp_accesos,p jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE
+ ini date:=(p->>'inicio')::date; fin date:=(p->>'fin')::date; hasta date;
+ salto int; bloque jsonb; seleccion jsonb:='[]'; filas jsonb; ventanas int:=0; paginas int:=0;
+BEGIN
+ PERFORM mcp_privado.rango(p);
+ IF fin-ini>92 OR p-ARRAY['vista','inicio','fin','evento','cursor']<>'{}' THEN RAISE EXCEPTION 'MCP_RANGO'; END IF;
+ WHILE ini<=fin LOOP
+   hasta:=least(ini+31,fin);
+   ventanas:=ventanas+1;
+   salto:=0;
+   LOOP
+     bloque:=public._mcp_envios(a.org,(p-'cursor')||jsonb_build_object('inicio',ini,'fin',hasta,'offset',salto));
+     paginas:=paginas+1;
+     seleccion:=seleccion||(bloque->'eventos');
+     salto:=(bloque->>'siguienteOffset')::int;
+     EXIT WHEN salto IS NULL;
+     IF salto>=5000 THEN RAISE EXCEPTION 'MCP_RANGO'; END IF;
+   END LOOP;
+   ini:=hasta+1;
+ END LOOP;
+ -- La fecha de preparación puede caer en otra ventana que la fuente vigente.
+ SELECT jsonb_agg(item ORDER BY (item->>'version')::bigint,item->>'evento') INTO filas
+ FROM (SELECT DISTINCT item FROM jsonb_array_elements(seleccion) item) q;
+ RETURN mcp_privado.pagina(a,'lc_cotejo_contable',p,filas,jsonb_build_object('ventanas',ventanas,'paginas',paginas),50);
+END $$;
+
+CREATE FUNCTION mcp_privado.banco_contable(a public.mcp_accesos,p jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE
+ ini date:=((p->>'mes')||'-01')::date; fin date:=(ini+interval '1 month')::date-1;
+ ct uuid:=(p->>'cuenta')::uuid; cabecera jsonb; filas jsonb; incompleta boolean;
+BEGIN
+ IF ct IS NULL OR p-ARRAY['vista','cuenta','mes','libro','idLibro','cursor']<>'{}' THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ cabecera:=public._mcp_cobertura_bancaria(a.org,jsonb_build_object('inicio',ini,'fin',fin,'cuenta',ct))#>'{meses,0}';
+ WITH lineas AS (
+   SELECT d.id,d.version,x.id fuente,x.date fecha,x.amount importe,e.id evidencia,
+     coalesce((SELECT sum(b.importe) FROM public.banco_aplicaciones b
+       JOIN public.bbva_movimientos m ON m.id=b.movimiento_id AND m.organization_id=a.org AND m.cuenta_bancaria_id=ct
+         AND m.deleted_at IS NULL AND sign(m.abono-m.cargo)=sign(x.amount)
+       WHERE b.evidencia_id=e.id AND b.reverso IS NULL AND NOT EXISTS(
+         SELECT FROM public.banco_aplicaciones z WHERE z.reverso=b.id)),0) aplicado
+   FROM jsonb_array_elements(cabecera->'documentos') doc
+   JOIN public.banco_estados d ON d.id=(doc->>'statementId')::uuid AND d.organization_id=a.org AND d.cuenta_id=ct
+   JOIN public.banco_versiones v ON v.estado_id=d.id AND v.version=d.version AND v.estado='verified'
+   CROSS JOIN LATERAL jsonb_to_recordset(v.lectura->'lines') x(id uuid,date date,amount numeric)
+   LEFT JOIN public.banco_evidencias e ON e.id=x.id AND e.organization_id=a.org AND e.cuenta_id=ct AND e.moneda=d.moneda
+     AND e.origen=d.digest AND e.fecha=x.date AND e.importe=x.amount
+   WHERE x.date BETWEEN ini AND fin
+ )
+ SELECT jsonb_agg(jsonb_build_object('statementId',id,'version',version,'linea',fuente,'fecha',fecha,
+   'importe',importe::text,'aplicado',aplicado::text,'remanente',(abs(importe)-aplicado)::text) ORDER BY fecha,id,fuente),
+   bool_or(evidencia IS NULL) INTO filas,incompleta FROM lineas;
+ IF incompleta THEN RAISE EXCEPTION 'MCP_PROYECCION'; END IF;
+ RETURN mcp_privado.pagina(a,'lc_cotejo_contable',p,filas,cabecera);
+END $$;
+
+CREATE FUNCTION mcp_privado.cotejo(a public.mcp_accesos,p jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE
+ l public.lp_connections; origen jsonb; dia date:=(p->>'fecha')::date; v text:=p->>'vista';
+BEGIN
+ SELECT * INTO l FROM public.lp_connections WHERE org=a.org;
+ IF v='eventos' THEN origen:=mcp_privado.envios(a,p);
+ ELSIF v='banco' THEN origen:=mcp_privado.banco_contable(a,p);
+ ELSIF v='corte' THEN
+   IF p-ARRAY['vista','fecha','corteCartera']<>'{}' OR dia IS NULL OR dia>mcp_privado.hoy()
+     OR dia<l.cutoff THEN RAISE EXCEPTION 'MCP_RANGO'; END IF;
+   origen:=jsonb_build_object('corte',dia,'zonaHoraria','America/Mexico_City',
+     'parcial',extract(day FROM dia+1)<>1,'compatible',coalesce((p->>'corteCartera')::date=dia,true),
+     'resumen',CASE WHEN l.state IN ('paused','active') THEN public.lp_closing_summary(a.org,dia)-'asOf' END);
+ ELSE RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ RETURN origen||jsonb_build_object('consulta',p-'cursor','estado',coalesce(l.state,'sin_conexion'),
+    'suspendido',coalesce(l.suspended OR l.remote_suspended,false),
+    'interno',jsonb_build_object('acceso',a.id,'org',a.org,'company',l.company,'cutoff',l.cutoff,'revision',l.revision));
+END $$;
+
 -- Sólo simulación. Se comparte la validación del original y del aviso del ERP.
 -- Primero se calcula la capacidad de cada línea, después la de los apuntes compartidos.
 CREATE FUNCTION mcp_privado.deposito(empresa uuid,ct uuid,d jsonb) RETURNS jsonb
@@ -211,7 +290,8 @@ LANGUAGE sql IMMUTABLE SET search_path='' AS $$
    'lc_pendientes_facturacion',
    'lc_mis_solicitudes',
    'lc_cartera',
-   'lc_simular_remesa']::text[]
+   'lc_simular_remesa',
+   'lc_cotejo_contable']::text[]
 $$;
 
 CREATE OR REPLACE FUNCTION mcp_privado.dominio(a public.mcp_accesos,n text,p jsonb) RETURNS jsonb
@@ -223,6 +303,7 @@ BEGIN
  IF n='lc_mis_solicitudes' THEN RETURN mcp_privado.solicitudes(a,p); END IF;
  IF n='lc_cartera' THEN RETURN mcp_privado.cartera(a,p); END IF;
  IF n='lc_simular_remesa' THEN RETURN mcp_privado.remesa(a,p); END IF;
+ IF n='lc_cotejo_contable' THEN RETURN mcp_privado.cotejo(a,p); END IF;
  RAISE EXCEPTION 'MCP_DATOS';
 END $$;
 

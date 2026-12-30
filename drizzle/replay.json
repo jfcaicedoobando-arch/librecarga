@@ -2267,7 +2267,7 @@
   },
   {
     "file": "0285_mcp_finanzas.sql",
-    "sha256": "67ef4dfc889edfe3d37778ffbfa2668eda96eb3c293674a39654952a5d91efe9",
+    "sha256": "d113643e667ac6e27bab29bbbe68774795bf3d3b1265fa906e658f5a95c7397a",
     "replays": [
       "0285_mcp_finanzas.sql"
     ],

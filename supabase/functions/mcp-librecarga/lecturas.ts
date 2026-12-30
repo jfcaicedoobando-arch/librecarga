@@ -1,3 +1,4 @@
+import { cotejo } from "./cotejo.ts";
 import { remesa } from "./remesa.ts";
 import { cartera } from "./cartera.ts";
 import { excepciones } from "./excepciones.ts";
@@ -35,7 +36,7 @@ const cuentas: Lector = {
   }).parse(r),
 };
 
-const lectores: readonly Lector[] = [cuentas, excepciones, facturacion, solicitudes, cartera, remesa];
+const lectores: readonly Lector[] = [cuentas, excepciones, facturacion, solicitudes, cartera, remesa, cotejo];
 
 export function habilitadas(p: Permiso) {
   return lectores.filter(t => p.nombres.includes(t.name) && (p.modular || t.name !== "lc_cuentas"));
@@ -46,7 +47,7 @@ export function descriptores(p: Permiso) {
     name: t.name,
     description: t.description,
     inputSchema: z.toJSONSchema(t.schema, { target: "draft-7", io: "input" }),
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: t.name === "lc_cotejo_contable" },
   }));
 }
 
