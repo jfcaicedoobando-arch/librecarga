@@ -25,6 +25,8 @@ node scripts/puente/mcp-lectura/laboratorio.mjs --perfil lecturas --id prueba-c 
 
 El perfil B mantiene un minuto de separación entre suites. Usa el emulador fiscal de la [regresión de REP](../rep/README.md). Cada invocación verifica que las bases están vacías y reconstruye los dos historiales antes de crear usuarios. El perfil C recibe la clave pública de un emisor efímero de prueba, verifica firmas OAuth en el servidor real y nunca configura una clave del proveedor fiscal. Las salidas ajenas al laboratorio provocan un fallo.
 
+En equipos compartidos se puede usar `LC_CI_WORKERS=2 bun run ci:local`. Esta opción reduce los procesos de Vitest sin alterar la matriz, las validaciones de cobertura ni los límites de tiempo. Los perfiles se ejecutan de uno en uno. Para las mediciones del servicio hay que reservar el equipo sin otras cargas.
+
 ## Evaluar los resultados
 
 Revisar `test-results/puente-browser/evidencia/<id>/resumen.json`. La bandera `ok` requiere que el ejecutor termine correctamente y retire los recursos que creó. Si falla la preparación, todos los casos funcionales de esa corrida siguen pendientes. El detalle de C se guarda en `test-results/puente-browser/lecturas/<id>/resultado.json`. Conservar las capturas locales junto al acta. Reportar los casos ausentes o interrumpidos por ID y diferenciar la cobertura de una etapa de la cobertura total.
