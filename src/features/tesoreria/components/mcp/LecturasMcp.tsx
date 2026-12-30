@@ -15,6 +15,7 @@ const etiquetas: Record<string, string> = {
   lc_cartera: "Cartera y flujo proyectado",
   lc_simular_remesa: "Simulación de remesas",
   lc_cotejo_contable: "Cotejo con LibrePaq",
+  lc_alertas_embarques: "Alertas de embarques",
 };
 
 type Props = { sesion: SesionAccesoMcp };

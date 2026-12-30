@@ -1,3 +1,4 @@
+import { alertas } from "./alertas.ts";
 import { cotejo } from "./cotejo.ts";
 import { remesa } from "./remesa.ts";
 import { cartera } from "./cartera.ts";
@@ -36,7 +37,7 @@ const cuentas: Lector = {
   }).parse(r),
 };
 
-const lectores: readonly Lector[] = [cuentas, excepciones, facturacion, solicitudes, cartera, remesa, cotejo];
+const lectores: readonly Lector[] = [cuentas, excepciones, facturacion, solicitudes, cartera, remesa, cotejo, alertas];
 
 export function habilitadas(p: Permiso) {
   return lectores.filter(t => p.nombres.includes(t.name) && (p.modular || t.name !== "lc_cuentas"));

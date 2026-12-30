@@ -2003,6 +2003,13 @@
       "when": 1798653912000,
       "tag": "0285_mcp_finanzas",
       "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1798655416000,
+      "tag": "0286_mcp_operaciones",
+      "breakpoints": true
     }
   ]
 }
