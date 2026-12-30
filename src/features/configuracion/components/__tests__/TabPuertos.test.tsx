@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import TabPuertos from "../TabPuertos";
 
 const agregarMutate = vi.fn();
@@ -37,6 +37,21 @@ vi.mock("@/lib/contexts/AuthContext", () => ({
 
 describe("TabPuertos", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("permite cambiar la visibilidad sin borrar y exige la doble confirmación para eliminar", async () => {
+    render(<TabPuertos />);
+    const oculto = screen.getByRole("switch", { name: "Mostrar puerto Shanghai en mi empresa" });
+    expect(oculto).not.toBeChecked();
+    fireEvent.click(oculto);
+    expect(toggleMutate).toHaveBeenCalledWith({ id: "p2", activo: true });
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar puerto Shanghai" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(eliminarMutate).not.toHaveBeenCalled();
+    const confirmacion = await screen.findByPlaceholderText("ELIMINAR");
+    fireEvent.change(confirmacion, { target: { value: "ELIMINAR" } });
+    await act(async () => { fireEvent.keyDown(confirmacion, { key: "Enter" }); });
+    expect(eliminarMutate).toHaveBeenCalledWith("p2");
+  });
 
   it("muestra código, nombre y país, filtra y permite agregar puerto", () => {
     render(<TabPuertos />);

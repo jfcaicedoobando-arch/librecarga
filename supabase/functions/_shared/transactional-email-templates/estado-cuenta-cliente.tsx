@@ -2,10 +2,10 @@
 import * as React from 'npm:react@19.3.1';
 import { Button, Section, Text } from 'npm:react-email@6.11.21';
 import type { TemplateEntry } from './registry.ts';
-import { EmailLayout, EmailRow, EmailMensaje } from './_layout/EmailLayout.tsx';
+import { type Ejecutivo, EmailLayout, EmailRow, EmailMensaje } from './_layout/EmailLayout.tsx';
 import * as S from './_layout/styles.ts';
 
-interface Props {
+interface Props extends Ejecutivo {
   cliente?: string;
   periodo?: string;
   totalSaldo?: string;
@@ -14,9 +14,6 @@ interface Props {
   moneda?: string;
   mensaje?: string;
   enlacePortal?: string;
-  ejecutivoNombre?: string;
-  ejecutivoEmail?: string;
-  ejecutivoTelefono?: string;
 }
 
 const EstadoCuentaClienteEmail = (props: Props) => {
@@ -33,11 +30,7 @@ const EstadoCuentaClienteEmail = (props: Props) => {
           Hola, te enviamos el resumen de tu cuenta del periodo <strong>{periodo ?? 'actual'}</strong>.
         </>
       }
-      ejecutivo={{
-        ejecutivoNombre: props.ejecutivoNombre,
-        ejecutivoEmail: props.ejecutivoEmail,
-        ejecutivoTelefono: props.ejecutivoTelefono,
-      }}
+      ejecutivo={props}
       footerNote="El enlace al portal es privado. Si no puedes acceder, contacta a tu ejecutivo de cuenta."
     >
       <Section style={S.card}>

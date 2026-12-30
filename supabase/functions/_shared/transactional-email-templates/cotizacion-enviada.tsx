@@ -2,10 +2,10 @@
 import * as React from 'npm:react@19.3.1';
 import { Button, Section, Text } from 'npm:react-email@6.11.21';
 import type { TemplateEntry } from './registry.ts';
-import { EmailLayout, EmailRow, EmailMensaje } from './_layout/EmailLayout.tsx';
+import { type Ejecutivo, EmailLayout, EmailRow, EmailMensaje } from './_layout/EmailLayout.tsx';
 import * as S from './_layout/styles.ts';
 
-interface Props {
+interface Props extends Ejecutivo {
   folio?: string;
   cliente?: string;
   contacto?: string;
@@ -19,9 +19,6 @@ interface Props {
   mensaje?: string;
   enlacePortal?: string;
   enlacePdf?: string;
-  ejecutivoNombre?: string;
-  ejecutivoEmail?: string;
-  ejecutivoTelefono?: string;
 }
 
 const CotizacionEnviadaEmail = (props: Props) => {
@@ -38,11 +35,7 @@ const CotizacionEnviadaEmail = (props: Props) => {
       greeting={
         <>{contacto ? `Hola ${contacto}, ` : 'Hola, '}adjuntamos la cotización solicitada para <strong>{cliente}</strong>.</>
       }
-      ejecutivo={{
-        ejecutivoNombre: props.ejecutivoNombre,
-        ejecutivoEmail: props.ejecutivoEmail,
-        ejecutivoTelefono: props.ejecutivoTelefono,
-      }}
+      ejecutivo={props}
     >
       <Section style={S.card}>
         <EmailRow label="Ruta" value={`${origen} → ${destino}`} />
