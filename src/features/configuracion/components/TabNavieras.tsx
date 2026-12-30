@@ -3,29 +3,19 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
-import { SwitchVisibilidadOrg } from "./SwitchVisibilidadOrg";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useAllNavieras, useAdminNavieras } from "@/features/catalogos/hooks";
 import { CatalogListPanel } from "./CatalogListPanel";
-import { normalizarBusqueda } from "@/lib/text/normalizarBusqueda";
-import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import { NavieraFormDialog } from "@/features/catalogos";
 import DoubleConfirmDeleteDialog from "@/components/shared/DoubleConfirmDeleteDialog";
 import type { Naviera } from "@/features/catalogos/services";
-import { usePermissions } from "@/hooks/shared";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { puedeDarAltaCatalogo } from "../domain/permisosCatalogo";
 
-/** Lo que ve la empresa: global encendido y sin apagado propio. */
-const visibleOrg = (n: Naviera) => n.activoOrg ?? n.activo;
-
 export default function TabNavieras() {
   const query = useAllNavieras();
-  const { data: navieras = [] } = query;
   const { agregarNaviera, toggleActivo, eliminarNaviera } = useAdminNavieras();
-  const { isSuperAdmin } = usePermissions();
   const puedeCrear = puedeDarAltaCatalogo(useAuth().effectiveRole);
-  const [busqueda, setBusqueda] = useState("");
   const [nuevoCode, setNuevoCode] = useState("");
   const [nuevoName, setNuevoName] = useState("");
   // Q-13/Q-12 (Ola 4): edición reutiliza el mismo `NavieraFormDialog` del
@@ -42,46 +32,6 @@ export default function TabNavieras() {
       { onSuccess: () => { setNuevoCode(""); setNuevoName(""); } }
     );
   };
-
-  const termino = normalizarBusqueda(busqueda);
-  const filtradas = termino
-    ? navieras.filter((n) => [n.code, n.name]
-      .some((valor) => normalizarBusqueda(valor).includes(termino)))
-    : navieras;
-
-  const columns: ColumnDef<Naviera, unknown>[] = defineColumns<Naviera>([
-    { id: "code", header: "Código", meta: { className: "font-mono text-label" }, cell: ({ row }) => row.original.code },
-    { id: "name", header: "Nombre", cell: ({ row }) => row.original.name },
-    {
-      id: "activo", header: "Visible en mi empresa",
-      meta: { className: "text-center", headerClassName: "text-center" },
-      cell: ({ row }) => (
-        <SwitchVisibilidadOrg
-          visible={visibleOrg(row.original)}
-          activoGlobal={row.original.activo}
-          onChange={(checked) => toggleActivo.mutate({ id: row.original.id, activo: checked })}
-          ariaLabel={visibleOrg(row.original) ? `Ocultar naviera ${row.original.name} en mi empresa` : `Mostrar naviera ${row.original.name} en mi empresa`}
-        />
-      ),
-    },
-    {
-      id: "acciones", header: "",
-      meta: { headerClassName: "w-24" },
-      // El catálogo es global: editar y borrar filas es exclusivo de la
-      // plataforma. Las empresas lo ajustan con el interruptor de arriba.
-      cell: ({ row }) =>
-        isSuperAdmin ? (
-          <div className="flex justify-end gap-1">
-            <Button variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-8 md:w-8 md:min-h-0 md:min-w-0" onClick={() => setNavieraEnEdicion(row.original)} aria-label={`Editar naviera ${row.original.name}`}>
-              <Pencil className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-8 md:w-8 md:min-h-0 md:min-w-0 text-destructive hover:text-destructive" disabled={eliminarNaviera.isPending} onClick={() => setNavieraAEliminar(row.original)} aria-label={`Eliminar naviera ${row.original.name}`}>
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        ) : null,
-    },
-  ]);
 
   return (
     <Card>
@@ -111,13 +61,12 @@ export default function TabNavieras() {
         )}
 
         <CatalogListPanel
-          nombrePlural="navieras"
-          columns={columns}
-          items={navieras}
-          filtered={filtradas}
-          isVisible={visibleOrg}
+          entidad="naviera"
           query={query}
-          search={{ value: busqueda, onChange: setBusqueda, placeholder: "Buscar por código o nombre…", active: !!termino }}
+          onVisibilidad={toggleActivo.mutate}
+          onEditar={setNavieraEnEdicion}
+          onEliminar={setNavieraAEliminar}
+          eliminando={eliminarNaviera.isPending}
         />
       </CardContent>
       <NavieraFormDialog

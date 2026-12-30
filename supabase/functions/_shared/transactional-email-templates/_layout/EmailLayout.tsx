@@ -6,7 +6,7 @@
  */
 import * as React from 'npm:react@19.3.1';
 import {
-  Body, Container, Head, Heading, Hr, Html, Img, Preview, Section, Text,
+  Body, Button, Container, Head, Heading, Hr, Html, Img, Preview, Section, Text,
 } from 'npm:react-email@6.11.21';
 import * as S from './styles.ts';
 import { LOGO_URL, CHIP_TONES, CHIP_TONE_FALLBACK, type ChipTone } from './tokens.ts';
@@ -23,13 +23,14 @@ const EmailChip = ({ tone, label }: ChipProps) => {
 };
 
 
-interface Ejecutivo {
+export interface Ejecutivo {
   ejecutivoNombre?: string;
   ejecutivoEmail?: string;
   ejecutivoTelefono?: string;
 }
 
-const EmailFirma = ({ ejecutivoNombre, ejecutivoEmail, ejecutivoTelefono }: Ejecutivo) => {
+const EmailFirma = ({ datos }: { datos: Ejecutivo }) => {
+  const { ejecutivoNombre, ejecutivoEmail, ejecutivoTelefono } = datos;
   if (!ejecutivoNombre) return null;
   return (
     <Section>
@@ -73,7 +74,7 @@ export const EmailLayout = ({
           <Text style={S.lead}>{greeting}</Text>
           {children}
           <Hr style={S.hr} />
-          {ejecutivo && <EmailFirma {...ejecutivo} />}
+          {ejecutivo && <EmailFirma datos={ejecutivo} />}
         </Section>
 
         <Text style={S.footer}>
@@ -98,5 +99,15 @@ export const EmailMensaje = ({ mensaje, titulo = 'Mensaje de tu ejecutivo' }: { 
   <Section style={S.mensajeBox}>
     <Text style={S.mensajeLabel}>{titulo}</Text>
     <Text style={S.mensajeText}>{mensaje}</Text>
+  </Section>
+);
+
+export const EmailDescargasCfdi = ({ enlacePdf, enlaceXml }: { enlacePdf?: string; enlaceXml?: string }) => (
+  <Section style={S.ctaWrap}>
+    {enlacePdf && <Button href={enlacePdf} style={S.btnPrimary}>Descargar PDF</Button>}
+    {enlaceXml && <Button href={enlaceXml} style={S.btnSecondary}>Descargar XML</Button>}
+    <Text style={S.ctaHint}>
+      Si tienes dudas responde directamente a este correo.
+    </Text>
   </Section>
 );

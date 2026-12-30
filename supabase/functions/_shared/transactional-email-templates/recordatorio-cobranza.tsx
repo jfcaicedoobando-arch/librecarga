@@ -2,10 +2,10 @@
 import * as React from 'npm:react@19.3.1';
 import { Button, Section, Text } from 'npm:react-email@6.11.21';
 import type { TemplateEntry } from './registry.ts';
-import { EmailLayout, EmailRow, EmailMensaje } from './_layout/EmailLayout.tsx';
+import { type Ejecutivo, EmailLayout, EmailRow, EmailMensaje } from './_layout/EmailLayout.tsx';
 import * as S from './_layout/styles.ts';
 
-interface Props {
+interface Props extends Ejecutivo {
   numero?: string;
   cliente?: string;
   contacto?: string;
@@ -15,9 +15,6 @@ interface Props {
   diasVencido?: string;
   mensaje?: string;
   enlacePago?: string;
-  ejecutivoNombre?: string;
-  ejecutivoEmail?: string;
-  ejecutivoTelefono?: string;
 }
 
 const RecordatorioCobranzaEmail = (props: Props) => {
@@ -40,11 +37,7 @@ const RecordatorioCobranzaEmail = (props: Props) => {
           te recordamos que la factura <strong>{numero}</strong> de <strong>{cliente}</strong> {vencida ? 'está vencida' : 'tiene un pago próximo'}.
         </>
       }
-      ejecutivo={{
-        ejecutivoNombre: props.ejecutivoNombre,
-        ejecutivoEmail: props.ejecutivoEmail,
-        ejecutivoTelefono: props.ejecutivoTelefono,
-      }}
+      ejecutivo={props}
       footerNote="Si ya realizaste el pago, favor de hacer caso omiso a este correo."
     >
       <Section style={S.card}>

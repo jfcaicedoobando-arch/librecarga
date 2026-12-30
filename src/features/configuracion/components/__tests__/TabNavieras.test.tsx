@@ -28,7 +28,8 @@ vi.mock("@/features/catalogos/hooks", () => ({
 }));
 
 vi.mock("@/features/catalogos", () => ({
-  NavieraFormDialog: () => null,
+  NavieraFormDialog: ({ open, naviera }: { open: boolean; naviera: { name: string } | null }) =>
+    open && <div role="dialog">{naviera?.name}</div>,
 }));
 
 vi.mock("@/hooks/shared", () => ({
@@ -41,6 +42,14 @@ vi.mock("@/lib/contexts/AuthContext", () => ({
 
 describe("TabNavieras", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("abre la edición de la naviera elegida sin cambiar su visibilidad", () => {
+    render(<TabNavieras />);
+    fireEvent.click(screen.getByRole("button", { name: "Editar naviera Mediterranean Shipping" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Mediterranean Shipping");
+    expect(toggleMutate).not.toHaveBeenCalled();
+    expect(eliminarMutate).not.toHaveBeenCalled();
+  });
 
   it("muestra código y nombre, filtra por búsqueda y permite agregar naviera", () => {
     render(<TabNavieras />);

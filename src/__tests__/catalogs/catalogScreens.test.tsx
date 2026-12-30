@@ -86,3 +86,23 @@ it('common users do not receive platform catalog creation or manual DOF controls
     view.unmount();
   }
 });
+
+it.each(screens.slice(0, 3))('$name permite ocultar por empresa sin dar acceso a los cambios globales', ({Component}) => {
+  state.superAdmin = false;
+  state.query.data = [
+    {id: 'a', code: 'A', name: 'Águila', country: 'México', activo: true},
+    {id: 'b', code: 'B', name: 'Bahía', country: 'Perú', activo: true, activoOrg: false},
+  ];
+  render(<Component/>);
+  expect(screen.queryByRole('button', { name: /^(Eliminar|Editar)/ })).toBeNull();
+  expect(screen.getByRole('switch', {name: /^Ocultar .*Águila/})).toBeChecked();
+  expect(screen.getByRole('switch', {name: /^Mostrar .*Bahía/})).not.toBeChecked();
+  expect(screen.getByText(/1 visibles en mi empresa/)).toBeVisible();
+  const buscar = screen.getByPlaceholderText(/Buscar por código/);
+  fireEvent.change(buscar, {target: {value: '  AGUILA  '}});
+  expect(screen.getByText(/1 de 2/)).toBeVisible();
+  expect(screen.queryByText('Bahía')).toBeNull();
+  fireEvent.change(buscar, {target: {value: 'otro'}});
+  fireEvent.click(screen.getByRole('button', {name: 'Limpiar búsqueda'}));
+  expect(screen.getByText('Bahía')).toBeVisible();
+});

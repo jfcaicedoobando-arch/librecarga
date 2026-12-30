@@ -2,10 +2,10 @@
 import * as React from 'npm:react@19.3.1';
 import { Button, Section, Text } from 'npm:react-email@6.11.21';
 import type { TemplateEntry } from './registry.ts';
-import { EmailLayout, EmailRow, EmailMensaje } from './_layout/EmailLayout.tsx';
+import { type Ejecutivo, EmailLayout, EmailRow, EmailMensaje } from './_layout/EmailLayout.tsx';
 import * as S from './_layout/styles.ts';
 
-interface Props {
+interface Props extends Ejecutivo {
   numero?: string;
   cliente?: string;
   contacto?: string;
@@ -15,9 +15,6 @@ interface Props {
   mensaje?: string;
   enlacePortal?: string;
   vigencia?: string;
-  ejecutivoNombre?: string;
-  ejecutivoEmail?: string;
-  ejecutivoTelefono?: string;
 }
 
 const ProformaEnviadaEmail = (props: Props) => {
@@ -37,11 +34,7 @@ const ProformaEnviadaEmail = (props: Props) => {
           {expediente ? <> (embarque <strong>{expediente}</strong>)</> : null} para tu revisión y aprobación.
         </>
       }
-      ejecutivo={{
-        ejecutivoNombre: props.ejecutivoNombre,
-        ejecutivoEmail: props.ejecutivoEmail,
-        ejecutivoTelefono: props.ejecutivoTelefono,
-      }}
+      ejecutivo={props}
       footerNote="Guarda el enlace: expira por seguridad."
     >
       <Section style={S.card}>

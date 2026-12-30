@@ -3,29 +3,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
-import { SwitchVisibilidadOrg } from "./SwitchVisibilidadOrg";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useAllTiposContenedor, useAdminTiposContenedor } from "@/features/catalogos/hooks";
 import { CatalogListPanel } from "./CatalogListPanel";
-import { normalizarBusqueda } from "@/lib/text/normalizarBusqueda";
-import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import DoubleConfirmDeleteDialog from "@/components/shared/DoubleConfirmDeleteDialog";
-import { usePermissions } from "@/hooks/shared";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { puedeDarAltaCatalogo } from "../domain/permisosCatalogo";
-
-type TipoContenedor = { id: string; code: string; name: string; activo: boolean; activoOrg?: boolean };
-
-/** Lo que ve la empresa: global encendido y sin apagado propio. */
-const visibleOrg = (t: TipoContenedor) => t.activoOrg ?? t.activo;
+import type { TipoContenedor } from "@/features/catalogos/services";
 
 export default function TabTiposContenedor() {
   const query = useAllTiposContenedor();
-  const { data: tipos = [] } = query;
   const { agregarTipo, toggleActivo, eliminarTipo } = useAdminTiposContenedor();
-  const { isSuperAdmin } = usePermissions();
   const puedeCrear = puedeDarAltaCatalogo(useAuth().effectiveRole);
-  const [busqueda, setBusqueda] = useState("");
   const [nuevoCode, setNuevoCode] = useState("");
   const [nuevoName, setNuevoName] = useState("");
   // UX-01/UIA-05: eliminar exige confirmación de doble paso y sólo se ofrece
@@ -39,39 +28,6 @@ export default function TabTiposContenedor() {
       { onSuccess: () => { setNuevoCode(""); setNuevoName(""); } }
     );
   };
-
-  const termino = normalizarBusqueda(busqueda);
-  const filtrados = termino
-    ? tipos.filter((t) => [t.code, t.name]
-      .some((valor) => normalizarBusqueda(valor).includes(termino)))
-    : tipos;
-
-  const columns: ColumnDef<TipoContenedor, unknown>[] = defineColumns<TipoContenedor>([
-    { id: "code", header: "Código", meta: { className: "font-mono text-label" }, cell: ({ row }) => row.original.code },
-    { id: "name", header: "Nombre", cell: ({ row }) => row.original.name },
-    {
-      id: "activo", header: "Visible en mi empresa",
-      meta: { className: "text-center", headerClassName: "text-center" },
-      cell: ({ row }) => (
-        <SwitchVisibilidadOrg
-          visible={visibleOrg(row.original)}
-          activoGlobal={row.original.activo}
-          onChange={(checked) => toggleActivo.mutate({ id: row.original.id, activo: checked })}
-          ariaLabel={visibleOrg(row.original) ? `Ocultar tipo de contenedor ${row.original.name} en mi empresa` : `Mostrar tipo de contenedor ${row.original.name} en mi empresa`}
-        />
-      ),
-    },
-    {
-      id: "eliminar", header: "",
-      meta: { headerClassName: "w-12" },
-      cell: ({ row }) =>
-        isSuperAdmin ? (
-          <Button variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-8 md:w-8 md:min-h-0 md:min-w-0 text-destructive hover:text-destructive" disabled={eliminarTipo.isPending} onClick={() => setTipoAEliminar(row.original)} aria-label={`Eliminar tipo ${row.original.name}`}>
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        ) : null,
-    },
-  ]);
 
   return (
     <Card>
@@ -99,13 +55,11 @@ export default function TabTiposContenedor() {
         )}
 
         <CatalogListPanel
-          nombrePlural="tipos de contenedor"
-          columns={columns}
-          items={tipos}
-          filtered={filtrados}
-          isVisible={visibleOrg}
+          entidad="tipo"
           query={query}
-          search={{ value: busqueda, onChange: setBusqueda, placeholder: "Buscar por código o nombre…", active: !!termino }}
+          onVisibilidad={toggleActivo.mutate}
+          onEliminar={setTipoAEliminar}
+          eliminando={eliminarTipo.isPending}
         />
       </CardContent>
       <DoubleConfirmDeleteDialog

@@ -1,11 +1,11 @@
 // @ts-nocheck — Runtime Deno (Edge Function).
 import * as React from 'npm:react@19.3.1';
-import { Button, Section, Text } from 'npm:react-email@6.11.21';
+import { Section } from 'npm:react-email@6.11.21';
 import type { TemplateEntry } from './registry.ts';
-import { EmailLayout, EmailRow, EmailMensaje } from './_layout/EmailLayout.tsx';
+import { type Ejecutivo, EmailLayout, EmailRow, EmailMensaje, EmailDescargasCfdi } from './_layout/EmailLayout.tsx';
 import * as S from './_layout/styles.ts';
 
-interface Props {
+interface Props extends Ejecutivo {
   numero?: string;
   cliente?: string;
   contacto?: string;
@@ -18,9 +18,6 @@ interface Props {
   mensaje?: string;
   enlacePdf?: string;
   enlaceXml?: string;
-  ejecutivoNombre?: string;
-  ejecutivoEmail?: string;
-  ejecutivoTelefono?: string;
 }
 
 const FacturaEnviadaEmail = (props: Props) => {
@@ -40,11 +37,7 @@ const FacturaEnviadaEmail = (props: Props) => {
           adjuntamos la factura <strong>{numero}</strong> correspondiente a <strong>{cliente}</strong> para tu resguardo.
         </>
       }
-      ejecutivo={{
-        ejecutivoNombre: props.ejecutivoNombre,
-        ejecutivoEmail: props.ejecutivoEmail,
-        ejecutivoTelefono: props.ejecutivoTelefono,
-      }}
+      ejecutivo={props}
       footerNote="Los enlaces al PDF y XML son privados y expiran por seguridad."
     >
       <Section style={S.card}>
@@ -57,13 +50,7 @@ const FacturaEnviadaEmail = (props: Props) => {
 
       {mensaje && <EmailMensaje mensaje={mensaje} />}
 
-      <Section style={S.ctaWrap}>
-        {enlacePdf && <Button href={enlacePdf} style={S.btnPrimary}>Descargar PDF</Button>}
-        {enlaceXml && <Button href={enlaceXml} style={S.btnSecondary}>Descargar XML</Button>}
-        <Text style={S.ctaHint}>
-          Si tienes dudas responde directamente a este correo.
-        </Text>
-      </Section>
+      <EmailDescargasCfdi enlacePdf={enlacePdf} enlaceXml={enlaceXml} />
     </EmailLayout>
   );
 };

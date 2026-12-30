@@ -3,29 +3,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
-import { SwitchVisibilidadOrg } from "./SwitchVisibilidadOrg";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useAllPuertos, useAdminPuertos } from "@/features/catalogos/hooks";
 import { CatalogListPanel } from "./CatalogListPanel";
-import { normalizarBusqueda } from "@/lib/text/normalizarBusqueda";
-import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import DoubleConfirmDeleteDialog from "@/components/shared/DoubleConfirmDeleteDialog";
-import { usePermissions } from "@/hooks/shared";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { puedeDarAltaCatalogo } from "../domain/permisosCatalogo";
-
-type Puerto = { id: string; code: string; name: string; country: string; activo: boolean; activoOrg?: boolean };
-
-/** Lo que ve la empresa: global encendido y sin apagado propio. */
-const visibleOrg = (p: Puerto) => p.activoOrg ?? p.activo;
+import type { Puerto } from "@/features/catalogos/services";
 
 export default function TabPuertos() {
   const query = useAllPuertos();
-  const { data: puertos = [] } = query;
   const { agregarPuerto, toggleActivo, eliminarPuerto } = useAdminPuertos();
-  const { isSuperAdmin } = usePermissions();
   const puedeCrear = puedeDarAltaCatalogo(useAuth().effectiveRole);
-  const [puertoBusqueda, setPuertoBusqueda] = useState("");
   const [nuevoCode, setNuevoCode] = useState("");
   const [nuevoName, setNuevoName] = useState("");
   const [nuevoCountry, setNuevoCountry] = useState("");
@@ -40,42 +29,6 @@ export default function TabPuertos() {
       { onSuccess: () => { setNuevoCode(""); setNuevoName(""); setNuevoCountry(""); } }
     );
   };
-
-  const termino = normalizarBusqueda(puertoBusqueda);
-  const puertosFiltrados = termino
-    ? puertos.filter((p) => [p.code, p.name, p.country]
-      .some((valor) => normalizarBusqueda(valor).includes(termino)))
-    : puertos;
-
-  const columns: ColumnDef<Puerto, unknown>[] = defineColumns<Puerto>([
-    { id: "code", header: "Código", meta: { className: "font-mono text-label" }, cell: ({ row }) => row.original.code },
-    { id: "name", header: "Nombre", cell: ({ row }) => row.original.name },
-    { id: "country", header: "País", cell: ({ row }) => row.original.country },
-    {
-      id: "activo", header: "Visible en mi empresa",
-      meta: { className: "text-center", headerClassName: "text-center" },
-      cell: ({ row }) => (
-        <SwitchVisibilidadOrg
-          visible={visibleOrg(row.original)}
-          activoGlobal={row.original.activo}
-          onChange={(checked) => toggleActivo.mutate({ id: row.original.id, activo: checked })}
-          ariaLabel={visibleOrg(row.original) ? `Ocultar puerto ${row.original.name} en mi empresa` : `Mostrar puerto ${row.original.name} en mi empresa`}
-        />
-      ),
-    },
-    {
-      id: "eliminar", header: "",
-      meta: { headerClassName: "w-12" },
-      // El catálogo es global: sólo la plataforma puede borrar filas. Las
-      // empresas lo ocultan con el interruptor de arriba.
-      cell: ({ row }) =>
-        isSuperAdmin ? (
-          <Button variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-8 md:w-8 md:min-h-0 md:min-w-0 text-destructive hover:text-destructive" disabled={eliminarPuerto.isPending} onClick={() => setPuertoAEliminar(row.original)} aria-label={`Eliminar puerto ${row.original.name}`}>
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        ) : null,
-    },
-  ]);
 
   return (
     <Card>
@@ -106,13 +59,11 @@ export default function TabPuertos() {
         )}
 
         <CatalogListPanel
-          nombrePlural="puertos"
-          columns={columns}
-          items={puertos}
-          filtered={puertosFiltrados}
-          isVisible={visibleOrg}
+          entidad="puerto"
           query={query}
-          search={{ value: puertoBusqueda, onChange: setPuertoBusqueda, placeholder: "Buscar por código, nombre o país…", active: !!termino }}
+          onVisibilidad={toggleActivo.mutate}
+          onEliminar={setPuertoAEliminar}
+          eliminando={eliminarPuerto.isPending}
         />
       </CardContent>
       <DoubleConfirmDeleteDialog
