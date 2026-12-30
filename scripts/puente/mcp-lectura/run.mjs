@@ -13,7 +13,8 @@ import { sembrar } from "./semilla.mjs";
 import { observadores } from "./integridad.mjs";
 import { conexion } from "./cliente.mjs";
 import { h1,h2,h3,preparar01 } from "./semilla01.mjs";
-import { excepciones } from "./excepciones.mjs";
+import { facturacion } from "./facturacion.mjs";
+import { excepciones, cruceCobro } from "./excepciones.mjs";
 import { comunes } from "./comunes.mjs";
 
 const { values: { etapa, lc, lp, id } } = parseArgs({ options: {
@@ -66,7 +67,7 @@ async function probar(codigo, accion) {
   }
 }
 
-const obligatorios = codigo => (etapa >= "01" && /^H1-/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
+const obligatorios = codigo => (etapa >= "01" && /^H[12]-|^X01$/.test(codigo)) || /^B\d\d$|^R0[1-4]$/.test(codigo);
 try {
   await probar("R01", async () => previo(informe.versiones));
   await probar("R02", async () => informe.historial = await verificar());
@@ -81,6 +82,8 @@ try {
     const principal = await conexion(ctx,ctx.admin,"preparacion");
     await principal.habilitar([h1,h2,h3]);
     await excepciones(ctx,principal);
+    await facturacion(ctx,principal);
+    await cruceCobro(ctx,principal);
     await principal.revocar();
   }
   await probar("R03", async () => {
