@@ -41280,14 +41280,27 @@ BEGIN
    ELSE
      PERFORM public._fx_reservar(a.org,p_datos);
      res:=public._mcp_resumen(a.org,p_datos);
-     IF p_datos->>'accion'='consolidacion_embarques' AND EXISTS (
-       SELECT FROM public.mcp_solicitudes x JOIN public.mcp_accesos k ON k.id=x.acceso
-       WHERE x.org=a.org AND x.acuse IS NULL AND x.vence>clock_timestamp() AND k.revocado IS NULL
-       AND (x.resumen->>'linea'=res->>'linea' OR EXISTS(
-         SELECT FROM jsonb_array_elements(x.resumen->'partidas') y
-         WHERE y->>'linea'=res->>'linea' OR y->>'movimiento' IN (res->>'movimiento',res->>'movimientoDuplicado'))
-         OR (x.datos->>'accion'='consolidacion_embarques' AND
-           ARRAY[x.datos->>'origen',x.datos->>'destino'] && ARRAY[res->>'origen',res->>'destino'])))
+     -- Reservar y dar de alta en orden por empresa, incluso con claves y conexiones distintas.
+     -- La consolidación deriva la línea y los dos movimientos en el servidor, nunca del cliente.
+     PERFORM pg_advisory_xact_lock(hashtextextended('mcp:reserva:'||a.org,0));
+     IF EXISTS (
+       SELECT FROM public.mcp_solicitudes x JOIN public.mcp_accesos k ON k.id=x.acceso AND k.org=x.org
+       CROSS JOIN LATERAL (VALUES
+         (p_datos->>'accion',res,x.datos,x.resumen),
+         (x.datos->>'accion',x.resumen,p_datos,res)
+       ) par(accion,consolidacion,datos,vista)
+       WHERE x.org=a.org AND x.acuse IS NULL AND least(x.vence,k.vence)>clock_timestamp() AND k.revocado IS NULL
+         AND par.accion='consolidacion_embarques'
+         AND ((par.datos->>'accion'='consolidacion_embarques' AND
+             ARRAY[par.vista->>'origen',par.vista->>'destino'] && ARRAY[par.consolidacion->>'origen',par.consolidacion->>'destino'])
+           OR EXISTS (
+             SELECT FROM (VALUES (par.datos),(par.vista)) fuentes(fuente)
+             CROSS JOIN LATERAL jsonb_array_elements(jsonb_build_array(fuente) ||
+               CASE WHEN jsonb_typeof(fuente->'partidas')='array' THEN fuente->'partidas' ELSE '[]'::jsonb END) y
+             WHERE par.consolidacion->>'linea' IN (lower(y->>'linea'),lower(y->>'contraparte'))
+               OR ARRAY[par.consolidacion->>'movimiento',par.consolidacion->>'movimientoDuplicado'] &&
+                  ARRAY[lower(y->>'movimiento'),lower(y->>'destino'),lower(y->>'movimientoDuplicado')]
+           )))
      THEN RAISE EXCEPTION 'MCP_EXISTENTE'; END IF;
      IF EXISTS (
        SELECT FROM public.mcp_solicitudes x JOIN public.mcp_accesos k ON k.id=x.acceso

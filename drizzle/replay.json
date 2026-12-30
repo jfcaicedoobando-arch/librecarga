@@ -2171,7 +2171,7 @@
   },
   {
     "file": "0273_consolidacion_embarques.sql",
-    "sha256": "9187a7c296254533a9d7b86229dfb2031459115de98ad24a960b26a7ab6444cf",
+    "sha256": "cc659c76fbc915dfcf3b33d4d75e3861f20b67c3ae875630e233e3ad57c361af",
     "replays": [
       "0273_consolidacion_embarques.sql"
     ],

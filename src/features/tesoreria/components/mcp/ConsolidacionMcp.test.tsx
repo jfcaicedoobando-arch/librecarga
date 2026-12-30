@@ -81,6 +81,11 @@ it.each(["admin", "admin_org"])("exige revisión y destino, valida el acuse y ac
   expect(aprobar).toBeDisabled();
   expect(screen.getByRole("link", { name: "IMP001" })).toHaveAttribute("href", "/embarques/" + resumen.origen);
   expect(screen.getByRole("link", { name: "FP-002" })).toHaveAttribute("href", "/compras/facturas/" + resumen.facturaDestino);
+  for (const name of ["Ver cargo bancario", "IMP001", "IMP002", "FP-001", "FP-002"]) {
+    const enlace = screen.getByRole("link", { name });
+    expect(enlace).toHaveAttribute("target", "_blank");
+    expect(enlace).toHaveAttribute("rel", "noopener noreferrer");
+  }
   expect(screen.getByText(/Maniobras/)).toHaveTextContent("MXN 510.00");
   expect(screen.getByText(/Gestión sin facturar/)).toHaveTextContent("USD 150.00");
   expect(screen.getByText(/F123/)).toHaveTextContent("USD 7,600.00");

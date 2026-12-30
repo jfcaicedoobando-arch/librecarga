@@ -170,7 +170,20 @@ BEGIN
  PERFORM pg_temp.rechazar_propuesta_ag18(huella,pedido||'{"costosRetirar":[]}');
  PERFORM pg_temp.rechazar_propuesta_ag18(huella,pedido||jsonb_build_object('costosRetirar',jsonb_build_array(sobrante,sobrante)));
  PERFORM pg_temp.rechazar_propuesta_ag18(huella,pedido||jsonb_build_object('revision',repeat('f',64)));
+ consulta:=jsonb_build_object('cuenta',cuenta,'statementId',doc,'version',1,'motivo','Clasificación de prueba del mismo cargo',
+   'clave',gen_random_uuid(),'accion','clasificar','linea',linea,'naturaleza','Préstamo','soporte','Otro');
+ -- En ambos órdenes el segundo intento debe devolver un conflicto. La subtransacción
+ -- revierte la primera clasificación para hacer el resto de la prueba en la misma cuenta.
+ BEGIN
+   IF public.mcp_servicio(huella,'preparar',consulta)->>'id' IS NULL THEN RAISE EXCEPTION 'Falta clasificación'; END IF;
+   PERFORM public.mcp_servicio(huella,'preparar',pedido);
+   RAISE EXCEPTION 'Se consolidó una línea ya reservada';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_EXISTENTE' THEN RAISE; END IF; END;
  propuesta:=public.mcp_servicio(huella,'preparar',pedido);
+ BEGIN
+   PERFORM public.mcp_servicio(huella,'preparar',consulta);
+   RAISE EXCEPTION 'Se clasificó una línea ya reservada';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_EXISTENTE' THEN RAISE; END IF; END;
  IF propuesta->>'id' IS NULL OR propuesta IS DISTINCT FROM public.mcp_servicio(huella,'preparar',pedido)
    OR propuesta::text LIKE '%Orden de prueba AG18%' OR propuesta::text LIKE '%Revisé las dos facturas%'
    OR (SELECT count(*) FROM public.mcp_solicitudes s WHERE s.cuenta=ensayo.cuenta)<>1

@@ -14,10 +14,10 @@ function Expediente({ resumen: r, origen }: { resumen: ConsolidacionMcp; origen:
   return (
     <div className="min-w-0 space-y-2 rounded-md border p-3">
       <dt className="font-medium">{origen ? "Origen · Cancelar por duplicidad" : "Destino · Conservar"}
-        <Link className={"block py-1 " + enlace} to={"/embarques/" + id}>{origen ? r.expedienteOrigen : r.expedienteDestino}</Link>
+        <Link target="_blank" rel="noopener noreferrer" className={"block py-1 " + enlace} to={"/embarques/" + id}>{origen ? r.expedienteOrigen : r.expedienteDestino}</Link>
       </dt>
       <dd>
-        <Link className={enlace} to={"/compras/facturas/" + factura}>{origen ? r.folioOrigen : r.folioDestino}</Link>
+        <Link target="_blank" rel="noopener noreferrer" className={enlace} to={"/compras/facturas/" + factura}>{origen ? r.folioOrigen : r.folioDestino}</Link>
         {" · "}{origen ? "Conservar en destino" : "Cancelar la compra duplicada"}
       </dd>
       <dd>
@@ -44,7 +44,8 @@ export function CompararEmbarques({ resumen: r, pausada }: { resumen: Consolidac
       <SectionHeading as="h3" variant="subsection" description={r.empresa}>Consolidación de embarques</SectionHeading>
       <p>{r.tercero} · Factura del proveedor <strong>{r.folioProveedor}</strong></p>
       <p>House BL · {r.house} · Master BL · {r.master} · Contenedor · {r.contenedor}</p>
-      <p>Soporte · {r.soporte} · <Link className={enlace} to={"/tesoreria/conciliacion?" + evidencia}>Ver cargo bancario</Link></p>
+      <p className="text-muted-foreground">El cargo, los expedientes y las compras se abren en otra pestaña para conservar tu revisión.</p>
+      <p>Soporte · {r.soporte} · <Link target="_blank" rel="noopener noreferrer" className={enlace} to={"/tesoreria/conciliacion?" + evidencia}>Ver cargo bancario</Link></p>
       <p>Motivo propuesto · {r.motivo}</p>
       <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
         <Expediente resumen={r} origen />
