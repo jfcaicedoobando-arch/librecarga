@@ -1947,6 +1947,20 @@
       "when": 1798597760337,
       "tag": "0277_comprobacion_aplicacion_0276",
       "breakpoints": true
+    },
+    {
+      "idx": 278,
+      "version": "7",
+      "when": 1798599060000,
+      "tag": "0278_librepaq_paridad_rep",
+      "breakpoints": true
+    },
+    {
+      "idx": 279,
+      "version": "7",
+      "when": 1798599061000,
+      "tag": "0279_mcp_paridad_cobro",
+      "breakpoints": true
     }
   ]
 }

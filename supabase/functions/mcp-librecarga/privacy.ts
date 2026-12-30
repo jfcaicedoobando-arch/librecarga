@@ -2,6 +2,7 @@ import { salidaAg19 } from "./ag19.ts";
 import { escalares, lecturaProveedor, select } from "./campos.ts";
 import { salidaTraspaso } from "./traspaso.ts";
 import { salidaConsolidacion } from "./consolidacion.ts";
+import { detalle, envios, facturas } from "./paridad.ts";
 type Data = Record<string, unknown>;
 
 const proposalFields = [
@@ -92,9 +93,9 @@ export function salidaHerramienta(name: unknown, data: Data, oauth: boolean): Da
     out.partidas = Array.isArray(data.partidas) ? data.partidas.map(partidaSegura) : [];
     return out;
   }
-  if (name === "lc_consultar_banco" || oauth) return oauthToolOutput(name, data);
-  if (name === "lc_detalle_operativo" && "posibilidades" in data)
-    return { ...data, posibilidades: opciones(data.posibilidades) };
+  if (oauth || ["lc_consultar_banco", "lc_detalle_operativo", "lc_estado_envios"].includes(String(name)))
+    return oauthToolOutput(name, data);
+  if (name === "lc_buscar_factura") return facturas.parse(data);
   if (name === "lc_revisar_lote_cobros" && "ajustes" in data)
     return { ...data, ajustes: ajustesSeguros(data.ajustes) };
   // La propuesta anterior con clave conserva su forma. Las propuestas con
@@ -104,12 +105,18 @@ export function salidaHerramienta(name: unknown, data: Data, oauth: boolean): Da
   return data;
 }
 
+function conOpciones(data: Data) {
+  return "posibilidades" in data ? { ...data, posibilidades: opciones(data.posibilidades) } : data;
+}
+
 // La salida OAuth conserva los identificadores, importes y estados para conciliar.
 // Las referencias y notas completas quedan disponibles en la revisión dentro del ERP.
 export function oauthToolOutput(name: unknown, data: Data): Data {
   switch (name) {
+    case "lc_estado_envios":
+      return envios(data);
     case "lc_detalle_operativo":
-      return "posibilidades" in data ? { ...data, posibilidades: opciones(data.posibilidades) } : data;
+      return detalle.parse(conOpciones(data));
     case "lc_consultar_banco":
       return {
         ...select(data, ["pagina", "siguientePagina", "moneda", "cuenta"]),
@@ -143,8 +150,7 @@ export function oauthToolOutput(name: unknown, data: Data): Data {
     case "lc_buscar_factura":
       return {
         ...select(data, ["pagina", "total", "ambiguo", "truncado", "siguientePagina", "siguientePaso"]),
-        documentos: Array.isArray(data.documentos)
-          ? data.documentos.map((document) =>
+        documentos: (facturas.parse(data).documentos ?? []).map((document) =>
               select(document, [
                 "accion",
                 "id",
@@ -164,6 +170,7 @@ export function oauthToolOutput(name: unknown, data: Data): Data {
                 "fechaPago",
                 "importePago",
                 "monedaPago",
+                "paridadPuente",
                 "conciliado",
                 "repActual",
                 "folioRep",
@@ -187,8 +194,7 @@ export function oauthToolOutput(name: unknown, data: Data): Data {
                 "origen",
                 "consultarMetodoEnBoveda",
               ]),
-            )
-          : [],
+            ),
       };
     case "lc_revisar_lote_cobros":
       return detalleLote(data);

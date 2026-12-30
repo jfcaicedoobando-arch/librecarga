@@ -12006,6 +12006,7 @@ BEGIN
     SELECT p.factura_id,p.id,
       CASE WHEN cuenta.id IS NULL THEN '{}'::jsonb ELSE jsonb_build_object(
        'pago',p.id,'fechaPago',p.fecha_pago,'importePago',p.monto::text,'monedaPago',p.moneda,
+       'paridadPuente',public.lp_paridad_cobro(org_,p.id),
        'conciliado',CASE WHEN p.lote_id IS NULL THEN coalesce((public._mcp_rep_banco(p)->>'conciliado')::boolean,false) END,
        'repActual',upper(p.uuid_rep),'folioRep',actual.folio,'estadoRep',p.estado_rep,
        'original',coalesce(upper(s.original::text),upper(p.uuid_rep)),
@@ -12089,7 +12090,11 @@ BEGIN
    FROM public.lp_financial_sources s WHERE s.organization_id=org_
  ), candidatos AS MATERIALIZED (
    SELECT q.id,q.kind,q.source,q.version,q.status,q.attempts,q.poliza_id,
-     q.payload->>'date' preparada,q.payload->>'uuid' uuid_preparado,q.payload->>'relatedUuid' relacionado_preparado
+     q.payload->>'date' preparada,
+     CASE WHEN jsonb_typeof(q.payload->'rate')='number' THEN q.payload->'rate' END tc_preparado,
+     CASE WHEN q.kind='rep' THEN q.payload->>'paymentOn'
+          WHEN q.kind='receipt' AND q.source NOT LIKE 'opening:%' THEN q.payload->>'date' END pago_preparado,
+     q.payload->>'uuid' uuid_preparado,q.payload->>'relatedUuid' relacionado_preparado
    FROM public.lp_outbox q LEFT JOIN fechas f ON f.kind=q.kind AND f.source=q.source
    WHERE q.org=org_
      AND (NOT args?'evento' OR q.id=(args->>'evento')::uuid)
@@ -12117,7 +12122,17 @@ BEGIN
       'importe',p.actual->>'amount','cola',p.status,'intentos',p.attempts,'polizaAcusada',p.poliza_id,
       'origen',p.actual->>'state','uuid',p.actual->>'uuid','uuidRelacionado',p.actual->>'relatedUuid',
       'uuidPreparado',p.uuid_preparado,'uuidRelacionadoPreparado',p.relacionado_preparado,
+      'tcPreparado',p.tc_preparado,
+      'tcVigente',CASE WHEN jsonb_typeof(p.actual->'rate')='number' THEN p.actual->'rate' END,
+      'discrepanciaTc',CASE WHEN jsonb_typeof(p.actual->'rate')='number' THEN p.tc_preparado<>p.actual->'rate' END,
+      'fechaPagoPreparada',p.pago_preparado,
+      'fechaPago',CASE WHEN p.kind='rep' THEN p.actual->>'paymentOn'
+                       WHEN p.kind='receipt' AND p.source NOT LIKE 'opening:%' THEN p.actual->>'date' END,
+      'paridadPuente',CASE WHEN p.kind IN ('rep','receipt') AND position(':' IN p.source)=0
+                           THEN public.lp_paridad_cobro(org_,p.source::uuid) END,
+      'origenConAviso',p.actual->>'issue' IS NOT NULL,
       'categoria',p.actual->>'category','validacionPrevista',CASE
+        WHEN p.actual->>'issue' IS NOT NULL THEN 'revisar_origen'
         WHEN p.kind='rep' AND p.source LIKE 'supplier:%' THEN 'solo_si_xml_ppd'
         WHEN p.actual->>'category'='banco_sin_aplicacion' THEN 'cotejar_con_libro'
         WHEN p.actual->>'state'='active' THEN 'pendiente_validacion_destino' ELSE 'revisar_origen' END)
@@ -12263,7 +12278,8 @@ CREATE FUNCTION public._mcp_linea_pagina(e public.banco_evidencias, h integer, d
              'refacturacion',(SELECT jsonb_build_object('original',r.factura_original_id,'nueva',r.factura_nueva_id,
                'clienteOrigen',r.cliente_origen_id,'clienteDestino',r.cliente_destino_id,'estado',r.estado)
                FROM public.refacturaciones r WHERE r.organization_id=e.organization_id AND r.id=p.refacturacion_id),
-             'repEstado',p.estado_rep,'repEmitido',p.uuid_rep IS NOT NULL) dato
+             'repEstado',p.estado_rep,'repEmitido',p.uuid_rep IS NOT NULL,
+             'paridadPuente',public.lp_paridad_cobro(e.organization_id,p.id)) dato
            FROM public.pagos_factura p
            JOIN public.facturas f ON f.id=p.factura_id AND f.organization_id=e.organization_id AND f.deleted_at IS NULL
            LEFT JOIN public.embarques b ON b.id=coalesce(p.embarque_id,f.embarque_id)
@@ -12475,6 +12491,7 @@ BEGIN
    'acuseArchivado',s.fase IS NOT DISTINCT FROM 'finalizada' AND nullif(s.acuse,'') IS NOT NULL,
    'orgAcuse',CASE WHEN s.fase='finalizada' AND s.acuse=a.org||'/rep/'||upper(orig::text)||'-acuse.xml' THEN a.org END,
    'xmlArchivado',nullif(s.respaldo_nuevo,'') IS NOT NULL,'recibido',p.monto,'moneda',p.moneda,
+   'paridadPuente',public.lp_paridad_cobro(a.org,p.id),
    'conciliado',coalesce((banco->>'conciliado')::boolean,false),'movimiento',banco->'movimiento','abono',banco->'abono',
    'solicitud',r.id,'vence',r.vence,'estadoPropuesta',CASE WHEN r.id IS NULL THEN NULL
     WHEN s.propuesta_mcp=r.id THEN 'utilizada'
@@ -40469,6 +40486,66 @@ BEGIN
     OR r.share IS NOT NULL OR jsonb_array_length(coalesce(r.doc->'allocations','[]'))=0;
   RETURN jsonb_build_object('linked',true,'events',coalesce(result,'[]'::jsonb));
 END $$;
+CREATE FUNCTION public.lp_paridad_cobro(p_org uuid, p_pago uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE
+ p public.pagos_factura; s public.sustituciones_rep; c jsonb; banco jsonb;
+ cobro numeric; rep numeric; origen text:='sin_soporte'; origen_rep text:='sin_rep';
+ pendiente boolean; distinta boolean; estado text;
+BEGIN
+ SELECT q.* INTO p FROM public.pagos_factura q
+ WHERE q.organization_id=p_org AND q.id=p_pago AND q.moneda IN ('USD','EUR')
+   AND q.deleted_at IS NULL AND NOT public.pago_rep_anulado(q.estado_rep);
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ IF p.tipo_cambio>1 AND p.tipo_cambio<'Infinity'::numeric THEN
+   cobro:=p.tipo_cambio; origen:='pago';
+ END IF;
+ SELECT EXISTS(SELECT FROM public.sustituciones_rep a
+   WHERE a.organization_id=p_org AND a.pago_id=p.id AND a.fase NOT IN ('sin_timbre','finalizada'))
+ INTO pendiente;
+ IF p.estado_rep='Timbrado' AND p.uuid_rep IS NOT NULL AND NOT pendiente THEN
+   SELECT a.* INTO s FROM public.sustituciones_rep a
+    WHERE a.organization_id=p_org AND a.pago_id=p.id AND a.fase='finalizada'
+      AND a.sustituto::text=lower(p.uuid_rep);
+   IF NOT FOUND OR s.fiscal IS NULL THEN
+     -- El adaptador confronta este candidato con el TipoCambioP del XML.
+     rep:=cobro; origen_rep:=origen;
+   ELSE
+     origen_rep:='sin_soporte';
+     c:=s.fiscal->'calculo';
+     IF s.fiscal->'version'='2'::jsonb AND s.original::text=lower(p.rep_cancelado_uuid)
+       AND s.proveedor_nuevo=p.facturapi_rep_id AND s.timbrado=p.timbrado_rep_en
+       AND s.respaldo_nuevo=p.rep_xml_backup_path
+       AND lower(s.respaldo_nuevo)=p_org::text||'/rep/'||s.sustituto::text||'.xml'
+       AND lower(s.acuse)=p_org::text||'/rep/'||s.original::text||'-acuse.xml' AND s.cerrado IS NOT NULL
+       AND p.moneda='USD' AND p.lote_id IS NULL AND p.monto=p.monto_aplicado_factura
+       AND EXISTS(SELECT FROM public.facturas f WHERE f.organization_id=p_org AND f.id=p.factura_id
+         AND f.ambiente=p.ambiente AND f.moneda=p.moneda AND f.metodo_pago='PPD' AND f.deleted_at IS NULL)
+       AND c->>'fecha'=p.fecha_pago::text AND c->'conciliado'='true'::jsonb
+       AND jsonb_typeof(c->'tipoCambio')='number' AND (c->>'tipoCambio')::numeric BETWEEN 5 AND 40
+       AND c->'totalMxn'=to_jsonb(round(p.monto*(c->>'tipoCambio')::numeric,2)) THEN
+       rep:=(c->>'tipoCambio')::numeric; origen_rep:='rep_sustituto';
+       IF cobro IS NULL AND (p.tipo_cambio IS NULL OR p.tipo_cambio=1) THEN
+         banco:=public._mcp_rep_banco(p);
+         IF banco->'conciliado'='true'::jsonb AND banco->>'versionBanco'=s.fiscal->>'versionBanco'
+           AND EXISTS(SELECT FROM public.cuentas_bancarias b WHERE b.organization_id=p_org
+             AND b.id=p.cuenta_bancaria_id AND b.deleted_at IS NULL AND b.moneda=p.moneda) THEN
+           cobro:=rep; origen:='rep_sustituto';
+         END IF;
+       END IF;
+     END IF;
+   END IF;
+ ELSIF p.estado_rep='Timbrado' THEN origen_rep:='sin_soporte';
+ END IF;
+ distinta:=rep IS NOT NULL AND cobro IS NOT NULL AND rep<>cobro;
+ estado:=CASE WHEN pendiente THEN 'sustitucion_pendiente'
+   WHEN cobro IS NULL OR origen_rep='sin_soporte' THEN 'falta_soporte'
+   WHEN distinta THEN 'discrepancia' ELSE 'listo' END;
+ RETURN jsonb_build_object('fechaPago',p.fecha_pago,'moneda',p.moneda,'tcCobro',cobro,'tcRep',rep,
+   'origenCobro',origen,'origenRep',origen_rep,'estado',estado,'discrepancia',distinta);
+END $$;
 CREATE FUNCTION public.lp_prepare_history(p_org uuid, p_cutoff date, p_month date, p_expected_month date, p_actor uuid DEFAULT NULL::uuid) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
@@ -40953,7 +41030,13 @@ BEGIN
       rowdata.day:=p_cutoff;
     ELSE tx_state:='excluded'; END IF;
   END IF;
-  fx:=public.lp_rate(rowdata.currency,rowdata.doc_rate,rowdata.day);
+  IF p_kind IN ('rep','receipt') AND v_variant='' AND rowdata.currency IN ('USD','EUR')
+     AND tx_state IN ('active','pending') THEN
+    fx:=CASE WHEN rowdata.doc_rate>1 AND rowdata.doc_rate<'Infinity'::numeric THEN rowdata.doc_rate END;
+    IF fx IS NULL THEN issue:=coalesce(issue,'Falta acreditar el tipo de cambio a la fecha del pago'); END IF;
+  ELSE
+    fx:=public.lp_rate(rowdata.currency,rowdata.doc_rate,rowdata.day);
+  END IF;
   IF rowdata.currency NOT IN ('MXN','USD','EUR') OR fx IS NULL THEN issue:=coalesce(issue,'Paridad fiscal insuficiente'); END IF;
   IF doc THEN
     alloc:=public.lp_document_split(p_org,p_kind,v_id,rowdata.amount);
@@ -40970,6 +41053,18 @@ BEGIN
   END IF;
   IF p_kind IN ('receipt','payment','adjustment') AND v_variant IN ('','lot') THEN
     ext:=ext||jsonb_build_object('applications',public.lp_applications(p_org,p_kind,v_id,v_variant='lot'));
+    IF p_kind='receipt' AND v_variant='' AND tx_state='active' AND rowdata.currency IN ('USD','EUR')
+       AND ext#>>'{applications,0,currency}'=rowdata.currency THEN
+      IF fx IS NULL THEN ext:=ext-'fx';
+      ELSIF NOT (coalesce((ext#>>'{applications,0,rate}')::numeric,0)>1
+        AND jsonb_array_length(ext->'applications')=1
+        AND ext#>'{applications,0,applied}'=to_jsonb(rowdata.amount)) THEN
+        issue:=coalesce(issue,'Verifica la paridad e importe de la factura aplicada');
+      ELSE
+        ext:=ext||jsonb_build_object('fx',round(rowdata.amount*fx,2)
+          -round(rowdata.amount*(ext#>>'{applications,0,rate}')::numeric,2));
+      END IF;
+    END IF;
     IF v_variant='lot' THEN
       SELECT coalesce(sum(d.fx),0) INTO fx FROM (
         SELECT p.diferencia_cambiaria_mxn fx FROM public.pagos_factura p WHERE p_kind='receipt' AND p.organization_id=p_org AND p.lote_id=v_id
@@ -57956,7 +58051,14 @@ CREATE VIEW public.lp_financial_sources WITH (security_invoker='true') AS
     s.day,
     s.currency,
     s.amount,
-    s.doc_rate,
+        CASE
+            WHEN ((s.kind = ANY (ARRAY['rep'::text, 'receipt'::text])) AND (s.variant = ''::text) AND (s.state = 'active'::text) AND (s.currency = ANY (ARRAY['USD'::text, 'EUR'::text]))) THEN ((public.lp_paridad_cobro(s.organization_id, s.id) ->>
+            CASE
+                WHEN (s.kind = 'rep'::text) THEN 'tcRep'::text
+                ELSE 'tcCobro'::text
+            END))::numeric
+            ELSE s.doc_rate
+        END AS doc_rate,
     s.reference,
         CASE
             WHEN (c.was_applied IS FALSE) THEN 'excluded'::text
@@ -63554,6 +63656,7 @@ REVOKE ALL ON FUNCTION public.lp_identify_commission(p_org uuid, p_source text, 
 REVOKE ALL ON FUNCTION public.lp_open_at(p_org uuid, k text, doc uuid, as_of date) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_origin_inspection(p_org uuid, p_scope text, p_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.lp_origin_inspection(p_org uuid, p_scope text, p_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.lp_paridad_cobro(p_org uuid, p_pago uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_prepare_history(p_org uuid, p_cutoff date, p_month date, p_expected_month date, p_actor uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.lp_prepare_history(p_org uuid, p_cutoff date, p_month date, p_expected_month date, p_actor uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_rate(currency text, documented numeric, fiscal_day date) FROM PUBLIC;

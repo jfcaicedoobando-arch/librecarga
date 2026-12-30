@@ -5,6 +5,7 @@ import { correspondeAcuseRep } from "../_shared/acuseSustitucionRep.ts";
 import { ConflictoFechasRep, diagnosticoRep, diagnosticoSeguimiento } from "../_shared/diagnosticoRep.ts";
 import { consultarVigenciaRep } from "../_shared/vigenciaRep.ts";
 import { vigenciaParaVista } from "./vigenciaParaVista.ts";
+import { paridadPuente } from "./paridad.ts";
 import type { Invoke } from "./handler.ts";
 
 // Algunas empresas históricas usan identificadores PostgreSQL sin bits de versión RFC.
@@ -32,7 +33,7 @@ export const herramientasRep = [
   },
   {
     name: "lc_consultar_sustitucion_rep",
-    description: "Consulta el último estado local del REP, ambos UUID, acuse archivado y conciliación. Incluye solicitud para rastrear una propuesta propia. Lectura local. Con permiso fiscal usa lc_actualizar_sustitucion_rep para recuperar el timbre o el acuse sin repetir solicitudes.",
+    description: "Consulta el estado local del REP, ambos UUID, acuse y conciliación. En divisas, paridadPuente distingue las tasas del cobro y del REP con su origen y avisos, incluso sin envío. Incluye solicitud para rastrear una propuesta propia. Con permiso fiscal usa lc_actualizar_sustitucion_rep para recuperar el timbre o el acuse sin repetir solicitudes.",
     action: "consultar",
     view: "rep_estado",
     schema: z.strictObject({ ...base, solicitud: id.optional() }),
@@ -56,6 +57,7 @@ const estado = z.object({
   estadoRep: z.string().nullable(), fase: z.enum(["sin_intento","emitiendo","sin_timbre","emitido","cancelando","rechazada","finalizada"]),
   timbrado: z.string().nullable(), solicitado: z.string().nullable(), cerrado: z.string().nullable(),
   acuseArchivado: z.boolean(), xmlArchivado: z.boolean(), recibido: z.number(), moneda: z.string(),
+  paridadPuente,
   conciliado: z.boolean(), movimiento: z.uuid().nullable(), abono: z.number().nullable(),
   solicitud: z.uuid().nullable(), vence: z.string().nullable(),
   estadoPropuesta: z.enum(["utilizada","vencida","pendiente","desactualizada"]).nullable(),
@@ -144,7 +146,9 @@ async function seguimiento(resp: Awaited<ReturnType<Invoke>>, datos: Datos, desc
   const completo = !!acuse && canjeCompleto(r);
   return { data: { ...r, acuse, fuenteRep: "Registro local · sin fecha de verificación", verificadoRepEl: null,
     diagnostico: diagnosticoSeguimiento(r.fase, r.conciliado),
-    requiereRevisionHumana: !completo && r.fase !== "cancelando", siguientePaso: siguientePaso(r, !!completo) } };
+    requiereRevisionHumana: (!completo && r.fase !== "cancelando") ||
+      r.paridadPuente?.estado === "discrepancia" || r.paridadPuente?.estado === "falta_soporte",
+    siguientePaso: siguientePaso(r, !!completo) } };
 }
 
 function validarRevision(vista: Awaited<ReturnType<typeof resumen>>["vista"], datos: Datos) {
