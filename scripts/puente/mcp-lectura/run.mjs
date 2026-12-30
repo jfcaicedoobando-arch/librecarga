@@ -99,6 +99,15 @@ try {
   for (const stop of ctx.terminar.reverse()) {
     try { await stop(); } catch (e) { informe.erroresCierre.push(detalle(e)); }
   }
+  if (ctx.verificar) {
+    try {
+      informe.accesosVigentes = {
+        lc: Number(sql("lc", "SELECT count(*) FROM public.mcp_accesos WHERE revocado IS NULL")),
+        lp: Number(sql("lp", "SELECT count(*) FROM public.erp27_mcp_keys WHERE revoked_at IS NULL")),
+      };
+      assert.deepEqual(informe.accesosVigentes, { lc: 0, lp: 0 });
+    } catch (e) { informe.erroresCierre.push(detalle(e)); }
+  }
   if (informe.erroresCierre.length) informe.estado = "fallido";
   informe.fin = new Date().toISOString();
   guardar();
