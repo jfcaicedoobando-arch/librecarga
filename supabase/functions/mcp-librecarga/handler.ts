@@ -10,7 +10,7 @@ export type Invoke = (hash: string, action: string, args: Data) => Promise<Resul
 const modern = "2026-07-28";
 const legacy = "2025-11-25";
 const versions = [modern, legacy, "2025-06-18", "2025-03-26"];
-const serverInfo = { name: "librecarga", version: "1.3.0" };
+const serverInfo = { name: "librecarga", version: "1.3.1" };
 const capabilities = { tools: {} };
 const MAX_BYTES = 16_384;
 

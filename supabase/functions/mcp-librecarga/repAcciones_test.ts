@@ -145,6 +145,24 @@ Deno.test("seguimiento sin clave sólo recupera una solicitud propia y conserva 
   assertEquals((await c.llamar(ver, buscar)).pendiente, "Revisa el IVA del XML.");
 });
 
+Deno.test("La excepción SAT de relación 04 exige evidencia del servidor, el mismo REP y autorización independiente", async () => {
+  const c = cliente();
+  const sat = { ...vigente, estatusCancelacion: null };
+  c.canal.ejecutar = async () => ({ vigenciaSat: sat, cancelacionPorSustitucion: true });
+  assert((await c.llamar(ver, args)).siguientePaso.includes("No autorices"));
+  Object.assign(c.estado, { fase: "emitido", estadoPropuesta: "utilizada", timbrado: "2026-12-29T21:06:00Z",
+    xmlArchivado: true, sustituto: nuevo });
+  const r = await c.llamar(ver, args);
+  assert(r.cancelacionPorSustitucion && r.requiereRevisionHumana && r.siguientePaso.includes("motivo 01"));
+  assertEquals([r.original, r.sustituto, r.vigenciaSat], [original, nuevo, sat]);
+  for (const respuesta of [{ vigenciaSat: sat }, { vigenciaSat: vigente, cancelacionPorSustitucion: true },
+    { vigenciaSat: { ...sat, original: nuevo }, cancelacionPorSustitucion: true }]) {
+    c.canal.ejecutar = async () => respuesta;
+    const bloqueado = await c.llamar(ver, args);
+    assert(!bloqueado.cancelacionPorSustitucion && bloqueado.siguientePaso.includes("No autorices"));
+  }
+});
+
 Deno.test("pérdida de respuesta o SAT no verificable nunca invita a repetir", async () => {
   const c = cliente();
   c.canal.ejecutar = () => Promise.resolve({ error: "MCP_REP_VIGENCIA" });

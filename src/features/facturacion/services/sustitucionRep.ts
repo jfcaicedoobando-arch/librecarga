@@ -54,6 +54,7 @@ const vigenciaSat = z.object({
 export interface VistaRep {
   fase: keyof typeof requiereSustituto;
   vigenciaSat?: z.infer<typeof vigenciaSat>;
+  cancelacionPorSustitucion?: boolean;
   fiscal?: ComparativoFiscalRep;
   comparativoMxn?: ComparativoMxn;
   pendiente?: string;

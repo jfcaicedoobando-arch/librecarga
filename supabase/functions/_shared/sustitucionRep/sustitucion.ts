@@ -3,14 +3,14 @@ import type { FacturapiClientResolved } from "../facturapiClient.ts";
 import { prepararSustitucion, revisionSustitucion, type Cobro } from "../documentoSustituto.ts";
 import { aplicaFiscal, calcularFiscalRep, mensajeFiscalRep } from "../fuenteFiscalRep.ts";
 import { diagnosticoRep, diagnosticoSeguimiento } from "../diagnosticoRep.ts";
-import { consultarVigenciaRep, originalCancelable } from "../vigenciaRep.ts";
+import { consultarVigenciaRep, noCancelableSinTramite, originalCancelable, type VigenciaRep } from "../vigenciaRep.ts";
 import { compararMxn } from "./comparativoMxn.ts";
 import { revisionPendiente } from "./revisionPendiente.ts";
 import { pasoSustitucion, type Intento, type Solicitud } from "./pasosSustitucion.ts";
 import { proveedor } from "./proveedor.ts";
 
 const tabla = "sustituciones_rep";
-const columnas = "id,fase,revision,sustituto,proveedor_nuevo,propuesta_mcp,fiscal";
+const columnas = "id,fase,revision,sustituto,proveedor_nuevo,propuesta_mcp,fiscal,respaldo_nuevo,timbrado,solicitado";
 type Json = (body: unknown, status?: number) => Response;
 
 function persistencia(db: SupabaseClient, pago: Cobro, actor: string, revision: string,
@@ -79,7 +79,8 @@ async function obtenerPago({ db, sdk, id, org }: Entrada) {
 }
 
 type Factura = Parameters<typeof prepararSustitucion>[1];
-type Reserva = Intento & { propuesta_mcp?: string | null; fiscal?: unknown };
+type Reserva = Intento & { propuesta_mcp?: string | null; fiscal?: unknown;
+  respaldo_nuevo: string | null; timbrado: string | null; solicitado: string | null };
 function usaFiscal(s: Solicitud, p: Cobro, f: Factura, actual: Reserva | null) {
   const v2 = aplicaFiscal(p, f) && (!actual || actual.fiscal != null);
   if (s.soporte !== undefined && (!v2 || s.propuestaMcp !== undefined || actual ||
@@ -122,19 +123,39 @@ async function vigenciaOriginal(propuesta: ReturnType<typeof prepararSustitucion
 
 type Fuentes = Awaited<ReturnType<typeof cotejarFuentes>>;
 
+// SAT, Preguntas frecuentes de cancelación, escenario 1, ejemplo 1 (p. 6).
+// La relación 04 ya cotejada en confirmarXml puede volver «No cancelable» al original.
+// Sólo se admite el motivo 01 contra ese mismo sustituto, nunca para iniciar otro timbrado.
+function cancelacionPorSustitucion(sat: VigenciaRep, p: Cobro, i: Reserva | null, datos: Fuentes) {
+  const { original } = datos.propuesta.vista;
+  return noCancelableSinTramite(sat, original) &&
+    i?.fase === "emitido" && i.revision === datos.revision && i.solicitado === null && !!i.timbrado &&
+    !!i.proveedor_nuevo && i.proveedor_nuevo !== p.facturapi_rep_id &&
+    !!i.sustituto && i.sustituto.toUpperCase() !== original &&
+    i.respaldo_nuevo?.toLowerCase() === (p.organization_id + "/rep/" + i.sustituto + ".xml").toLowerCase();
+}
+
+function normalizarSustituto(s: Solicitud, actual: Reserva | null) {
+  // El UUID Postgres puede ser minúsculo aunque el XML lo exprese en mayúsculas.
+  if (actual?.sustituto && s.sustituto?.toLowerCase() === actual.sustituto.toLowerCase()) {
+    return { ...s, sustituto: actual.sustituto };
+  }
+  return s;
+}
+
 async function instruccion({ viaMcp, s }: Entrada, p: Cobro, actual: Reserva | null, datos: Fuentes) {
-  if (!viaMcp) return s;
-  if (!s.propuestaMcp || s.revision !== datos.revision || s.original !== datos.propuesta.vista.original) {
+  if (viaMcp && (!s.propuestaMcp || s.revision !== datos.revision || s.original !== datos.propuesta.vista.original)) {
     throw new Error("revision_obsoleta");
   }
-  if (s.sustitucion === "consultar") return s;
-  if (p.ambiente === "live" && !originalCancelable(await vigenciaOriginal(datos.propuesta))) {
-    throw new Error("rep_no_vigente");
+  const cancelar = s.sustitucion === "cancelar";
+  if (!cancelar && !(viaMcp && s.sustitucion === "timbrar")) return s;
+  if (p.ambiente === "live") {
+    const sat = await vigenciaOriginal(datos.propuesta);
+    if (!originalCancelable(sat) && !(cancelar && cancelacionPorSustitucion(sat, p, actual, datos))) {
+      throw new Error("rep_no_vigente");
+    }
   }
-  // El UUID Postgres puede ser minúsculo aunque el XML lo exprese en mayúsculas.
-  if (s.sustitucion === "cancelar" && actual?.sustituto &&
-    s.sustituto?.toLowerCase() === actual.sustituto.toLowerCase()) return { ...s, sustituto: actual.sustituto };
-  return s;
+  return cancelar ? normalizarSustituto(s, actual) : s;
 }
 
 function diagnosticar(fase: string) {
@@ -144,7 +165,7 @@ function diagnosticar(fase: string) {
 }
 
 function consultarSat({ s, viaMcp }: Entrada, fase: string) {
-  return s.sustitucion === "vista" || (s.sustitucion === "consultar" && (viaMcp || fase === "cancelando"));
+  return s.sustitucion === "vista" || (s.sustitucion === "consultar" && (viaMcp || fase === "emitido" || fase === "cancelando"));
 }
 
 export async function sustituirRep(entrada: Entrada) {
@@ -179,7 +200,9 @@ export async function sustituirRep(entrada: Entrada) {
         ? compararMxn({ ...datos, org, sdk, ruta: f.factura_xml_backup_path }) : undefined,
     ]);
     const diagnostico = diagnosticar(vista.fase);
-    return json({ ...vista, vigenciaSat, comparativoMxn, diagnostico, pendiente: vista.fase === "emitiendo" ? cotejo.aviso : undefined });
+    const permite01 = vigenciaSat && vista.fase === "emitido" && cancelacionPorSustitucion(vigenciaSat, p, actual.data, datos);
+    return json({ ...vista, vigenciaSat, comparativoMxn, diagnostico, ...(permite01 && { cancelacionPorSustitucion: true }),
+      pendiente: vista.fase === "emitiendo" ? cotejo.aviso : undefined });
   } catch (error) {
     return responderBloqueo(error, entrada);
   }

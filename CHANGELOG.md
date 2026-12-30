@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.164] - 2026-12-29
+
+- **Facturación y MCP.** Si el SAT muestra «No cancelable» tras vincular un REP sustituto verificado, puedes solicitar la cancelación del original con motivo 01. LibreCarga vuelve a comprobar la vigencia de ambos comprobantes antes de enviar la solicitud y mantiene por separado las dos autorizaciones.
+
 ## [13.824.163] - 2026-12-29
 
 - **Facturación.** El seguimiento de un REP muestra primero el estado y el acuse. Durante la espera normal se explica la revisión automática cada 30 minutos. Puedes cerrar y volver al mismo cobro sin repetir la solicitud.
