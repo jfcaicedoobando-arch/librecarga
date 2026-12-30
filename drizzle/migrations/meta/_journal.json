@@ -2024,6 +2024,13 @@
       "when": 1798663401000,
       "tag": "0288_mcp_operaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 289,
+      "version": "7",
+      "when": 1798665575251,
+      "tag": "0289_comprobacion_aplicacion_0285_0288",
+      "breakpoints": true
     }
   ]
 }
