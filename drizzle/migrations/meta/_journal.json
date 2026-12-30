@@ -1996,6 +1996,13 @@
       "when": 1798663111695,
       "tag": "0284_comprobacion_aplicacion_0283",
       "breakpoints": true
+    },
+    {
+      "idx": 285,
+      "version": "7",
+      "when": 1798664096391,
+      "tag": "0285_librepaq_tandas",
+      "breakpoints": true
     }
   ]
 }

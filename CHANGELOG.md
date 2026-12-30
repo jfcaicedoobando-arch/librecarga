@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.172] - 2026-12-30
+
+- **LibrePaq.** La sincronización distribuye los 60 avisos por minuto en tres tandas de hasta 20. Cada tanda deja espacio para consultar el estado de la integración y comprobar los documentos.
+
 ## [13.824.171] - 2026-12-30
 
 - **LibrePaq.** La sincronización automática toma hasta 60 avisos por empresa cada minuto. Conserva el orden de la cola, las pausas y la protección contra entregas simultáneas del mismo aviso.
