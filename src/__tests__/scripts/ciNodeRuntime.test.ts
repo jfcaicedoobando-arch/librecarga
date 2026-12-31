@@ -30,11 +30,19 @@ it("resolves the shared setup and keeps the history required by each job", () =>
 
   const setup = jobs.quality.steps.slice(1, 4);
   expect(setup.map(step => step.name)).toEqual(["Node", "Bun", "Dependencies"]);
+  const bridge = jobs.bridge.steps;
+  expect(bridge[1].run).toContain("node scripts/ci/pull-image.mjs prepare");
+  expect(bridge[5].run).toContain("ci-images.ready");
+  const databaseSetup = [bridge[1], ...setup, bridge[5], {
+    name: "Validar lote sin acceso a registros", id: "verified", run: "node scripts/ci/pull-image.mjs offline lc",
+  }];
   for (const name of ["quality", "evidence", "tests", "pdf", "database", "edge", "lint"]) {
     const steps = jobs[name].steps;
-    expect(steps.slice(1, 4), name).toEqual(setup);
-    expect(steps[4], name).toMatchObject({ name: "Install", run: "bash scripts/ci/install.sh" });
-    expect(steps[4], name).not.toHaveProperty("if");
+    const expected = name === "database" ? databaseSetup : setup;
+    const install = 1 + expected.length;
+    expect(steps.slice(1, install), name).toEqual(expected);
+    expect(steps[install], name).toMatchObject({ name: "Install", run: "bash scripts/ci/install.sh" });
+    expect(steps[install], name).not.toHaveProperty("if");
   }
   for (const name of ["changes", "tests", "evidence", "bridge-plan", "result"]) {
     expect(jobs[name].steps[0].with?.["fetch-depth"], name).toBe("${{ github.event.commits[1] && '0' || '2' }}");
