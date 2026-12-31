@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.178] - 2026-12-31
+
+- **Tesorería · conciliación de cobros.** Puedes documentar un depósito con el extracto bancario y los REP timbrados cuando los cobros completos del mismo cliente, día, cuenta y moneda suman exactamente el abono. En ese caso el aviso del cliente es opcional. El expediente identifica el soporte elegido y se vuelven a revisar los comprobantes al confirmar.
+
 ## [13.824.177] - 2026-12-31
 
 - **Embarques y Compras.** El asistente puede preparar una corrección y, con permisos independientes y confirmación por acción, vincular el costo, volver a aprobar una compra pagada o cerrar un embarque. Cada decisión deja un acuse. Las conexiones nuevas y renovadas mantienen esos permisos apagados.
