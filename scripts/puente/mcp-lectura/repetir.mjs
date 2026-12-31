@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { out } from "../browser/apps.mjs";
 import { docker } from "../local-docker.mjs";
 import casos from "./casos.json" with { type:"json" };
 
+// El control de CI lee las actas del checkout probado, incluso si es otra revisión.
+const out = path.resolve("test-results","puente-browser");
 const leer = archivo=>JSON.parse(fs.readFileSync(archivo,"utf8"));
 const guardar = (archivo,objeto)=>fs.writeFileSync(archivo,JSON.stringify(objeto,null,2)+"\n");
 
@@ -54,39 +55,48 @@ function comparable(r) {
 
 function instalar(id,versiones,parte) {
   const nombre = id+"-"+parte;
+  const recursos = ()=>["ps -aq --no-trunc","network ls -q --no-trunc","volume ls -q"]
+    .map(cmd=>docker(cmd.split(" ")).stdout.trim().split("\n").sort());
+  const inicial = recursos();
   execFileSync(process.execPath,["scripts/puente/mcp-lectura/laboratorio.mjs","--perfil","lecturas","--etapa","04",
     "--id",nombre,"--lc",versiones.lc,"--lp",versiones.lp,"--parte",parte],{stdio:"inherit"});
+  assert.deepEqual(recursos(),inicial,"Recursos pendientes de "+nombre);
+  const instalacion = leerInstalacion(nombre,versiones);
+  for(const captura of instalacion.r.capturas) {
+    assert(fs.statSync(path.join(path.dirname(instalacion.ruta),captura.archivo)).size>0);
+  }
+  return instalacion;
+}
+
+function leerInstalacion(nombre,versiones) {
   const ruta = path.join(out,"lecturas",nombre,"resultado.json");
   const acta = path.join(out,"evidencia",nombre,"resumen.json");
   const r = leer(ruta), s = leer(acta);
   assert.equal(r.estado,"pendiente de comparación");
+  assert.equal(r.casos.find(c=>c.id==="R10")?.estado,"pendiente");
+  assert.equal(s.id,nombre);
+  assert.equal(s.perfil,"lecturas");
+  assert.equal(s.etapa,"04");
+  assert.equal(r.etapa,s.etapa);
+  assert.equal(s.aprobados,119);
   assert.equal(s.retirados,10);
-  assert(s.ok);
+  assert.equal(s.ok,true);
   assert.equal(r.id,nombre);
   assert.deepEqual(r.versiones,versiones);
   assert.deepEqual(s.versiones,versiones);
   assert.deepEqual(s.historial,r.historial);
-  for(const captura of r.capturas) assert(fs.statSync(path.join(path.dirname(ruta),captura.archivo)).size>0);
   return {r,s,ruta,acta,datos:comparable(r)};
 }
 
-// Sólo se certifican las dos instalaciones una vez concluida la segunda limpieza.
-export function repetir(id,versiones) {
-  assert(id.length<=39);
-  const recursos = ()=>["ps -aq --no-trunc","network ls -q --no-trunc","volume ls -q"]
-    .map(cmd=>docker(cmd.split(" ")).stdout.trim().split("\n").sort());
-  const inicial = recursos();
-  const a = instalar(id,versiones,"a");
-  assert.deepEqual(recursos(),inicial,"Recursos pendientes de la primera instalación");
-  const b = instalar(id,versiones,"b");
-  assert.deepEqual(recursos(),inicial,"Recursos pendientes de la segunda instalación");
+// Sólo se certifican las dos instalaciones tras verificar ambas limpiezas.
+function comparar(a,b) {
   assert.deepEqual(a.datos,b.datos,"Las instalaciones difieren en casos, llamadas o resultados");
   for(const {r,s,ruta,acta} of [a,b]) {
     const prueba = r.casos.find(c=>c.id==="R10");
     prueba.estado = "aprobado";
     prueba.obtenido = {instalaciones:[a.r.id,b.r.id],comparados:119,contenedoresRetirados:20,diferencias:0};
     prueba.llamadas = 0;
-    prueba.ms = Date.now()-Date.parse(a.s.inicio);
+    prueba.ms = Date.now()-Math.min(Date.parse(a.s.inicio),Date.parse(b.s.inicio));
     r.estado = "aprobado";
     r.aprobados = r.casos.filter(c=>c.estado==="aprobado").length;
     r.pendientes = r.casos.filter(c=>c.estado==="pendiente").map(c=>c.id);
@@ -95,6 +105,23 @@ export function repetir(id,versiones) {
     s.comparado = true;
     guardar(ruta,r);
     guardar(acta,s);
-    console.log(r.id,"R10 aprobado, 120/120",versiones);
+    console.log(r.id,"R10 aprobado, 120/120",r.versiones);
+  }
+}
+
+export function repetir(id,versiones) {
+  assert(id.length<=39);
+  comparar(instalar(id,versiones,"a"),instalar(id,versiones,"b"));
+}
+
+if (import.meta.main) {
+  const [accion,lc,lp] = process.argv.slice(2);
+  const versiones = {lc,lp};
+  for (const sha of [lc,lp]) assert.match(sha,/^[0-9a-f]{40}$/);
+  if (accion==="comparar") {
+    comparar(leerInstalacion("ci-lecturas-a",versiones),leerInstalacion("ci-lecturas-b",versiones));
+  } else {
+    assert(["a","b"].includes(accion));
+    instalar("ci-lecturas",versiones,accion);
   }
 }

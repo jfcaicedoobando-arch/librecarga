@@ -36,8 +36,8 @@ describe("single CI workflow",()=> {
     expect(lab).toContain("if: github.ref == 'refs/heads/main'");
     expect(lab).toContain("contents: read");
     expect(lab).not.toMatch(/: write|pull_request_target|continue-on-error/);
-    expect(lab.match(/actions\/checkout@/g)).toHaveLength(3);
-    expect(lab.match(/persist-credentials: false/g)).toHaveLength(3);
+    expect(lab.match(/actions\/checkout@/g)).toHaveLength(4);
+    expect(lab.match(/persist-credentials: false/g)).toHaveLength(4);
     expect(lab).toContain("node control/scripts/ci/pull-image.mjs prepare both");
     expect(lab.match(/\^\[0-9a-f\]\{40\}\$/g)).toHaveLength(2);
     expect(lab).not.toContain("secrets.");
@@ -60,8 +60,17 @@ describe("single CI workflow",()=> {
   it("mantiene las lecturas opcionales y separadas del puente nocturno", () => {
     const lab = readFileSync(".github/workflows/puente-contable.yml", "utf8");
     expect(lab).toMatch(/validar_lecturas:[\s\S]*?type: boolean\s+required: false\s+default: false/);
-    expect(lab).toContain(`inputs.validar_lecturas && '["puente","rep","fiscal","lecturas"]' || '["puente"]'`);
-    expect(lab).toContain("max-parallel: 1");
+    expect(lab).toContain(`inputs.validar_lecturas && '["puente","rep","fiscal","lecturas-a","lecturas-b"]' || '["puente"]'`);
+    expect(lab).not.toContain("max-parallel:");
+    expect(lab).toContain("fail-fast: true");
+    expect(lab.match(/fetch-depth: .*matrix\.perfil == 'puente' && '0' \|\| '1'/g)).toHaveLength(2);
+    expect(lab).toContain('repetir.mjs "${4#lecturas-}" "$5" "$6"');
+    const comparacion = lab.split("  comparar:")[1];
+    expect(comparacion).toContain("needs: laboratorio");
+    expect(comparacion).toContain("if: github.ref == 'refs/heads/main' && inputs.validar_lecturas");
+    expect(comparacion).toContain("pattern: acta-mcp-lecturas-?-${{ github.run_id }}-${{ github.run_attempt }}");
+    expect(comparacion).toContain('repetir.mjs comparar "$LC_SHA" "$LP_SHA"');
+    expect(comparacion).toContain("name: acta-mcp-lecturas-${{ github.run_id }}-${{ github.run_attempt }}");
     expect(lab).toContain("if: matrix.perfil != 'puente'");
     expect(lab).toContain("sudo unshare --net");
     expect(lab).toContain("env -i PATH=");

@@ -97,4 +97,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0294_cierre_fcl_alertas.sql", "a2535d3e390111a8a9f563017af2cab94e097f37f11dd4359b6af75fd9423fd7"],
   ["0295_mcp_operaciones_embarque.sql", "25e4eb7a7bc681c17a5b05d69469bb74a4a4de54a4ed7108677b718f32ed012e"],
   ["0296_mcp_anticipo_proveedor.sql", "ce31a44d8de9ea601f735c378c6d374894e5a52a4941c37e2f7b0af73f31f4ba"],
+  ["0297_comprobacion_aplicacion_0296.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
 ];
