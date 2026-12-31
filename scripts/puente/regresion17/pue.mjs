@@ -1,6 +1,6 @@
 // FIN-01/02. Factura de prueba en LC, XML sintético, motor de LP y aprobación real en dos ROLLBACK.
 import assert from "node:assert/strict";
-import { getSource } from "../../../supabase/functions/librepaq-sync/sources.ts";
+import { getSource } from "../rep-source.mjs";
 import { buildLibreCargaProposal as build } from "../../../../LibrePaq/src/lib/librecarga/propuesta.ts";
 import { parseFiscalSource } from "../../../../LibrePaq/src/lib/librecarga/servicio.ts";
 import {

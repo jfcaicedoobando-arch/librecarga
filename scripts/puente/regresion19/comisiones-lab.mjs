@@ -13,7 +13,7 @@ import {
   plan,
   review,
 } from "../regresion17/lib.mjs";
-import { getSource } from "../../../supabase/functions/librepaq-sync/sources.ts";
+import { getSource } from "../rep-source.mjs";
 
 const bank = "83380000-0000-4000-8000-000000000731";
 const newId = () => crypto.randomUUID();
