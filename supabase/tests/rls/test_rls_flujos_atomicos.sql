@@ -7,3 +7,4 @@
 \ir ../sidebar_conteos.sql
 \ir ../embarques_paginacion_filtros.sql
 \ir ../facturacion_bandejas_ligeras.sql
+\ir ../ag09_extracto_rep_fechas.sql

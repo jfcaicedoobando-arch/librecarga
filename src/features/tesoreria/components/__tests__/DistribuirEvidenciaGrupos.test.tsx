@@ -53,6 +53,7 @@ it("abre la factura del proveedor en un cargo sin sugerir un REP ni un cobro", a
       aclaracion={false} enviar={enviar} irANota={vi.fn()} />
   </QueryClientProvider></MemoryRouter>);
   expect(await screen.findByRole("link", { name: /Naviera QA · F0/ })).toHaveAttribute("href", "/compras/facturas/f0");
+  expect(libro).toHaveBeenCalledWith(fecha, fecha, "organizacion");
   expect(screen.getByRole("link", { name: "Ver embarque de F0" })).toHaveAttribute("href", "/embarques/e-p0");
   expect(screen.queryByText(/REP Timbrado/)).not.toBeInTheDocument();
   expect(enviar).not.toHaveBeenCalled();
@@ -78,7 +79,7 @@ it("solo confirma una selección con expediente y revalida los cobros en la mism
   const { rerender } = render(componente(true));
   expect(screen.getByText("Expediente con 0 partidas")).toBeInTheDocument();
   await revisar();
-  expect(libro).toHaveBeenCalledWith(fecha, fecha, "organizacion");
+  expect(libro).toHaveBeenCalledWith("2026-09-08", "2026-09-12", "organizacion");
   expect(screen.getByText(/Misma referencia/)).toBeInTheDocument();
   expect(screen.getByText("USD 40.00 + USD 60.00")).toBeInTheDocument();
   expect(screen.getByText("Expediente con 2 partidas")).toBeInTheDocument();
@@ -113,12 +114,36 @@ it.each(["sugerido", "manual"])("revalida y envía el extracto del reparto %s co
     for (const campo of screen.getAllByRole("spinbutton").slice(-2)) fireEvent.change(campo, { target: { value: "50" } });
   } else await revisar();
   const extracto = screen.getByText("Expediente con 2 partidas").getAttribute("data-extracto");
-  expect(JSON.parse(extracto ?? "{}").pagos).toEqual((manual ? [4, 5] : [0, 1]).map(i => ({ id: "p" + i, rep: "P" + i })));
+  expect(JSON.parse(extracto ?? "{}").pagos).toEqual((manual ? [4, 5] : [0, 1]).map(i => ({ id: "p" + i, rep: "P" + i, fecha })));
   fireEvent.click(confirmar());
   await waitFor(() => expect(enviar).toHaveBeenCalledWith("confirmar", expect.objectContaining({
     expediente: true, avisoId: "aviso-vigente", modo: "remesa", extracto,
   })));
   expect(libro).toHaveBeenCalledTimes(2);
+});
+
+it("permite una remesa en fechas distintas solo con el extracto y los REP originales", async () => {
+  const { componente, datos, pagos, enviar } = preparar(undefined, true);
+  datos.movimientos[1].fecha = pagos[1].fecha = "2026-09-12";
+  render(componente());
+  await revisar();
+  expect(screen.getByText(/Fecha de pago ·/)).toHaveTextContent(/10.*12/);
+  fireEvent.click(confirmar());
+  await waitFor(() => expect(enviar).toHaveBeenCalledOnce());
+  const solicitud = enviar.mock.calls[0][1];
+  expect(JSON.parse(solicitud.extracto).pagos.map((p: { fecha: string }) => p.fecha)).toEqual([fecha, "2026-09-12"]);
+  expect(solicitud.partidas).toHaveLength(2);
+});
+
+it("no habilita fechas distintas con un aviso del cliente existente", async () => {
+  const { componente, datos, pagos, enviar } = preparar();
+  datos.movimientos[1].fecha = pagos[1].fecha = "2026-09-09";
+  pagos[0].folio_rep = "P0";
+  pagos[1].folio_rep = "P1";
+  render(componente());
+  await revisar();
+  expect(confirmar()).toBeDisabled();
+  expect(enviar).not.toHaveBeenCalled();
 });
 
 it("bloquea un extracto si al releer un REP deja de estar timbrado aunque el importe siga cuadrando", async () => {

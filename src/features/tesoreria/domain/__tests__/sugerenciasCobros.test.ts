@@ -41,6 +41,21 @@ it("conserva las dos facturas por el mismo importe y descarta el otro depósito 
   ]);
 });
 
+it("sugiere la suma de fechas distintas sólo con todos los REP y sin aplicaciones parciales", () => {
+  const { apuntes, pagos, buscar } = crear([40, 60]);
+  apuntes[1].fecha = pagos[1].fecha = "2026-09-14";
+  pagos[1].folio_rep = "P2";
+  expect(buscar().grupos).toEqual([]);
+  pagos[0].folio_rep = "P1";
+  expect(buscar().grupos).toMatchObject([{ fechas: [fecha, "2026-09-14"], montos: { m0: "40", m1: "60" } }]);
+  expect(buscar({ ...linea, importe: 99.99 }).grupos).toEqual([]);
+  apuntes[0].aplicado = 0.01;
+  expect(buscar({ ...linea, importe: 99.99 }).grupos).toEqual([]);
+  apuntes[0].aplicado = 0;
+  apuntes[1].fecha = pagos[1].fecha = "2026-09-15";
+  expect(buscar().grupos).toEqual([]);
+});
+
 it("usa centavos disponibles, incluido un saldo de un centavo, y rechaza el sentido opuesto", () => {
   const { apuntes, buscar } = crear([60.01, 80.01]);
   apuntes[0].aplicado = 60;

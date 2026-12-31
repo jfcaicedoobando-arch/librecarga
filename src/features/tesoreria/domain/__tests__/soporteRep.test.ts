@@ -53,7 +53,7 @@ it("cuadra por centavos y conserva una clave canónica para la relectura", () =>
   const { clave, apuntes, partidas, pagos } = ejemplo();
   const antes = clave();
   expect(antes).toBeDefined();
-  expect(JSON.parse(antes ?? "{}").pagos).toEqual([{ id: "p0", rep: "P0" }, { id: "p1", rep: "P1" }]);
+  expect(JSON.parse(antes ?? "{}").pagos).toEqual([{ id: "p0", rep: "P0", fecha }, { id: "p1", rep: "P1", fecha }]);
   apuntes.reverse();
   partidas.reverse();
   pagos.reverse();
@@ -63,6 +63,37 @@ it("cuadra por centavos y conserva una clave canónica para la relectura", () =>
   pagos[0].folio_rep = "P1";
   apuntes[0].versionSaldo = "otra";
   expect(clave()).not.toBe(antes);
+});
+
+it.each(["2026-09-10", "2026-09-11", "2026-09-13", "2026-09-14"])("admite una fecha original próxima al depósito (%s)", dia => {
+  const { apuntes, pagos, linea, clave } = ejemplo();
+  const original = clave();
+  apuntes[0].fecha = pagos[0].fecha = dia;
+  expect(clave()).toBeDefined();
+  expect(clave()).not.toBe(original);
+  expect(pagos[0].fecha).toBe(dia);
+  expect(apuntes[0].fecha).toBe(dia);
+  expect(linea.fecha).toBe(fecha);
+  linea.importe = 0.31;
+  expect(clave()).toBeUndefined();
+});
+
+it.each(["2026-09-09", "2026-09-15", "2026-09-12T00:00:00", ""])("rechaza toda la remesa por una fecha inválida o fuera de rango (%s)", dia => {
+  const { pagos, apuntes, clave } = ejemplo();
+  apuntes[1].fecha = pagos[1].fecha = dia;
+  expect(clave()).toBeUndefined();
+});
+
+it("compara cada pago con el día del abono incluso entre años y valida el calendario", () => {
+  const { linea, pagos, apuntes, clave } = ejemplo();
+  linea.fecha = "2027-01-01";
+  apuntes[0].fecha = pagos[0].fecha = "2026-12-30";
+  apuntes[1].fecha = pagos[1].fecha = "2027-01-03";
+  expect(clave()).toBeDefined();
+  linea.fecha = "2026-03-01";
+  apuntes[0].fecha = pagos[0].fecha = "2026-02-29";
+  apuntes[1].fecha = pagos[1].fecha = "2026-03-02";
+  expect(clave()).toBeUndefined();
 });
 
 it("valida selecciones manuales fuera del límite de sugerencias e ignora otros movimientos", () => {

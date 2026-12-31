@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
@@ -15,13 +16,15 @@ export function GruposCobros({ grupos, moneda, incompleta, elegir, seleccion }: 
   if (!grupos.length && !incompleta) return null;
   return (
     <div className="lc-comparison space-y-2">
-      <p className="font-medium">Cobros del mismo día que suman el pendiente</p>
+      <p className="font-medium">Cobros que suman el pendiente</p>
+      <p>Con extracto y REP, cada pago puede diferir hasta dos días naturales del depósito.</p>
       {incompleta && <p role="status">Búsqueda limitada e incompleta. Puede haber otros repartos. Acota los apuntes por folio o importe.</p>}
       {grupos.length > 1 && <p>Hay varias combinaciones. Identifica el grupo con el aviso del cliente o con el extracto y los REP.</p>}
       {grupos.map((g, i) => (
         <div key={g.clave} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
           <div className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">
             <p className="font-medium">{g.cliente} · {g.folios.join(", ")}</p>
+            <p>Fecha de pago · {g.fechas.map(f => formatDate(f)).join(" · ")}</p>
             <p className="tabular-nums">
               {Object.values(g.montos).map(m => formatoImporteRevision(Number(m), moneda)).join(" + ")}
             </p>

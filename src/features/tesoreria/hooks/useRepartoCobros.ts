@@ -59,20 +59,21 @@ function mismaSeleccion(g: GrupoCobros, partidas: ReturnType<typeof partida>[]) 
     partidas.every(p => centavos(Number(g.montos[p.movimiento])) === centavos(p.importe));
 }
 
-function revisarSoporte(props: Opciones, partidas: ReturnType<typeof partida>[], requerido: boolean, extracto?: string) {
-  const pendiente = props.soportePendiente?.(partidas) ?? true;
+function revisarSoporte(props: Opciones, reparto: ReturnType<typeof distribuir>, requerido: boolean, extracto?: string) {
+  const pendiente = props.soportePendiente?.(reparto.partidas) ?? true;
   const requiereAviso = requerido || (!!props.soporteConRep && !pendiente);
-  const faltaSoporte = requiereAviso && (pendiente || (!!props.soporteConRep && !extracto));
-  return { requiereAviso, faltaSoporte };
+  const soloExtracto = requiereAviso && reparto.elegidos.some(m => m.fecha !== props.linea.fecha);
+  const faltaSoporte = requiereAviso && (pendiente || (soloExtracto && !props.soporteConRep) || (!!props.soporteConRep && !extracto));
+  return { requiereAviso, faltaSoporte, soloExtracto };
 }
 
 function validar(props: Opciones, reparto: ReturnType<typeof distribuir>, grupo: string | undefined,
   documentos: Map<string, PagoLibro[]>, { cambio, extracto }: { cambio: boolean; extracto?: string }) {
   const { requerido, mixto } = revisarAviso(props.linea, reparto.elegidos, documentos);
-  const { requiereAviso, faltaSoporte } = revisarSoporte(props, reparto.partidas, !!grupo || requerido, extracto);
+  const { requiereAviso, faltaSoporte, soloExtracto } = revisarSoporte(props, reparto, !!grupo || requerido, extracto);
   const bloqueado = mixto || faltaSoporte || !!props.linea.revision?.aclaracion || props.aclaracion;
   const invalida = bloqueado || cambio || reparto.invalido || (!!props.libro?.isFetching && !!reparto.total);
-  return { requiereAviso, faltaSoporte, mixto, invalida };
+  return { requiereAviso, faltaSoporte, soloExtracto, mixto, invalida };
 }
 
 export function useRepartoCobros(props: Opciones) {
@@ -91,7 +92,7 @@ export function useRepartoCobros(props: Opciones) {
   const incompleto = Object.keys(montos).some(id => !!montos[id] && !opciones.some(m => m.id === id));
   const claveActual = (filas: PagoLibro[]) => claveSoporteRep(l, opciones, filas, datos.moneda, cuenta, reparto.partidas);
   const extracto = pagos && !aclaracion && !incompleto && !cambio && !reparto.invalido ? claveActual(pagos) : undefined;
-  const { requiereAviso, faltaSoporte, mixto, invalida } = validar(props, reparto, grupo, documentos, { cambio: incompleto || cambio, extracto });
+  const { requiereAviso, faltaSoporte, soloExtracto, mixto, invalida } = validar(props, reparto, grupo, documentos, { cambio: incompleto || cambio, extracto });
   const actualizar = (nuevos: Record<string, string>, clave = "") => {
     props.editar?.(Object.values(nuevos).some(Boolean));
     elegir(clave);
@@ -122,5 +123,5 @@ export function useRepartoCobros(props: Opciones) {
     if (actuales.grupos.some(g => g.clave === grupo)) enviar();
   }
   return { ...reparto, opciones, montos, cambio, opcionesGrupo, sugerencia, faltaSoporte, extracto,
-    invalida, manual, sugerir, limpiar, confirmar, documentos, requiereAviso, incompleto, mixto };
+    invalida, manual, sugerir, limpiar, confirmar, documentos, requiereAviso, soloExtracto, incompleto, mixto };
 }

@@ -12,7 +12,7 @@ const comprobante = z.object({
   motivo: z.string(), version: z.number(), partidas: z.array(partida),
   desglose: z.array(z.object({
     pago: z.string(), factura: z.string(), folio: z.string(), monto: z.number(), moneda: z.string(),
-    uuid: z.string().nullable(), rep: z.string().nullable(),
+    uuid: z.string().nullable(), rep: z.string().nullable(), fecha: z.string().nullish(),
   })),
 });
 const correccion = z.object({

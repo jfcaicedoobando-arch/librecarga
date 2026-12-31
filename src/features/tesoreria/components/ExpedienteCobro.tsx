@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useDescargaAviso, useGuardarAviso } from "../hooks/useAvisosCobro";
-import { formatFechaHoraTexto } from "@/lib/formatters";
+import { formatDate, formatFechaHoraTexto } from "@/lib/formatters";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import type { useExpedienteCobro } from "../hooks/useExpedienteCobro";
@@ -50,6 +50,7 @@ function Anteriores({ datos, linea }: { datos: Expediente; linea: string }) {
                 {hasRouteAccess(role, `/facturacion/${f.factura}`)
                   ? <Link to={`/facturacion/${f.factura}?tab=cobros#cobro-${f.pago}`} className="underline">{f.folio}</Link> : f.folio}
                 {" · "}{formatoImporteRevision(f.monto, f.moneda)}
+                {f.fecha && esSoporteRep(h.motivo) && " · Pago " + formatDate(f.fecha)}
                 {f.uuid ? ` · CFDI ${f.uuid}` : " · Revisar CFDI"}{f.rep && ` · REP ${f.rep}`}
               </li>
             ))}
@@ -68,6 +69,7 @@ interface Props {
   linea: Linea;
   partidas?: PartidaCobro[];
   extracto?: string;
+  soloExtracto?: boolean;
   motivo?: string;
   anotar?: (nota: string) => void;
 }
@@ -86,13 +88,29 @@ const aviso = {
 const respaldoRep = {
   archivo: "Extracto bancario y desglose por factura de los REP timbrados en un PDF de hasta 4 MB",
   nota: "Justificación del reparto con extracto y REP",
-  cotejo: "Cotejé el ordenante y la referencia del extracto. Los importes por factura de los REP timbrados suman el abono al centavo.",
+  cotejo: "Cotejé el ordenante y la referencia del extracto. Cada pago está a dos días naturales o menos del depósito y los REP timbrados suman el abono al centavo.",
   limite: 500 - MARCA_REP.length,
 };
 
-function Captura({ panel, linea, partidas, motivo, anotar, extracto }: Required<Props>) {
+function Captura({ panel, ...props }: Required<Props>) {
+  const datos = panel.consulta.data;
+  if (!datos?.version) return <p>El expediente requiere un estado PDF verificado.</p>;
+  if (!props.partidas.length) return <p>Selecciona los cobros existentes en el auxiliar para documentar su distribución.</p>;
+  if (props.soloExtracto && !props.extracto) return <p role="status">Para combinar fechas, selecciona cobros completos con REP timbrados
+    hasta dos días naturales antes o después del depósito. La suma debe coincidir al centavo.</p>;
+  const documentado = coincideReparto(datos, props.partidas)
+    && (!props.soloExtracto || esSoporteRep(datos.historial[0].motivo));
+  return <>
+    {documentado && <p role="status">Reparto documentado en el PDF vigente.</p>}
+    {props.soloExtracto && <p>Las fechas difieren. Usa el extracto bancario y los REP con sus fechas originales.</p>}
+    <FormularioSoporte {...props} version={datos.version} />
+  </>;
+}
+
+function FormularioSoporte({ version, linea, partidas, motivo, anotar, extracto, soloExtracto }:
+  Omit<Required<Props>, "panel"> & { version: number }) {
   const id = useId();
-  const [conRep, elegir] = useState(false);
+  const [conRep, elegir] = useState(soloExtracto);
   const tipo = conRep ? respaldoRep : aviso;
   const [pdf, seleccionar] = useState<File>();
   const [cotejado, confirmar] = useState<string | null>(null);
@@ -104,10 +122,6 @@ function Captura({ panel, linea, partidas, motivo, anotar, extracto }: Required<
     confirmar(null);
     guardar.reset();
   }
-  const datos = panel.consulta.data;
-  const version = datos?.version;
-  if (!version) return <p>El expediente requiere un estado PDF verificado.</p>;
-  if (!partidas.length) return <p>Selecciona los cobros existentes en el auxiliar para documentar su distribución.</p>;
   const { invalido, notaValida, valido } = validarSoporte(pdf, motivo, tipo.limite, cotejado);
   function guardarPdf() {
     if (!version || !pdf || !valido || guardar.isPending) return;
@@ -115,8 +129,7 @@ function Captura({ panel, linea, partidas, motivo, anotar, extracto }: Required<
   }
   return (
     <div className="lc-editor space-y-2">
-      {coincideReparto(datos, partidas) && <p role="status">Reparto documentado en el PDF vigente.</p>}
-      {extracto.trim() && <fieldset disabled={guardar.isPending} className="space-y-1">
+      {extracto.trim() && !soloExtracto && <fieldset disabled={guardar.isPending} className="space-y-1">
         <legend className="font-medium">Soporte del depósito</legend>
         <label className="flex items-center gap-2">
           <input type="radio" name={id} checked={!conRep} onChange={() => cambiarModo(false)} /> Aviso del cliente
@@ -152,7 +165,7 @@ function Captura({ panel, linea, partidas, motivo, anotar, extracto }: Required<
   );
 }
 
-export function ExpedienteCobro({ panel, linea, partidas, motivo = "", anotar, extracto = "" }: Props) {
+export function ExpedienteCobro({ panel, linea, partidas, motivo = "", anotar, extracto = "", soloExtracto = false }: Props) {
   const q = panel.consulta;
   const id = useId();
   return (
@@ -163,8 +176,8 @@ export function ExpedienteCobro({ panel, linea, partidas, motivo = "", anotar, e
         {q.isLoading && <p role="status">Consultando expediente…</p>}
         {q.isError && <Button type="button" variant="outline" onClick={() => void q.refetch()}>Reintentar consulta</Button>}
         {q.isSuccess && <Anteriores datos={q.data} linea={linea.id} />}
-        {q.isSuccess && partidas && anotar && <Captura key={JSON.stringify([linea.id, partidas.map(p => [p.movimiento, p.importe]), linea.versionLinea, q.data.version, extracto])}
-          linea={linea} panel={panel} partidas={partidas} motivo={motivo} anotar={anotar} extracto={extracto} />}
+        {q.isSuccess && partidas && anotar && <Captura key={JSON.stringify([linea.id, partidas.map(p => [p.movimiento, p.importe]), linea.versionLinea, q.data.version, extracto, soloExtracto])}
+          linea={linea} panel={panel} partidas={partidas} motivo={motivo} anotar={anotar} extracto={extracto} soloExtracto={soloExtracto} />}
       </div>
     </div>
   );
