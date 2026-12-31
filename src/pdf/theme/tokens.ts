@@ -12,6 +12,7 @@ export const COLORS = {
   primaryFg: "#FFFFFF",
   accent: "#2463EB",
   ink: "#121A2B",
+  cartaInk: "#111827",
   muted: "#58687E",
   mutedLight: "#58687E",
   /** Gris intermedio para notas al pie y textos secundarios. */

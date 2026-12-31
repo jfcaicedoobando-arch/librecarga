@@ -5,41 +5,14 @@
  * modificarlos sin instrucción expresa.
  */
 import type { ReactNode } from "react";
-import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import type { NavieraCarta, VariablesCarta } from "@/features/embarques/domain/cartaEncomienda";
-import { FONTS } from "../theme/tokens";
+import { Document, Image, Page, Text, View } from "@react-pdf/renderer";
 import { registerPdfFonts } from "../theme/fonts";
+import { cartaStyles as s, sinGuion, type CartaEncomiendaProps, type Cuerpo } from "./cartaEncomiendaLayout";
+
+export type { CartaEncomiendaProps };
 
 registerPdfFonts();
 
-export interface CartaEncomiendaProps {
-  naviera: NavieraCarta;
-  variables: VariablesCarta;
-  /** Imágenes como data URL (se leen del almacenamiento privado). */
-  hojaMembretada: string;
-  firma: string;
-}
-
-const s = StyleSheet.create({
-  page: {
-    paddingTop: 128, paddingBottom: 84, paddingHorizontal: 64,
-    fontFamily: FONTS.regular, fontSize: 10, lineHeight: 1.4, color: "#111827",
-  },
-  fondo: { position: "absolute", top: 0, left: 0, width: 612, height: 792 },
-  p: { marginBottom: 9, textAlign: "justify" },
-  pegado: { marginBottom: 0 },
-  linea: { marginBottom: 1 },
-  b: { fontFamily: FONTS.bold },
-  titulo: { fontFamily: FONTS.bold, fontSize: 12, textAlign: "center", marginVertical: 12 },
-  derecha: { textAlign: "right", marginBottom: 6 },
-  centro: { textAlign: "center" },
-  bloque: { marginBottom: 10 },
-  firma: { width: 118, height: 97, objectFit: "contain" },
-  firmaCentro: { alignItems: "center", marginTop: 6 },
-});
-
-/** Sin cortes de palabra: nombres, BL y contenedores deben leerse completos. */
-const sinGuion = (palabra: string) => [palabra];
 const B = ({ children }: { children: ReactNode }) => <Text style={s.b}>{children}</Text>;
 const P = ({ children, pegado }: { children: ReactNode; pegado?: boolean }) => (
   <Text style={pegado ? [s.p, s.pegado] : s.p} hyphenationCallback={sinGuion}>{children}</Text>
@@ -47,8 +20,6 @@ const P = ({ children, pegado }: { children: ReactNode; pegado?: boolean }) => (
 const L = ({ children }: { children: ReactNode }) => (
   <Text style={s.linea} hyphenationCallback={sinGuion}>{children}</Text>
 );
-
-type Cuerpo = (p: { v: VariablesCarta; firma: string }) => ReactNode;
 
 const One: Cuerpo = ({ v, firma }) => (
   <>
@@ -212,7 +183,7 @@ const Cosco: Cuerpo = ({ v, firma }) => (
   </>
 );
 
-const CUERPOS: Record<NavieraCarta, Cuerpo> = { ONE: One, CMA_CGM: CmaCgm, WAN_HAI: WanHai, COSCO: Cosco };
+const CUERPOS: Record<CartaEncomiendaProps["naviera"], Cuerpo> = { ONE: One, CMA_CGM: CmaCgm, WAN_HAI: WanHai, COSCO: Cosco };
 
 export function CartaEncomiendaDocument({ naviera, variables, hojaMembretada, firma }: CartaEncomiendaProps) {
   const Cuerpo = CUERPOS[naviera];

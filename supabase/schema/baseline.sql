@@ -378,6 +378,9 @@ CREATE TABLE public.embarques (
     sin_comision boolean,
     puerto_origen_id uuid,
     puerto_destino_id uuid,
+    agente_aduanal_id uuid,
+    buque text,
+    viaje text,
     CONSTRAINT embarques_cobro_cliente_status_check CHECK ((cobro_cliente_status = ANY (ARRAY['pendiente'::text, 'parcial'::text, 'pagado'::text]))),
     CONSTRAINT embarques_eta_after_etd CHECK (((etd IS NULL) OR (eta IS NULL) OR (eta >= etd))),
     CONSTRAINT embarques_medidas_no_negativas CHECK (((COALESCE(peso_kg, (0)::numeric) >= (0)::numeric) AND (COALESCE(volumen_m3, (0)::numeric) >= (0)::numeric) AND (COALESCE(piezas, 0) >= 0))),
@@ -16158,6 +16161,9 @@ BEGIN
     incoterm = COALESCE((p_embarque->>'incoterm')::incoterm, incoterm),
     bl_master = CASE WHEN p_embarque ? 'bl_master' THEN p_embarque->>'bl_master' ELSE bl_master END,
     bl_house = CASE WHEN p_embarque ? 'bl_house' THEN p_embarque->>'bl_house' ELSE bl_house END,
+    agente_aduanal_id = CASE WHEN p_embarque ? 'agente_aduanal_id' THEN NULLIF(p_embarque->>'agente_aduanal_id','')::uuid ELSE agente_aduanal_id END,
+    buque = CASE WHEN p_embarque ? 'buque' THEN NULLIF(btrim(p_embarque->>'buque'),'') ELSE buque END,
+    viaje = CASE WHEN p_embarque ? 'viaje' THEN NULLIF(btrim(p_embarque->>'viaje'),'') ELSE viaje END,
     naviera = CASE WHEN p_embarque ? 'naviera' THEN p_embarque->>'naviera' ELSE naviera END,
     naviera_id = CASE WHEN p_embarque ? 'naviera_id' THEN NULLIF(p_embarque->>'naviera_id','')::uuid ELSE naviera_id END,
     puerto_origen = CASE WHEN p_embarque ? 'puerto_origen' THEN p_embarque->>'puerto_origen' ELSE puerto_origen END,
@@ -27759,6 +27765,7 @@ BEGIN
     peso_kg, volumen_m3, piezas,
     puerto_origen, puerto_destino, naviera, agente, naviera_id, agente_id,
     bl_master, bl_house, tipo_servicio, contenedor, tipo_contenedor,
+    agente_aduanal_id, buque, viaje,
     aeropuerto_origen, aeropuerto_destino, aerolinea,
     mawb, hawb, ciudad_origen, ciudad_destino,
     transportista, carta_porte, etd, eta,
@@ -27782,6 +27789,8 @@ BEGIN
     p_embarque->>'bl_master', p_embarque->>'bl_house',
     CASE WHEN p_embarque->>'tipo_servicio' IS NOT NULL THEN (p_embarque->>'tipo_servicio')::tipo_servicio_maritimo END,
     p_embarque->>'contenedor', p_embarque->>'tipo_contenedor',
+    NULLIF(p_embarque->>'agente_aduanal_id','')::uuid,
+    NULLIF(btrim(p_embarque->>'buque'),''), NULLIF(btrim(p_embarque->>'viaje'),''),
     p_embarque->>'aeropuerto_origen', p_embarque->>'aeropuerto_destino',
     p_embarque->>'aerolinea', p_embarque->>'mawb', p_embarque->>'hawb',
     p_embarque->>'ciudad_origen', p_embarque->>'ciudad_destino',
@@ -36152,7 +36161,8 @@ CREATE FUNCTION public.get_embarque_full(p_embarque_id uuid) RETURNS jsonb
                  e.tarifa_id_aplicada, e.tarifa_decision, e.tarifa_revalidada_en,
                  e.tarifa_revalidada_por, e.facturado_historico,
                  e.cobro_cliente_status, e.cobro_cliente_actualizado_at,
-                 e.agente_id, e.naviera_id, e.sin_comision
+                 e.agente_id, e.naviera_id, e.sin_comision,
+                 e.agente_aduanal_id, e.buque, e.viaje
           FROM embarques e WHERE e.id = p_embarque_id AND e.deleted_at IS NULL
         ) s
       ),
@@ -55641,6 +55651,17 @@ CREATE TABLE public.agente_users (
     organization_id uuid NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
+CREATE TABLE public.agentes_aduanales (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid NOT NULL,
+    nombre_completo text NOT NULL,
+    patente text NOT NULL,
+    activo boolean DEFAULT true NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT agentes_aduanales_nombre_completo_check CHECK ((btrim(nombre_completo) <> ''::text)),
+    CONSTRAINT agentes_aduanales_patente_check CHECK ((patente ~ '^[0-9]{4}$'::text))
+);
 CREATE TABLE public.alertas_sistema (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     severity text DEFAULT 'warning'::text NOT NULL,
@@ -58660,6 +58681,10 @@ ALTER TABLE ONLY public.agente_users
     ADD CONSTRAINT agente_users_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.agente_users
     ADD CONSTRAINT agente_users_user_id_agente_id_key UNIQUE (user_id, agente_id);
+ALTER TABLE ONLY public.agentes_aduanales
+    ADD CONSTRAINT agentes_aduanales_org_patente_key UNIQUE (organization_id, patente);
+ALTER TABLE ONLY public.agentes_aduanales
+    ADD CONSTRAINT agentes_aduanales_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.alertas_sistema
     ADD CONSTRAINT alertas_sistema_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.almacenaje_salidas
@@ -59302,6 +59327,7 @@ CREATE INDEX embarque_fechas_entrega_vigente ON public.embarque_fechas_entrega U
 CREATE UNIQUE INDEX embarque_revisiones_fiscales_abierta_idx ON public.embarque_revisiones_fiscales USING btree (embarque_id, transaccion) WHERE (aplicada_at IS NULL);
 CREATE INDEX embarque_revisiones_fiscales_embarque_idx ON public.embarque_revisiones_fiscales USING btree (embarque_id, created_at);
 CREATE INDEX embarque_terminaciones_mes ON public.embarque_terminaciones USING btree (organization_id, fecha, embarque_id);
+CREATE INDEX embarques_agente_aduanal_id_idx ON public.embarques USING btree (agente_aduanal_id) WHERE (agente_aduanal_id IS NOT NULL);
 CREATE UNIQUE INDEX embarques_cotizacion_unica_viva ON public.embarques USING btree (cotizacion_id) WHERE ((cotizacion_id IS NOT NULL) AND (deleted_at IS NULL));
 CREATE UNIQUE INDEX embarques_expediente_org_unico ON public.embarques USING btree (organization_id, expediente) WHERE (deleted_at IS NULL);
 CREATE INDEX facturapi_webhook_por_procesar ON public.facturapi_webhook_eventos USING btree (procesamiento_disponible_en, id) WHERE (procesamiento_estado = ANY (ARRAY['procesando'::text, 'reintentable'::text]));
@@ -59819,6 +59845,7 @@ CREATE TRIGGER tc_dof_proteger_origen BEFORE INSERT OR UPDATE ON public.tipos_ca
 CREATE TRIGGER trg_00_movimiento_anticipo_aplicado BEFORE INSERT OR UPDATE OF pago_proveedor_id, cuenta_bancaria_id, cargo, abono ON public.bbva_movimientos FOR EACH ROW EXECUTE FUNCTION public._guard_movimiento_anticipo_aplicado();
 CREATE TRIGGER trg_00_pago_anticipo_aplicado_edicion BEFORE UPDATE OF proveedor_factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio_usd, metodo_pago, referencia, cuenta_bancaria_id, notas, es_anticipo_aplicado ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public._guard_pago_anticipo_aplicado_edicion();
 CREATE TRIGGER trg_00_pago_clasificacion BEFORE INSERT OR UPDATE OF es_ajuste, lote_id ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public._guard_pago_clasificacion();
+CREATE TRIGGER trg_agentes_aduanales_updated_at BEFORE UPDATE ON public.agentes_aduanales FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 CREATE TRIGGER trg_agentes_propaga_nombre AFTER UPDATE OF nombre ON public.costeo_agentes FOR EACH ROW EXECUTE FUNCTION public.trg_agentes_propaga_nombre();
 CREATE TRIGGER trg_almacenaje_cierre_guard BEFORE UPDATE OF estado ON public.embarques FOR EACH ROW EXECUTE FUNCTION public._almacenaje_cierre_guard();
 CREATE TRIGGER trg_almacenaje_sync_cotizacion AFTER INSERT OR UPDATE OF pricing_solicitud_id, almacenaje_tarifa_id, almacenaje_fecha_ingreso, almacenaje_fecha_salida, almacenaje_notas, almacenaje_cantidad, modo ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._almacenaje_sync_cotizacion();
@@ -60074,6 +60101,7 @@ CREATE TRIGGER trg_org_conceptos_venta_embarque_id BEFORE INSERT OR UPDATE OF em
 CREATE TRIGGER trg_org_conceptos_venta_proforma_id BEFORE INSERT OR UPDATE OF proforma_id, organization_id ON public.conceptos_venta FOR EACH ROW EXECUTE FUNCTION public._assert_padre_misma_org('proforma_id', 'proformas');
 CREATE TRIGGER trg_org_cotizacion_costos_cotizacion_id BEFORE INSERT OR UPDATE OF cotizacion_id, organization_id ON public.cotizacion_costos FOR EACH ROW EXECUTE FUNCTION public._assert_padre_misma_org('cotizacion_id', 'cotizaciones');
 CREATE TRIGGER trg_org_embarque_contenedores_embarque_id BEFORE INSERT OR UPDATE OF embarque_id, organization_id ON public.embarque_contenedores FOR EACH ROW EXECUTE FUNCTION public._assert_padre_misma_org('embarque_id', 'embarques');
+CREATE TRIGGER trg_org_embarques_agente_aduanal_id BEFORE INSERT OR UPDATE OF agente_aduanal_id, organization_id ON public.embarques FOR EACH ROW EXECUTE FUNCTION public._assert_padre_misma_org('agente_aduanal_id', 'agentes_aduanales');
 CREATE TRIGGER trg_org_factura_notas_credito_factura_id BEFORE INSERT OR UPDATE OF factura_id, organization_id ON public.factura_notas_credito FOR EACH ROW EXECUTE FUNCTION public._assert_padre_misma_org('factura_id', 'facturas');
 CREATE TRIGGER trg_org_facturas_cliente_id BEFORE INSERT OR UPDATE OF cliente_id, organization_id ON public.facturas FOR EACH ROW EXECUTE FUNCTION public._assert_padre_misma_org('cliente_id', 'clientes');
 CREATE TRIGGER trg_org_facturas_cotizacion_id BEFORE INSERT OR UPDATE OF cotizacion_id, organization_id ON public.facturas FOR EACH ROW EXECUTE FUNCTION public._assert_padre_misma_org('cotizacion_id', 'cotizaciones');
@@ -60241,6 +60269,8 @@ ALTER TABLE ONLY public.agente_users
     ADD CONSTRAINT agente_users_agente_id_fkey FOREIGN KEY (agente_id) REFERENCES public.costeo_agentes(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.agente_users
     ADD CONSTRAINT agente_users_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.agentes_aduanales
+    ADD CONSTRAINT agentes_aduanales_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
 ALTER TABLE ONLY public.almacenaje_salidas
     ADD CONSTRAINT almacenaje_salidas_cliente_id_fkey FOREIGN KEY (cliente_id) REFERENCES public.clientes(id);
 ALTER TABLE ONLY public.almacenaje_salidas
@@ -60679,6 +60709,8 @@ ALTER TABLE ONLY public.embarque_terminaciones
     ADD CONSTRAINT embarque_terminaciones_embarque_id_fkey FOREIGN KEY (embarque_id) REFERENCES public.embarques(id);
 ALTER TABLE ONLY public.embarque_terminaciones
     ADD CONSTRAINT embarque_terminaciones_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE ONLY public.embarques
+    ADD CONSTRAINT embarques_agente_aduanal_id_fkey FOREIGN KEY (agente_aduanal_id) REFERENCES public.agentes_aduanales(id) ON DELETE RESTRICT;
 ALTER TABLE ONLY public.embarques
     ADD CONSTRAINT embarques_agente_id_fkey FOREIGN KEY (agente_id) REFERENCES public.costeo_agentes(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.embarques
@@ -61127,6 +61159,7 @@ CREATE POLICY "Pricing crea cargos FOB" ON public.costeo_cargos_fob_agente FOR I
 CREATE POLICY "Pricing crea cargos locales" ON public.costeo_cargos_locales_naviera FOR INSERT TO authenticated WITH CHECK (((organization_id = public.org_scope()) AND public._crm_es_pricing(organization_id)));
 CREATE POLICY "Pricing edita cargos FOB" ON public.costeo_cargos_fob_agente FOR UPDATE TO authenticated USING (((organization_id = public.org_scope()) AND public._crm_es_pricing(organization_id))) WITH CHECK (((organization_id = public.org_scope()) AND public._crm_es_pricing(organization_id)));
 CREATE POLICY "Pricing edita cargos locales" ON public.costeo_cargos_locales_naviera FOR UPDATE TO authenticated USING (((organization_id = public.org_scope()) AND public._crm_es_pricing(organization_id))) WITH CHECK (((organization_id = public.org_scope()) AND public._crm_es_pricing(organization_id)));
+CREATE POLICY "Scope tenant activo super admin" ON public.agentes_aduanales AS RESTRICTIVE TO authenticated USING (((NOT ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) OR public.rls_tenant_scope_ok(organization_id))) WITH CHECK (((NOT ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) OR public.rls_tenant_scope_ok(organization_id)));
 CREATE POLICY "Scope tenant activo super admin" ON public.anticipos_aplicaciones AS RESTRICTIVE TO authenticated USING (((NOT ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) OR public.rls_tenant_scope_ok(organization_id))) WITH CHECK (((NOT ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) OR public.rls_tenant_scope_ok(organization_id)));
 CREATE POLICY "Scope tenant activo super admin" ON public.anticipos_proveedor AS RESTRICTIVE TO authenticated USING (((NOT ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) OR public.rls_tenant_scope_ok(organization_id))) WITH CHECK (((NOT ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) OR public.rls_tenant_scope_ok(organization_id)));
 CREATE POLICY "Scope tenant activo super admin" ON public.auditoria_comentarios AS RESTRICTIVE TO authenticated USING (((NOT ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) OR public.rls_tenant_scope_ok(organization_id))) WITH CHECK (((NOT ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) OR public.rls_tenant_scope_ok(organization_id)));
@@ -61405,6 +61438,18 @@ CREATE POLICY ag19_depositos_scope ON public.ag19_depositos AS RESTRICTIVE TO au
 ALTER TABLE public.ag19_facturas ENABLE ROW LEVEL SECURITY;
 CREATE POLICY ag19_facturas_scope ON public.ag19_facturas AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (false);
 ALTER TABLE public.agente_users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.agentes_aduanales ENABLE ROW LEVEL SECURITY;
+CREATE POLICY agentes_aduanales_crear ON public.agentes_aduanales FOR INSERT TO authenticated WITH CHECK (((organization_id IN ( SELECT m.organization_id
+   FROM public.organization_members m
+  WHERE ((m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_operaciones'::public.app_role, 'ejecutivo_pricing'::public.app_role, 'operador'::public.app_role, 'coordinador_logistico'::public.app_role]))))) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
+CREATE POLICY agentes_aduanales_editar ON public.agentes_aduanales FOR UPDATE TO authenticated USING (((organization_id IN ( SELECT m.organization_id
+   FROM public.organization_members m
+  WHERE ((m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_operaciones'::public.app_role, 'ejecutivo_pricing'::public.app_role, 'operador'::public.app_role, 'coordinador_logistico'::public.app_role]))))) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role))) WITH CHECK (((organization_id IN ( SELECT m.organization_id
+   FROM public.organization_members m
+  WHERE ((m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_operaciones'::public.app_role, 'ejecutivo_pricing'::public.app_role, 'operador'::public.app_role, 'coordinador_logistico'::public.app_role]))))) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
+CREATE POLICY agentes_aduanales_leer ON public.agentes_aduanales FOR SELECT TO authenticated USING (((organization_id IN ( SELECT m.organization_id
+   FROM public.organization_members m
+  WHERE (m.user_id = ( SELECT auth.uid() AS uid)))) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
 ALTER TABLE public.alertas_sistema ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.almacenaje_salidas ENABLE ROW LEVEL SECURITY;
 CREATE POLICY almacenaje_salidas_staff_leer ON public.almacenaje_salidas FOR SELECT TO authenticated USING ((((organization_id = ( SELECT public.org_scope() AS org_scope)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) AND public.rls_tenant_scope_ok(organization_id)));
@@ -61991,6 +62036,12 @@ GRANT SELECT(puerto_origen_id) ON TABLE public.embarques TO authenticated;
 GRANT SELECT(puerto_origen_id) ON TABLE public.embarques TO anon;
 GRANT SELECT(puerto_destino_id) ON TABLE public.embarques TO authenticated;
 GRANT SELECT(puerto_destino_id) ON TABLE public.embarques TO anon;
+GRANT SELECT(agente_aduanal_id) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(agente_aduanal_id) ON TABLE public.embarques TO anon;
+GRANT SELECT(buque) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(buque) ON TABLE public.embarques TO anon;
+GRANT SELECT(viaje) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(viaje) ON TABLE public.embarques TO anon;
 REVOKE ALL ON FUNCTION public._ag06_captura(empresa uuid, datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag06_consulta(empresa uuid, args jsonb) FROM PUBLIC;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.bbva_movimientos TO authenticated;
@@ -64549,6 +64600,8 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.aeropuertos TO authenticated;
 GRANT ALL ON TABLE public.aeropuertos TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.agente_users TO authenticated;
 GRANT ALL ON TABLE public.agente_users TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.agentes_aduanales TO authenticated;
+GRANT ALL ON TABLE public.agentes_aduanales TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.alertas_sistema TO anon;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.alertas_sistema TO authenticated;
 GRANT ALL ON TABLE public.alertas_sistema TO service_role;
