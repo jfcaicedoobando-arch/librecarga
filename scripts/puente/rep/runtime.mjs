@@ -1,6 +1,8 @@
 import catalogo from "../../../supabase/functions/mcp-librecarga/catalogo.fixture.json" with { type: "json" };
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { setTimeout as pausa } from "node:timers/promises";
+import { sql } from "../local-docker.mjs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { address, call, fixture } from "../local-fixtures.mjs";
@@ -37,6 +39,26 @@ export async function edge(name, simulator, report) {
     return { port, stop:()=>child.kill() };
   } catch(e) {child.kill(); throw e;}
 }
+// Las suites se ejecutan en serie con la misma persona. Al iniciar o agotar
+// la reserva, consultar la ventana real de check_ratelimit antes de enviar.
+export function cuotaRep(leer) {
+  let disponibles = 0;
+  return nombre => {
+    const costo = nombre.startsWith("lc_preparar_") || /_(timbrar|cancelar|actualizar)_/.test(nombre) ? 2 : 1;
+    let espera = 0;
+    if (disponibles < costo) {
+      const [usadas, restanteMs] = leer();
+      disponibles = 60 - usadas;
+      if (disponibles < costo) {
+        espera = restanteMs;
+        disponibles = 60;
+      }
+    }
+    disponibles -= costo;
+    return espera;
+  };
+}
+
 export async function conectar(key, port, actor, report, stops, fiscal = false) {
   const lc = key === "lc";
   const body = lc ? {p_org:fixture.org,p_accion:"crear",p_datos:{preparar:true,nombre:"Laboratorio REP"}} :
@@ -95,18 +117,20 @@ export async function conectar(key, port, actor, report, stops, fiscal = false) 
       ["lc_cancelar_original_rep","lc_timbrar_sustituto_rep"]);
     report.catalogo.completo = completo;
   }
-  // La misma persona de prueba puede consumir dos consultas por preparación.
-  // Dosificar el recorrido antes de enviar, sin repetir solicitudes ni alterar la cuota.
-  const consultas=[];
+  report.esperaCuotaMs ??= 0;
+  const reservar = cuotaRep(() => {
+    assert.match(actor.user.id, /^[a-f0-9-]{36}$/);
+    // Sólo lectura en la base efímera. Conservar un segundo de margen al vencer la ventana.
+    const fila = sql("lc", `SELECT json_build_array(count, ceil(61000 - 1000 * extract(epoch FROM now() - window_start)))
+      FROM public.ratelimit_buckets WHERE bucket_key = 'mcp:${fixture.org}:${actor.user.id}'
+        AND window_start >= now() - interval '60 seconds'`);
+    return fila ? JSON.parse(fila) : [0, 0];
+  });
   return async(name,args)=>{
-    if (lc) {
-      const costo=name.startsWith("lc_preparar_")||/_(timbrar|cancelar|actualizar)_/.test(name)?2:1;
-      while (consultas.length+costo>60) {
-        const espera=consultas[0]+61000-Date.now();
-        if (espera>0) await new Promise(resolve=>setTimeout(resolve,espera));
-        consultas.shift();
-      }
-      for(let i=0;i<costo;i++) consultas.push(Date.now());
+    const espera = lc ? reservar(name) : 0;
+    if (espera) {
+      await pausa(espera);
+      report.esperaCuotaMs += espera;
     }
     const res = await send("tools/call",{name,arguments:args});
     const data = res.structuredContent;
