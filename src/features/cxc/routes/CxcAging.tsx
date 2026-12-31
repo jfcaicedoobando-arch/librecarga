@@ -25,17 +25,17 @@ import {
   CUBETAS_AGING, CUBETA_LABELS_LARGAS, CUBETA_TONO_KPI, type CubetaAging,
 } from "@/lib/aging/buckets";
 import { AgingKpiBucket } from "@/components/shared/kpi/AgingKpiBucket";
-import { CxcAgingMobileCard } from "@/features/cxc/components/CxcAgingMobileCard";
+import { AgingMobileCard } from "@/components/shared/aging/AgingMobileCard";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { Link } from "react-router";
 import { CXC_AGING_ALCANCE, CXC_AGING_DESCRIPCION, CXC_AGING_FECHA_LABEL } from "../domain/agingScope";
 import { cubetaDesdeFiltro } from "@/lib/aging/reportScope";
-import {
-  CXC_AGING_DEFAULT_FILTERS,
-  CXC_AGING_SORTERS,
-  cxcAgingFilterPredicate,
-  type CxcAgingFilters,
-} from "./cxcAgingListConfig";
+import { FILTROS_AGING, ORDEN_SALDOS, filtrarPorCubeta, type FiltrosAging } from "@/lib/aging/list";
+
+const ORDEN: Record<string, (a: CxcAgingRow, b: CxcAgingRow) => number> = {
+  cliente: (a, b) => a.cliente_nombre.localeCompare(b.cliente_nombre),
+  ...ORDEN_SALDOS,
+};
 
 export default function CxcAging() {
   useDocumentTitle("Antigüedad de cobranza");
@@ -47,15 +47,15 @@ export default function CxcAging() {
   const columns = useMemo(() => buildCxcAgingColumns(monedaActiva), [monedaActiva]);
   const [drilldown, setDrilldown] = useState<{ cli: CxcAgingRow; cubeta: CubetaAging | "todas" } | null>(null);
 
-  const paged = useClientPagedList<CxcAgingRow, CxcAgingFilters>({
+  const paged = useClientPagedList<CxcAgingRow, FiltrosAging>({
     data: rowsFiltradas,
     isLoading,
-    defaultFilters: CXC_AGING_DEFAULT_FILTERS,
+    defaultFilters: FILTROS_AGING,
     filterLabels: { cubeta: "Con saldo en" },
     defaultSort: { key: "saldo", dir: "desc" },
     searchAccessor: (r) => r.cliente_nombre,
-    filterPredicate: cxcAgingFilterPredicate,
-    sorters: CXC_AGING_SORTERS,
+    filterPredicate: filtrarPorCubeta,
+    sorters: ORDEN,
   });
 
   const exportacionBloqueada = paged.filteredCount === 0 || isLoading || isFetching || isError;
@@ -169,7 +169,7 @@ export default function CxcAging() {
             striped
             hoverable
             density={TABLE_DENSITY.listado}
-            mobileCard={(r) => <CxcAgingMobileCard row={r} />}
+            mobileCard={(r) => <AgingMobileCard row={r} nombre={r.cliente_nombre} />}
           />
         </CardContent>
       </Card>
