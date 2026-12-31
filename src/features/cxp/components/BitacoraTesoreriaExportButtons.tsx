@@ -2,14 +2,10 @@
  * Botones de descarga (CSV / PDF) de la bitácora de tesorería (v13.397.0).
  * Exporta exactamente los movimientos visibles con los filtros aplicados.
  */
-import { useState } from "react";
-import { FileSpreadsheet, FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Hint } from "@/components/shared/Hint";
+import { ExportCsvPdfButtons, type AlcanceExportacion } from "@/components/shared/ExportCsvPdfButtons";
 import { descargarBlob } from "@/lib/downloadBlob";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { cargarEmisorEntidad } from "@/pdf/emisor";
-import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import {
   bitacoraExportACsv,
   nombreArchivoBitacora,
@@ -27,7 +23,6 @@ interface Props {
 export function BitacoraTesoreriaExportButtons({
   filas, folio, proveedor, filtrosAplicados, facturaId,
 }: Props) {
-  const [generandoPdf, setGenerandoPdf] = useState(false);
   const sinDatos = filas.length === 0;
 
   const descargarCsv = () => {
@@ -46,9 +41,7 @@ export function BitacoraTesoreriaExportButtons({
     }
   };
 
-  const descargarPdfBitacora = async () => {
-    const scope = captureAuthOperationScope();
-    setGenerandoPdf(true);
+  const descargarPdfBitacora = async (scope: AlcanceExportacion) => {
     try {
       const [{ descargarPdf }, { BitacoraTesoreriaDocument }, emisor] = await Promise.all([
         import("@/pdf/render/descargarPdf"),
@@ -73,42 +66,17 @@ export function BitacoraTesoreriaExportButtons({
         error,
         method: "BITACORA_TESORERIA_PDF",
       });
-    } finally {
-      setGenerandoPdf(false);
     }
   };
 
   return (
     <div className="flex items-center gap-2">
-      <Hint label={sinDatos ? "No hay movimientos para exportar" : "Descargar CSV"}>
-        <span className="inline-flex" tabIndex={sinDatos ? 0 : undefined}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={descargarCsv}
-            disabled={sinDatos}
-          >
-            <FileSpreadsheet className="size-4" aria-hidden />
-            CSV
-          </Button>
-        </span>
-      </Hint>
-      <Hint label={sinDatos ? "No hay movimientos para exportar" : "Exportar PDF"}>
-        <span className="inline-flex" tabIndex={sinDatos ? 0 : undefined}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={descargarPdfBitacora}
-            disabled={sinDatos}
-            loading={generandoPdf}
-          >
-            <FileText className="size-4" aria-hidden />
-            {generandoPdf ? "Generando…" : "Exportar PDF"}
-          </Button>
-        </span>
-      </Hint>
+      <ExportCsvPdfButtons
+        sinDatos={sinDatos}
+        mensajeSinDatos="No hay movimientos para exportar"
+        onCsv={descargarCsv}
+        onPdf={descargarPdfBitacora}
+      />
     </div>
   );
 }

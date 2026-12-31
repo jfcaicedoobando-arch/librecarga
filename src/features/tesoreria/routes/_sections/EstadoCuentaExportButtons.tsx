@@ -1,10 +1,7 @@
 /**
  * Botones de descarga (CSV / PDF) del estado de cuenta bancario (v13.450.0).
  */
-import { useState } from "react";
-import { FileSpreadsheet, FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Hint } from "@/components/shared/Hint";
+import { ExportCsvPdfButtons, type AlcanceExportacion } from "@/components/shared/ExportCsvPdfButtons";
 import { descargarBlob } from "@/lib/downloadBlob";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import {
@@ -16,7 +13,6 @@ import {
 } from "@/features/tesoreria/services/estadoCuentaExport";
 import type { EstadoCuentaBancario, MovimientoEstadoCuenta, FiltrosEstadoCuenta } from "@/features/tesoreria/domain/estadoCuenta";
 import { cargarEmisorEntidad } from "@/pdf/emisor";
-import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 
 interface Props {
   estado: EstadoCuentaBancario;
@@ -26,7 +22,6 @@ interface Props {
 }
 
 export function EstadoCuentaExportButtons({ estado, movimientos, filtros }: Props) {
-  const [generandoPdf, setGenerandoPdf] = useState(false);
   const sinDatos = movimientos.length === 0 || estado.cobertura_historica === "sin_cobertura";
   const filas = filasEstadoCuentaExport(movimientos, estado.moneda);
   const filtrado = filtros.texto.trim() !== "" || filtros.tipo !== "todos";
@@ -46,9 +41,7 @@ export function EstadoCuentaExportButtons({ estado, movimientos, filtros }: Prop
     }
   };
 
-  const descargarPdfEstado = async () => {
-    const scope = captureAuthOperationScope();
-    setGenerandoPdf(true);
+  const descargarPdfEstado = async (scope: AlcanceExportacion) => {
     try {
       const [{ descargarPdf }, { EstadoCuentaBancarioDocument }, emisor] = await Promise.all([
         import("@/pdf/render/descargarPdf"),
@@ -75,8 +68,6 @@ export function EstadoCuentaExportButtons({ estado, movimientos, filtros }: Prop
         error,
         method: "ESTADO_CUENTA_PDF",
       });
-    } finally {
-      setGenerandoPdf(false);
     }
   };
 
@@ -85,28 +76,12 @@ export function EstadoCuentaExportButtons({ estado, movimientos, filtros }: Prop
       {filtrado && (
         <p className="w-full text-body-sm text-muted-foreground">Exportar movimientos filtrados ({movimientos.length})</p>
       )}
-      <Hint label={sinDatos ? "No hay movimientos para exportar" : "Descargar CSV"}>
-        <span className="inline-flex" tabIndex={sinDatos ? 0 : undefined}>
-          <Button
-            type="button" variant="outline" size="sm"
-            onClick={descargarCsv} disabled={sinDatos}
-          >
-            <FileSpreadsheet className="size-4" aria-hidden />
-            CSV
-          </Button>
-        </span>
-      </Hint>
-      <Hint label={sinDatos ? "No hay movimientos para exportar" : "Exportar PDF"}>
-        <span className="inline-flex" tabIndex={sinDatos ? 0 : undefined}>
-          <Button
-            type="button" variant="outline" size="sm"
-            onClick={descargarPdfEstado} disabled={sinDatos} loading={generandoPdf}
-          >
-            <FileText className="size-4" aria-hidden />
-            {generandoPdf ? "Generando…" : "Exportar PDF"}
-          </Button>
-        </span>
-      </Hint>
+      <ExportCsvPdfButtons
+        sinDatos={sinDatos}
+        mensajeSinDatos="No hay movimientos para exportar"
+        onCsv={descargarCsv}
+        onPdf={descargarPdfEstado}
+      />
     </div>
   );
 }
