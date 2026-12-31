@@ -49,80 +49,86 @@ BEGIN
       (5,'Extracto exacto',centro,total,true,true)
     ) AS escenarios(orden,titulo,dia,importe,extracto,permitido) ORDER BY orden
   LOOP
-    documento:=gen_random_uuid(); linea:=gen_random_uuid();
-    pdf:=convert_to('%PDF-1.7 extracto sintético '||documento||' %%EOF','UTF8');
-    huella_pdf:=encode(sha256(pdf),'hex');
-    INSERT INTO public.banco_originales(cuenta_id,digest,contenido,archivo,autor)
-      VALUES(cuenta,huella_pdf,pdf,'qa.pdf',actor);
-    INSERT INTO public.banco_estados(id,organization_id,cuenta_id,digest,moneda,desde,hasta,destino,rfc,enlace,version,entregada)
-      VALUES(documento,empresa,cuenta,huella_pdf,'MXN',caso.dia,caso.dia,'prueba','AAA010101AAA',
-        sha256(convert_to('clave-sintetica','UTF8')),1,1);
-    INSERT INTO public.banco_evidencias(id,organization_id,cuenta_id,moneda,fecha,referencia,concepto,importe,
-      archivo,huella,ocurrencia,autor,origen)
-      VALUES(linea,empresa,cuenta,'MXN',caso.dia,'QA','Abono',caso.importe,'qa.pdf',linea::text,1,actor,huella_pdf);
-    INSERT INTO public.banco_versiones(estado_id,version,origen,estado,lectura,autor,acuse)
-      VALUES(documento,1,'manual','verified',jsonb_build_object('opening',0,'closing',caso.importe,'credits',caso.importe,
-        'debits',0,'creditCount',1,'debitCount',0,'lines',jsonb_build_array(jsonb_build_object(
-        'id',linea,'date',caso.dia,'amount',caso.importe))),actor,now());
-    -- Aunque se recorte una partida para cuadrar la suma, debe exigirse el monto íntegro del REP.
-    SELECT jsonb_agg(jsonb_build_object('linea',linea,'movimiento',m.id,
-        'importe',m.abono+CASE WHEN m.fecha=centro THEN caso.importe-total ELSE 0 END,
-        'motivo','Cotejo de laboratorio','version',m.xmin::text,'versionLinea',public.banco_version_linea(e),
-        'versionSaldo',public.banco_version_saldo(m,0)) ORDER BY m.fecha)
-      INTO partidas FROM public.bbva_movimientos m JOIN public.banco_evidencias e ON e.id=linea
-      WHERE m.cuenta_bancaria_id=cuenta;
-    anexo:=jsonb_build_object('versionLinea',partidas#>>'{0,versionLinea}','version',1,
-      'motivo',CASE WHEN caso.extracto THEN '[Extracto bancario + REP] ' ELSE '' END||caso.titulo,
-      'archivo',encode(pdf,'base64'),'partidas',partidas);
-    solicitud:=jsonb_build_object('modo','remesa','solicitud',gen_random_uuid(),'partidas',partidas);
-    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
-    SET LOCAL ROLE authenticated;
-    IF caso.extracto AND NOT caso.permitido THEN
-      BEGIN
-        PERFORM public.banco_expediente_cobro(linea,'guardar',anexo);
-        RAISE EXCEPTION 'Se guardó un extracto inválido: %',caso.titulo;
-      EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'LC_BANCO_REVISAR' THEN RAISE; END IF; END;
-    ELSE
-      PERFORM public.banco_expediente_cobro(linea,'guardar',anexo);
-      vista:=public.banco_expediente_cobro(linea,'consultar','{}');
-      IF vista#>>'{historial,0,id}' IS NULL THEN RAISE EXCEPTION 'Falta expediente'; END IF;
-      solicitud:=solicitud||jsonb_build_object('avisoId',vista#>>'{historial,0,id}');
-      IF NOT caso.permitido THEN
+    -- Revertir cada escenario antes de probar otro extracto sobre las mismas fechas.
+    BEGIN
+      documento:=gen_random_uuid(); linea:=gen_random_uuid();
+      pdf:=convert_to('%PDF-1.7 extracto sintético '||documento||' %%EOF','UTF8');
+      huella_pdf:=encode(sha256(pdf),'hex');
+      INSERT INTO public.banco_originales(cuenta_id,digest,contenido,archivo,autor)
+        VALUES(cuenta,huella_pdf,pdf,'qa.pdf',actor);
+      INSERT INTO public.banco_estados(id,organization_id,cuenta_id,digest,moneda,desde,hasta,destino,rfc,enlace,version,entregada)
+        VALUES(documento,empresa,cuenta,huella_pdf,'MXN',caso.dia,caso.dia,'prueba','AAA010101AAA',
+          sha256(convert_to('clave-sintetica','UTF8')),1,1);
+      INSERT INTO public.banco_evidencias(id,organization_id,cuenta_id,moneda,fecha,referencia,concepto,importe,
+        archivo,huella,ocurrencia,autor,origen)
+        VALUES(linea,empresa,cuenta,'MXN',caso.dia,'QA','Abono',caso.importe,'qa.pdf',linea::text,1,actor,huella_pdf);
+      INSERT INTO public.banco_versiones(estado_id,version,origen,estado,lectura,autor,acuse)
+        VALUES(documento,1,'manual','verified',jsonb_build_object('opening',0,'closing',caso.importe,'credits',caso.importe,
+          'debits',0,'creditCount',1,'debitCount',0,'lines',jsonb_build_array(jsonb_build_object(
+          'id',linea,'date',caso.dia,'amount',caso.importe))),actor,now());
+      -- Aunque se recorte una partida para cuadrar la suma, debe exigirse el monto íntegro del REP.
+      SELECT jsonb_agg(jsonb_build_object('linea',linea,'movimiento',m.id,
+          'importe',m.abono+CASE WHEN m.fecha=centro THEN caso.importe-total ELSE 0 END,
+          'motivo','Cotejo de laboratorio','version',m.xmin::text,'versionLinea',public.banco_version_linea(e),
+          'versionSaldo',public.banco_version_saldo(m,0)) ORDER BY m.fecha)
+        INTO partidas FROM public.bbva_movimientos m JOIN public.banco_evidencias e ON e.id=linea
+        WHERE m.cuenta_bancaria_id=cuenta;
+      anexo:=jsonb_build_object('versionLinea',partidas#>>'{0,versionLinea}','version',1,
+        'motivo',CASE WHEN caso.extracto THEN '[Extracto bancario + REP] ' ELSE '' END||caso.titulo,
+        'archivo',encode(pdf,'base64'),'partidas',partidas);
+      solicitud:=jsonb_build_object('modo','remesa','solicitud',gen_random_uuid(),'partidas',partidas);
+      PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
+      SET LOCAL ROLE authenticated;
+      IF caso.extracto AND NOT caso.permitido THEN
         BEGIN
-          PERFORM public.banco_operar(cuenta,'confirmar',solicitud);
-          RAISE EXCEPTION 'La vía genérica aceptó %',caso.titulo;
-        EXCEPTION WHEN raise_exception THEN
-          IF SQLERRM NOT IN ('LC_BANCO_AVISO','LC_BANCO_REVISAR') THEN RAISE; END IF;
-        END;
-        BEGIN
-          PERFORM public.banco_expediente_cobro(linea,'confirmar',solicitud);
-          RAISE EXCEPTION 'El expediente aceptó %',caso.titulo;
-        EXCEPTION WHEN raise_exception THEN
-          IF SQLERRM NOT IN ('LC_BANCO_AVISO','LC_BANCO_REVISAR') THEN RAISE; END IF;
-        END;
+          PERFORM public.banco_expediente_cobro(linea,'guardar',anexo);
+          RAISE EXCEPTION 'Se guardó un extracto inválido: %',caso.titulo;
+        EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'LC_BANCO_REVISAR' THEN RAISE; END IF; END;
       ELSE
-        -- Simular un cambio entre guardar y confirmar. La excepción revierte la cancelación de prueba.
-        BEGIN
-          SET LOCAL ROLE postgres;
-          UPDATE public.pagos_factura SET rep_cancellation_status='pending' WHERE id=pago;
-          SET LOCAL ROLE authenticated;
-          PERFORM public.banco_expediente_cobro(linea,'confirmar',solicitud);
-          RAISE EXCEPTION 'Se aplicó un REP en proceso de cancelación';
-        EXCEPTION WHEN raise_exception THEN
-          IF SQLERRM NOT IN ('LC_BANCO_AVISO','LC_BANCO_REVISAR') THEN RAISE; END IF;
-        END;
-        acuse:=public.banco_expediente_cobro(linea,'confirmar',solicitud);
-        IF acuse->>'ok' IS DISTINCT FROM 'true' OR acuse IS DISTINCT FROM public.banco_expediente_cobro(linea,'confirmar',solicitud)
-          THEN RAISE EXCEPTION 'El reintento cambió el acuse'; END IF;
+        PERFORM public.banco_expediente_cobro(linea,'guardar',anexo);
+        vista:=public.banco_expediente_cobro(linea,'consultar','{}');
+        IF vista#>>'{historial,0,id}' IS NULL THEN RAISE EXCEPTION 'Falta expediente'; END IF;
+        solicitud:=solicitud||jsonb_build_object('avisoId',vista#>>'{historial,0,id}');
+        IF NOT caso.permitido THEN
+          BEGIN
+            PERFORM public.banco_operar(cuenta,'confirmar',solicitud);
+            RAISE EXCEPTION 'La vía genérica aceptó %',caso.titulo;
+          EXCEPTION WHEN raise_exception THEN
+            IF SQLERRM NOT IN ('LC_BANCO_AVISO','LC_BANCO_REVISAR') THEN RAISE; END IF;
+          END;
+          BEGIN
+            PERFORM public.banco_expediente_cobro(linea,'confirmar',solicitud);
+            RAISE EXCEPTION 'El expediente aceptó %',caso.titulo;
+          EXCEPTION WHEN raise_exception THEN
+            IF SQLERRM NOT IN ('LC_BANCO_AVISO','LC_BANCO_REVISAR') THEN RAISE; END IF;
+          END;
+        ELSE
+          -- Simular un cambio entre guardar y confirmar. La excepción revierte la cancelación de prueba.
+          BEGIN
+            SET LOCAL ROLE postgres;
+            UPDATE public.pagos_factura SET rep_cancellation_status='pending' WHERE id=pago;
+            SET LOCAL ROLE authenticated;
+            PERFORM public.banco_expediente_cobro(linea,'confirmar',solicitud);
+            RAISE EXCEPTION 'Se aplicó un REP en proceso de cancelación';
+          EXCEPTION WHEN raise_exception THEN
+            IF SQLERRM NOT IN ('LC_BANCO_AVISO','LC_BANCO_REVISAR') THEN RAISE; END IF;
+          END;
+          acuse:=public.banco_expediente_cobro(linea,'confirmar',solicitud);
+          IF acuse->>'ok' IS DISTINCT FROM 'true' OR acuse IS DISTINCT FROM public.banco_expediente_cobro(linea,'confirmar',solicitud)
+            THEN RAISE EXCEPTION 'El reintento cambió el acuse'; END IF;
+        END IF;
       END IF;
-    END IF;
-    SET LOCAL ROLE postgres;
-    PERFORM set_config('request.jwt.claims','{}',true);
-    IF (SELECT count(*) FROM public.banco_aplicaciones WHERE evidencia_id=linea)<>(CASE WHEN caso.permitido THEN 5 ELSE 0 END)
-      OR (caso.permitido AND (SELECT sum(a.importe) FROM public.banco_aplicaciones a WHERE a.evidencia_id=linea)<>total)
-      OR pagos_originales IS DISTINCT FROM (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM public.pagos_factura p WHERE p.organization_id=empresa)
-      OR EXISTS(SELECT FROM public.lp_connections c WHERE c.org=empresa AND c.state<>'paused')
-      THEN RAISE EXCEPTION 'Aplicaciones, pagos originales o pausa incorrectos en %',caso.titulo; END IF;
+      SET LOCAL ROLE postgres;
+      PERFORM set_config('request.jwt.claims','{}',true);
+      IF (SELECT count(*) FROM public.banco_aplicaciones WHERE evidencia_id=linea)<>(CASE WHEN caso.permitido THEN 5 ELSE 0 END)
+        OR (caso.permitido AND (SELECT sum(a.importe) FROM public.banco_aplicaciones a WHERE a.evidencia_id=linea)<>total)
+        OR pagos_originales IS DISTINCT FROM (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM public.pagos_factura p WHERE p.organization_id=empresa)
+        OR EXISTS(SELECT FROM public.lp_connections c WHERE c.org=empresa AND c.state<>'paused')
+        THEN RAISE EXCEPTION 'Aplicaciones, pagos originales o pausa incorrectos en %',caso.titulo; END IF;
+      RAISE SQLSTATE 'ZX009';
+    EXCEPTION WHEN SQLSTATE 'ZX009' THEN
+      RAISE NOTICE 'Escenario verificado: %',caso.titulo;
+    END;
   END LOOP;
 END $prueba$;
 ROLLBACK;
