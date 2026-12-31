@@ -21,7 +21,7 @@ node scripts/puente/rep/run.mjs --previa
 node scripts/puente/rep/run.mjs --remesas
 ```
 
-En una base recién preparada, `node scripts/puente/rep/run.mjs --fiscal` verifica el flujo completo por MCP con PAC simulado y sin interacción con la web. Activa el permiso en una clave de prueba y verifica el timbrado, la recuperación, el acuse tardío, el rechazo y la idempotencia. El informe se guarda en `test-results/puente-browser/rep/fiscal.json`. Si encadenas varias suites, deja transcurrir un minuto entre ellas para respetar la cuota compartida.
+En una base recién preparada, `node scripts/puente/rep/run.mjs --fiscal` verifica el flujo completo por MCP con PAC simulado y sin interacción con la web. Activa el permiso en una clave de prueba y verifica el timbrado, la recuperación, el acuse tardío, el rechazo y la idempotencia. El informe se guarda en `test-results/puente-browser/rep/fiscal.json`. Ejecuta las suites en serie. Al empezar cada una y al agotar la reserva, el cliente consulta el consumo del usuario sintético en la base efímera. Sólo espera si la llamada siguiente excedería las 60 unidades de la ventana de un minuto. El acta indica la espera acumulada en `esperaCuotaMs`.
 
 Mantén desactivados los servicios Edge generales y las tareas programadas. Los servidores locales de esta suite viven únicamente durante la ejecución. Para repetir un caso individual usa, por ejemplo, `node scripts/puente/rep/run.mjs perdida:mcp`. Cada ejecución importa casos nuevos con identificadores sintéticos.
 

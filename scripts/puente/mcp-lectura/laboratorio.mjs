@@ -82,12 +82,12 @@ try {
     resumen.aprobados = r.aprobados;
   } else {
     const suites = perfil === "rep" ? ["resultado","cohorte","previa","remesas"] : ["fiscal"];
-    for (const [i, nombre] of suites.entries()) {
-      if (i > 0) await pausa(61000);
+    for (const nombre of suites) {
       run("rep/run",...(nombre === "resultado" ? [] : ["--" + nombre]));
       const r = JSON.parse(fs.readFileSync(path.join(out,"rep", nombre + ".json"),"utf8"));
-      assert(r.ok && !r.salidas);
-      resumen.suites.push({ nombre, ok: r.ok, salidas: r.salidas, llamadas: r.mcp.length, pacSimulado: r.pac.length });
+      assert(r.ok && r.salidas === 0);
+      resumen.suites.push({ nombre, ok: r.ok, salidas: r.salidas, llamadas: r.mcp.length,
+        pacSimulado: r.pac.length, esperaCuotaMs: r.esperaCuotaMs });
     }
   }
   assert.equal(proxy.exitCode, null);

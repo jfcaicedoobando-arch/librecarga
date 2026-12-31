@@ -1,12 +1,24 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { cuotaRep } from '../puente/rep/runtime.mjs';
 import { companion, relevant, resolvePlan, stableRevision } from './puente-plan.mjs';
 import { gate, latestSuccessfulRun, validate } from './puente-verify.mjs';
 const lc='1'.repeat(40),lp='2'.repeat(40),base='3'.repeat(40);
 const source='jfcaicedoobando-arch/librecarga',target='hlopezb83/LibrePaq';
 const link=(repo,num)=>'Puente-PR: https://github.com/'+repo+'/pull/'+num;
 const pr=(repo,sha,n,body)=>({number:n,body,state:'open',base:{ref:'main',sha:base},head:{sha,repo:{full_name:repo}}});
+test('REP comparte la cuota entre suites y espera sólo si la llamada no cabe', () => {
+  const ventanas = [[59, 12000], [60, 9000], [0, 0]];
+  const reservar = cuotaRep(() => ventanas.shift());
+  assert.equal(reservar('lc_consultar_sustitucion_rep'), 0);
+  assert.equal(reservar('lc_preparar_sustitucion_rep'), 9000);
+  for (let i = 0; i < 29; i++) assert.equal(reservar('lc_actualizar_sustitucion_rep'), 0);
+  assert.deepEqual(ventanas, [[0, 0]]);
+  assert.equal(reservar('lc_timbrar_sustituto_rep'), 0);
+  assert.deepEqual(ventanas, []);
+  assert.equal(cuotaRep(() => [59, 3500])('lc_cancelar_original_rep'), 3500);
+});
 test('CI descarga la evidencia de un puente exitoso aunque haya fallado otro control', () => {
   const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const descarga = ci.split('- name: Descargar resultados del puente')[1]?.split('- name:')[0];
