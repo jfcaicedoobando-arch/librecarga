@@ -2101,6 +2101,13 @@
       "when": 1798759669336,
       "tag": "0299_comprobacion_aplicacion_0298",
       "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "7",
+      "when": 1798760490566,
+      "tag": "0300_ag18_liberar_cotizacion_historica",
+      "breakpoints": true
     }
   ]
 }

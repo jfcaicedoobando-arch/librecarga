@@ -100,4 +100,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0297_comprobacion_aplicacion_0296.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0298_extracto_rep_dos_dias.sql", "e0e8c5db40c7cf04022f478f2b94c9e14b22a840a17e95ddf0b0f680ade01fa8"],
   ["0299_comprobacion_aplicacion_0298.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
+  ["0300_ag18_liberar_cotizacion_historica.sql", "f38e8f25bf8cbfeadf79a654fa436e8cdbbb68f6cd22b16d74d9039c6a36e4ee"],
 ];

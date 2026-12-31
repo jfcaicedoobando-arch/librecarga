@@ -26,6 +26,7 @@ DECLARE
  costos uuid[]:=ARRAY[gen_random_uuid(),gen_random_uuid()]; sobrante uuid:=gen_random_uuid();
  cot uuid[]:=ARRAY[gen_random_uuid(),gen_random_uuid()]; entradas uuid[]:=ARRAY[gen_random_uuid(),gen_random_uuid()];
  gestor uuid:=gen_random_uuid(); cola jsonb;
+ enviada uuid:=gen_random_uuid(); candidato uuid; comercial jsonb; costos_cot jsonb;
  hbl uuid[]:=ARRAY[gen_random_uuid(),gen_random_uuid()]; pagos uuid[]; movs uuid[]; i int; modo text;
  dia date:=public.fecha_negocio_mx()-10; monto numeric:=4310; saldo numeric; antes jsonb;
  sesion text:=jsonb_build_object('sub',actor,'role','authenticated')::text;
@@ -59,7 +60,7 @@ BEGIN
  VALUES(cuenta,empresa,'Banco QA','BBVA','USD',20000,dia-40);
  FOR i IN 1..2 LOOP
    INSERT INTO public.cotizaciones(id,organization_id,cliente_id,folio,modo,tipo,estado,moneda,tipo_cambio_usd,subtotal,conceptos_venta)
-     VALUES(cot[i],empresa,cliente,'COTQA-MAR-'||i,'Marítimo','Importación','Aceptada','USD',17,4600,
+     VALUES(cot[i],empresa,cliente,'COTQA-MAR-'||i,'Marítimo','Importación','Aceptada','USD',CASE WHEN i=2 THEN 17 END,4600,
        '[{"descripcion":"Flete marítimo","cantidad":1,"precio_unitario":4600,"moneda":"USD","total":4600}]');
    INSERT INTO public.embarques(id,organization_id,expediente,cliente_id,modo,tipo,estado,bl_master,bl_house,contenedor,tipo_cambio_usd,cotizacion_id)
      VALUES(emb[i],empresa,'ELIMP9810'||i,cliente,'Marítimo','Importación','Por liquidar','QA-MASTER18','QA-HOUSE18'||repeat(' ',i-1),'DEMO0981034',17,cot[i]);
@@ -108,6 +109,25 @@ BEGIN
    PERFORM public.registrar_pago_proveedor_atomico(compras[i],dia+i-1,monto,'USD','Transferencia internacional',
      '',cuenta,'Orden de laboratorio',17+i/10.0,NULL,gen_random_uuid());
  END LOOP;
+ -- Origen histórico aceptado con venta USD y costo MXN agregado después, sin TC.
+ INSERT INTO public.cotizaciones(id,organization_id,cliente_id,folio,modo,tipo,estado,moneda,tipo_cambio_usd,subtotal,conceptos_venta)
+   SELECT enviada,organization_id,cliente_id,'COTQA-MAR-3',q.modo,tipo,'Enviada',moneda,NULL,subtotal,conceptos_venta
+   FROM public.cotizaciones q WHERE q.id=cot[1];
+ INSERT INTO public.cotizacion_costos(organization_id,cotizacion_id,concepto,moneda,cantidad,costo_unitario)
+   VALUES(empresa,cot[1],'Maniobras QA','MXN',1,780),(empresa,enviada,'Maniobras QA','MXN',1,780);
+ -- Ni una aceptación comercial ni una liberación manual pueden omitir el TC por una bandera.
+ FOREACH candidato IN ARRAY ARRAY[cot[1],enviada] LOOP
+   FOREACH modo IN ARRAY ARRAY['off','on'] LOOP
+     BEGIN
+       PERFORM set_config('app.liberando_papelera',modo,true);
+       UPDATE public.cotizaciones SET estado='Aceptada',embarque_id=NULL WHERE id=candidato;
+       RAISE EXCEPTION 'Se aceptó una cotización mixta sin TC fuera de AG18';
+     EXCEPTION WHEN raise_exception THEN IF SQLERRM NOT LIKE 'LC_COT_TC_REQUERIDO:%' THEN RAISE; END IF; END;
+   END LOOP;
+ END LOOP;
+ SELECT to_jsonb(q)-ARRAY['estado','embarque_id','updated_at'] INTO STRICT comercial
+   FROM public.cotizaciones q WHERE q.id=cot[1] AND q.tipo_cambio_usd IS NULL;
+ SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) INTO costos_cot FROM public.cotizacion_costos c WHERE c.cotizacion_id=cot[1];
  INSERT INTO public.facturas(id,organization_id,cliente_id,cliente_nombre,embarque_id,numero,subtotal,iva,total,
    moneda,tipo_cambio,estado,fecha_emision,fecha_vencimiento,metodo_pago)
  VALUES(venta,empresa,cliente,'Cliente QA',emb[2],'FQA18',78200,0,78200,'MXN',1,'Pagada',dia,dia+10,'PUE');
@@ -246,12 +266,14 @@ BEGIN
    OR NOT EXISTS(SELECT FROM public.embarques e WHERE e.id=emb[2] AND e.estado='Cerrado' AND e.deleted_at IS NULL)
    OR EXISTS(SELECT FROM public.lp_connections l WHERE l.org=empresa AND l.state<>'paused')
    THEN RAISE EXCEPTION 'Resultado incompleto %',consulta; END IF;
- IF NOT EXISTS(SELECT FROM public.cotizaciones q WHERE q.id=cot[1] AND q.estado='Aceptada' AND q.embarque_id IS NULL)
+ IF NOT EXISTS(SELECT FROM public.cotizaciones q WHERE q.id=cot[1] AND q.estado='Aceptada' AND q.embarque_id IS NULL
+      AND q.tipo_cambio_usd IS NULL AND to_jsonb(q)-ARRAY['estado','embarque_id','updated_at']=comercial)
+   OR costos_cot IS DISTINCT FROM (SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) FROM public.cotizacion_costos c WHERE c.cotizacion_id=cot[1])
    OR NOT EXISTS(SELECT FROM public.cotizaciones q WHERE q.id=cot[2] AND q.estado='En operación' AND q.embarque_id=emb[2])
    OR EXISTS(SELECT FROM public.embarques e WHERE e.organization_id=empresa AND e.id<>ALL(emb))
    OR EXISTS(SELECT FROM public.notificaciones_internas n WHERE n.organization_id=empresa AND n.tipo='handover' AND n.entidad_id=ANY(cot))
    OR EXISTS(SELECT FROM public.cotizacion_handovers h WHERE h.cotizacion_id=ANY(cot))
-   THEN RAISE EXCEPTION 'La liberación provocó reaceptación comercial, borrador o notificación'; END IF;
+   THEN RAISE EXCEPTION 'La liberación alteró la cotización, generó borrador o notificó'; END IF;
  IF NOT EXISTS(SELECT FROM public.embarque_facturas_entrantes x JOIN public.embarque_facturas_entrantes_conceptos y ON y.entrante_id=x.id
        WHERE x.id=entradas[1] AND x.organization_id=empresa AND x.embarque_id=emb[2] AND x.deleted_at IS NULL
        AND x.estado='capturada' AND x.archivo_path='nota-1.pdf' AND x.archivo_hash=x.id::text AND x.proveedor_factura_id=compras[1]

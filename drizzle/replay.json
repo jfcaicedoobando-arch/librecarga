@@ -2384,5 +2384,13 @@
       "0299_comprobacion_aplicacion_0298.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0300_ag18_liberar_cotizacion_historica.sql",
+    "sha256": "f38e8f25bf8cbfeadf79a654fa436e8cdbbb68f6cd22b16d74d9039c6a36e4ee",
+    "replays": [
+      "0300_ag18_liberar_cotizacion_historica.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
