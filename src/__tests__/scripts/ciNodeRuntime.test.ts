@@ -1,5 +1,6 @@
 // @vitest-environment node
 import {expect,it} from "vitest";
+import {execFileSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 const read=(file:string)=>readFileSync(file,"utf8");
 it("selects runtimes from the same version files used by developers",()=> {
@@ -20,4 +21,25 @@ it("verifies the frozen lockfile on cache hits and misses",()=> {
   const ci=read(".github/workflows/ci.yml");
   expect(ci).toContain("hashFiles('.node-version','.bun-version','package.json','bun.lock')");
   expect(ci).not.toContain("if: steps.deps.outputs.cache-hit");
+});
+
+it("resolves the shared setup and keeps the history required by each job", () => {
+  const script = 'console.log(JSON.stringify(Bun.YAML.parse(await Bun.file(".github/workflows/ci.yml").text()).jobs))';
+  type Step = { name?: string; run?: string; with?: Record<string, unknown> };
+  const jobs: Record<string, { steps: Step[] }> = JSON.parse(execFileSync("bun", ["-e", script], { encoding: "utf8" }));
+
+  const setup = jobs.quality.steps.slice(1, 4);
+  expect(setup.map(step => step.name)).toEqual(["Node", "Bun", "Dependencies"]);
+  for (const name of ["quality", "evidence", "tests", "pdf", "database", "edge", "lint"]) {
+    const steps = jobs[name].steps;
+    expect(steps.slice(1, 4), name).toEqual(setup);
+    expect(steps[4], name).toMatchObject({ name: "Install", run: "bash scripts/ci/install.sh" });
+    expect(steps[4], name).not.toHaveProperty("if");
+  }
+  for (const name of ["changes", "tests", "evidence", "bridge-plan", "result"]) {
+    expect(jobs[name].steps[0].with?.["fetch-depth"], name).toBe("${{ github.event.commits[1] && '0' || '2' }}");
+  }
+  for (const name of ["secrets", "database", "quality"]) {
+    expect(jobs[name].steps[0].with?.["fetch-depth"], name).toBe(0);
+  }
 });
