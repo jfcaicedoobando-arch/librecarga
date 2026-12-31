@@ -94,4 +94,7 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0291_comprobacion_aplicacion_0290.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0292_carta_encomienda_agentes_aduanales.sql", "4dcda1debd0d6e080ea6a6e3395fdbf22ab026f79ff0726bdf88535686b49187"],
   ["0293_comisiones_aprobacion_previa.sql", "ccf5621d915a59156eab3fcfe8ac41b2bf5f5849af9c5d59972a0e83a4207296"],
+  ["0294_cierre_fcl_alertas.sql", "a2535d3e390111a8a9f563017af2cab94e097f37f11dd4359b6af75fd9423fd7"],
+  ["0295_mcp_operaciones_embarque.sql", "25e4eb7a7bc681c17a5b05d69469bb74a4a4de54a4ed7108677b718f32ed012e"],
+  ["0296_mcp_anticipo_proveedor.sql", "ce31a44d8de9ea601f735c378c6d374894e5a52a4941c37e2f7b0af73f31f4ba"],
 ];

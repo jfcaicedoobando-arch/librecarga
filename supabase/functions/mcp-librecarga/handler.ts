@@ -1,3 +1,4 @@
+import { catalogoOperaciones, operar } from "./operaciones.ts";
 import { consultar, descriptores, habilitadas, permiso } from "./lecturas.ts";
 import { safeError, failure, type DiagnosticoFiscal } from "./errores.ts";
 import { listTools, toolCall, withLinks } from "./tools.ts";
@@ -85,7 +86,15 @@ async function authenticate(req: Request, invoke: Invoke, base: string, oauth?: 
   return { lecturas, write: ctx.data.preparar && !lecturas.modular, headers, digest, base, invoke, oauth };
 }
 
-type Access = Exclude<Awaited<ReturnType<typeof authenticate>>, Response> & { canal?: CanalRep };
+type Canales = { canal?: CanalRep; operaciones?: Invoke };
+function autorizados(write: boolean, oauth: OAuthSession | undefined, canales: Canales): Canales {
+  if (!write) return {};
+  return {
+    canal: !oauth || oauth.rep ? canales.canal : undefined,
+    operaciones: !oauth || oauth.operaciones ? canales.operaciones : undefined,
+  };
+}
+type Access = Exclude<Awaited<ReturnType<typeof authenticate>>, Response> & Canales;
 type Fail = (code: number, message: string, status?: number, data?: Data) => Response;
 type Reply = (payload: Data) => Response;
 
@@ -111,7 +120,7 @@ function parseMessage(q: unknown, headers: HeadersInit) {
 }
 
 /** HTTP sin sesiones ni SSE. El Bearer sólo sirve para este recurso. */
-export async function mcp(req: Request, invoke: Invoke, base = "https://librecarga.com", oauth?: OAuthSession, fiscal?: CanalRep) {
+export async function mcp(req: Request, invoke: Invoke, base = "https://librecarga.com", oauth?: OAuthSession, canales: Canales = {}) {
   const access = await authenticate(req, invoke, base, oauth);
   if (access instanceof Response) return access;
   const { headers } = access;
@@ -146,8 +155,7 @@ export async function mcp(req: Request, invoke: Invoke, base = "https://librecar
     );
   if (notify) return new Response(null, { status: 202, headers });
   if (id === null) return fail(-32600, "Se requiere id de solicitud");
-  const canal = access.write && (!oauth || oauth.rep) ? fiscal : undefined;
-  return dispatch(method, params, { ...access, canal }, result, fail);
+  return dispatch(method, params, { ...access, ...autorizados(access.write, oauth, canales) }, result, fail);
 }
 
 async function dispatch(method: string, params: Data, access: Access, result: Reply, fail: Fail) {
@@ -173,7 +181,7 @@ async function dispatch(method: string, params: Data, access: Access, result: Re
       }
       const originales = access.lecturas.modular ? [] :
         listTools(access.write, access.canal && await habilitadoRep(access.canal, access.digest));
-      const tools = [...originales, ...descriptores(access.lecturas)];
+      const tools = [...originales, ...descriptores(access.lecturas), ...await catalogoOperaciones(access.operaciones, access.digest)];
       return result({ tools: access.oauth?.tools(tools) ?? tools });
     }
     case "tools/call":
@@ -198,27 +206,39 @@ async function documentoMcp(
   return result({ structuredContent: r.data, content });
 }
 
+function contenido(structuredContent: Data) {
+  return { structuredContent, content: [{ type: "text", text: JSON.stringify(structuredContent) }] };
+}
+
 function perfilMcp(params: Data, oauth: OAuthSession, result: Reply, fail: Fail) {
   const args = params.arguments;
   if (args !== undefined && (!object(args) || Object.keys(args).length > 0)) {
     return fail(-32602, "Herramienta o argumentos no permitidos", 200);
   }
-  const profile = { id: oauth.profileId };
-  return result({ structuredContent: profile, content: [{ type: "text", text: JSON.stringify(profile) }] });
+  return result(contenido({ id: oauth.profileId }));
+}
+
+function contestar(r: { salida?: Data; error?: unknown }, base: string, result: Reply) {
+  if (!r.salida) return result({
+    isError: true, structuredContent: failure(r.error, base),
+    content: [{ type: "text", text: safeError(typeof r.error === "string" ? r.error : undefined) }],
+  });
+  return result(contenido(r.salida));
 }
 
 async function dispatchLectura(params: Data, access: Access, result: Reply, fail: Fail) {
-  const { base } = access;
+  const { base, digest, invoke } = access;
+  const operacion = await operar(params.name, params.arguments, access);
+  if (operacion === null) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
+  if (operacion) {
+    if (operacion.salida) await invoke(digest, "conectado", {}).catch(() => undefined);
+    return contestar(operacion, base, result);
+  }
   const lector = habilitadas(access.lecturas).find(t => t.name === params.name);
   if (lector) {
     const args = lector.schema.safeParse(params.arguments === undefined ? {} : params.arguments);
     if (!args.success) return fail(-32602, "Revisa los filtros e inicia de nuevo sin cursor", 200);
-    const r = await consultar(lector, args.data, access);
-    if (!r.salida) return result({
-      isError: true, structuredContent: failure(r.error, base),
-      content: [{ type: "text", text: safeError(typeof r.error === "string" ? r.error : undefined) }],
-    });
-    return result({ structuredContent: r.salida, content: [{ type: "text", text: JSON.stringify(r.salida) }] });
+    return contestar(await consultar(lector, args.data, access), base, result);
   }
   if (access.lecturas.modular) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
   return undefined;
@@ -246,9 +266,6 @@ async function dispatchTool(params: Data, access: Access, result: Reply, fail: F
       ...(oauth && code === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } } : {}),
     });
   await invoke(digest, "conectado", {}).catch(() => undefined);
-  const output = withLinks(
-    salidaHerramienta(params.name, response.data, !!oauth),
-    base,
-  );
-  return result({ structuredContent: output, content: [{ type: "text", text: JSON.stringify(output) }] });
+  const output = withLinks(salidaHerramienta(params.name, response.data, !!oauth), base);
+  return result(contenido(output));
 }

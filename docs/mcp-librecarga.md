@@ -30,6 +30,34 @@ Documenta sólo traspasos que ya ocurrieron entre cuentas BBVA propias en USD y 
 
 Cada propuesta requiere una clave UUID única, la cuenta y el motivo. La persona que la preparó decide en el enlace de LibreCarga y puede recuperar su acuse con `lc_estado`. La integración debe permanecer en pausa para reasignar o registrar pagos históricos. Los controles de saldo siguen vigentes para los pagos ordinarios.
 
+## Embarques y compras ya pagadas
+
+En Configuración → Asistentes de IA y MCP → Conexiones activas, abre **Permisos de embarques** en tu propia conexión de preparación. Vincular, volver a aprobar y cerrar empiezan desactivados y se eligen por separado. Contabilidad puede habilitar las dos primeras acciones. El cierre corresponde a administración. Los perfiles modulares quedan fuera. En OAuth solicita también `lc.operaciones`. Actualiza el catálogo tras cualquier cambio. Al renovar hay que volver a elegir los permisos.
+
+Utiliza estas acciones únicamente si el cliente exige confirmación humana en cada llamada de decisión. Desactiva la aprobación automática. El servidor verifica el acceso, la revisión y la autorización de cada operación. El cliente es responsable de presentar la confirmación a la persona. Si carece de ese control, conserva las decisiones en LibreCarga.
+
+1. En `lc_alertas_embarques`, combina `sinResponsableActivo` (requiere visibilidad del equipo) y `soloSinBloqueosCierre` para organizar la revisión. Incluye expedientes reabiertos. Comprueba en `lc_consultar_embarque` las fechas de descarga y devolución de cada contenedor FCL. Una fecha vacía requiere revisión. Verifica también la venta sin costos ni compras y los dos BL marcados como no aplicables cuando sólo se recibió documentación en Otros.
+2. Contrasta pago, saldo y aprobación en `lc_expediente_factura_proveedor`. Distingue `anticipoAplicado` de un pago bancario o de un ajuste. Si existe un único pago íntegro y el expediente lo respalda, usa `lc_preparar_operacion_embarque` con una clave UUID nueva, el identificador del embarque, el motivo y una acción. La propuesta dura hasta 30 minutos. Revisa empresa, folios, importes, bloqueos, advertencias y comprobaciones faltantes.
+3. Solicita una decisión humana por cada fila aplicable. Usa el identificador y la revisión de esa propuesta. Si cambian los datos o los permisos, vuelve a preparar y a revisar. En particular, una nueva asignación de vendedor externo puede cambiar quién recibe la comisión de cierre.
+
+| Acción | Datos adicionales en la propuesta | Herramienta tras la confirmación |
+|---|---|---|
+| `vincular` | `factura` y `costo` del mismo embarque | `lc_vincular_costo_proveedor` conserva las partidas, el pago y el movimiento. La aprobación vuelve a pendiente. Omite este paso si ya hay vínculo. |
+| `reaprobar` | `factura` | `lc_reaprobar_factura_proveedor` exige evidencia del vínculo y que la compra pagada siga en la versión revisada. Si falta trazabilidad histórica, revisa la compra en el ERP. |
+| `cerrar` | Ninguno | `lc_cerrar_embarque` realiza el cierre ordinario. Cambia la edición y las comisiones. Prepara el cierre después de verificar la aprobación y de descartar un autocierre. |
+
+Ante una respuesta perdida, consulta `lc_estado` con `familia` igual a `operativa` y el `id` de la propuesta. Si no tienes el identificador, busca tus propuestas en `lc_mis_solicitudes` con esa familia. Ejemplo abreviado de respuesta con datos ficticios
+
+```json
+{"familia":"operativa","estado":"registrada","antes":{"estadoEmbarque":"Entregado"},"acuse":{"accion":"cerrar","expediente":"PRUEBA1","estadoEmbarque":"Cerrado","canal":"mcp"}}
+```
+
+Confirma el resultado leyendo de nuevo el expediente antes de continuar. Conserva el acuse. Evita repetir una decisión o registrar otro pago para corregir el vínculo.
+
+### Cargo bancario anterior a la compra
+
+Si el soporte identifica un anticipo, usa `lc_preparar_aplicacion_anticipo_proveedor` con el cargo verificado, su versión y el reparto completo en `aplicaciones`. Cada partida requiere factura, importe y fecha de aplicación. Comprueba el anticipo existente antes de proponer uno nuevo. Se necesita el desglose del proveedor aunque coincida la suma. La persona decide en LibreCarga con la integración en pausa. Verifica un solo movimiento bancario, las aplicaciones, los saldos y el estado del embarque.
+
 ## Revisar una remesa desde la versión 1.2
 
 1. Identifica la cuenta, el periodo y la versión con `lc_cobertura_bancaria`. Usa `lc_resumen_bancario` para obtener el identificador `source_id` de la línea. Si cambió la versión, reinicia la lectura.

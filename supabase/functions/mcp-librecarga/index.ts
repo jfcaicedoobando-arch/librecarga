@@ -18,6 +18,12 @@ Deno.serve(wrapEdgeHandler("mcp-librecarga", async (req) => {
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) return new Response(null, { status: 503 });
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const operativas = (perfil?: string): Invoke => async (digest, accion, datos) => {
+    const { data, error } = await db.rpc("mcp_operacion_embarque", {
+      p_huella: digest || null, p_perfil: perfil ?? null, p_accion: accion, p_datos: datos,
+    });
+    return { data, error: error?.message };
+  };
   const descargar = async (ruta: string) => (await db.storage.from("facturas").download(ruta)).data;
   const canal = (invoke: Invoke) => conCotejo(conAg19(conArchivo(conRep(invoke, descargar), db), async (path) =>
     (await db.storage.from("documentos").download(path)).data), db);
@@ -43,13 +49,13 @@ Deno.serve(wrapEdgeHandler("mcp-librecarga", async (req) => {
       }, "contexto", (grant, invoke) => mcp(req, canal((_digest, action, args) => invoke(action, args)), base, {
         ...grant,
         tools: oauth.toolDescriptors,
-      }, canalFiscal(db, grant.profileId)));
+      }, { canal: canalFiscal(db, grant.profileId), operaciones: operativas(grant.profileId) }));
     }
     if (path.includes("/oauth/")) return new Response(null, { status: 404 });
     return await mcp(req, canal(async (digest, action, args) => {
       const { data, error } = await db.rpc("mcp_servicio", { p_huella: digest, p_accion: action, p_datos: args });
       return { data, error: error?.message };
-    }), base, undefined, canalFiscal(db));
+    }), base, undefined, { canal: canalFiscal(db), operaciones: operativas() });
   } catch {
     return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
   }

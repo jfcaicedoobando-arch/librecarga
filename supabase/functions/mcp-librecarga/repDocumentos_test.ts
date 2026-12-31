@@ -34,7 +34,7 @@ function escenario(modificar: Partial<ArchivosRep> = {}, permisos = [true, true]
     },
   };
   const ejecutar = async (name: string, args: unknown) => {
-    const res = await mcp(request("tools/call", { name, arguments: args }), invoke, base, undefined, canal);
+    const res = await mcp(request("tools/call", { name, arguments: args }), invoke, base, undefined, { canal });
     return (await res.json()).result;
   };
   return { ejecutar, lecturas, envios };

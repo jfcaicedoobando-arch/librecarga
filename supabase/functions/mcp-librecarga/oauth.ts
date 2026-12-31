@@ -1,3 +1,4 @@
+import { esOperacion } from "./operaciones.ts";
 import { permiso, type Permiso } from "./lecturas.ts";
 import { documentosRep } from "./repDocumentos.ts";
 import { accionesRep } from "./repAcciones.ts";
@@ -5,7 +6,7 @@ import { createRemoteJWKSet, customFetch, jwtVerify } from "npm:jose@6.2.18";
 
 type Data = Record<string, unknown>;
 type Reply = { data: Data | null; error?: string };
-export type OAuthAccess = { profileId: string; lecturas?: Permiso; write: boolean; rep?: boolean; challenge: string };
+export type OAuthAccess = { profileId: string; lecturas?: Permiso; write: boolean; rep?: boolean; operaciones?: boolean; challenge: string };
 export type OAuthIdentity = { issuer: string; subject: string; client: string; prepare: boolean };
 
 type OAuthConfig = {
@@ -94,6 +95,7 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
   const readScope = prefix + ".read";
   const prepareScope = prefix + ".prepare";
   const repScope = prefix + ".rep";
+  const operacionesScope = prefix + ".operaciones";
   const challenge = 'Bearer resource_metadata="' + metadata + '"';
   const invalid = challenge + ', error="invalid_token"';
   const scopes = config.prepareEnabled ? [readScope, prepareScope] : [readScope];
@@ -119,7 +121,7 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
           resource: config.resource,
           authorization_servers: [config.issuer],
           bearer_methods_supported: ["header"],
-          scopes_supported: config.prepareEnabled ? [...scopes, repScope] : [readScope],
+          scopes_supported: config.prepareEnabled ? [...scopes, repScope, operacionesScope] : [readScope],
         }, { headers: { "Cache-Control": "public, max-age=60" } });
       }
       const token = /^Bearer ([\w.-]{1,8192})$/i.exec(req.headers.get("Authorization") ?? "")?.[1];
@@ -136,11 +138,13 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
       const invoke = (action: string, args: Data) => call(identity, action, args);
       const profile = authorizedProfile(await invoke(context, {}));
       if (!profile) return deny(invalid);
+      const write = identity.prepare && profile.prepare;
       return serve({
         profileId: profile.id,
         lecturas: profile.lecturas,
-        write: identity.prepare && profile.prepare,
-        rep: identity.prepare && profile.prepare && verified.scopes.includes(repScope),
+        write,
+        operaciones: write && verified.scopes.includes(operacionesScope),
+        rep: write && verified.scopes.includes(repScope),
         challenge: invalid + ', error_description="Verifica el acceso en el ERP"',
       }, invoke);
     },
@@ -156,7 +160,7 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
       return [...tools, profile].map(tool => {
         const securitySchemes = [{
           type: "oauth2",
-          scopes: [...accionesRep, ...documentosRep].some(a => a.name === tool.name)
+          scopes: esOperacion(tool.name) ? [...scopes, operacionesScope] : [...accionesRep, ...documentosRep].some(a => a.name === tool.name)
             ? [...scopes, repScope] : tool.annotations.readOnlyHint ? [readScope] : scopes,
         }];
         return {

@@ -19,7 +19,7 @@ Deno.test("OAuth exige la concesión fiscal además de preparar y del permiso po
   const publicJwk = { ...await exportJWK(publicKey), kid: "test-only", alg: "ES256", use: "sig" };
   const oauth = createOAuth({ resource, issuer, jwks: issuer + "/jwks", client, prepareEnabled: true }, "lc",
     () => Promise.resolve(Response.json({ keys: [publicJwk] })));
-  for (const scope of ["lc.read", "lc.read lc.rep", "lc.read lc.prepare", "lc.read lc.prepare lc.rep"]) {
+  for (const scope of ["lc.read", "lc.read lc.rep", "lc.read lc.prepare", "lc.read lc.prepare lc.rep", "lc.read lc.prepare lc.operaciones"]) {
     const token = await new SignJWT({ client_id: client, scope }).setProtectedHeader({ alg: "ES256", kid: "test-only" })
       .setIssuer(issuer).setAudience(resource).setSubject("operador").setIssuedAt().setExpirationTime("5m").sign(privateKey);
     const req = new Request(resource, { method: "POST", headers: {
@@ -28,12 +28,25 @@ Deno.test("OAuth exige la concesión fiscal además de preparar y del permiso po
     const response = await oauth.route(req, () => Promise.resolve({ data: { profileId, scope: "prepare" } }), context,
       (grant, invoke) => mcp(req, (_hash, action, args) => invoke(action, args), "https://erp.example.test",
         { ...grant, tools: oauth.toolDescriptors }, {
-          contexto: () => Promise.resolve({ habilitado: true }),
-          ejecutar: () => Promise.reject(new Error("Descubrir herramientas no ejecuta operaciones")),
+          canal: {
+            contexto: () => Promise.resolve({ habilitado: true }),
+            ejecutar: () => Promise.reject(new Error("Descubrir herramientas no ejecuta operaciones")),
+          },
+          operaciones: (_hash, paso) => {
+            equal(paso, "contexto");
+            return Promise.resolve({ data: { permisos: ["cerrar"] } });
+          },
         }));
     const tools = (await response.json()).result.tools;
     const fiscal = tools.filter((t: { annotations: { destructiveHint: boolean } }) => t.annotations.destructiveHint);
-    equal(fiscal.length, scope === "lc.read lc.prepare lc.rep" ? 2 : 0);
+    const cierre = tools.find((t: { name: string }) => t.name === "lc_cerrar_embarque");
+    if (scope === "lc.read lc.prepare lc.operaciones") {
+      equal(cierre.securitySchemes[0].scopes.join(" "), scope);
+      equal(fiscal.length, 1);
+    } else {
+      equal(cierre, undefined);
+      equal(fiscal.length, scope === "lc.read lc.prepare lc.rep" ? 2 : 0);
+    }
     for (const name of ["lc_descargar_xml_rep", "lc_transferir_reps_librepaq"]) {
       const t = tools.find((x: { name: string }) => x.name === name);
       if (scope === "lc.read lc.prepare lc.rep") equal(t.securitySchemes[0].scopes.join(" "), scope);

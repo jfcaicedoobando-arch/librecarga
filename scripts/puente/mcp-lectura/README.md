@@ -2,7 +2,7 @@
 
 ## Alcance del ejecutor
 
-El manifiesto `casos.json` fija 120 identificadores. Las variantes por rol y por protocolo conservan el mismo identificador. Los controles B01 a B10 se ejercitan primero con los lectores existentes. El perfil completo de referencia contiene las 41 herramientas originales y, desde el cambio 792, las dos de documentos REP. Los nombres y permisos esperados están en `catalogo.fixture.json`. El permiso fiscal se prueba exclusivamente en el perfil fiscal de B.
+El manifiesto `casos.json` fija 120 identificadores. Las variantes por rol y por protocolo conservan el mismo identificador. Los controles B01 a B10 se ejercitan primero con los lectores existentes. El perfil completo de referencia contiene las 41 herramientas originales, las dos de documentos REP y la propuesta de anticipo. Los nombres y permisos esperados están en `catalogo.fixture.json`. El permiso fiscal se prueba exclusivamente en el perfil fiscal de B. Las decisiones de embarques se prueban por separado y permanecen desactivadas en el laboratorio de lectura.
 
 Los procesos de prueba solo usan usuarios y referencias generados en el laboratorio. Los datos del ERP, la cola, la pausa y los archivos se observan en los dos PostgreSQL. El registro de cambios anota tabla y operación, sin los contenidos de las filas. Solo se excluyen de las diferencias de negocio el uso técnico de una conexión y los contadores de cuota. La configuración de accesos y las decisiones solicitadas expresamente en las pruebas ocurren entre consultas.
 

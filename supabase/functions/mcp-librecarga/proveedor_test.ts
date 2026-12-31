@@ -2,6 +2,7 @@ import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.t
 import { base, cuenta, id, request } from "./handler.fixture.ts";
 import { type Invoke, mcp } from "./handler.ts";
 import { toolCall } from "./tools.ts";
+import { salidaHerramienta } from "./privacy.ts";
 import { herramientasProveedor } from "./proveedor.ts";
 
 const fecha = "2026-08-21", motivo = "Comprobé los datos de la orden y los documentos";
@@ -16,10 +17,12 @@ const entradas = [
   { ...propuesta, factura: id, destino: cuenta, costo: id },
   { ...propuesta, embarque: id, proveedor: id, costo: cuenta, entrante: id, folio: "QA1", fecha,
     importe: 6403, moneda: "USD", tipoCambio: 17.123456 },
+  { ...propuesta, ...linea, proveedor: id, embarque: id, soporte: "Orden y desglose del proveedor",
+    aplicaciones: [{factura: id, importe: 78.04, fechaAplicacion: fecha}] },
   { ...propuesta, ...doc, ...linea, soporte: "Orden de prueba con su recibo" },
 ];
-Deno.test("cuatro consultas y tres propuestas de compras con contrato estricto", () => {
-  assertEquals(herramientasProveedor.length, 7);
+Deno.test("cuatro consultas y cuatro propuestas de compras con contrato estricto", () => {
+  assertEquals(herramientasProveedor.length, 8);
   for (const [i, t] of herramientasProveedor.entries()) {
     const args = entradas[i];
     assertEquals(toolCall(t.name, args, true)?.action, i < 4 ? "consultar" : "preparar");
@@ -29,7 +32,7 @@ Deno.test("cuatro consultas y tres propuestas de compras con contrato estricto",
     }
   }
   for (const [i, extra] of [[0, { embarque: id }], [2, { fecha: "2026-02-30" }], [3, { version: 0 }],
-    [4, { motivo: "breve" }], [5, { moneda: "MXN" }], [6, { soporte: "" }], [6, { importe: 0.001 }]] as const) {
+    [4, { motivo: "breve" }], [5, { moneda: "MXN" }], [6, { aplicaciones: [] }], [7, { soporte: "" }], [7, { importe: 0.001 }]] as const) {
     assertEquals(toolCall(herramientasProveedor[i].name, { ...entradas[i], ...extra }, true), null);
   }
 });
@@ -63,8 +66,25 @@ for (const oauth of [true, false]) {
     assertEquals(resultados[4].revision, base + "/compras/facturas/" + id + "?ag06=" + id);
     assertEquals(resultados[5].revision, base + "/compras/buzon?ag06=" + id);
     assertEquals(resultados[6].revision, base + "/tesoreria/conciliacion?ag06=" + id + "&cuenta=" + cuenta + "&mes=2026-08&linea=" + id);
+    assertEquals(resultados[7].revision, resultados[6].revision);
     const s = await llamar("lc_estado", { id });
     assertEquals(s.acuse.estado, "registrada");
     assertEquals(s.revision, resultados[4].revision);
   });
 }
+
+Deno.test("El acuse del anticipo conserva el reparto sin revelar textos ni cuentas libres", () => {
+  const resultado = { estado: "registrado", anticipo: id, importe: 98, moneda: "USD", numeroPartidas: 2,
+    remanenteBanco: 0, estadoEmbarque: "Cerrado" };
+  const resumen = { accion: "anticipo_proveedor", linea: id, numeroPartidas: 2 };
+  const acuse = { solicitud: id, estado: "registrada", movimiento: id, vinculo: cuenta };
+  for (const oauth of [true, false]) {
+    assertEquals(salidaHerramienta("lc_estado", {
+      id, resumen: { ...resumen, soporte: "privado" },
+      acuse: { ...acuse, resultado: { ...resultado, cuenta: "privado", ruta: "privada" } },
+    }, oauth), { id, resumen, acuse: { ...acuse, resultado } });
+  }
+  const aplicacion = { factura: id, importe: 1, fechaAplicacion: fecha };
+  assertEquals(toolCall("lc_preparar_aplicacion_anticipo_proveedor",
+    { ...entradas[6], aplicaciones: [aplicacion, aplicacion] }, true), null);
+});

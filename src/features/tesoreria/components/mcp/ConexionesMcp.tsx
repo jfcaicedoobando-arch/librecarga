@@ -1,46 +1,22 @@
 import { useEffect, useState } from "react";
-import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { SectionHeading } from "@/components/shared/SectionHeading";
-import { formatFechaHora } from "@/lib/formatters";
 import {
   completarRenovacion, crearAcceso, renovarAcceso, revocarAcceso,
   type AccesoMcp, type SesionAccesoMcp,
 } from "../../services/mcp";
 import { useConexionesMcp } from "../../hooks/useSolicitudesMcp";
 import { usePermisosRepMcp } from "../../hooks/usePermisosRepMcp";
+import { ConexionDatos } from "./ConexionDatos";
 import { FormularioConexionMcp } from "./FormularioConexionMcp";
+import { PermisosOperacionesMcp } from "./PermisosOperacionesMcp";
 import { PermisoRepMcp } from "./PermisoRepMcp";
-
-const estados = {
-  pendiente: { etiqueta: "Pendiente de conexión", variante: "neutral" },
-  conectada: { etiqueta: "Conectado", variante: "success" },
-  por_vencer: { etiqueta: "Vence en menos de 24 horas", variante: "warning" },
-  expirada: { etiqueta: "Expirado", variante: "destructive" },
-  revocada: { etiqueta: "Revocado o sin permiso", variante: "neutral" },
-} satisfies Record<AccesoMcp["estado"], { etiqueta: string; variante: BadgeProps["variant"] }>;
 
 type Confirmacion = { anterior: AccesoMcp; reemplazo?: AccesoMcp };
 type Credencial = Awaited<ReturnType<typeof crearAcceso>>;
 const esActivo = (a: AccesoMcp) => a.estado !== "expirada" && a.estado !== "revocada";
 const conexionesActivas = (datos?: { accesos: AccesoMcp[] }) => datos?.accesos.filter(esActivo) ?? [];
-
-function ConexionDatos({ acceso }: { acceso: AccesoMcp }) {
-  const { etiqueta, variante } = estados[acceso.estado];
-  return (
-    <div className="min-w-0 space-y-1 break-words">
-      <p className="font-medium">{acceso.nombre} · {acceso.id.slice(0, 8)}</p>
-      <Badge variant={variante}>{etiqueta}</Badge>
-      <p>{acceso.modular ? "Consulta por módulos" : acceso.preparar ? "Consulta y preparación" : "Solo consulta"} · {acceso.modo === "oauth" ? "OAuth" : "Clave manual"}</p>
-      <p className="text-muted-foreground">
-        Emitido {formatFechaHora(acceso.creado)} · Vence {formatFechaHora(acceso.vence)}
-      </p>
-      {acceso.ultimo_uso && <p className="text-muted-foreground">Último uso {formatFechaHora(acceso.ultimo_uso)}</p>}
-      {acceso.revocado && <p className="text-muted-foreground">Revocado {formatFechaHora(acceso.revocado)}</p>}
-    </div>
-  );
-}
 
 export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
   const q = useConexionesMcp(sesion);
@@ -135,6 +111,8 @@ export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
                 {reemplazo && <p>Renovación en curso. La clave anterior sigue activa.</p>}
                 {anterior && !a.ultimo_uso && <p>Conecta el asistente con la nueva clave para completar la renovación.</p>}
                 <div className="flex flex-wrap items-center gap-2">
+                  <PermisosOperacionesMcp key={[sesion.org, sesion.persona, a.id].join("-")} acceso={a}
+                    empresa={empresa + " · " + rfc} ocupado={ocupado} />
                   {a.preparar && habilitado !== undefined && (
                     <PermisoRepMcp key={String(habilitado)} acceso={a} empresa={empresa + " · " + rfc}
                       habilitado={habilitado} ocupado={ocupado} actualizando={rep.actualizando}

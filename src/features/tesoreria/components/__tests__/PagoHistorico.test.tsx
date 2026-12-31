@@ -258,3 +258,83 @@ it("reporta un fallo técnico al consultar una propuesta", async () => {
   expect(screen.queryByRole("button", { name: confirmar })).not.toBeInTheDocument();
   await vi.waitFor(() => expect(sentry.captureException).toHaveBeenCalledTimes(1));
 });
+
+const cargo = { ...linea, importe: -385 };
+const anticipo = {
+  ...vista, accion: "anticipo_proveedor", importe: 385, saldo: 5000, saldoFinal: 4615,
+  pendienteBanco: 385, remanenteBanco: 0, numeroPartidas: 2, expediente: "ELIMP92295",
+  anticipo: null, movimiento: null, vinculo: null,
+  aplicaciones: [
+    { factura, folio: "FP-QA2201", documento: "QA-2201", emision: "2025-08-24", fechaAplicacion: "2025-08-24",
+      importe: 360, saldo: 360, saldoFinal: 0 },
+    { factura: uuid(), folio: "FP-QA2202", documento: "QA-2202", emision: "2025-08-24", fechaAplicacion: "2025-08-26",
+      importe: 25, saldo: 25, saldoFinal: 0 },
+  ],
+};
+const propuestaAnticipo = { ...ficha, accion: "anticipo_proveedor", resumen: anticipo };
+const acuseAnticipo = {
+  estado: "registrado", linea: cargo.id, movimiento: uuid(), vinculo: uuid(), anticipo: uuid(),
+  importe: 385, moneda: "USD", remanenteBanco: 0, numeroPartidas: 2, estadoEmbarque: "Cerrado",
+};
+const aplicar = "Confirmar aplicación del anticipo";
+
+it("revisa las dos compras posteriores y confirma una sola vez con la versión de Tesorería", async () => {
+  db.rpc.mockResolvedValueOnce(ok(propuestaAnticipo)).mockResolvedValueOnce(ok(acuseAnticipo));
+  montar(true, cargo);
+  expect(await screen.findByRole("button", { name: aplicar })).toBeDisabled();
+  expect(screen.getByText(/FP-QA2201/)).toBeVisible();
+  expect(screen.getByText(/FP-QA2202/)).toBeVisible();
+  expect(screen.getByText(/puede cerrarse automáticamente/)).toBeVisible();
+  expect(db.rpc).toHaveBeenCalledTimes(1);
+  autorizar();
+  clic(aplicar);
+  expect(await screen.findByText(/Anticipo aplicado.*Cerrado/)).toBeVisible();
+  expect(db.rpc).toHaveBeenCalledTimes(2);
+  expect(db.rpc).toHaveBeenLastCalledWith("ag06_propuesta", {
+    p_id: solicitud, p_accion: "aprobar", p_version: ficha.version, p_factura: null,
+  });
+});
+
+it("reutiliza un anticipo ya vinculado y detecta un acuse con otro movimiento", async () => {
+  const { movimiento, anticipo: id, vinculo } = acuseAnticipo;
+  const resumen = { ...anticipo, movimiento, anticipo: id, vinculo, saldoFinal: 5000, pendienteBanco: 0 };
+  db.rpc.mockResolvedValueOnce(ok({ ...propuestaAnticipo, resumen }))
+    .mockResolvedValueOnce(ok({ ...acuseAnticipo, movimiento: uuid() }));
+  montar(true, { ...cargo, vinculos: [{ id: vinculo, movimiento, importe: 385, motivo: "Orden confirmada" }] });
+  expect(await screen.findByText(/Se conservarán el anticipo/)).toBeVisible();
+  autorizar();
+  clic(aplicar);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/El acuse no corresponde al anticipo/);
+  expect(screen.queryByText(/Anticipo aplicado/)).not.toBeInTheDocument();
+});
+
+it.each([
+  { importe: 384 }, { pendienteBanco: 386 }, { numeroPartidas: 1 },
+  { aplicaciones: anticipo.aplicaciones.map(p => ({ ...p, factura })) },
+  { aplicaciones: anticipo.aplicaciones.map(p => ({ ...p, fechaAplicacion: linea.fecha })) },
+])("descarta un anticipo si la distribución no cuadra con el cargo o sus facturas (%o)", async cambio => {
+  db.rpc.mockResolvedValueOnce(ok({ ...propuestaAnticipo, resumen: { ...anticipo, ...cambio } }));
+  montar(true, cargo);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/El reparto del anticipo cambió/);
+  expect(screen.queryByRole("button", { name: aplicar })).not.toBeInTheDocument();
+  expect(db.rpc).toHaveBeenCalledTimes(1);
+});
+
+it("muestra el estado de un anticipo confirmado sin repetir su decisión", async () => {
+  db.rpc.mockResolvedValueOnce(ok({ ...propuestaAnticipo, estado: "registrada" }));
+  montar(true, cargo);
+  expect(await screen.findByText(/Anticipo ya aplicado/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: aplicar })).not.toBeInTheDocument();
+  expect(db.rpc).toHaveBeenCalledTimes(1);
+});
+
+it("distingue un anticipo del auxiliar pendiente de vínculo y permite rechazarlo", async () => {
+  const resumen = { ...anticipo, anticipo: uuid(), movimiento: uuid(), saldoFinal: anticipo.saldo };
+  db.rpc.mockResolvedValueOnce(ok({ ...propuestaAnticipo, resumen })).mockResolvedValueOnce(ok({ estado: "rechazada" }));
+  montar(true, cargo);
+  expect(await screen.findByText(/Se vinculará el anticipo existente/)).toBeVisible();
+  clic("Rechazar propuesta");
+  clic("Confirmar rechazo");
+  expect(await screen.findByText(/Propuesta rechazada/)).toBeVisible();
+  expect(db.rpc).toHaveBeenLastCalledWith("ag06_propuesta", expect.objectContaining({ p_accion: "rechazar" }));
+});

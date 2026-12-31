@@ -19,7 +19,21 @@ function facturaProveedor(value: unknown) {
   ]);
 }
 
+function anticipo(data: Record<string, unknown>) {
+  const out = escalares(data, ["id", "cuenta", "fecha", "vence", "version", "estado"]);
+  out.resumen = escalares(data.resumen, ["accion", "linea", "embarque", "proveedor", "anticipo", "importe",
+    "moneda", "fecha", "numeroPartidas", "version"]);
+  if ("acuse" in data) out.acuse = data.acuse === null ? null : {
+    ...escalares(data.acuse, ["solicitud", "estado", "movimiento", "vinculo"]),
+    resultado: escalares(select(data.acuse, ["resultado"]).resultado, ["estado", "anticipo", "movimiento", "vinculo",
+      "importe", "moneda", "linea", "numeroPartidas", "remanenteBanco", "estadoEmbarque"]),
+  };
+  return out;
+}
+
 export function lecturaProveedor(name: unknown, data: Data) {
+  if (name === "lc_preparar_aplicacion_anticipo_proveedor" ||
+    (name === "lc_estado" && select(data.resumen, ["accion"]).accion === "anticipo_proveedor")) return anticipo(data);
   const pagina = escalares(data, ["pagina", "limite", "siguientePagina"]);
   const costos = Array.isArray(data.costos)
     ? data.costos.map(c => escalares(c, ["id", "moneda", "monto", "estado", "proveedor", "importe", "embarque"])) : [];
@@ -30,12 +44,13 @@ export function lecturaProveedor(name: unknown, data: Data) {
   if (name === "lc_expediente_factura_proveedor") return {
     ...pagina, ...facturaProveedor(data), costos,
     pagos: Array.isArray(data.pagos) ? data.pagos.map(p =>
-      escalares(p, ["id", "fecha", "importe", "moneda", "ajuste", "cuenta", "lote", "movimiento"])) : [],
+      escalares(p, ["id", "fecha", "importe", "moneda", "ajuste", "anticipoAplicado", "cuenta", "lote", "movimiento"])) : [],
   };
   if (name === "lc_consultar_embarque") return {
-    ...pagina, ...escalares(data, ["embarque", "expediente", "estado", "house", "master", "contenedor"]), costos,
+    ...pagina, ...escalares(data, ["embarque", "expediente", "estado", "house", "master", "contenedor", "fechasFclAplican"]), costos,
     facturas: Array.isArray(data.facturas) ? data.facturas.map(facturaProveedor) : [],
-    contenedores: Array.isArray(data.contenedores) ? data.contenedores.map(c => escalares(c, ["numero", "house"])) : [],
+    contenedores: Array.isArray(data.contenedores) ? data.contenedores.map(c =>
+      escalares(c, ["id", "numero", "house", "fechaDescarga", "fechaDevolucion"])) : [],
     entrantes: Array.isArray(data.entrantes) ? data.entrantes.map(e =>
       escalares(e, ["id", "proveedor", "estado", "folio", "importe", "moneda", "factura", "tienePDF"])) : [],
   };

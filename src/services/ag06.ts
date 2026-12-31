@@ -4,7 +4,7 @@ import { clienteConciliacion } from "@/services/conciliacion2027";
 const objeto = z.record(z.string(), z.unknown());
 const formato = z.object({
   id: z.uuid(), version: z.string().regex(/^[a-f0-9]{64}$/),
-  accion: z.enum(["pago_historico", "reasignar", "factura_proveedor"]),
+  accion: z.enum(["pago_historico", "anticipo_proveedor", "reasignar", "factura_proveedor"]),
   estado: z.enum(["pendiente", "vencida", "registrada", "rechazada", "desactualizada"]),
   datos: objeto, resumen: objeto, facturaId: z.uuid().optional(), acuse: objeto.nullish(),
 });
@@ -38,7 +38,7 @@ export function rutaAG06({ id, accion, cuenta, fecha, factura, linea }: {
   const params = new URLSearchParams({ ag06: id });
   if (accion === "reasignar" && factura) return "/compras/facturas/" + factura + "?" + params;
   if (accion === "factura_proveedor") return "/compras/buzon?" + params;
-  if (accion === "pago_historico" && linea) {
+  if ((accion === "pago_historico" || accion === "anticipo_proveedor") && linea) {
     params.set("cuenta", cuenta);
     params.set("mes", fecha.slice(0, 7));
     params.set("linea", linea);

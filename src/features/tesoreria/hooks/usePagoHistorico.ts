@@ -54,8 +54,9 @@ export function usePagoHistorico(op: OpcionesPagoHistorico) {
       if (!revision) return;
       const r = await decidirPago(org, revision, aprobar);
       if (!sesion.isCurrent()) return;
-      const titulo = r ? "Pago registrado y vinculado. Quedan " + importe(r.remanenteBanco, op.moneda) + " por vincular."
-        : "Propuesta rechazada. No se registró ningún pago.";
+      const titulo = !r ? "Propuesta rechazada. No se registró ningún pago."
+        : "anticipo" in r ? "Anticipo aplicado. Un solo cargo bancario. Embarque " + r.estadoEmbarque + "."
+        : "Pago registrado y vinculado. Quedan " + importe(r.remanenteBanco, op.moneda) + " por vincular.";
       terminar(titulo);
       notifySuccess(undefined, { title: titulo });
       op.editar?.(false);

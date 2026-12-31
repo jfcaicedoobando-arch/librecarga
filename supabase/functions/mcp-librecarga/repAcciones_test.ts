@@ -50,7 +50,7 @@ function cliente({ write = true, oauth = false, scope = true } = {}) {
     const req = name ? request("tools/call", { name, arguments: data }) : request("tools/list");
     const response = await mcp(req, invocar, base, oauth ? {
       profileId: cuenta, write, rep: scope, challenge: "Bearer", tools: t => t,
-    } : undefined, canal);
+    } : undefined, { canal });
     const body = await response.json();
     for (const campo of [contexto.revision, contexto.versionBanco, "privado", "respaldo_nuevo", contexto.org]) {
       assert(!JSON.stringify(body).includes(campo));

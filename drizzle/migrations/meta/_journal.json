@@ -2059,6 +2059,27 @@
       "when": 1798707382151,
       "tag": "0293_comisiones_aprobacion_previa",
       "breakpoints": true
+    },
+    {
+      "idx": 294,
+      "version": "7",
+      "when": 1798743000232,
+      "tag": "0294_cierre_fcl_alertas",
+      "breakpoints": true
+    },
+    {
+      "idx": 295,
+      "version": "7",
+      "when": 1798743001232,
+      "tag": "0295_mcp_operaciones_embarque",
+      "breakpoints": true
+    },
+    {
+      "idx": 296,
+      "version": "7",
+      "when": 1798743002232,
+      "tag": "0296_mcp_anticipo_proveedor",
+      "breakpoints": true
     }
   ]
 }

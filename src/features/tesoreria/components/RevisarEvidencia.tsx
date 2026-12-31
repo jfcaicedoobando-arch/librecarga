@@ -161,7 +161,7 @@ export function RevisarEvidencia({ cuenta, datosCuenta, datos, linea: l, ocupado
             </div>
           );
         })}
-        {!divisas && admitePago(l, distribuir, capturable, aclaracion) && (
+        {!divisas && admitePago(l, distribuir || (completa && !historica && !apertura), capturable, aclaracion) && (
           <Suspense fallback={<p role="status">Cargando revisión del pago…</p>}>
             <PagoHistorico linea={l} cuenta={cuenta} moneda={datos.moneda} editar={editarSeccion("pago")} />
           </Suspense>

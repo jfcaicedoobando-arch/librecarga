@@ -190,9 +190,14 @@ $postcheck$;
 $ci_payload$;
 BEGIN
   SELECT to_jsonb(p) INTO STRICT v_before FROM pg_proc p WHERE p.oid = v_oid;
-  -- 0119_cxp_alcance_aprobacion_edicion.sql superseded 20261013195000 (c910bfde... -> cce3a3ea...).
-  IF md5(v_before->>'prosrc') IS DISTINCT FROM 'cce3a3eadfb89db0412a60f02c90a015' THEN
-    RAISE EXCEPTION 'CXP MIGRATION TEST: falta postimagen vigente post-0119';
+  -- 0295 extrae el cuerpo de 0119. Verificar tanto el adaptador web como la
+  -- postimagen de 0119 al restituir sólo las dos fuentes de identidad.
+  SELECT replace(replace(prosrc,'v_uid uuid := p_actor;','v_uid uuid := auth.uid();'),
+    'v_org := p_empresa;','v_org := public.org_scope();') INTO STRICT v_source
+  FROM pg_proc WHERE oid='mcp_privado.aprobar_compra(uuid,boolean,text,timestamptz,uuid,uuid)'::regprocedure;
+  IF md5(v_before->>'prosrc') IS DISTINCT FROM 'dc81381383c98731e0daf3d85507b95e'
+     OR md5(v_source) IS DISTINCT FROM 'cce3a3eadfb89db0412a60f02c90a015' THEN
+    RAISE EXCEPTION 'CXP MIGRATION TEST: falta el adaptador 0295 o la lógica de 0119';
   END IF;
   BEGIN
     EXECUTE v_payload;
