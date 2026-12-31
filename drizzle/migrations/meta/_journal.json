@@ -2080,6 +2080,13 @@
       "when": 1798743002232,
       "tag": "0296_mcp_anticipo_proveedor",
       "breakpoints": true
+    },
+    {
+      "idx": 297,
+      "version": "7",
+      "when": 1798752458804,
+      "tag": "0297_comprobacion_aplicacion_0296",
+      "breakpoints": true
     }
   ]
 }
