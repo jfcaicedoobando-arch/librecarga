@@ -18,7 +18,6 @@ export const LC_CODE_MESSAGES_TESORERIA: Record<string, string> = {
   LC_MOVIMIENTO_MONTO_MISMATCH:
     "El importe del movimiento bancario no coincide con el del pago. Registra un pago por el importe real del movimiento o corrige el movimiento antes de conciliar.",
 
-
   // N3 (v13.823.386): candados de fecha del movimiento capturado a mano.
   LC_MOVIMIENTO_MANUAL_FECHA_REQUERIDA:
     "Captura la fecha del movimiento bancario.",
@@ -103,7 +102,6 @@ export const LC_CODE_MESSAGES_TESORERIA: Record<string, string> = {
     "Una factura del lote está en otra moneda. Captura el tipo de cambio o retírala del lote.",
   LC_MOVIMIENTO_LOTE_INEXISTENTE:
     "No se encontró el movimiento bancario del pago en lote.",
-
 
   // ── Estado de cuenta bancario ──────────────────────────────────────────
   LC_IMPORTACION_REVISION_CAMBIO:
