@@ -1022,14 +1022,15 @@ CREATE FUNCTION public._ag09_aviso(e public.banco_evidencias, seleccion jsonb) R
     LANGUAGE plpgsql STABLE
     SET search_path TO ''
     AS $$
-DECLARE aviso uuid; vigente boolean; numero int; ids uuid[]; normal jsonb;
+DECLARE aviso uuid; vigente boolean; numero int; ids uuid[]; normal jsonb; extracto boolean; desglose jsonb;
 BEGIN
  SELECT array_agg(r.movimiento ORDER BY r.movimiento),
    jsonb_agg(jsonb_build_object('movimiento',r.movimiento,'importe',r.importe) ORDER BY r.movimiento)
  INTO ids,normal FROM jsonb_to_recordset(seleccion) r(movimiento uuid,importe numeric);
  SELECT h.id,d.version,h.version=d.version AND h.partidas=normal
-   AND h.desglose=public._ag09_desglose(e.cuenta_id,e.organization_id,ids)
- INTO aviso,numero,vigente
+   AND h.desglose=public._ag09_desglose(e.cuenta_id,e.organization_id,ids),
+   starts_with(h.motivo,'[Extracto bancario + REP] '),h.desglose
+ INTO aviso,numero,vigente,extracto,desglose
  FROM public.banco_estados d
  JOIN public.banco_versiones v ON v.estado_id=d.id AND v.version=d.version AND v.estado='verified'
  JOIN public.banco_expedientes_cobro h ON h.linea=e.id AND h.estado_id=d.id
@@ -1039,7 +1040,11 @@ BEGIN
      SELECT FROM jsonb_to_recordset(v.lectura->'lines') z(id uuid,date date,amount numeric)
        WHERE z.id=e.id AND z.date=e.fecha AND z.amount=e.importe)
  ORDER BY h.creado DESC,h.id DESC LIMIT 1;
- RETURN jsonb_build_object('requiereAviso',true,'avisoId',CASE WHEN vigente THEN aviso END,
+ -- Sólo el expediente vigente puede autorizar la diferencia de fechas.
+ IF vigente AND extracto THEN
+   vigente:=public._ag09_extracto_rep(e,normal,desglose) IS TRUE;
+ END IF;
+ RETURN jsonb_build_object('extractoRep',coalesce(vigente AND extracto,false),'requiereAviso',true,'avisoId',CASE WHEN vigente THEN aviso END,
    'versionAviso',CASE WHEN vigente THEN numero END,
    'estadoAviso',CASE WHEN vigente THEN 'vigente' WHEN aviso IS NULL THEN 'faltante' ELSE 'desactualizado' END);
 END $$;
@@ -1100,6 +1105,41 @@ CREATE FUNCTION public._ag09_emisor(f public.facturas, organizacion uuid) RETURN
    AND coalesce(f.uuid_fiscal,'')='' AND f.facturapi_id IS NULL AND f.facturapi_pendiente_id IS NULL
    AND f.deleted_at IS NULL AND f.sustituida_por IS NULL AND f.sustituye_a IS NULL
    AND f.estado IN ('Emitida','Pagada','Vencida','Parcialmente pagada')
+$_$;
+CREATE FUNCTION public._ag09_extracto_rep(e public.banco_evidencias, seleccion jsonb, detalle jsonb) RETURNS boolean
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $_$
+ -- El desglose es el obtenido del servidor bajo bloqueo, nunca del JSON del cliente.
+ -- Los días se cuentan por cada pago contra el abono, no contra el primer REP.
+ WITH partidas AS (
+   SELECT * FROM jsonb_to_recordset(seleccion) r(movimiento uuid,importe numeric)
+ ), cobros AS (
+   SELECT * FROM jsonb_to_recordset(detalle) r(movimiento uuid,pago uuid,cliente uuid,
+     folio text,monto numeric,abono numeric,dia date)
+ )
+ SELECT e.importe>0 AND jsonb_array_length(detalle)>=2
+   AND (SELECT count(DISTINCT cliente) FROM cobros)=1
+   AND (SELECT count(DISTINCT pago) FROM cobros)=jsonb_array_length(detalle)
+   AND (SELECT sum(importe) FROM partidas)=e.importe
+   AND NOT EXISTS (
+     SELECT FROM partidas s FULL JOIN (
+        SELECT movimiento,sum(monto) total,max(abono) abono FROM cobros GROUP BY movimiento
+     ) c USING (movimiento)
+     WHERE s.importe IS DISTINCT FROM c.total OR s.importe IS DISTINCT FROM c.abono)
+   AND NOT EXISTS (
+     SELECT FROM cobros c LEFT JOIN public.pagos_factura p
+       ON p.id=c.pago AND p.organization_id=e.organization_id AND p.deleted_at IS NULL
+     WHERE p.id IS NULL OR c.cliente IS NULL OR nullif(btrim(c.folio),'') IS NULL
+       OR p.fecha_pago IS DISTINCT FROM c.dia OR p.fecha_pago NOT BETWEEN e.fecha-2 AND e.fecha+2
+       OR p.moneda::text<>e.moneda OR p.monto<=0 OR p.monto<>round(p.monto,2)
+       OR p.estado_rep<>'Timbrado' OR p.folio_rep IS NULL
+       OR coalesce(p.uuid_rep,'') !~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+       OR p.rep_cancelado_en IS NOT NULL OR p.rep_cancellation_status NOT IN ('none','rejected','expired')
+       OR (p.cuenta_bancaria_id IS DISTINCT FROM e.cuenta_id AND NOT (
+         p.cuenta_bancaria_id IS NULL AND EXISTS (
+           SELECT FROM public.pagos_factura_lote l WHERE l.id=p.lote_id AND l.organization_id=e.organization_id
+             AND l.cuenta_bancaria_id=e.cuenta_id AND l.deleted_at IS NULL))))
 $_$;
 CREATE FUNCTION public._ag09_factura_cotejada(p_factura uuid) RETURNS boolean
     LANGUAGE sql STABLE
@@ -1392,17 +1432,19 @@ BEGIN
            AND c.organization_id=empresa AND c.linea=e.id AND c.solicitud=pedido
            AND c.movimiento=g.ids[1] AND c.autor=auth.uid() AND c.resumen->>'estado'='registrado')
        THEN CONTINUE; END IF;
+       soporte:=public._ag09_aviso(e,g.filas);
        IF cardinality(g.ids)>50 OR g.total IS DISTINCT FROM e.importe-previo.aplicado
          OR (SELECT count(DISTINCT j->>'movimiento') FROM jsonb_array_elements(g.filas) j)<>cardinality(g.ids)
          OR (SELECT count(DISTINCT j->>'cliente') FROM jsonb_array_elements(g.filas) j)<>1
-         OR EXISTS(SELECT FROM jsonb_array_elements(g.filas) j WHERE (j->>'coincideCobro')::boolean IS NOT TRUE
+         OR EXISTS(SELECT FROM jsonb_array_elements(g.filas) j WHERE
+            ((j->>'coincideCobro')::boolean IS NOT TRUE AND soporte->>'extractoRep' IS DISTINCT FROM 'true')
             OR nullif(j->>'versionLinea','') IS NULL OR nullif(j->>'versionSaldo','') IS NULL)
        THEN RAISE EXCEPTION '%',sin_aviso; END IF;
-       soporte:=public._ag09_aviso(e,g.filas);
        IF soporte->>'estadoAviso' IS DISTINCT FROM 'vigente'
           OR (NOT preparar AND EXISTS(SELECT FROM jsonb_array_elements(g.filas) j
             WHERE coalesce(j->>'avisoId',datos->>'avisoId') IS DISTINCT FROM soporte->>'avisoId'))
        THEN RAISE EXCEPTION '%',sin_aviso; END IF;
+       soporte:=soporte-'extractoRep';
        IF encabezado->>'requiereAviso'='false' THEN encabezado:=soporte;
        ELSE encabezado:='{"requiereAviso":true,"estadoAviso":"vigente"}'; END IF;
        SELECT jsonb_agg(j||soporte ORDER BY j->>'movimiento') INTO g.filas FROM jsonb_array_elements(g.filas) j;
@@ -21133,8 +21175,10 @@ BEGIN
    IF NOT public._ag09_soporte(e.id,movs) OR p_datos->>'modo' IS DISTINCT FROM 'remesa'
      OR (SELECT count(DISTINCT j->>'cliente') FROM jsonb_array_elements(detalle) j)<>1
      OR EXISTS (SELECT FROM jsonb_array_elements(detalle) j WHERE j->>'cliente' IS NULL
-       OR j->>'moneda' IS DISTINCT FROM e.moneda OR (j->>'fecha')::date IS DISTINCT FROM e.fecha
-       OR (j->>'dia')::date IS DISTINCT FROM e.fecha OR public.pago_rep_anulado(j->>'estadoRep') OR (j->>'monto')::numeric<=0)
+       OR j->>'moneda' IS DISTINCT FROM e.moneda OR (j->>'fecha')::date IS DISTINCT FROM (j->>'dia')::date
+       OR public.pago_rep_anulado(j->>'estadoRep') OR (j->>'monto')::numeric<=0)
+     OR (EXISTS (SELECT FROM jsonb_array_elements(detalle) j WHERE (j->>'dia')::date IS DISTINCT FROM e.fecha)
+         AND public._ag09_aviso(e,seleccion)->>'extractoRep' IS DISTINCT FROM 'true')
      OR EXISTS (SELECT FROM jsonb_to_recordset(detalle) a(movimiento uuid,monto numeric,abono numeric)
          GROUP BY a.movimiento HAVING sum(a.monto)<>max(a.abono))
      OR EXISTS (SELECT FROM jsonb_array_elements(p_datos->'partidas') j WHERE j->>'linea' IS DISTINCT FROM p_linea::text
@@ -21152,6 +21196,8 @@ BEGIN
  IF p_accion IS DISTINCT FROM 'guardar' OR v.version IS DISTINCT FROM (p_datos->>'version')::int
    OR public.banco_version_linea(e) IS DISTINCT FROM p_datos->>'versionLinea'
    OR coalesce(length(nota),0) NOT BETWEEN 8 AND 500 OR coalesce(length(p_datos->>'archivo'),0) NOT BETWEEN 1 AND 5592408
+ THEN RAISE EXCEPTION 'LC_BANCO_REVISAR'; END IF;
+ IF starts_with(nota,'[Extracto bancario + REP] ') AND public._ag09_extracto_rep(e,seleccion,detalle) IS NOT TRUE
  THEN RAISE EXCEPTION 'LC_BANCO_REVISAR'; END IF;
  original:=decode(p_datos->>'archivo','base64');
  IF octet_length(original) NOT BETWEEN 14 AND 4194304 OR substring(original FROM 1 FOR 5)<>convert_to('%PDF-','UTF8')
@@ -62039,6 +62085,7 @@ REVOKE ALL ON FUNCTION public._ag09_aviso(e public.banco_evidencias, seleccion j
 REVOKE ALL ON FUNCTION public._ag09_comparar_lote(empresa uuid, args jsonb, lote jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag09_desglose(p_cuenta uuid, p_org uuid, p_movimientos uuid[]) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag09_emisor(f public.facturas, organizacion uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public._ag09_extracto_rep(e public.banco_evidencias, seleccion jsonb, detalle jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag09_factura_cotejada(p_factura uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag09_historial_lote(p_linea uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag09_linea(empresa uuid, args jsonb) FROM PUBLIC;

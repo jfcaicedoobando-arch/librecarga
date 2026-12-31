@@ -2368,5 +2368,13 @@
       "0297_comprobacion_aplicacion_0296.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0298_extracto_rep_dos_dias.sql",
+    "sha256": "e0e8c5db40c7cf04022f478f2b94c9e14b22a840a17e95ddf0b0f680ade01fa8",
+    "replays": [
+      "0298_extracto_rep_dos_dias.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

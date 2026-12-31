@@ -11,6 +11,7 @@ GRANT EXECUTE ON FUNCTION public.ag09_fiscal(uuid,text,jsonb) TO authenticated;
 REVOKE ALL ON FUNCTION public._ag09_proteger_rep() FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON public.banco_expedientes_cobro FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION public._ag09_desglose(uuid,uuid,uuid[]) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public._ag09_extracto_rep(public.banco_evidencias,jsonb,jsonb) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION public._ag09_soporte(uuid,uuid[]) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION public.banco_expediente_cobro(uuid,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.banco_expediente_cobro(uuid,text,jsonb) TO authenticated;

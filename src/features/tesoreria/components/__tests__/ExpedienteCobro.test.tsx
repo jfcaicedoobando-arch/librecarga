@@ -153,11 +153,27 @@ it("pide cotejar de nuevo después de un rechazo y oculta el error privado", asy
   expect(screen.getByRole("button", { name: "Guardar expediente" })).toBeDisabled();
 });
 
-function PanelExtracto({ clave }: { clave: string }) {
+function PanelExtracto({ clave, soloExtracto }: { clave: string; soloExtracto?: boolean }) {
   const [nota, anotar] = useState("Extracto y dos REP");
   const panel = useExpedienteCobro("c", linea);
-  return <ExpedienteCobro panel={panel} linea={linea} partidas={partidas} motivo={nota} anotar={anotar} extracto={clave} />;
+  return <ExpedienteCobro panel={panel} linea={linea} partidas={partidas} motivo={nota} anotar={anotar} extracto={clave} soloExtracto={soloExtracto} />;
 }
+
+it("pide el extracto en fechas distintas, nunca sustituye los REP por un aviso", async () => {
+  rpc.mockResolvedValue({ data: vacio });
+  const client = new QueryClient();
+  const vista = (clave: string) => <MemoryRouter><QueryClientProvider client={client}>
+    <PanelExtracto clave={clave} soloExtracto />
+  </QueryClientProvider></MemoryRouter>;
+  const { rerender } = render(vista(""));
+  fireEvent.click(screen.getByText("Expediente del depósito"));
+  expect(await screen.findByText(/Para combinar fechas/)).toBeVisible();
+  expect(screen.queryByText("Guardar expediente")).toBeNull();
+  rerender(vista("clave de la remesa"));
+  expect(screen.getByLabelText(/Extracto bancario y desglose/)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Aviso y desglose/)).toBeNull();
+  expect(screen.getByRole("checkbox", { name: /dos días naturales/ })).not.toBeChecked();
+});
 
 it("requiere elegir el extracto y cotejar cada reparto antes de guardar un soporte identificado", async () => {
   const client = new QueryClient();

@@ -52,7 +52,7 @@ function Resumen({ linea, total, saldo, cantidad, moneda }: {
 interface Props extends ParametrosReparto {
   revisarCobro?: AbrirRevision;
   avisoId?: string;
-  expediente?: (partidas: { movimiento: string; importe: number }[], extracto?: string) => ReactNode;
+  expediente?: (partidas: { movimiento: string; importe: number }[], extracto?: string, soloExtracto?: boolean) => ReactNode;
   captura?: ReactNode;
   enviar: (tipo: AccionBanco, datos: object) => void;
   irANota: () => void;
@@ -92,7 +92,7 @@ export function DistribuirEvidencia(props: Props) {
 }
 
 function ConLibro(props: Props & { cuenta: string }) {
-  const libro = useCobrosDelDia(props.cuenta, props.linea.fecha, props.linea.importe < 0 ? "pago" : "cobro");
+  const libro = useCobrosDelDia(props.cuenta, props.linea.fecha, props.linea.importe < 0 ? "pago" : "remesa");
   return <Reparto {...props} libro={libro} />;
 }
 
@@ -124,7 +124,7 @@ function Reparto(props: Opciones) {
   // Los filtros sólo cambian la vista. El reparto y los bloqueos usan la lista completa.
   const { opciones, montos, sugerencia, opcionesGrupo, cambio, partidas, total, saldo, disponible,
     faltaSoporte, invalida, invalido, sinConfirmar, sugerir, manual, limpiar, confirmar, documentos,
-    requiereAviso, incompleto, mixto, extracto } = useRepartoCobros(props);
+    requiereAviso, soloExtracto, incompleto, mixto, extracto } = useRepartoCobros(props);
   const coincide = (m: (typeof opciones)[number]) => m.fecha === l.fecha && libre(m) === resto(l);
   const primeras = opciones.filter(coincide);
   const excluidos = datos.movimientos.filter(m => !elegible(m) && m.fecha === l.fecha && Math.sign(m.importe) === Math.sign(l.importe));
@@ -137,7 +137,7 @@ function Reparto(props: Opciones) {
       <Resumen linea={l} total={total} saldo={saldo} cantidad={partidas.length} moneda={datos.moneda} />
       <AvisoLote datos={datos} linea={l} />
       <Entradas props={props} excluidos={excluidos} ocupado={ocupado} />
-      {mixto ? <p role="alert">El aviso de remesa solo admite cobros. Separa los apuntes de otro tipo.</p> : expediente?.(partidas, extracto)}
+      {mixto ? <p role="alert">El aviso de remesa solo admite cobros. Separa los apuntes de otro tipo.</p> : expediente?.(partidas, extracto, soloExtracto)}
       {faltaSoporte && !mixto && <p role="status">Completa el expediente para vincular el grupo.</p>}
       <AyudaApunte cargo={l.importe < 0} fecha={l.fecha} captura={puedeCrear ? captura : null} />
       <LoteContraDeposito linea={l} documentos={documentos} opciones={opciones}

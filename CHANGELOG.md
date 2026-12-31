@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.179] - 2026-12-31
+
+- **Tesorería · conciliación con extracto y REP.** Una remesa puede incluir pagos de hasta dos días naturales antes o después del abono. Cada pago conserva su fecha y su REP original. El reparto exige cobros completos de un solo cliente en la misma cuenta y moneda, con una suma exacta al centavo.
+
 ## [13.824.178] - 2026-12-31
 
 - **Tesorería · conciliación de cobros.** Puedes documentar un depósito con el extracto bancario y los REP timbrados cuando los cobros completos del mismo cliente, día, cuenta y moneda suman exactamente el abono. En ese caso el aviso del cliente es opcional. El expediente identifica el soporte elegido y se vuelven a revisar los comprobantes al confirmar.

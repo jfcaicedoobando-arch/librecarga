@@ -36,8 +36,8 @@ export function useSoporteDeposito(cuenta: string, linea: Linea, motivo: string,
       soportePendiente: panel.pendiente,
       soporteConRep: esSoporteRep(panel.consulta.data?.historial[0]?.motivo ?? ""),
       avisoId: panel.consulta.data?.historial[0]?.id,
-      expediente: (partidas: PartidaCobro[], extracto?: string) =>
-        <ExpedienteCobro panel={panel} linea={linea} partidas={partidas} motivo={motivo} anotar={anotar} extracto={extracto} />,
+      expediente: (partidas: PartidaCobro[], extracto?: string, soloExtracto?: boolean) =>
+        <ExpedienteCobro panel={panel} linea={linea} partidas={partidas} motivo={motivo} anotar={anotar} extracto={extracto} soloExtracto={soloExtracto} />,
     } : {},
   };
 }

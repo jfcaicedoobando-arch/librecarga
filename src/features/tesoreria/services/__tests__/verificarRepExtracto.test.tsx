@@ -16,11 +16,11 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 function fila(i: number) {
   const id = "00000000-0000-4000-8000-" + String(i).padStart(12, "0");
-  return { id, uuid_rep: id, folio_rep: i, serie_rep: "P", estado_rep: "Timbrado",
+  return { id, fecha_pago: "2026-11-09", uuid_rep: id, folio_rep: i, serie_rep: "P", estado_rep: "Timbrado",
     rep_cancellation_status: "none", rep_cancelado_en: null };
 }
 const clave = (filas: ReturnType<typeof fila>[]) => JSON.stringify({
-  pagos: filas.map(p => ({ id: p.id, rep: "P" + p.folio_rep })),
+  pagos: filas.map(p => ({ id: p.id, rep: "P" + p.folio_rep, fecha: p.fecha_pago })),
 });
 const cobros = [fila(1), fila(2)];
 const extracto = clave(cobros);
@@ -49,7 +49,7 @@ it("limita la lectura a cobros activos de la empresa y no envía la clave local 
 
 it.each([
   { uuid_rep: null }, { uuid_rep: "inválido" }, { estado_rep: "Cancelado" }, { folio_rep: null },
-  { serie_rep: "X" }, { rep_cancelado_en: "2026-01-01" }, { rep_cancellation_status: "pending" },
+  { serie_rep: "X" }, { fecha_pago: "2026-11-11" }, { rep_cancelado_en: "2026-01-01" }, { rep_cancellation_status: "pending" },
   { rep_cancellation_status: "verifying" }, { rep_cancellation_status: "accepted" },
 ])("impide guardar o vincular si cambió el timbre %j", async cambio => {
   datos.mockResolvedValue({ data: [cobros[0], { ...cobros[1], ...cambio }] });
