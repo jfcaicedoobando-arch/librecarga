@@ -85,8 +85,8 @@ const SelectContent = ({ ref, className, children, position = "popper", onEscape
           "p-1 max-h-[min(20rem,var(--radix-select-content-available-height,20rem))] overflow-y-auto overscroll-contain",
           position === "popper" &&
             // El trigger puede ser más ancho que el popup (máx. 32rem).
-            // Evitamos h-[var(--radix-select-trigger-height)] y los botones
-            // dinámicos de scroll que desplazaban los ítems bajo el cursor.
+            // No fijamos la altura al botón ni usamos controles de scroll
+            // dinámicos porque desplazaban los ítems bajo el cursor.
             "min-w-[min(var(--radix-select-trigger-width),90vw,32rem)] max-w-full",
         )}
       >

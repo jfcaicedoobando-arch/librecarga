@@ -22,13 +22,7 @@ import { useState } from "react";
 import { ConfirmarFechaEntrega } from "./tracking/ConfirmarFechaEntrega";
 import { AvisoVerificacionDocumental } from "./tabDocumentos/AvisoVerificacionDocumental";
 
-/**
- * v13.309.50 · PR-S2-B: el header ahora consume internamente
- * `useEmbarqueEstadoActions` (patrón `useEmbarqueDetalleTabsData`), lo que
- * reduce la superficie del componente de 33 → 10 props. La ruta sólo pasa
- * el embarque, el estado visual, los callbacks de navegación por tab y los
- * disparadores de diálogos globales (eliminar/duplicar/compartir tracking).
- */
+/** El encabezado gestiona las acciones de estado y delega la navegación y los diálogos globales. */
 interface Props {
   embarque: EmbarqueRow;
   embarqueId: string;
@@ -70,6 +64,7 @@ export function EmbarqueDetalleHeader({
     cierreEsSiguiente, rolPuedeCerrar, cierrePuedeAvanzar, cierreMotivoBloqueo,
   } = useEmbarqueEstadoActions(embarque, embarqueId);
 
+  const expediente = labelExpediente(embarque.expediente, embarque.id, embarque.estado);
   const bloqueadoPorDocs = docsBloqueantes && docsFaltantes.length > 0;
   const onIrADocumentos = () => { setBlockDocsOpen(false); onNavigateTab("documentos"); };
   const onIrATracking = () => { setBlockFechaLlegadaOpen(false); onNavigateTab("tracking"); };
@@ -80,7 +75,7 @@ export function EmbarqueDetalleHeader({
       <DetailHeader
         backTo={volver}
         backLabel="Volver a Embarques"
-        title={labelExpediente(embarque.expediente, embarque.id, embarque.estado)}
+        title={expediente}
         badge={
           <>
             <EmbarqueStatusChip
@@ -129,7 +124,7 @@ export function EmbarqueDetalleHeader({
         trailing={
           <EmbarqueDetalleHeaderActions
             contexto={{
-              expediente: labelExpediente(embarque.expediente, embarque.id, embarque.estado),
+              expediente,
               estadoVisual, siguienteEstado, canEdit, embarqueId, etd: embarque.etd,
             }}
             estado={{

@@ -95,7 +95,6 @@ export const DEFAULT_EMBARQUE_VALUES: EmbarqueFormValues = {
   seguro: false, valorSeguroUsd: "", notas: "",
 };
 
-
 // Sub-mappers por sección — extraen los `?? ""` fuera del mapper principal
 // para mantener la complejidad ciclomática <15.
 
@@ -120,19 +119,16 @@ function mapDatosGenerales(e: EmbarqueRow) {
 }
 
 function mapMaritimo(e: EmbarqueRow) {
-  // SAFE-CAST: naviera_id/agente_id son columnas nuevas (v13.303.35) que aún
-  // pueden no aparecer en los tipos generados.
-  const row = e as unknown as Record<string, unknown>;
   return {
     puertoOrigen: str(e.puerto_origen),
     puertoDestino: str(e.puerto_destino),
-    puertoOrigenId: (row.puerto_origen_id as string | null) ?? null,
-    puertoDestinoId: (row.puerto_destino_id as string | null) ?? null,
+    puertoOrigenId: e.puerto_origen_id ?? null,
+    puertoDestinoId: e.puerto_destino_id ?? null,
 
     naviera: str(e.naviera),
-    navieraId: (row.naviera_id as string | null) ?? null,
+    navieraId: e.naviera_id ?? null,
     agente: str(e.agente),
-    agenteId: (row.agente_id as string | null) ?? null,
+    agenteId: e.agente_id ?? null,
     tipoServicio: str(e.tipo_servicio),
     contenedor: str(e.contenedor),
     tipoContenedor: str(e.tipo_contenedor),
@@ -173,19 +169,14 @@ function mapFechasFinancieras(e: EmbarqueRow) {
 }
 
 function mapHerencia(e: EmbarqueRow) {
-  // Pack B+ (v13.33.0). Columnas nuevas en `embarques`; pueden faltar en filas
-  // antiguas hasta que se regeneren los tipos — accedemos como `unknown`.
-  // SAFE-CAST: doble cast intencional para leer columnas opcionales de Pack B
-  // que aún no aparecen en los tipos generados por Supabase.
-  const row = e as unknown as Record<string, unknown>;
   return {
-    tarifaId: (row.tarifa_id as string | null) ?? "",
-    cartaGarantia: Boolean(row.carta_garantia),
-    diasLibresDestino: String(row.dias_libres_destino ?? 0),
-    diasAlmacenaje: String(row.dias_almacenaje ?? 0),
-    seguro: Boolean(row.seguro),
-    valorSeguroUsd: row.valor_seguro_usd != null ? String(row.valor_seguro_usd) : "",
-    notas: (row.notas as string | null) ?? "",
+    tarifaId: e.tarifa_id ?? "",
+    cartaGarantia: Boolean(e.carta_garantia),
+    diasLibresDestino: String(e.dias_libres_destino ?? 0),
+    diasAlmacenaje: String(e.dias_almacenaje ?? 0),
+    seguro: Boolean(e.seguro),
+    valorSeguroUsd: e.valor_seguro_usd != null ? String(e.valor_seguro_usd) : "",
+    notas: e.notas ?? "",
   };
 }
 
@@ -203,4 +194,3 @@ export function mapEmbarqueRowToFormValues(embarque: EmbarqueRow): EmbarqueFormV
     contenedores: [],
   };
 }
-
