@@ -13947,17 +13947,6 @@ export type Database = {
         }
         Returns: string
       }
-      _ag09_extracto_rep: {
-        Args: {
-          detalle: Json
-          e: Omit<
-            Database["public"]["Tables"]["banco_evidencias"]["Row"],
-            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
-          >
-          seleccion: Json
-        }
-        Returns: boolean
-      }
       _ag09_factura_cotejada: { Args: { p_factura: string }; Returns: boolean }
       _ag09_historial_lote: { Args: { p_linea: string }; Returns: Json }
       _ag09_linea: {
