@@ -2094,6 +2094,13 @@
       "when": 1798758900000,
       "tag": "0298_extracto_rep_dos_dias",
       "breakpoints": true
+    },
+    {
+      "idx": 299,
+      "version": "7",
+      "when": 1798759669336,
+      "tag": "0299_comprobacion_aplicacion_0298",
+      "breakpoints": true
     }
   ]
 }

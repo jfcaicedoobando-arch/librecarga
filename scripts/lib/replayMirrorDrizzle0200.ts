@@ -99,4 +99,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0296_mcp_anticipo_proveedor.sql", "ce31a44d8de9ea601f735c378c6d374894e5a52a4941c37e2f7b0af73f31f4ba"],
   ["0297_comprobacion_aplicacion_0296.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0298_extracto_rep_dos_dias.sql", "e0e8c5db40c7cf04022f478f2b94c9e14b22a840a17e95ddf0b0f680ade01fa8"],
+  ["0299_comprobacion_aplicacion_0298.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
 ];
