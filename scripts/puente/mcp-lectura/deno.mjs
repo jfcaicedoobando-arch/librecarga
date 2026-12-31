@@ -38,6 +38,17 @@ globalThis.fetch = async (input, init) => {
     console.error("QA_RED rpc");
     return original(request,{redirect:"error"});
   }
+  // tools/list comprueba los permisos de la conexión. La preparación y las
+  // decisiones nunca se habilitan en el laboratorio de lectura.
+  if (db === "http://127.0.0.1:58431" && target.origin === db && entry.endsWith("/mcp-librecarga.mjs") &&
+      request.method === "POST" && target.pathname === "/rest/v1/rpc/mcp_operacion_embarque" && !target.search) {
+    const args = await request.clone().json();
+    if (args.p_accion === "contexto" && JSON.stringify(args.p_datos) === "{}" &&
+        Object.keys(args).sort().join(",") === "p_accion,p_datos,p_huella,p_perfil") {
+      console.error("QA_RED rpc");
+      return original(request, { redirect: "error" });
+    }
+  }
   if (target.origin === db && /^\/rest\/v1\/rpc\/(?:mcp_servicio|mcp_rep_contexto|mcp_oauth_servicio|erp27_mcp_call|erp27_mcp_oauth_call)$/.test(target.pathname)) {
     if (target.pathname.endsWith("/mcp_rep_contexto")) {
       const consulta = await request.clone().json();
