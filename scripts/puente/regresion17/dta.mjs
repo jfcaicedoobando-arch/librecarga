@@ -1,6 +1,6 @@
 // LOG-01. Los importes por cuenta del cliente afectan la cartera, no el ingreso.
 import assert from "node:assert/strict";
-import { getSource } from "../../../supabase/functions/librepaq-sync/sources.ts";
+import { getSource } from "../rep-source.mjs";
 import { buildLibreCargaProposal as build } from "../../../../LibrePaq/src/lib/librecarga/propuesta.ts";
 import { parseFiscalSource } from "../../../../LibrePaq/src/lib/librecarga/servicio.ts";
 import {

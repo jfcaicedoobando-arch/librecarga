@@ -18,6 +18,17 @@ describe("single CI workflow",()=> {
     expect(ci).toContain("node scripts/puente/local-replay-direct.mjs --run --lc");
     expect(ci).not.toContain("LIBREPAQ_CI_READ_TOKEN");
   });
+  it("loads the real REP reader under Bun and rejects a mismatched Deno package version", () => {
+    const result = spawnSync("bun", ["-e", `
+      import assert from "node:assert/strict";
+      import { getSource } from "./scripts/puente/rep-source.mjs";
+      assert.equal(typeof getSource, "function");
+      const spec = "npm:decimal.js@" + require("decimal.js/package.json").version;
+      assert.equal((await import(spec)).Decimal, require("decimal.js").Decimal);
+      await assert.rejects(import("npm:decimal.js@0.0.0"), { code: "ERR_ASSERTION" });
+    `], { encoding: "utf8" });
+    expect(result.status, result.stderr).toBe(0);
+  });
   it("isolates nightly and manual two-repository runs and only publishes the CI summary", () => {
     const lab = readFileSync(".github/workflows/puente-contable.yml", "utf8");
     const triggers = lab.split(/^on:\r?\n/m)[1]?.split(/^\S/m)[0];
