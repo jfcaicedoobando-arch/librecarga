@@ -31,9 +31,8 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: true
-      max-parallel: 1
       matrix:
-        perfil: ${{ fromJSON(inputs.validar_lecturas && '["puente","rep","fiscal","lecturas"]' || '["puente"]') }}
+        perfil: ${{ fromJSON(inputs.validar_lecturas && '["puente","rep","fiscal","lecturas-a","lecturas-b"]' || '["puente"]') }}
     env:
       PERFIL: ${{ matrix.perfil }}
       PUENTE_CASES: ${{ github.workspace }}/casos-puente.txt
@@ -53,7 +52,9 @@ jobs:
         with:
           persist-credentials: false
           path: control
-          sparse-checkout: scripts/ci
+          sparse-checkout: |
+            scripts/ci
+            scripts/puente
       - name: Verificar las imágenes antes del laboratorio
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/reader-auth
@@ -68,7 +69,7 @@ jobs:
         with:
           ref: ${{ env.LC_SHA }}
           path: LibreCarga
-          fetch-depth: 0
+          fetch-depth: ${{ matrix.perfil == 'puente' && '0' || '1' }}
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -80,7 +81,7 @@ jobs:
           repository: hlopezb83/LibrePaq
           ref: ${{ env.LP_SHA }}
           path: LibrePaq
-          fetch-depth: 0
+          fetch-depth: ${{ matrix.perfil == 'puente' && '0' || '1' }}
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -154,9 +155,13 @@ jobs:
           set -euo pipefail
           sudo unshare --net -- bash -ec '
             ip link set dev lo up
+            if [[ "$4" == lecturas-* ]]; then
+              args=(../control/scripts/puente/mcp-lectura/repetir.mjs "${4#lecturas-}" "$5" "$6")
+            else
+              args=(scripts/puente/mcp-lectura/laboratorio.mjs --perfil "$4" --id "ci-$4" --etapa 04 --lc "$5" --lp "$6")
+            fi
             exec runuser -u "$1" -- env -i PATH="$2" HOME="$3" CI=true DENO_NO_UPDATE_CHECK=1 TZ=UTC \
-              node scripts/puente/mcp-lectura/laboratorio.mjs --perfil "$4" --id "ci-$4" \
-              --etapa 04 --lc "$5" --lp "$6"
+              node "${args[@]}"
           ' bash "$(id -un)" "$PATH" "$HOME" "$PERFIL" "$LC_SHA" "$LP_SHA"
       - name: Conservar únicamente las actas
         if: always() && matrix.perfil != 'puente'
@@ -168,3 +173,42 @@ jobs:
           path: |
             LibreCarga/test-results/puente-browser/evidencia/*/resumen.json
             LibreCarga/test-results/puente-browser/lecturas/*/resultado.json
+
+  comparar:
+    name: Comparar las dos instalaciones de lectura
+    needs: laboratorio
+    if: github.ref == 'refs/heads/main' && inputs.validar_lecturas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.node-version
+            /scripts/puente/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: acta-mcp-lecturas-?-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/puente-browser
+          merge-multiple: true
+      - name: Validar las actas y resolver R10
+        env:
+          LC_SHA: ${{ inputs.librecarga_sha || github.sha }}
+          LP_SHA: ${{ inputs.librepaq_sha }}
+        run: node scripts/puente/mcp-lectura/repetir.mjs comparar "$LC_SHA" "$LP_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: acta-mcp-lecturas-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            test-results/puente-browser/evidencia/*/resumen.json
+            test-results/puente-browser/lecturas/*/resultado.json
