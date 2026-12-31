@@ -284,6 +284,39 @@ CREATE TABLE public.mcp_accesos (
     modo text DEFAULT 'clave'::text NOT NULL,
     rep_fiscal boolean DEFAULT false NOT NULL
 );
+CREATE TABLE public.mcp_solicitudes (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    acceso uuid NOT NULL,
+    org uuid NOT NULL,
+    persona uuid NOT NULL,
+    cuenta uuid NOT NULL,
+    clave uuid NOT NULL,
+    datos jsonb NOT NULL,
+    resumen jsonb NOT NULL,
+    version text NOT NULL,
+    creada timestamp with time zone DEFAULT now() NOT NULL,
+    vence timestamp with time zone NOT NULL,
+    acuse jsonb
+);
+CREATE TABLE public.banco_evidencias (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid NOT NULL,
+    cuenta_id uuid NOT NULL,
+    moneda text NOT NULL,
+    fecha date NOT NULL,
+    referencia text NOT NULL,
+    concepto text NOT NULL,
+    importe numeric(19,2) NOT NULL,
+    saldo numeric(19,2),
+    archivo text NOT NULL,
+    huella text NOT NULL,
+    ocurrencia integer NOT NULL,
+    autor uuid NOT NULL,
+    creado timestamp with time zone DEFAULT now() NOT NULL,
+    origen text NOT NULL,
+    CONSTRAINT banco_evidencias_importe_check CHECK ((importe <> (0)::numeric)),
+    CONSTRAINT banco_evidencias_ocurrencia_check CHECK ((ocurrencia > 0))
+);
 CREATE FUNCTION public.current_user_org_id() RETURNS uuid
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
@@ -297,6 +330,54 @@ CREATE FUNCTION public.current_user_org_id() RETURNS uuid
     ELSE public.default_user_org_id()
   END;
 $$;
+CREATE TABLE public.proveedor_facturas (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
+    proveedor_id uuid NOT NULL,
+    proveedor_nombre text DEFAULT ''::text NOT NULL,
+    embarque_id uuid,
+    folio_proveedor text NOT NULL,
+    uuid_fiscal text,
+    rfc_proveedor text,
+    fecha_emision date DEFAULT CURRENT_DATE NOT NULL,
+    fecha_vencimiento date,
+    dias_credito integer DEFAULT 0 NOT NULL,
+    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
+    tipo_cambio_usd numeric DEFAULT 0 NOT NULL,
+    subtotal numeric DEFAULT 0 NOT NULL,
+    iva numeric DEFAULT 0 NOT NULL,
+    retenciones numeric DEFAULT 0 NOT NULL,
+    total numeric DEFAULT 0 NOT NULL,
+    estado public.estado_proveedor_factura DEFAULT 'Borrador'::public.estado_proveedor_factura NOT NULL,
+    archivo_pdf_url text,
+    archivo_xml_url text,
+    notas text DEFAULT ''::text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    categoria_presupuesto_id uuid NOT NULL,
+    estado_captura text DEFAULT 'capturada'::text NOT NULL,
+    estado_aprobacion public.estado_aprobacion_factura_proveedor DEFAULT 'pendiente'::public.estado_aprobacion_factura_proveedor NOT NULL,
+    aprobada_por uuid,
+    aprobada_at timestamp with time zone,
+    motivo_rechazo text,
+    folio_interno text NOT NULL,
+    uuid_verificado boolean,
+    uuid_verificado_fecha timestamp with time zone,
+    uuid_estatus_sat text,
+    fecha_programada_pago date,
+    fecha_cancelacion timestamp with time zone,
+    motivo_cancelacion text,
+    cancelada_por uuid,
+    ieps numeric DEFAULT 0 NOT NULL,
+    origen_carga text DEFAULT 'manual'::text NOT NULL,
+    justificacion_sin_vinculo text,
+    aprobacion_heredada boolean DEFAULT false NOT NULL,
+    CONSTRAINT proveedor_facturas_estado_captura_check CHECK ((estado_captura = ANY (ARRAY['pendiente_xml'::text, 'capturada'::text, 'conciliada'::text, 'pagada'::text]))),
+    CONSTRAINT proveedor_facturas_origen_carga_check CHECK ((origen_carga = ANY (ARRAY['manual'::text, 'cfdi'::text, 'pdf_ia'::text])))
+);
 CREATE TABLE public.embarques (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     expediente text,
@@ -436,7 +517,8 @@ BEGIN
    IF doc IS NULL THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
    RETURN doc||jsonb_build_object(
     'pagos',coalesce((SELECT jsonb_agg(to_jsonb(p)) FROM (
-      SELECT x.id,x.fecha_pago fecha,x.monto importe,x.moneda,x.es_ajuste ajuste,x.cuenta_bancaria_id cuenta,
+      SELECT x.id,x.fecha_pago fecha,x.monto importe,x.moneda,x.es_ajuste ajuste,
+        x.es_anticipo_aplicado "anticipoAplicado",x.cuenta_bancaria_id cuenta,
         x.lote_id lote,m.id movimiento
       FROM public.pagos_proveedor x LEFT JOIN public.bbva_movimientos m ON m.organization_id=empresa
        AND m.deleted_at IS NULL AND (m.pago_proveedor_id=x.id OR m.pago_proveedor_lote_id=x.lote_id)
@@ -465,8 +547,11 @@ BEGIN
    IF NOT FOUND THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
    RETURN jsonb_build_object('embarque',e.id,'expediente',e.expediente,'estado',e.estado,'house',e.bl_house,'master',e.bl_master,'contenedor',e.contenedor,
     'pagina',pagina,'limite',50,
+    'fechasFclAplican',mcp_privado.es_fcl(e),
     'contenedores',coalesce((SELECT jsonb_agg(to_jsonb(t)) FROM (
-      SELECT c.numero_contenedor numero,c.bl_house house FROM public.embarque_contenedores c
+      SELECT c.id,c.numero_contenedor numero,c.bl_house house,
+        c.fecha_descarga "fechaDescarga",c.fecha_devolucion "fechaDevolucion"
+      FROM public.embarque_contenedores c
       WHERE c.organization_id=empresa AND c.embarque_id=e.id AND c.deleted_at IS NULL ORDER BY c.orden,c.id LIMIT 50 OFFSET pagina*50)t),'[]'),
     'entrantes',coalesce((SELECT jsonb_agg(to_jsonb(t)) FROM (
       SELECT a.id,a.proveedor_id proveedor,a.estado,a.folio_detectado folio,a.monto_declarado importe,
@@ -933,25 +1018,6 @@ CREATE FUNCTION public._ag09_apunte(m public.bbva_movimientos, aplicado numeric)
      ELSE false END)
  FROM clasificacion
 $$;
-CREATE TABLE public.banco_evidencias (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    organization_id uuid NOT NULL,
-    cuenta_id uuid NOT NULL,
-    moneda text NOT NULL,
-    fecha date NOT NULL,
-    referencia text NOT NULL,
-    concepto text NOT NULL,
-    importe numeric(19,2) NOT NULL,
-    saldo numeric(19,2),
-    archivo text NOT NULL,
-    huella text NOT NULL,
-    ocurrencia integer NOT NULL,
-    autor uuid NOT NULL,
-    creado timestamp with time zone DEFAULT now() NOT NULL,
-    origen text NOT NULL,
-    CONSTRAINT banco_evidencias_importe_check CHECK ((importe <> (0)::numeric)),
-    CONSTRAINT banco_evidencias_ocurrencia_check CHECK ((ocurrencia > 0))
-);
 CREATE FUNCTION public._ag09_aviso(e public.banco_evidencias, seleccion jsonb) RETURNS jsonb
     LANGUAGE plpgsql STABLE
     SET search_path TO ''
@@ -1493,20 +1559,6 @@ BEGIN
    'movimiento',m.id,'costo',c.id,'importeCosto',c.monto,'version',public.banco_version_saldo(m,0));
 EXCEPTION WHEN no_data_found OR too_many_rows THEN RETURN NULL;
 END $$;
-CREATE TABLE public.mcp_solicitudes (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    acceso uuid NOT NULL,
-    org uuid NOT NULL,
-    persona uuid NOT NULL,
-    cuenta uuid NOT NULL,
-    clave uuid NOT NULL,
-    datos jsonb NOT NULL,
-    resumen jsonb NOT NULL,
-    version text NOT NULL,
-    creada timestamp with time zone DEFAULT now() NOT NULL,
-    vence timestamp with time zone NOT NULL,
-    acuse jsonb
-);
 CREATE FUNCTION public._ag18_ejecutar(p_s public.mcp_solicitudes) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
@@ -4431,138 +4483,11 @@ END;
 $$;
 CREATE FUNCTION public._cerrar_embarque_confirmado(p_embarque_id uuid, p_forzar boolean) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO ''
     AS $$
-DECLARE
-  v_emb embarques%ROWTYPE;
-  v_uid uuid := auth.uid();
-  v_validacion jsonb;
-  v_snapshot jsonb;
-  v_pnl jsonb;
-  v_is_admin boolean;
-  v_forzado boolean := false;
-  v_automatico boolean := COALESCE(current_setting('app.cierre_automatico', true), 'off') = 'on';
-  v_pago_recalc uuid;
-  v_recalculadas int := 0;
 BEGIN
-  IF v_uid IS NULL AND NOT v_automatico THEN
-    RAISE EXCEPTION 'No autenticado';
-  END IF;
-  SELECT * INTO v_emb FROM embarques WHERE id = p_embarque_id FOR UPDATE;
-  IF NOT FOUND OR v_emb.deleted_at IS NOT NULL THEN
-    RAISE EXCEPTION 'Embarque no encontrado';
-  END IF;
-  v_is_admin :=
-    NOT v_automatico AND
-    public.has_any_role_in_org_exact(v_uid, ARRAY['admin','admin_org']::app_role[], v_emb.organization_id);
-  IF NOT v_automatico AND (
-    NOT public.rls_tenant_scope_ok(v_emb.organization_id)
-    OR v_emb.organization_id IS DISTINCT FROM public.org_scope()
-    OR NOT (
-      v_is_admin OR
-      public.has_any_role_in_org_exact(v_uid, ARRAY['gerente_operaciones','coordinador_logistico']::app_role[], v_emb.organization_id)
-    )
-  ) THEN
-    RAISE EXCEPTION 'No autorizado para cerrar embarques. Esta acción es responsabilidad del coordinador logístico.';
-  END IF;
-  IF p_forzar AND NOT v_is_admin THEN
-    RAISE EXCEPTION 'Solo administración puede autorizar un cierre forzado' USING ERRCODE = '42501';
-  END IF;
-  IF v_emb.estado::text = 'Cerrado' THEN
-    RAISE EXCEPTION 'El embarque ya está cerrado';
-  END IF;
-  IF v_emb.estado::text NOT IN ('Entregado','EIR','Por liquidar') THEN
-    RAISE EXCEPTION 'Solo se pueden cerrar embarques en estado Entregado, EIR o Por liquidar (actual: %)', v_emb.estado::text;
-  END IF;
-  v_validacion := validar_cierre_embarque(p_embarque_id);
-  IF NOT COALESCE((v_validacion->>'puede_cerrar')::boolean, false) THEN
-    IF v_automatico THEN
-      RAISE EXCEPTION 'LC_CIERRE_AUTOMATICO_NO_APLICA';
-    ELSIF v_is_admin AND p_forzar THEN
-      v_forzado := true;
-    ELSE
-      RAISE EXCEPTION 'Validaciones de cierre no satisfechas: %', v_validacion::text;
-    END IF;
-  END IF;
-  BEGIN
-    v_pnl := pnl_financiero_embarque(p_embarque_id);
-  EXCEPTION WHEN OTHERS THEN
-    v_pnl := '{}'::jsonb;
-  END;
-  v_snapshot := jsonb_build_object(
-    'cerrado_at', now(),
-    'cerrado_por', v_uid,
-    'forzado_admin', v_forzado,
-    'automatico', v_automatico,
-    'pnl', v_pnl,
-    'validaciones', v_validacion,
-    'totales', public._totales_cierre_embarque(p_embarque_id, v_emb.organization_id)
-  );
-  PERFORM set_config('app.bypass_cierre','on', true);
-  UPDATE embarques
-     SET estado = 'Cerrado'::estado_embarque,
-         cerrado_at = now(),
-         cerrado_por = v_uid,
-         cerrado_snapshot = v_snapshot,
-         reabierto_at = NULL,
-         reabierto_por = NULL,
-         reabierto_motivo = NULL,
-         updated_at = now()
-   WHERE id = p_embarque_id;
-  FOR v_pago_recalc IN
-    SELECT pf.id
-      FROM pagos_factura pf
-      JOIN facturas f ON f.id = pf.factura_id
-      JOIN comisiones_devengadas cd ON cd.pago_factura_id = pf.id
-     WHERE f.embarque_id = p_embarque_id
-       AND pf.deleted_at IS NULL
-       AND cd.estado = 'Devengada'
-       AND cd.nota IS NOT NULL
-     ORDER BY pf.id
-  LOOP
-    BEGIN
-      PERFORM public.calcular_comision_pago(v_pago_recalc);
-      v_recalculadas := v_recalculadas + 1;
-    EXCEPTION WHEN OTHERS THEN
-      RAISE WARNING 'BL-09: recálculo de comisión del pago % falló: % %', v_pago_recalc, SQLSTATE, SQLERRM;
-    END;
-  END LOOP;
-  UPDATE comisiones_devengadas
-     SET definitiva = true,
-         pnl_base = COALESCE((v_pnl->>'utilidad_mxn')::numeric, (v_pnl->>'utilidad')::numeric, 0),
-         calculo_snapshot = v_pnl,
-         updated_at = now()
-   WHERE embarque_id = p_embarque_id;
-  PERFORM set_config('app.bypass_cierre','off', true);
-  INSERT INTO cierre_embarque_log(embarque_id, organization_id, accion, usuario_id, motivo, snapshot)
-  VALUES (
-    p_embarque_id,
-    v_emb.organization_id,
-    CASE WHEN v_forzado THEN 'cerrar_forzado'
-         WHEN v_automatico THEN 'cerrar_automatico'
-         ELSE 'cerrar' END,
-    v_uid,
-    CASE WHEN v_forzado THEN 'Cierre forzado por administrador con checklist incompleto'
-         WHEN v_automatico THEN 'Cierre automático: se liquidó el último saldo por cobrar y por pagar'
-         ELSE NULL END,
-    v_snapshot
-  );
-  PERFORM public.registrar_bitacora(
-    'embarques',
-    CASE WHEN v_forzado THEN 'cerrar_embarque_forzado'
-         WHEN v_automatico THEN 'cerrar_embarque_automatico'
-         ELSE 'cerrar_embarque' END,
-    p_embarque_id,
-    COALESCE(v_emb.expediente, ''),
-    v_snapshot,
-    v_emb.organization_id,
-    v_uid
-  );
-  RETURN jsonb_build_object('ok', true, 'forzado_admin', v_forzado, 'automatico', v_automatico,
-                            'comisiones_recalculadas', v_recalculadas,
-                            'snapshot', v_snapshot);
-END;
-$$;
+ RETURN mcp_privado.cerrar(p_embarque_id,p_forzar,auth.uid(),NULL);
+END $$;
 CREATE FUNCTION public._cerrar_entrantes_por_uuid() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -8701,7 +8626,8 @@ BEGIN
  IF EXISTS (
    SELECT FROM public.mcp_solicitudes s JOIN public.mcp_accesos a ON a.id=s.acceso AND a.org=s.org
     WHERE s.org=p_org AND s.acuse IS NULL AND least(s.vence,a.vence)>clock_timestamp() AND a.revocado IS NULL
-      AND (es_fx OR s.datos->>'accion'='traspaso_historico')
+      AND (es_fx OR p_datos->>'accion'='anticipo_proveedor'
+     OR s.datos->>'accion' IN ('traspaso_historico','anticipo_proveedor'))
       AND ((s.datos->>'accion'='traspaso_historico' AND (s.datos->>'contraparte')::uuid=ANY(ids))
         OR EXISTS (SELECT FROM jsonb_array_elements(coalesce(s.datos->'partidas',jsonb_build_array(s.datos))) prev
                     WHERE (prev->>'linea')::uuid=ANY(ids)))
@@ -12710,6 +12636,9 @@ CREATE FUNCTION public._mcp_resumen(p_org uuid, p_datos jsonb) RETURNS jsonb
     AS $_$
 DECLARE r jsonb;
 BEGIN
+ IF p_datos->>'accion'='anticipo_proveedor' THEN
+   RETURN mcp_privado.anticipo_resumen(p_org,p_datos);
+ END IF;
  IF p_datos->>'accion'='consolidacion_embarques' THEN
    RETURN public._ag18_revisar(p_org,'consolidacion_embarques',p_datos);
  END IF;
@@ -17019,12 +16948,12 @@ BEGIN
    NOT public.conciliacion_habilitada(empresa) OR p_accion IS NULL OR p_accion NOT IN ('detalle','aprobar','rechazar')
    THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
  SELECT * INTO s FROM public.mcp_solicitudes a WHERE a.id=p_id AND a.persona=actor AND a.org=empresa FOR UPDATE;
- IF NOT FOUND OR s.datos->>'accion' NOT IN ('reasignar','pago_historico','factura_proveedor') THEN
+ IF NOT FOUND OR s.datos->>'accion' NOT IN ('reasignar','pago_historico','factura_proveedor','anticipo_proveedor') THEN
    RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
  SELECT * INTO k FROM public.mcp_accesos a WHERE a.id=s.acceso AND a.org=empresa AND a.persona=actor
   AND a.revocado IS NULL AND a.preparar FOR SHARE;
  IF NOT FOUND OR k.perfil IS DISTINCT FROM public._mcp_perfil(empresa,actor)
-    OR NOT public.has_any_role_in_org_exact(actor,CASE WHEN s.datos->>'accion'='pago_historico'
+    OR NOT public.has_any_role_in_org_exact(actor,CASE WHEN s.datos->>'accion' IN ('pago_historico','anticipo_proveedor')
       THEN ARRAY['contador','admin','admin_org','tesorero']::public.app_role[]
       ELSE ARRAY['contador','admin','admin_org']::public.app_role[] END,empresa)
     THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
@@ -17072,7 +17001,9 @@ BEGIN
    ELSE
      actual:=public._mcp_resumen(empresa,dato);
      IF actual IS DISTINCT FROM s.resumen THEN RAISE EXCEPTION 'MCP_REVISAR'; END IF;
-     IF tipo='reasignar' THEN
+     IF tipo='anticipo_proveedor' THEN
+       salida:=mcp_privado.anticipo_aplicar(s);
+     ELSIF tipo='reasignar' THEN
        salida:=public.ag06_reasignar((dato->>'factura')::uuid,(dato->>'destino')::uuid,
           (dato->>'costo')::uuid,actual->>'version',dato->>'motivo',s.id);
      ELSE
@@ -18094,160 +18025,13 @@ BEGIN
   RETURN jsonb_build_object('proforma_id', p_proforma_id, 'aprobada_at', v_proforma.ajuste_consolidacion_aprobado_at);
 END;
 $$;
-CREATE TABLE public.proveedor_facturas (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
-    proveedor_id uuid NOT NULL,
-    proveedor_nombre text DEFAULT ''::text NOT NULL,
-    embarque_id uuid,
-    folio_proveedor text NOT NULL,
-    uuid_fiscal text,
-    rfc_proveedor text,
-    fecha_emision date DEFAULT CURRENT_DATE NOT NULL,
-    fecha_vencimiento date,
-    dias_credito integer DEFAULT 0 NOT NULL,
-    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
-    tipo_cambio_usd numeric DEFAULT 0 NOT NULL,
-    subtotal numeric DEFAULT 0 NOT NULL,
-    iva numeric DEFAULT 0 NOT NULL,
-    retenciones numeric DEFAULT 0 NOT NULL,
-    total numeric DEFAULT 0 NOT NULL,
-    estado public.estado_proveedor_factura DEFAULT 'Borrador'::public.estado_proveedor_factura NOT NULL,
-    archivo_pdf_url text,
-    archivo_xml_url text,
-    notas text DEFAULT ''::text NOT NULL,
-    created_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    deleted_at timestamp with time zone,
-    deleted_by uuid,
-    categoria_presupuesto_id uuid NOT NULL,
-    estado_captura text DEFAULT 'capturada'::text NOT NULL,
-    estado_aprobacion public.estado_aprobacion_factura_proveedor DEFAULT 'pendiente'::public.estado_aprobacion_factura_proveedor NOT NULL,
-    aprobada_por uuid,
-    aprobada_at timestamp with time zone,
-    motivo_rechazo text,
-    folio_interno text NOT NULL,
-    uuid_verificado boolean,
-    uuid_verificado_fecha timestamp with time zone,
-    uuid_estatus_sat text,
-    fecha_programada_pago date,
-    fecha_cancelacion timestamp with time zone,
-    motivo_cancelacion text,
-    cancelada_por uuid,
-    ieps numeric DEFAULT 0 NOT NULL,
-    origen_carga text DEFAULT 'manual'::text NOT NULL,
-    justificacion_sin_vinculo text,
-    aprobacion_heredada boolean DEFAULT false NOT NULL,
-    CONSTRAINT proveedor_facturas_estado_captura_check CHECK ((estado_captura = ANY (ARRAY['pendiente_xml'::text, 'capturada'::text, 'conciliada'::text, 'pagada'::text]))),
-    CONSTRAINT proveedor_facturas_origen_carga_check CHECK ((origen_carga = ANY (ARRAY['manual'::text, 'cfdi'::text, 'pdf_ia'::text])))
-);
 CREATE FUNCTION public.aprobar_factura_proveedor(p_id uuid, p_aprobar boolean, p_motivo text DEFAULT NULL::text, p_expected_updated_at timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS public.proveedor_facturas
     LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO ''
     AS $$
-DECLARE
-  v_row public.proveedor_facturas;
-  v_uid uuid := auth.uid();
-  v_org uuid;
-  v_email text;
-  v_desvinculo jsonb := '{}'::jsonb;
-  v_estado_actual text;
 BEGIN
-  IF v_uid IS NULL THEN
-    RAISE EXCEPTION 'No autenticado';
-  END IF;
-  v_org := public.org_scope();
-  IF v_org IS NULL THEN
-    RAISE EXCEPTION 'Factura no encontrada' USING ERRCODE = '42501';
-  END IF;
-  -- Los roles locales autorizados también pueden aprobar sus propias capturas.
-  IF NOT public.has_any_role_in_org_exact(v_uid,
-         ARRAY['admin','admin_org','super_admin','contador']::public.app_role[], v_org) THEN
-    RAISE EXCEPTION 'LC_SOD_VIOLATION: Tu rol no puede aprobar ni rechazar facturas de proveedor.';
-  END IF;
-  -- A-3: FOR UPDATE serializa dos clics simultáneos sobre la misma factura.
-  SELECT * INTO v_row FROM public.proveedor_facturas
-   WHERE id = p_id AND organization_id = v_org AND deleted_at IS NULL
-   FOR UPDATE;
-  IF v_row.id IS NULL THEN
-    RAISE EXCEPTION 'Factura no encontrada' USING ERRCODE = '42501';
-  END IF;
-  IF p_expected_updated_at IS NULL OR v_row.updated_at IS DISTINCT FROM p_expected_updated_at THEN
-    RAISE EXCEPTION 'LC_CONFLICTO_CONCURRENCIA: la factura cambió desde que la revisaste. Recarga y revisa los datos actuales antes de decidir.'
-      USING ERRCODE = 'PT409';
-  END IF;
-  IF v_row.estado_aprobacion <> 'pendiente' THEN
-    RAISE EXCEPTION 'La factura ya fue %', v_row.estado_aprobacion;
-  END IF;
-  -- Ola 4 (H2): al aprobar, `p_motivo` es la justificación del gasto sin respaldo.
-  IF p_aprobar THEN
-    PERFORM public._cxp_validar_aprobacion(p_id, p_motivo);
-  END IF;
-  -- A-3: relectura redundante dentro del bloqueo (defensa ante validaciones
-  -- que pudieran liberar el lock por subtransacciones).
-  SELECT estado_aprobacion::text INTO v_estado_actual
-    FROM public.proveedor_facturas WHERE id = p_id FOR UPDATE;
-  IF v_estado_actual <> 'pendiente' THEN
-    RAISE EXCEPTION 'La factura ya fue %', v_estado_actual;
-  END IF;
-  -- RNF-07: marca de sesión requerida por trg_guard_aprobacion_proveedor_factura
-  PERFORM set_config('app.aprobando_cxp', '1', true);
-  IF p_aprobar THEN
-    UPDATE public.proveedor_facturas
-    SET estado_aprobacion = 'aprobada',
-        aprobada_por = v_uid,
-        aprobada_at = now(),
-        motivo_rechazo = NULL,
-        aprobacion_heredada = false,
-        justificacion_sin_vinculo = NULLIF(btrim(COALESCE(p_motivo,'')), '')
-    WHERE id = p_id AND estado_aprobacion = 'pendiente' RETURNING * INTO v_row;
-  ELSE
-    IF COALESCE(trim(p_motivo),'') = '' THEN
-      RAISE EXCEPTION 'Motivo de rechazo requerido';
-    END IF;
-    UPDATE public.proveedor_facturas
-    SET estado_aprobacion = 'rechazada', aprobada_por = v_uid, aprobada_at = now(), motivo_rechazo = p_motivo
-    WHERE id = p_id AND estado_aprobacion = 'pendiente' RETURNING * INTO v_row;
-  END IF;
-  IF v_row.id IS NULL THEN
-    RAISE EXCEPTION 'La factura ya fue procesada por otra sesión. Recarga la pantalla.'
-      USING ERRCODE = 'serialization_failure';
-  END IF;
-  IF NOT p_aprobar THEN
-    -- v13.493.0 — el rechazo rompe el vínculo con el embarque.
-    v_desvinculo := public._cxp_desvincular_por_rechazo(p_id, p_motivo);
-    SELECT * INTO v_row FROM public.proveedor_facturas WHERE id = p_id;
-  END IF;
-  PERFORM set_config('app.aprobando_cxp', '0', true);
-  BEGIN
-    SELECT email INTO v_email FROM auth.users WHERE id = v_uid;
-    INSERT INTO public.bitacora_actividad
-      (organization_id, usuario_id, usuario_email, accion, modulo, entidad_id, entidad_nombre, detalles, fuente_evento)
-    VALUES (
-      v_row.organization_id,
-      v_uid,
-      COALESCE(v_email, ''),
-      CASE WHEN p_aprobar THEN 'aprobar_factura_proveedor' ELSE 'rechazar_factura_proveedor' END,
-      'cxp',
-      v_row.id,
-      'Factura ' || COALESCE(v_row.folio_proveedor,'') || ' de ' || COALESCE(v_row.proveedor_nombre,''),
-      jsonb_build_object(
-        'motivo', p_motivo,
-        'total', v_row.total,
-        'moneda', v_row.moneda,
-        'tipo_cambio_usd', v_row.tipo_cambio_usd,
-        'aprobada', p_aprobar,
-        'justificacion_sin_vinculo', v_row.justificacion_sin_vinculo
-      ) || v_desvinculo,
-      'rpc_aprobar_factura_proveedor'
-    );
-  EXCEPTION WHEN OTHERS THEN
-    RAISE WARNING 'bitacora_actividad insert failed in aprobar_factura_proveedor: % %', SQLSTATE, SQLERRM;
-  END;
-  RETURN v_row;
-END;
-$$;
+ RETURN mcp_privado.aprobar_compra(p_id,p_aprobar,p_motivo,p_expected_updated_at,auth.uid(),public.org_scope());
+END $$;
 CREATE TABLE public.liquidaciones_comision (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     organization_id uuid NOT NULL,
@@ -25157,6 +24941,40 @@ BEGIN
   );
 END;
 $$;
+CREATE FUNCTION public.configurar_operaciones_mcp(p_acceso uuid, p_permisos text[] DEFAULT NULL::text[], p_revision uuid DEFAULT NULL::uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+ actor uuid:=auth.uid(); a public.mcp_accesos; f mcp_privado.facultades_embarque;
+ disponibles text[]; elegidos text[];
+BEGIN
+ IF auth.role() IS DISTINCT FROM 'authenticated' OR actor IS NULL THEN
+   RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501';
+ END IF;
+ SELECT * INTO a FROM public.mcp_accesos k WHERE k.id=p_acceso AND k.persona=actor
+   AND k.org=public.org_scope() AND public.conciliacion_habilitada(k.org) FOR NO KEY UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+ disponibles:=mcp_privado.disponibles_embarque(a);
+ SELECT * INTO f FROM mcp_privado.facultades_embarque WHERE acceso=a.id FOR UPDATE;
+ IF p_permisos IS NOT NULL THEN
+   elegidos:=ARRAY(SELECT DISTINCT n FROM unnest(p_permisos) n ORDER BY n);
+   IF cardinality(disponibles)=0 OR NOT elegidos <@ disponibles OR array_position(elegidos,NULL) IS NOT NULL
+      OR cardinality(elegidos)<>cardinality(p_permisos) OR array_ndims(p_permisos)>1
+   THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+   IF p_revision IS DISTINCT FROM f.revision THEN RAISE EXCEPTION 'MCP_VERSION'; END IF;
+   IF coalesce(f.permisos,'{}') IS DISTINCT FROM elegidos THEN
+     INSERT INTO mcp_privado.facultades_embarque(acceso,permisos) VALUES(a.id,elegidos)
+     ON CONFLICT(acceso) DO UPDATE SET permisos=excluded.permisos,revision=gen_random_uuid()
+     RETURNING * INTO f;
+     INSERT INTO public.bitacora_actividad(organization_id,usuario_id,accion,modulo,entidad_id,entidad_nombre,detalles)
+     VALUES(a.org,actor,'mcp_permisos_embarque','configuracion',a.id,'Operaciones de embarque por MCP',
+       jsonb_build_object('permisos',elegidos,'revision',f.revision));
+   END IF;
+ END IF;
+ RETURN jsonb_build_object('permisos',ARRAY(SELECT unnest(f.permisos) INTERSECT SELECT unnest(disponibles) ORDER BY 1),
+    'disponibles',disponibles,'revision',f.revision);
+END $$;
 CREATE FUNCTION public.confirmar_perfil_fiscal_emisor(p_org_id uuid, p_ambiente text, p_perfil_id uuid, p_vigente_desde date DEFAULT NULL::date) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -41819,7 +41637,7 @@ BEGIN
     'solicitudes',coalesce((SELECT jsonb_agg(to_jsonb(q)) FROM (
       SELECT x.id,x.creada,x.cuenta,c.alias,x.resumen->>'accion' AS accion,x.resumen->>'fecha' AS fecha,
   CASE WHEN x.datos->>'accion'='reasignar' THEN x.datos->>'factura' END AS factura,
-  CASE WHEN x.datos->>'accion' IN ('pago_historico','traspaso_historico') THEN x.datos->>'linea' END AS linea,
+  CASE WHEN x.datos->>'accion' IN ('pago_historico','traspaso_historico','anticipo_proveedor') THEN x.datos->>'linea' END AS linea,
         coalesce(x.acuse->>'estado',CASE WHEN x.vence<=clock_timestamp() THEN 'vencida'
         WHEN k.revocado IS NOT NULL OR k.perfil<>perfil THEN 'revocada' ELSE 'pendiente' END) AS estado
       FROM public.mcp_solicitudes x JOIN public.mcp_accesos k ON k.id=x.acceso
@@ -41829,7 +41647,7 @@ BEGIN
     ) q),'[]'));
  END IF;
  SELECT * INTO s FROM public.mcp_solicitudes x WHERE x.id=id_req AND x.org=p_org AND x.persona=actor AND x.cuenta=cuenta FOR UPDATE;
- IF NOT FOUND OR p_accion NOT IN ('detalle','aprobar','rechazar','devolver') OR s.datos->>'accion' IN ('reasignar','pago_historico','factura_proveedor','traspaso_historico') OR p_accion IS NULL
+ IF NOT FOUND OR p_accion NOT IN ('detalle','aprobar','rechazar','devolver') OR s.datos->>'accion' IN ('reasignar','pago_historico','factura_proveedor','traspaso_historico','anticipo_proveedor') OR p_accion IS NULL
  THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
  IF p_accion<>'detalle' AND s.version IS DISTINCT FROM p_datos->>'version' THEN RAISE EXCEPTION 'MCP_REVISAR'; END IF;
  IF s.acuse IS NULL THEN
@@ -41931,6 +41749,51 @@ BEGIN
  RETURN v_resultado;
 EXCEPTION WHEN insufficient_privilege THEN
  RAISE EXCEPTION 'MCP_OAUTH_ACCESS' USING ERRCODE='42501';
+END $$;
+CREATE FUNCTION public.mcp_operacion_embarque(p_huella text, p_perfil uuid, p_accion text, p_datos jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE a public.mcp_accesos; f mcp_privado.facultades_embarque; s mcp_privado.operaciones_embarque;
+ habilitadas text[]; disponibles text[]; estado text; cuota jsonb;
+BEGIN
+ IF auth.role() IS DISTINCT FROM 'service_role' OR num_nonnulls(p_huella,p_perfil)<>1 THEN
+   RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501';
+ END IF;
+ IF p_perfil IS NULL THEN
+   SELECT * INTO a FROM public.mcp_accesos k WHERE k.huella=p_huella AND k.modo='clave'
+     AND NOT EXISTS(SELECT FROM public.mcp_oauth_accesos o WHERE o.acceso=k.id) FOR SHARE;
+ ELSE
+   SELECT k.* INTO a FROM public.mcp_accesos k JOIN public.mcp_oauth_accesos o ON o.acceso=k.id
+     WHERE k.id=p_perfil FOR SHARE OF k,o;
+ END IF;
+ disponibles:=mcp_privado.disponibles_embarque(a);
+ SELECT * INTO f FROM mcp_privado.facultades_embarque WHERE acceso=a.id FOR SHARE;
+ habilitadas:=ARRAY(SELECT unnest(f.permisos) INTERSECT SELECT unnest(disponibles) ORDER BY 1);
+ IF p_accion='contexto' THEN RETURN jsonb_build_object('permisos',habilitadas); END IF;
+ IF cardinality(disponibles)=0 THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+ IF jsonb_typeof(p_datos) IS DISTINCT FROM 'object' OR octet_length(p_datos::text)>4096
+    OR jsonb_strip_nulls(p_datos) IS DISTINCT FROM p_datos
+ THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ SELECT public.check_ratelimit('mcp:'||a.org||':'||a.persona,60,60) INTO cuota;
+ IF cuota->>'ok' IS DISTINCT FROM 'true' THEN RETURN '{"error":"MCP_LIMITE"}'; END IF;
+ IF p_accion='listado' THEN RETURN mcp_privado.listar_operaciones(a,p_datos,f.revision); END IF;
+ IF p_accion='preparar' AND p_datos->>'accion'=ANY(habilitadas) THEN
+   s:=mcp_privado.preparar_operacion(a,p_datos,f.revision);
+ ELSIF p_accion='estado' OR p_accion=ANY(habilitadas) THEN
+   SELECT * INTO s FROM mcp_privado.operaciones_embarque x WHERE x.id=(p_datos->>'id')::uuid
+      AND x.acceso=a.id AND x.org=a.org AND x.persona=a.persona FOR UPDATE;
+   IF NOT FOUND THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+   IF p_accion<>'estado' THEN
+     s:=mcp_privado.decidir_operacion(a,s,p_accion,p_datos,f.revision);
+   ELSIF p_datos-ARRAY['id','familia']<>'{}' OR coalesce(p_datos->>'familia','operativa')<>'operativa' THEN
+     RAISE EXCEPTION 'MCP_DATOS';
+   END IF;
+ ELSE RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501';
+ END IF;
+ estado:=mcp_privado.estado_operacion(s,f.revision);
+ RETURN (s.vista-'sello')||jsonb_strip_nulls(jsonb_build_object('id',s.id,'familia','operativa','estado',estado,
+    'elegible',estado='pendiente','creada',s.creada,'vence',s.vence,'revision',s.revision,'acuse',s.acuse));
 END $$;
 CREATE FUNCTION public.mcp_permiso_rep(p_org uuid, p_acceso uuid DEFAULT NULL::uuid, p_habilitado boolean DEFAULT NULL::boolean) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
@@ -42086,6 +41949,9 @@ BEGIN
    IF FOUND THEN
      IF s.datos IS DISTINCT FROM p_datos OR s.acceso<>a.id THEN RAISE EXCEPTION 'MCP_CLAVE'; END IF;
    ELSE
+     IF p_datos->>'accion'='anticipo_proveedor' AND mcp_privado.activa(a) IS NOT TRUE THEN
+       RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501';
+     END IF;
      PERFORM public._fx_reservar(a.org,p_datos);
      res:=public._mcp_resumen(a.org,p_datos);
      -- Reservar y dar de alta en orden por empresa, incluso con claves y conexiones distintas.
@@ -42132,11 +41998,15 @@ BEGIN
  ELSE RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
  RETURN jsonb_build_object('id',s.id,'cuenta',s.cuenta,'fecha',s.resumen->>'fecha','vence',s.vence,
    'version',s.version,'estado',coalesce(s.acuse->>'estado',CASE WHEN s.vence<=clock_timestamp() THEN 'vencida' ELSE 'pendiente' END),
-   'acuse',CASE WHEN s.datos->>'accion'='consolidacion_embarques' THEN s.acuse-ARRAY['motivo','autor','responsable']
+   'acuse',CASE WHEN s.datos->>'accion'='anticipo_proveedor'
+     THEN s.acuse-ARRAY['autor','responsable'] WHEN s.datos->>'accion'='consolidacion_embarques' THEN s.acuse-ARRAY['motivo','autor','responsable']
      WHEN s.datos->>'accion' IN ('clasificar','vinculos_individuales')
      THEN s.acuse-'motivo' WHEN s.datos->>'accion'='traspaso_historico' AND s.acuse ? 'resultado'
      THEN jsonb_set(s.acuse,'{resultado}',public._fx_publicar(s.acuse->'resultado')) ELSE s.acuse END,
-   'resumen',CASE WHEN s.datos->>'accion'='consolidacion_embarques' THEN s.resumen-ARRAY['motivo','soporte','tercero']
+   'resumen',CASE WHEN s.datos->>'accion'='anticipo_proveedor'
+     THEN (SELECT jsonb_object_agg(key,value) FROM jsonb_each(s.resumen)
+       WHERE key IN ('accion','linea','embarque','proveedor','anticipo','importe','moneda','fecha','numeroPartidas','version'))
+     WHEN s.datos->>'accion'='consolidacion_embarques' THEN s.resumen-ARRAY['motivo','soporte','tercero']
      WHEN s.datos->>'accion'='traspaso_historico'
      THEN public._fx_publicar(s.resumen)
      WHEN s.datos->>'accion'='clasificar' THEN s.resumen-ARRAY['motivo','referencia']
@@ -55175,6 +55045,7 @@ DECLARE
   v_cont_incompletos int := 0; v_cont_ids uuid[] := ARRAY[]::uuid[];
   v_cont_sin_fechas int := 0; v_cont_fechas_ids uuid[] := ARRAY[]::uuid[];
   v_tiene_contenedores boolean := false;
+  v_es_fcl boolean;
   v_venta_pendientes int; v_venta_en_proforma int; v_venta_sin_emitir int := 0;
   v_costos_sin_factura int;
   v_rep_pendientes int := 0; v_rep_ids uuid[] := ARRAY[]::uuid[];
@@ -55199,9 +55070,13 @@ BEGIN
     ARRAY['admin','admin_org','super_admin','contador','tesorero','gerente_operaciones','gerente_visor','gerente_comercial']::public.app_role[],
     v_emb.organization_id
   );
-  IF v_emb.modo='Marítimo' AND COALESCE(v_emb.tipo_carga,'') ILIKE 'FCL%' THEN
-    SELECT COUNT(*), COALESCE(array_agg(id), ARRAY[]::uuid[]) INTO v_cont_incompletos, v_cont_ids
-    FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND deleted_at IS NULL
+  -- El servicio FCL/LCL prevalece sobre la descripción de carga. Para los
+  -- expedientes históricos sin servicio se conserva la identificación anterior.
+  v_es_fcl := v_emb.modo='Marítimo' AND
+    COALESCE(v_emb.tipo_servicio::text,btrim(v_emb.tipo_carga),'') ILIKE 'FCL%';
+  IF v_es_fcl THEN
+    SELECT COUNT(*), COALESCE(array_agg(id ORDER BY id), ARRAY[]::uuid[]) INTO v_cont_incompletos, v_cont_ids
+    FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND organization_id=v_emb.organization_id AND deleted_at IS NULL
       AND (peso_kg IS NULL OR peso_kg<=0 OR volumen_m3 IS NULL OR volumen_m3<=0);
     v_ok := (v_cont_incompletos=0); v_puede := v_puede AND v_ok;
     v_checks := v_checks || jsonb_build_array(jsonb_build_object(
@@ -55209,13 +55084,13 @@ BEGIN
       'detalle', jsonb_build_object('contenedores_incompletos', v_cont_incompletos, 'ids', v_cont_ids)));
   END IF;
   SELECT EXISTS (SELECT 1 FROM embarque_contenedores
-    WHERE embarque_id=p_embarque_id AND deleted_at IS NULL) INTO v_tiene_contenedores;
+    WHERE embarque_id=p_embarque_id AND organization_id=v_emb.organization_id AND deleted_at IS NULL) INTO v_tiene_contenedores;
   -- v13.820.6: las fechas de descarga/devolución sólo aplican a contenedores
   -- completos (Marítimo FCL). En LCL (caja compartida) y otros modos no hay
   -- contenedor que descargar/devolver, aunque existan filas de agrupación.
-  IF v_tiene_contenedores AND v_emb.modo='Marítimo' AND COALESCE(v_emb.tipo_carga,'') ILIKE 'FCL%' THEN
-    SELECT COUNT(*), COALESCE(array_agg(id), ARRAY[]::uuid[]) INTO v_cont_sin_fechas, v_cont_fechas_ids
-    FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND deleted_at IS NULL
+  IF v_tiene_contenedores AND v_es_fcl THEN
+    SELECT COUNT(*), COALESCE(array_agg(id ORDER BY id), ARRAY[]::uuid[]) INTO v_cont_sin_fechas, v_cont_fechas_ids
+    FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND organization_id=v_emb.organization_id AND deleted_at IS NULL
       AND (fecha_descarga IS NULL OR fecha_devolucion IS NULL);
     v_ok := (v_cont_sin_fechas=0); v_puede := v_puede AND v_ok;
     v_checks := v_checks || jsonb_build_array(jsonb_build_object(
@@ -61983,6 +61858,8 @@ GRANT USAGE ON SCHEMA public TO service_role;
 REVOKE ALL ON FUNCTION public.current_user_org_id() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.current_user_org_id() TO authenticated;
 GRANT ALL ON FUNCTION public.current_user_org_id() TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.proveedor_facturas TO authenticated;
+GRANT ALL ON TABLE public.proveedor_facturas TO service_role;
 GRANT INSERT,DELETE,UPDATE ON TABLE public.embarques TO anon;
 GRANT INSERT,DELETE,UPDATE ON TABLE public.embarques TO authenticated;
 GRANT ALL ON TABLE public.embarques TO service_role;
@@ -62919,8 +62796,6 @@ GRANT ALL ON FUNCTION public.app_logs_health_timeline(p_hours integer, p_buckets
 GRANT ALL ON FUNCTION public.app_logs_health_timeline(p_hours integer, p_buckets integer) TO service_role;
 REVOKE ALL ON FUNCTION public.aprobar_ajuste_consolidacion_proforma(p_proforma_id uuid, p_huella text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.aprobar_ajuste_consolidacion_proforma(p_proforma_id uuid, p_huella text) TO authenticated;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.proveedor_facturas TO authenticated;
-GRANT ALL ON TABLE public.proveedor_facturas TO service_role;
 REVOKE ALL ON FUNCTION public.aprobar_factura_proveedor(p_id uuid, p_aprobar boolean, p_motivo text, p_expected_updated_at timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.aprobar_factura_proveedor(p_id uuid, p_aprobar boolean, p_motivo text, p_expected_updated_at timestamp with time zone) TO authenticated;
 GRANT ALL ON FUNCTION public.aprobar_factura_proveedor(p_id uuid, p_aprobar boolean, p_motivo text, p_expected_updated_at timestamp with time zone) TO service_role;
@@ -63209,6 +63084,9 @@ GRANT ALL ON FUNCTION public.conciliar_movimiento_pago(p_mov uuid, p_tipo text, 
 REVOKE ALL ON FUNCTION public.conciliar_tesoreria_proveedor(p_proveedor_id uuid, p_factura_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.conciliar_tesoreria_proveedor(p_proveedor_id uuid, p_factura_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.conciliar_tesoreria_proveedor(p_proveedor_id uuid, p_factura_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.configurar_operaciones_mcp(p_acceso uuid, p_permisos text[], p_revision uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.configurar_operaciones_mcp(p_acceso uuid, p_permisos text[], p_revision uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.configurar_operaciones_mcp(p_acceso uuid, p_permisos text[], p_revision uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.confirmar_perfil_fiscal_emisor(p_org_id uuid, p_ambiente text, p_perfil_id uuid, p_vigente_desde date) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.confirmar_perfil_fiscal_emisor(p_org_id uuid, p_ambiente text, p_perfil_id uuid, p_vigente_desde date) TO authenticated;
 GRANT ALL ON FUNCTION public.confirmar_perfil_fiscal_emisor(p_org_id uuid, p_ambiente text, p_perfil_id uuid, p_vigente_desde date) TO service_role;
@@ -64052,6 +63930,8 @@ REVOKE ALL ON FUNCTION public.mcp_oauth_alta(p_org uuid, p_actor uuid, p_issuer 
 GRANT ALL ON FUNCTION public.mcp_oauth_alta(p_org uuid, p_actor uuid, p_issuer text, p_subject text, p_client text, p_prepare boolean, p_vence timestamp with time zone) TO service_role;
 REVOKE ALL ON FUNCTION public.mcp_oauth_servicio(p_issuer text, p_subject text, p_client text, p_prepare boolean, p_action text, p_args jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.mcp_oauth_servicio(p_issuer text, p_subject text, p_client text, p_prepare boolean, p_action text, p_args jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.mcp_operacion_embarque(p_huella text, p_perfil uuid, p_accion text, p_datos jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.mcp_operacion_embarque(p_huella text, p_perfil uuid, p_accion text, p_datos jsonb) TO service_role;
 REVOKE ALL ON FUNCTION public.mcp_permiso_rep(p_org uuid, p_acceso uuid, p_habilitado boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.mcp_permiso_rep(p_org uuid, p_acceso uuid, p_habilitado boolean) TO authenticated;
 REVOKE ALL ON FUNCTION public.mcp_rep_contexto(p_huella text, p_perfil uuid, p_solicitud uuid, p_cuenta uuid, p_original uuid) FROM PUBLIC;

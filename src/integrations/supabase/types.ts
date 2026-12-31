@@ -16258,6 +16258,10 @@ export type Database = {
         Args: { p_factura_id?: string; p_proveedor_id?: string }
         Returns: Json
       }
+      configurar_operaciones_mcp: {
+        Args: { p_acceso: string; p_permisos?: string[]; p_revision?: string }
+        Returns: Json
+      }
       confirmar_perfil_fiscal_emisor: {
         Args: {
           p_ambiente: string
@@ -18639,6 +18643,15 @@ export type Database = {
           p_issuer: string
           p_prepare: boolean
           p_subject: string
+        }
+        Returns: Json
+      }
+      mcp_operacion_embarque: {
+        Args: {
+          p_accion: string
+          p_datos: Json
+          p_huella: string
+          p_perfil: string
         }
         Returns: Json
       }

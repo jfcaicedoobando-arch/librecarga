@@ -30,6 +30,7 @@
     "lc_preparar",
     "lc_preparar_reasignacion_factura",
     "lc_preparar_factura_proveedor",
+    "lc_preparar_aplicacion_anticipo_proveedor",
     "lc_preparar_pago_historico",
     "lc_preparar_consolidacion_embarques",
     "lc_preparar_traspaso_historico",

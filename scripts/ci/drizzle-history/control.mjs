@@ -287,6 +287,9 @@ export const HISTORY = [
   { file: '0291_comprobacion_aplicacion_0290.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261230213237_replay_comprobacion_aplicacion_0290.sql' },
   { file: '0292_carta_encomienda_agentes_aduanales.sql', sha256: '4dcda1debd0d6e080ea6a6e3395fdbf22ab026f79ff0726bdf88535686b49187', eligibleName: '20261230234335_replay_carta_encomienda_agentes_aduanales.sql' },
   { file: '0293_comisiones_aprobacion_previa.sql', sha256: 'ccf5621d915a59156eab3fcfe8ac41b2bf5f5849af9c5d59972a0e83a4207296', eligibleName: '20261231085622_replay_comisiones_aprobacion_previa.sql' },
+  { file: '0294_cierre_fcl_alertas.sql', sha256: 'a2535d3e390111a8a9f563017af2cab94e097f37f11dd4359b6af75fd9423fd7', eligibleName: '20261231185000_replay_cierre_fcl_alertas.sql' },
+  { file: '0295_mcp_operaciones_embarque.sql', sha256: '25e4eb7a7bc681c17a5b05d69469bb74a4a4de54a4ed7108677b718f32ed012e', eligibleName: '20261231185001_replay_mcp_operaciones_embarque.sql' },
+  { file: '0296_mcp_anticipo_proveedor.sql', sha256: 'ce31a44d8de9ea601f735c378c6d374894e5a52a4941c37e2f7b0af73f31f4ba', eligibleName: '20261231185002_replay_mcp_anticipo_proveedor.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

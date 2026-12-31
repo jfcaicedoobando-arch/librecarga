@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+## [13.824.177] - 2026-12-31
+
+- **Embarques y Compras.** El asistente puede preparar una corrección y, con permisos independientes y confirmación por acción, vincular el costo, volver a aprobar una compra pagada o cerrar un embarque. Cada decisión deja un acuse. Las conexiones nuevas y renovadas mantienen esos permisos apagados.
+- **Revisión de cierres.** Se comprueban las fechas del contenedor por servicio FCL, se recuperan las reaperturas en alertas y se señalan posibles faltantes de costos y documentos. Los filtros permiten revisar expedientes sin responsable identificado y sin bloqueos de cierre.
+- **Anticipos.** El expediente diferencia las aplicaciones de anticipos. El asistente puede presentar un reparto documentado para que un responsable lo revise en Tesorería. La aplicación conserva un solo movimiento bancario.
+
 ## [13.824.176] - 2026-12-31
 
 - **Comisiones · aprobación previa al pago.** Las liquidaciones de comisión, internas y de brokers, nacen "Por aprobar": Gerencia o Administración las revisa y aprueba, y sólo entonces Contabilidad o Tesorería pueden registrar el pago. La aprobación queda en la bitácora con quién y cuándo. Migración `0293_comisiones_aprobacion_previa` y guard `supabase/tests/comision_aprobacion_previa.sql`.

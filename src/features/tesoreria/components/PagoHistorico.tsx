@@ -14,12 +14,13 @@ import { centavos, resto } from "../domain/evidencia";
 import { formatoImporteRevision as importe } from "../domain/import/importesRevision";
 import type { CapturaPago, OrigenPago, RevisionPago, VistaPago } from "../services/pagoHistorico";
 import { usePagoHistorico, type PropsPagoHistorico as Props, type OpcionesPagoHistorico } from "../hooks/usePagoHistorico";
+import { CompararAnticipo } from "./CompararAnticipo";
 
 export default function PagoHistorico(props: Props) {
   const router = useInRouterContext();
   const l = props.linea;
   if (!router || l.importe >= 0 || !l.statementId || !l.version || !l.referencia.trim() || l.revision?.aclaracion ||
-    l.fecha >= todayLocalISO() || !["USD", "MXN"].includes(props.moneda) || resto(l) <= 0) return null;
+    l.fecha >= todayLocalISO() || !["USD", "MXN"].includes(props.moneda) || resto(l) < 0) return null;
   return <Acceso {...props} />;
 }
 
@@ -30,6 +31,7 @@ function Acceso(props: Props) {
   if (!org || !userId || !canPagarProveedor || role !== perfil || !revisaBanco(role)) return null;
   const l = props.linea;
   const propuesta = params.get("linea") === l.id ? params.get("ag06") ?? "" : "";
+  if (!propuesta && resto(l) === 0) return null;
   const key = JSON.stringify([org, userId, role, generation, props.cuenta, l.id, l.version, l.versionLinea, resto(l), propuesta]);
   return <Editor key={key} {...props} org={org} propuesta={propuesta} />;
 }
@@ -106,9 +108,10 @@ function Decision({ revision, enviar, editar }: {
   const id = useId();
   const [autoriza, marcar] = useState(false);
   const [rechazo, rechazar] = useState(false);
+  const r = revision.resumen;
   return (
     <>
-      <Comparar r={revision.resumen} />
+      {r.accion === "anticipo_proveedor" ? <CompararAnticipo r={r} /> : <Comparar r={r} />}
       {rechazo ? (
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="destructive" onClick={() => enviar(false)}>Confirmar rechazo</Button>
@@ -119,11 +122,15 @@ function Decision({ revision, enviar, editar }: {
           <div className="flex items-start gap-2">
             <Checkbox id={id} checked={autoriza} onCheckedChange={v => marcar(v === true)} />
             <Label htmlFor={id} className="font-normal leading-snug">
-              Verifiqué la orden, el beneficiario y el desglose. El pago ya ocurrió y no está registrado.
+              {r.accion === "anticipo_proveedor"
+                ? "Verifiqué la orden, el proveedor, el desglose, las fechas y que existe un solo cargo."
+                : "Verifiqué la orden, el beneficiario y el desglose. El pago ya ocurrió y no está registrado."}
             </Label>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={!autoriza} onClick={() => enviar(true)}>Confirmar registro y vínculo</Button>
+            <Button type="button" disabled={!autoriza} onClick={() => enviar(true)}>
+              {r.accion === "anticipo_proveedor" ? "Confirmar aplicación del anticipo" : "Confirmar registro y vínculo"}
+            </Button>
             {revision.versionMcp
               ? <Button type="button" variant="outline" onClick={() => rechazar(true)}>Rechazar propuesta</Button>
               : <Button type="button" variant="outline" onClick={editar}>Editar datos</Button>}
@@ -143,7 +150,8 @@ function Editor(op: OpcionesPagoHistorico) {
   const revision = p.revision;
   return (
     <fieldset className="lc-section min-w-0 space-y-3" disabled={p.ocupado} aria-busy={p.ocupado}>
-      <legend className="font-medium">Registrar pago histórico</legend>
+      <legend className="font-medium">{revision?.resumen.accion === "anticipo_proveedor"
+        ? "Aplicar anticipo a compras posteriores" : "Registrar pago histórico"}</legend>
       <p>Este cargo ya aparece en el banco. El registro reduce la deuda con el proveedor sin enviar otra transferencia.</p>
       {p.consultando && <p role="status">Consultando la propuesta…</p>}
       {p.errorConsulta && <p role="alert">{p.errorConsulta}</p>}

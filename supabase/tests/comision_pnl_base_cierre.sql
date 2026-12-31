@@ -26,11 +26,17 @@ BEGIN;
 
 DO $b4$
 DECLARE
-  d text := pg_get_functiondef('public._cerrar_embarque_confirmado(uuid,boolean)'::regprocedure);
+  web text := pg_get_functiondef('public._cerrar_embarque_confirmado(uuid,boolean)'::regprocedure);
+  mcp text := pg_get_functiondef('mcp_privado.decidir_operacion(public.mcp_accesos,mcp_privado.operaciones_embarque,text,jsonb,uuid)'::regprocedure);
+  d text := pg_get_functiondef('mcp_privado.cerrar(uuid,boolean,uuid,uuid)'::regprocedure);
   seg_com text;
   pos_recalc integer;
   pos_update integer;
 BEGIN
+  IF position('mcp_privado.cerrar(p_embarque_id,p_forzar,auth.uid(),NULL)' in web)=0 OR
+     position('mcp_privado.cerrar(embarque_id,false,s.persona,s.org)' in mcp)=0 THEN
+    RAISE EXCEPTION 'B-4 REGRESION: ambos canales deben invocar el mismo motor de cierre';
+  END IF;
   seg_com := substring(d from 'UPDATE comisiones_devengadas[^;]*;');
   IF seg_com IS NULL THEN
     RAISE EXCEPTION 'B-4 REGRESION: cerrar_embarque ya no fija la foto de comisiones';

@@ -7,7 +7,8 @@
  *  - Validaciones: cuadre subtotal vs conceptos con tolerancia 0.01, embarque
  *    no cancelado, misma organización, y UUID SAT verificado.
  *  - REVOKE de PUBLIC/anon + GRANT restringido a authenticated y service_role.
- *  - `aprobar_factura_proveedor` invoca la validación sólo cuando `p_aprobar`.
+ *  - La función pública pasa la decisión, el actor y su empresa al motor común.
+ *    supabase/tests/mcp_operaciones_embarque.sql comprueba la validación en ese motor.
  *
  * v13.823.299: la función se redefinió con un parámetro adicional (justificación)
  * en una migración posterior; los permisos canónicos quedaron en la migración
@@ -68,10 +69,10 @@ describe("Fase O — Validación de aprobación CxP", () => {
     expect(permsSql).not.toMatch(/TO authenticated;/);
   });
 
-  it("aprobar_factura_proveedor invoca la validación sólo cuando p_aprobar", () => {
+  it("aprobar_factura_proveedor delega la decisión al motor de CxP con actor y empresa de sesión", () => {
     const { body: wrapperSql } = extractBaselineFunction("aprobar_factura_proveedor");
     expect(wrapperSql).toMatch(
-      /IF p_aprobar THEN\s+PERFORM public\._cxp_validar_aprobacion\(p_id(,[\s\S]*?)?\)/,
+      /RETURN mcp_privado\.aprobar_compra\(p_id,\s*p_aprobar,\s*p_motivo,\s*p_expected_updated_at,\s*auth\.uid\(\),\s*public\.org_scope\(\)\)/,
     );
   });
 });

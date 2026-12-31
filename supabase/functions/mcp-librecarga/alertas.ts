@@ -8,20 +8,28 @@ const respuesta = z.object({
   resumen:z.object({ expedientes:cantidad, alertas:cantidad, activos:cantidad }),
   filas:z.array(z.object({
     id:z.uuid(), expediente:folio, estado, responsable:z.uuid().nullable(), eta:fecha.nullable(),
-    diasSinSeguimiento:z.int().nullable(), motivos:z.array(z.enum(["prearribo","sin_seguimiento","documentos","demoras","cierre"])),
+    diasSinSeguimiento:z.int().nullable(),
+    motivos:z.array(z.enum(["prearribo","sin_seguimiento","documentos","demoras","cierre","reapertura","revisar_reapertura"])),
     faltantes:cantidad, documentos:z.array(z.uuid()), demorasPendientes:cantidad, bloqueos:z.array(codigo).nullable(),
+    fechasContenedor:z.array(z.object({
+      id:z.uuid(), faltaDescarga:z.boolean(), faltaDevolucion:z.boolean(),
+    })).optional(),
   })),
 });
 
 export const alertas: Lector = {
   name:"lc_alertas_embarques",
-  description:"Alertas de embarques activos por prearribo, seguimiento, documentos, demoras y cierre. El detalle por embarque incluye IDs de documentos pendientes. El cierre se evalúa en Entregado, EIR y Por liquidar.",
+  description:"Alertas de embarques activos, incluidos los reabiertos. El detalle identifica documentos y fechas faltantes por contenedor. Una fecha faltante no demuestra demora. El cierre se evalúa en Entregado, EIR y Por liquidar.",
   schema:z.strictObject({
     estado:estado.optional(), responsable:z.uuid().optional(), embarque:z.uuid().optional(),
     horizonteDias:cantidad.max(365).optional().describe("Arribos desde hoy hasta el día indicado, inclusive."),
     soloAlertas:z.boolean().optional().describe("Predeterminado verdadero. Usa falso para listar todos los expedientes activos."),
+    sinResponsableActivo:z.literal(true).optional()
+      .describe("Solo para quien ve el equipo. Lista expedientes sin responsable activo identificado. Omite responsable."),
+    soloSinBloqueosCierre:z.literal(true).optional()
+      .describe("Incluye los evaluados sin bloqueos técnicos aunque no tengan alertas. Revisa las observaciones antes de cerrar."),
     cursor:cursor.optional(),
-  }),
+  }).refine(p=>!(p.sinResponsableActivo && p.responsable)),
   salida(r,base) {
     const x = respuesta.parse(r);
     return { ...x,filas:x.filas.map(f=>{

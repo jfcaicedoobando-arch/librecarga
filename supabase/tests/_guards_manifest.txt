@@ -360,3 +360,5 @@ supabase/tests/ag19_facturas.sql
 supabase/tests/ag19_depositos.sql
 supabase/tests/ag19_ignorado.sql
 supabase/tests/librepaq_paridad_rep.sql
+supabase/tests/ag06_anticipo_mcp.sql
+supabase/tests/mcp_operaciones_embarque.sql

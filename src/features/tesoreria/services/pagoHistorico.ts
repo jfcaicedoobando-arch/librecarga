@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { toDbJson } from "@/lib/supabase/cast";
 import { centavos, resto, type Linea } from "../domain/evidencia";
+import { comprobarAplicacion, verificarAnticipo, type VistaAnticipo } from "./anticipoHistorico";
 
 export interface OrigenPago { cuenta: string; linea: Linea; moneda: string }
 export interface CapturaPago {
@@ -26,7 +27,7 @@ const acuse = z.object({
 });
 export type VistaPago = z.infer<typeof vista>;
 export interface RevisionPago {
-  resumen: VistaPago;
+  resumen: VistaPago | VistaAnticipo;
   datos: Record<string, unknown>;
   clave: string;
   versionMcp?: string;
@@ -71,16 +72,21 @@ export function verificarPago(origen: OrigenPago, respuesta: unknown) {
 
 export async function revisarPropuesta(id: string, origen: OrigenPago): Promise<{ revision?: RevisionPago; estado?: string }> {
   const p = await consultarAG06(id);
-  if (p.id !== id || p.accion !== "pago_historico" || p.resumen.linea !== origen.linea.id || p.resumen.cuenta !== origen.cuenta) {
+  const anticipo = p.accion === "anticipo_proveedor";
+  if (p.id !== id || (!anticipo && p.accion !== "pago_historico") || p.resumen.linea !== origen.linea.id || p.resumen.cuenta !== origen.cuenta) {
     throw new ErrorHistorico("La propuesta corresponde a otra línea o cuenta. Revisa el enlace.");
   }
-  if (p.estado === "registrada") return { estado: "Pago histórico ya registrado. Revisa el vínculo en la línea bancaria." };
+  if (p.estado === "registrada") return { estado: anticipo
+    ? "Anticipo ya aplicado. Revisa las compras y el vínculo en el banco."
+    : "Pago histórico ya registrado. Revisa el vínculo en la línea bancaria." };
   if (p.estado === "rechazada") return { estado: "Propuesta rechazada. No se registró ningún pago." };
   if (p.estado !== "pendiente") {
     const aviso = new ErrorHistorico("La propuesta venció o cambió. Solicita una nueva con los datos actuales.");
     throw Object.assign(aviso, { expected: true });
   }
-  return { revision: { resumen: verificarPago(origen, p.resumen), clave: id, versionMcp: p.version, datos: p.datos } };
+  const resumen = anticipo ? verificarAnticipo(origen, p.resumen) : verificarPago(origen, p.resumen);
+  if (!resumen) throw new ErrorHistorico("El reparto del anticipo cambió. Revisa las compras y el cargo bancario.");
+  return { revision: { resumen, clave: id, versionMcp: p.version, datos: p.datos } };
 }
 
 export async function revisarPago(origen: OrigenPago, campos: CapturaPago): Promise<RevisionPago> {
@@ -108,13 +114,18 @@ export async function revisarPago(origen: OrigenPago, campos: CapturaPago): Prom
 
 export async function decidirPago(org: string, revision: RevisionPago, aprobar: boolean) {
   const { clave, versionMcp, resumen } = revision;
-  if (!aprobar && !versionMcp) throw new ErrorHistorico("No hay una propuesta pendiente.");
+  if ((!aprobar || resumen.accion === "anticipo_proveedor") && !versionMcp) throw new ErrorHistorico("No hay una propuesta pendiente.");
   const r = versionMcp
     ? await decidirAG06(clave, versionMcp, aprobar)
     : await solicitar(org, revision.datos, revision);
   if (!aprobar) {
     z.object({ estado: z.literal("rechazada") }).parse(r);
     return null;
+  }
+  if (resumen.accion === "anticipo_proveedor") {
+    const aplicado = comprobarAplicacion(resumen, r);
+    if (!aplicado) throw new ErrorHistorico("El acuse no corresponde al anticipo. Consulta la propuesta antes de continuar.");
+    return aplicado;
   }
   const confirmado = acuse.parse(r);
   if (confirmado.linea !== resumen.linea || confirmado.factura !== resumen.factura ||

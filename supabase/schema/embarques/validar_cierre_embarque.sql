@@ -26,6 +26,7 @@ DECLARE
   v_cont_incompletos int := 0; v_cont_ids uuid[] := ARRAY[]::uuid[];
   v_cont_sin_fechas int := 0; v_cont_fechas_ids uuid[] := ARRAY[]::uuid[];
   v_tiene_contenedores boolean := false;
+  v_es_fcl boolean;
   v_venta_pendientes int; v_venta_en_proforma int; v_venta_sin_emitir int := 0;
   v_costos_sin_factura int;
   v_rep_pendientes int := 0; v_rep_ids uuid[] := ARRAY[]::uuid[];
@@ -50,9 +51,13 @@ BEGIN
     ARRAY['admin','admin_org','super_admin','contador','tesorero','gerente_operaciones','gerente_visor','gerente_comercial']::public.app_role[],
     v_emb.organization_id
   );
-  IF v_emb.modo='Marítimo' AND COALESCE(v_emb.tipo_carga,'') ILIKE 'FCL%' THEN
-    SELECT COUNT(*), COALESCE(array_agg(id), ARRAY[]::uuid[]) INTO v_cont_incompletos, v_cont_ids
-    FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND deleted_at IS NULL
+  -- El servicio FCL/LCL prevalece sobre la descripción de carga. Para los
+  -- expedientes históricos sin servicio se conserva la identificación anterior.
+  v_es_fcl := v_emb.modo='Marítimo' AND
+    COALESCE(v_emb.tipo_servicio::text,btrim(v_emb.tipo_carga),'') ILIKE 'FCL%';
+  IF v_es_fcl THEN
+    SELECT COUNT(*), COALESCE(array_agg(id ORDER BY id), ARRAY[]::uuid[]) INTO v_cont_incompletos, v_cont_ids
+    FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND organization_id=v_emb.organization_id AND deleted_at IS NULL
       AND (peso_kg IS NULL OR peso_kg<=0 OR volumen_m3 IS NULL OR volumen_m3<=0);
     v_ok := (v_cont_incompletos=0); v_puede := v_puede AND v_ok;
     v_checks := v_checks || jsonb_build_array(jsonb_build_object(
@@ -60,13 +65,13 @@ BEGIN
       'detalle', jsonb_build_object('contenedores_incompletos', v_cont_incompletos, 'ids', v_cont_ids)));
   END IF;
   SELECT EXISTS (SELECT 1 FROM embarque_contenedores
-    WHERE embarque_id=p_embarque_id AND deleted_at IS NULL) INTO v_tiene_contenedores;
+    WHERE embarque_id=p_embarque_id AND organization_id=v_emb.organization_id AND deleted_at IS NULL) INTO v_tiene_contenedores;
   -- v13.820.6: las fechas de descarga/devolución sólo aplican a contenedores
   -- completos (Marítimo FCL). En LCL (caja compartida) y otros modos no hay
   -- contenedor que descargar/devolver, aunque existan filas de agrupación.
-  IF v_tiene_contenedores AND v_emb.modo='Marítimo' AND COALESCE(v_emb.tipo_carga,'') ILIKE 'FCL%' THEN
-    SELECT COUNT(*), COALESCE(array_agg(id), ARRAY[]::uuid[]) INTO v_cont_sin_fechas, v_cont_fechas_ids
-    FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND deleted_at IS NULL
+  IF v_tiene_contenedores AND v_es_fcl THEN
+    SELECT COUNT(*), COALESCE(array_agg(id ORDER BY id), ARRAY[]::uuid[]) INTO v_cont_sin_fechas, v_cont_fechas_ids
+    FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND organization_id=v_emb.organization_id AND deleted_at IS NULL
       AND (fecha_descarga IS NULL OR fecha_devolucion IS NULL);
     v_ok := (v_cont_sin_fechas=0); v_puede := v_puede AND v_ok;
     v_checks := v_checks || jsonb_build_array(jsonb_build_object(

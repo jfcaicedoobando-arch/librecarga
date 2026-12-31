@@ -41,7 +41,12 @@ async function preparar(ctx,op,otro) {
     embarque(op,2008,"En Aduana")+demora(2008)+embarque(op,2009,"Entregado")+documento(2009,4)+
     viaje(2010,"13 21:00",cerca)+documento(2010,5)+demora(2010)+embarque(op,2011,"Arribo",cerca)+documento(2011,6)+
     embarque(otro,2012,"Arribo")+documento(2012,7)+embarque(op,2013,"Cancelado")+
-    `INSERT INTO public.embarques(id,organization_id,cliente_id,cliente_nombre,expediente,modo,tipo,estado,eta,operador)
+    `UPDATE public.embarques SET modo='Marítimo',tipo_servicio='FCL',tipo_carga='Carga General',
+       cerrado_at='2026-06-11 12:00-06',reabierto_at='2026-06-14 12:00-06' WHERE id='${uid(2009)}';
+     INSERT INTO public.embarque_contenedores(id,organization_id,embarque_id,numero_contenedor,
+       peso_kg,volumen_m3,fecha_descarga)
+       VALUES('${uid(52009)}','${org}','${uid(2009)}','LABU0000009',200,4,'2026-06-12');
+     INSERT INTO public.embarques(id,organization_id,cliente_id,cliente_nombre,expediente,modo,tipo,estado,eta,operador)
       SELECT ('91681000-0000-4000-8000-'||lpad((2100+i)::text,12,'0'))::uuid,'${org}','${cliente}',
         'Prueba','ELLAB'||(2100+i),'Terrestre','Nacional','Confirmado','2026-07-16','${op.sesion.user.email}'
       FROM generate_series(1,201) i;`);
@@ -109,7 +114,11 @@ export async function alertas(ctx) {
     assert.equal(status,200);
     const reglas = data.checks.filter(c=>!c.ok).map(c=>c.regla).sort();
     assert(reglas.includes("docs_completos"));
+    assert(reglas.includes("contenedores_fechas_completas"));
+    assert(f.motivos.includes("reapertura"));
+    assert.deepEqual(f.fechasContenedor,[{id:uid(52009),faltaDescarga:false,faltaDevolucion:true}]);
     assert.deepEqual(f.bloqueos,reglas);
+    assert.equal((await consultar({soloSinBloqueosCierre:true})).total,0);
     return {id:f.id,bloqueos:reglas};
   });
   await caso("H7-08",async()=>{
@@ -141,6 +150,7 @@ export async function alertas(ctx) {
     assert(aa.filas.length>0 && aa.filas.every(f=>f.responsable===op.sesion.user.id));
     assert.deepEqual(bb.filas.map(f=>f.id),[uid(2012)]);
     await a.leer(h7,{embarque:uid(2012)},{error:"MCP_ACCESO"});
+    await a.leer(h7,{sinResponsableActivo:true},{error:"MCP_ACCESO"});
     await b.leer(h7,{responsable:op.sesion.user.id},{error:"MCP_ACCESO"});
     await a.leer(h8,{embarque:uid(2008)},{rpc:-32602});
     assert(!/999\.75|importe|utilidad|margen_pct|@puente\.example\.test|"(?:costo|totalMxn)"/i.test(JSON.stringify(aa)));

@@ -2336,5 +2336,29 @@
       "0293_comisiones_aprobacion_previa.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0294_cierre_fcl_alertas.sql",
+    "sha256": "a2535d3e390111a8a9f563017af2cab94e097f37f11dd4359b6af75fd9423fd7",
+    "replays": [
+      "0294_cierre_fcl_alertas.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0295_mcp_operaciones_embarque.sql",
+    "sha256": "25e4eb7a7bc681c17a5b05d69469bb74a4a4de54a4ed7108677b718f32ed012e",
+    "replays": [
+      "0295_mcp_operaciones_embarque.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0296_mcp_anticipo_proveedor.sql",
+    "sha256": "ce31a44d8de9ea601f735c378c6d374894e5a52a4941c37e2f7b0af73f31f4ba",
+    "replays": [
+      "0296_mcp_anticipo_proveedor.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

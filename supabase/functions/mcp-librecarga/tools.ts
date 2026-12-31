@@ -143,7 +143,7 @@ const tools = [
   {
     name: "lc_estado",
     description: "Recupera la misma propuesta y su acuse por id. Comprueba el estado y las partidas antes de continuar. Nunca repitas la decisión si se pierde la respuesta.",
-    schema: z.strictObject({ id: uuid }),
+    schema: z.strictObject({ id: uuid, familia: z.literal("operativa").optional().describe("Usa operativa para decisiones de embarques.") }),
     action: "estado",
   },
   {

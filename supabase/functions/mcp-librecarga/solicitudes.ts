@@ -42,11 +42,11 @@ function destino(f: z.infer<typeof solicitud>, base: string) {
 
 export const solicitudes: Lector = {
   name: "lc_mis_solicitudes",
-  description: "Propuestas y acuses propios de esta conexión. Filtro opcional por fecha de creación en Ciudad de México, cuenta, familia y estado. El seguimiento no renueva, aprueba ni vuelve a enviar la solicitud.",
+  description: "Propuestas y acuses propios de esta conexión. Filtro opcional por fecha de creación en Ciudad de México, cuenta, familia y estado. Para decisiones de embarque usa familia operativa, sin cuenta y con acceso de operaciones. El seguimiento no renueva, aprueba ni vuelve a enviar la solicitud.",
   schema: z.strictObject({
     ...intervalo, inicio: fecha.optional(), fin: fecha.optional(), estado: estado.optional(),
-    cuenta: id.optional(), familia: familia.optional(),
-  }).refine(p => !!p.inicio === !!p.fin),
+    cuenta: id.optional(), familia: familia.or(z.literal("operativa")).optional(), embarque: id.optional(), factura: id.optional(),
+  }).refine(p => !!p.inicio === !!p.fin && (p.familia === "operativa" ? !p.cuenta : !p.embarque && !p.factura)),
   salida(r, base) {
     const x = respuesta.parse(r);
     return { ...x, filas: x.filas.map(f => ({ ...f, ...destino(f, base) })) };
