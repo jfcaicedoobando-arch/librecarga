@@ -8,7 +8,7 @@ import { jsonResponse } from "../_shared/response.ts";
 import { validarTotalPositivo, validarLimiteCredito } from "./credito.ts";
 import { validarTcFiscal } from "../_shared/tcBanda.ts";
 import { buildFacturapiPayload } from "./helpers.ts";
-import { respaldarXmlEmitido } from "./respaldarXml.ts";
+import { respaldarXmlTimbrado } from "../_shared/respaldarXmlTimbrado.ts";
 import { esTimbradoPendiente } from '../_shared/timbradoPendiente.ts';
 
 
@@ -152,9 +152,9 @@ export async function emitirYActualizar(input: EmitirInput): Promise<Response> {
   }
 
   const resultado = parseInvoiceResult(invoice, ctx);
-  const respaldo = await respaldarXmlEmitido({
+  const respaldo = await respaldarXmlTimbrado({
     supabase, apiKey, facturapiId: resultado.facturapiId,
-    organizationId: factura.organization_id, facturaId, uuid: resultado.uuid,
+    organizationId: factura.organization_id, uuid: resultado.uuid, folder: "emitidas",
   });
 
   const persistError = await persistirFacturaTimbrada(input, resultado, respaldo);

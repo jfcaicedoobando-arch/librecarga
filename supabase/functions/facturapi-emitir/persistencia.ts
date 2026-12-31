@@ -3,7 +3,7 @@ import { type FacturaContext } from './helpers.ts';
 import { FACTURAPI_BASE } from '../_shared/facturapiAuth.ts';
 import type { FapiInvoice } from './crear.ts';
 import type { EmitirInput } from './types.ts';
-import type { respaldarXmlEmitido } from './respaldarXml.ts';
+import type { RespaldoResult } from '../_shared/respaldarXmlTimbrado.ts';
 import { normalizarUsoCfdi, resolverUsoCfdiEfectivo } from '../_shared/usoCfdiEfectivo.ts';
 import { registrarBitacoraAutenticada } from '../_shared/bitacora.ts';
 import { guardarConClaim } from './guardarConClaim.ts';
@@ -33,7 +33,7 @@ export function parseInvoiceResult(invoice: FapiInvoice, ctx: FacturaContext): T
 export async function persistirFacturaTimbrada(
   input: EmitirInput,
   resultado: TimbradoResultado,
-  respaldo: Awaited<ReturnType<typeof respaldarXmlEmitido>>,
+  respaldo: RespaldoResult,
 ): Promise<Response | null> {
   const { supabase, factura, facturaId, user, claim } = input;
   const { facturapiId, uuid, folio, serie, numero, pdfUrl, xmlUrl } = resultado;
