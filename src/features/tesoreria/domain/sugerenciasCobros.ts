@@ -55,7 +55,7 @@ function candidato(m: Apunte, indice: ReturnType<typeof indexar>, moneda: string
   return { apunte: m, clienteId, cobros };
 }
 
-function porCliente(opciones: Apunte[], pagos: PagoLibro[], moneda: string, cuenta: string) {
+export function porCliente(opciones: Apunte[], pagos: PagoLibro[], moneda: string, cuenta: string) {
   const indice = indexar(pagos), clientes = new Map<string, Candidato[]>();
   const frecuencia = new Map<string, number>();
   for (const m of opciones) frecuencia.set(m.id, (frecuencia.get(m.id) ?? 0) + 1);

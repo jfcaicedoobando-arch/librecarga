@@ -5,6 +5,7 @@ import { ExpedienteCobro } from "../components/ExpedienteCobro";
 import { consultaTesoreria, tesoreria } from "../queryKeys";
 import { coincideReparto, consultarExpediente, type PartidaCobro } from "../services/expedienteCobro";
 import type { Linea } from "../domain/evidencia";
+import { esSoporteRep } from "../domain/soporteRep";
 
 export function useExpedienteCobro(cuenta: string, l: Linea) {
   const [abierto, abrir] = useState(false);
@@ -33,9 +34,10 @@ export function useSoporteDeposito(cuenta: string, linea: Linea, motivo: string,
     props: abono ? {
       cuenta,
       soportePendiente: panel.pendiente,
+      soporteConRep: esSoporteRep(panel.consulta.data?.historial[0]?.motivo ?? ""),
       avisoId: panel.consulta.data?.historial[0]?.id,
-      expediente: (partidas: PartidaCobro[]) =>
-        <ExpedienteCobro panel={panel} linea={linea} partidas={partidas} motivo={motivo} anotar={anotar} />,
+      expediente: (partidas: PartidaCobro[], extracto?: string) =>
+        <ExpedienteCobro panel={panel} linea={linea} partidas={partidas} motivo={motivo} anotar={anotar} extracto={extracto} />,
     } : {},
   };
 }

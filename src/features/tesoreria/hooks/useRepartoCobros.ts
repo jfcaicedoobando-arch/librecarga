@@ -4,11 +4,13 @@ import { importeInvalido } from "../domain/busquedaBancaria";
 import { centavos, elegible, fechaHistorica, libre, partida, resto, type Apunte, type Bandeja, type Linea } from "../domain/evidencia";
 import type { PagoLibro } from "../domain/libroPagos";
 import { sugerirCobros, type GrupoCobros } from "../domain/sugerenciasCobros";
+import { claveSoporteRep } from "../domain/soporteRep";
 import type { useCobrosDelDia } from "./useCobrosDelDia";
 
 export interface ParametrosReparto {
   editar?: (sucia: boolean) => void;
   cuenta?: string;
+  soporteConRep?: boolean;
   soportePendiente?: (partidas: { movimiento: string; importe: number }[]) => boolean;
   linea: Linea;
   datos: Bandeja;
@@ -57,11 +59,17 @@ function mismaSeleccion(g: GrupoCobros, partidas: ReturnType<typeof partida>[]) 
     partidas.every(p => centavos(Number(g.montos[p.movimiento])) === centavos(p.importe));
 }
 
+function revisarSoporte(props: Opciones, partidas: ReturnType<typeof partida>[], requerido: boolean, extracto?: string) {
+  const pendiente = props.soportePendiente?.(partidas) ?? true;
+  const requiereAviso = requerido || (!!props.soporteConRep && !pendiente);
+  const faltaSoporte = requiereAviso && (pendiente || (!!props.soporteConRep && !extracto));
+  return { requiereAviso, faltaSoporte };
+}
+
 function validar(props: Opciones, reparto: ReturnType<typeof distribuir>, grupo: string | undefined,
-  documentos: Map<string, PagoLibro[]>, cambio: boolean) {
+  documentos: Map<string, PagoLibro[]>, { cambio, extracto }: { cambio: boolean; extracto?: string }) {
   const { requerido, mixto } = revisarAviso(props.linea, reparto.elegidos, documentos);
-  const requiereAviso = !!grupo || requerido;
-  const faltaSoporte = requiereAviso && (!props.soportePendiente || props.soportePendiente(reparto.partidas));
+  const { requiereAviso, faltaSoporte } = revisarSoporte(props, reparto.partidas, !!grupo || requerido, extracto);
   const bloqueado = mixto || faltaSoporte || !!props.linea.revision?.aclaracion || props.aclaracion;
   const invalida = bloqueado || cambio || reparto.invalido || (!!props.libro?.isFetching && !!reparto.total);
   return { requiereAviso, faltaSoporte, mixto, invalida };
@@ -81,7 +89,9 @@ export function useRepartoCobros(props: Opciones) {
   const grupo = sugerencia || opcionesGrupo.grupos.find(g => mismaSeleccion(g, reparto.partidas))?.clave;
   const cambio = !!sugerencia && !opcionesGrupo.grupos.some(g => g.clave === sugerencia);
   const incompleto = Object.keys(montos).some(id => !!montos[id] && !opciones.some(m => m.id === id));
-  const { requiereAviso, faltaSoporte, mixto, invalida } = validar(props, reparto, grupo, documentos, incompleto || cambio);
+  const claveActual = (filas: PagoLibro[]) => claveSoporteRep(l, opciones, filas, datos.moneda, cuenta, reparto.partidas);
+  const extracto = pagos && !aclaracion && !incompleto && !cambio && !reparto.invalido ? claveActual(pagos) : undefined;
+  const { requiereAviso, faltaSoporte, mixto, invalida } = validar(props, reparto, grupo, documentos, { cambio: incompleto || cambio, extracto });
   const actualizar = (nuevos: Record<string, string>, clave = "") => {
     props.editar?.(Object.values(nuevos).some(Boolean));
     elegir(clave);
@@ -94,10 +104,10 @@ export function useRepartoCobros(props: Opciones) {
   // Una navegación, cambio de usuario o edición durante el cotejo invalida la continuación.
   const pendiente = useRef<symbol | null>(null);
   useLayoutEffect(() => () => { pendiente.current = null; },
-    [l, cuenta, datos, montos, detalle, faltaSoporte, aclaracion]);
+    [l, cuenta, datos, montos, detalle, faltaSoporte, aclaracion, extracto, props.soporteConRep]);
   async function confirmar(enviar: () => void) {
     if (invalida || reparto.sinConfirmar) return;
-    if (!grupo || !libro) return enviar();
+    if ((!grupo && !props.soporteConRep) || !libro) return enviar();
     if (pendiente.current) return;
     const sesion = captureAuthDataScope(), intento = Symbol();
     pendiente.current = intento;
@@ -105,10 +115,12 @@ export function useRepartoCobros(props: Opciones) {
     if (pendiente.current !== intento) return;
     pendiente.current = null;
     if (!vigente.isSuccess || !sesion.isCurrent()) return;
+    if (props.soporteConRep && (!extracto || claveActual(vigente.data) !== extracto)) return;
+    if (!grupo) return enviar();
     const actuales = sugerirCobros(l, opciones, vigente.data, datos.moneda, cuenta);
     // banco_operar bloquea y verifica versión de línea, movimiento y saldo en la transacción.
     if (actuales.grupos.some(g => g.clave === grupo)) enviar();
   }
-  return { ...reparto, opciones, montos, cambio, opcionesGrupo, sugerencia, faltaSoporte,
+  return { ...reparto, opciones, montos, cambio, opcionesGrupo, sugerencia, faltaSoporte, extracto,
     invalida, manual, sugerir, limpiar, confirmar, documentos, requiereAviso, incompleto, mixto };
 }

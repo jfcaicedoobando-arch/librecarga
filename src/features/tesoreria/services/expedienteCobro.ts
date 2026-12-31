@@ -3,6 +3,8 @@ import { clienteConciliacion } from "@/services/conciliacion2027";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { toDbJson } from "@/lib/supabase/cast";
 import { centavos } from "../domain/evidencia";
+import { esSoporteRep, MARCA_REP } from "../domain/soporteRep";
+import { verificarRepExtracto } from "./verificarRepExtracto";
 
 const partida = z.object({ movimiento: z.string(), importe: z.number() });
 const comprobante = z.object({
@@ -50,7 +52,7 @@ export async function descargarAviso(linea: string, id: string) {
   const base64 = z.string().parse(await operar(linea, "descargar", { id }));
   const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
   const enlace = document.createElement("a");
-  enlace.download = "aviso-de-cobro.pdf";
+  enlace.download = "soporte-de-cobro.pdf";
   enlace.href = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
   enlace.click();
   setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
@@ -58,12 +60,14 @@ export async function descargarAviso(linea: string, id: string) {
 
 interface Anexo {
   linea: string; versionLinea?: string; version: number;
-  motivo: string; partidas: PartidaCobro[]; pdf: File;
+  motivo: string; partidas: PartidaCobro[]; pdf: File; extracto?: string;
 }
 
-export async function guardarAviso({ linea, pdf, partidas, ...datos }: Anexo) {
+export async function guardarAviso({ linea, pdf, partidas, extracto, motivo, ...datos }: Anexo) {
   if (!pdf.size || pdf.size > 4194304 || pdf.type !== "application/pdf") throw new Error("Selecciona un PDF de hasta 4 MB.");
   const sesion = captureAuthDataScope();
+  const nota = (extracto ? MARCA_REP : "") + motivo.trim();
+  if (motivo.trim().length < 8 || nota.length > 500 || esSoporteRep(motivo.trim())) throw new Error("Revisa la justificación del soporte.");
   const archivo = await new Promise<string>((resolve, reject) => {
     const lector = new FileReader();
     lector.onload = () => resolve(String(lector.result).split(",")[1]);
@@ -71,12 +75,19 @@ export async function guardarAviso({ linea, pdf, partidas, ...datos }: Anexo) {
     lector.readAsDataURL(pdf);
   });
   sesion.assertCurrent();
-  const valor = await operar(linea, "guardar", { ...datos, archivo, partidas: z.array(partida).parse(partidas) });
+  if (extracto) await verificarRepExtracto(extracto);
+  sesion.assertCurrent();
+  const valor = await operar(linea, "guardar", { ...datos, motivo: nota, archivo, partidas: z.array(partida).parse(partidas) });
   return z.object({ ok: z.literal(true) }).parse(valor);
 }
 
 const remesa = z.object({ expediente: z.literal(true), partidas: z.array(z.object({ linea: z.string() })).nonempty() });
 export async function vincularReparto(datos: object) {
   const { partidas } = remesa.parse(datos);
-  return operar(partidas[0].linea, "confirmar", datos);
+  if (!("extracto" in datos)) return operar(partidas[0].linea, "confirmar", datos);
+  const { extracto, ...solicitud } = datos;
+  const sesion = captureAuthDataScope();
+  await verificarRepExtracto(z.string().min(1).parse(extracto));
+  sesion.assertCurrent();
+  return operar(partidas[0].linea, "confirmar", solicitud);
 }

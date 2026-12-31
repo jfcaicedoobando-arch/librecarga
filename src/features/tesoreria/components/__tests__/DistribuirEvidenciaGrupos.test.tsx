@@ -19,14 +19,14 @@ const linea: Linea = {
   id: "linea", fecha, importe: 100, referencia: "Ref", concepto: "Entrada", saldo: null,
   archivo: "qa", ocurrencia: 1, revision: null, vinculos: [], versionLinea: "l",
 };
-function preparar(importes = [40, 60]) {
+function preparar(importes = [40, 60], soporteConRep = false) {
   const movimientos = importes.map((importe, i) => ({
     fecha, id: "m" + i, concepto: "Cobro " + i, referencia: "Ref", aplicado: 0, importe, version: "v", versionSaldo: "s",
   }));
   const pagos = movimientos.map((m, i) => ({
     fecha, tipo: "cobro", id: "p" + i, movimiento_id: m.id, importe: m.importe, monto: m.importe,
     cuenta_bancaria_id: "cuenta", contraparte: "Cliente QA", contraparte_id: "c", documento_id: "f" + i,
-    documento_folio: "F" + i, moneda: "USD", estado_rep: "Timbrado", lote_id: null,
+    documento_folio: "F" + i, moneda: "USD", estado_rep: "Timbrado", folio_rep: soporteConRep ? "P" + i : null, lote_id: null,
   }));
   const datos: Bandeja = { moneda: "USD", cierre: null, movimientos, filas: [linea] };
   const client = new QueryClient();
@@ -35,7 +35,8 @@ function preparar(importes = [40, 60]) {
     <QueryClientProvider client={client}>
       <DistribuirEvidencia linea={linea} datos={datos} cuenta="cuenta" detalle="Aviso" aclaracion={false} enviar={enviar}
         avisoId={pendiente ? undefined : "aviso-vigente"} irANota={vi.fn()}
-        expediente={partidas => <div>Expediente con {partidas.length} partidas</div>}
+        soporteConRep={soporteConRep}
+        expediente={(partidas, extracto) => <div data-extracto={extracto}>Expediente con {partidas.length} partidas</div>}
         soportePendiente={() => pendiente} />
     </QueryClientProvider>
   );
@@ -101,6 +102,35 @@ it("solo confirma una selección con expediente y revalida los cobros en la mism
     ],
   }));
   expect(libro).toHaveBeenCalledTimes(2);
+});
+
+it.each(["sugerido", "manual"])("revalida y envía el extracto del reparto %s con sus dos REP", async modo => {
+  const manual = modo === "manual";
+  const { componente, enviar } = preparar(manual ? Array(6).fill(50) : undefined, true);
+  render(componente());
+  if (manual) {
+    await screen.findByText(/Búsqueda limitada/);
+    for (const campo of screen.getAllByRole("spinbutton").slice(-2)) fireEvent.change(campo, { target: { value: "50" } });
+  } else await revisar();
+  const extracto = screen.getByText("Expediente con 2 partidas").getAttribute("data-extracto");
+  expect(JSON.parse(extracto ?? "{}").pagos).toEqual((manual ? [4, 5] : [0, 1]).map(i => ({ id: "p" + i, rep: "P" + i })));
+  fireEvent.click(confirmar());
+  await waitFor(() => expect(enviar).toHaveBeenCalledWith("confirmar", expect.objectContaining({
+    expediente: true, avisoId: "aviso-vigente", modo: "remesa", extracto,
+  })));
+  expect(libro).toHaveBeenCalledTimes(2);
+});
+
+it("bloquea un extracto si al releer un REP deja de estar timbrado aunque el importe siga cuadrando", async () => {
+  const { componente, enviar, pagos } = preparar(undefined, true);
+  render(componente());
+  await revisar();
+  expect(confirmar()).toBeEnabled();
+  libro.mockResolvedValue({ pagos: [pagos[0], { ...pagos[1], estado_rep: "Pendiente" }] });
+  fireEvent.click(confirmar());
+  expect(await screen.findByText(/Completa el expediente/)).toBeVisible();
+  expect(confirmar()).toBeDisabled();
+  expect(enviar).not.toHaveBeenCalled();
 });
 
 it("inhabilita una selección que cambió antes de confirmar y permite limpiarla", async () => {

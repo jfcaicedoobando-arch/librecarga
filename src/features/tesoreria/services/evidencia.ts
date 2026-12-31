@@ -93,7 +93,7 @@ export async function guardar(cuenta: string, accion: AccionBanco, datos: object
     try {
       return z.object({ ok: z.literal(true) }).parse(await vincularReparto(solicitud));
     } catch {
-      throw new ErrorBanco("Revisa el aviso, la versión del PDF y el saldo de cada cobro antes de volver a vincular.");
+      throw new ErrorBanco("Revisa el aviso o los REP, la versión del PDF y el saldo de cada cobro antes de volver a vincular.");
     }
   }
   return z.object({ ok: z.literal(true) }).parse(await operar(cuenta, accion, solicitud));
