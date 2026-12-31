@@ -2328,5 +2328,13 @@
       "0292_carta_encomienda_agentes_aduanales.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0293_comisiones_aprobacion_previa.sql",
+    "sha256": "ccf5621d915a59156eab3fcfe8ac41b2bf5f5849af9c5d59972a0e83a4207296",
+    "replays": [
+      "0293_comisiones_aprobacion_previa.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

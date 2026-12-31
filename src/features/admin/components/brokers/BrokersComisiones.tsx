@@ -1,4 +1,4 @@
-/** Comisiones de brokers: devengado por broker, liquidación mensual y pago. */
+/** Comisiones de brokers: devengado por broker, liquidación mensual, aprobación y pago. */
 import { useState } from "react";
 import { useLocalPagination } from "@/hooks/shared/useLocalPagination";
 import SearchInput from "@/components/shared/SearchInput";
@@ -14,7 +14,7 @@ import { formatCurrency } from "@/lib/formatters/numbers";
 import { hoyMx, ymMx } from "@/lib/date/mx";
 import type { LiquidacionBroker, ResumenComisionBroker } from "@/features/admin/services/brokers";
 import {
-  useLiquidacionesBroker, useLiquidarBroker, usePagarLiquidacionBroker, useRecalcularComisionesBroker, useResumenComisionesBroker,
+  useAprobarLiquidacionBroker, useLiquidacionesBroker, useLiquidarBroker, usePagarLiquidacionBroker, useRecalcularComisionesBroker, useResumenComisionesBroker,
 } from "@/features/admin/hooks/useBrokerComisiones";
 
 const mxn = (n: number) => formatCurrency(Number(n), "MXN");
@@ -23,6 +23,7 @@ export function BrokersComisiones() {
   const [periodo, setPeriodo] = useState(ymMx);
   const [periodoInvalido, setPeriodoInvalido] = useState(false);
   const [pagar, setPagar] = useState<string | null>(null);
+  const [aprobar, setAprobar] = useState<LiquidacionBroker | null>(null);
   const [liquidarTarget, setLiquidarTarget] = useState<ResumenComisionBroker | null>(null);
   const resumen = useResumenComisionesBroker();
   const liqs = useLiquidacionesBroker();
@@ -33,6 +34,7 @@ export function BrokersComisiones() {
   const documentos = useLocalPagination((liqs.data ?? []).filter(coincide), 50);
   const liquidar = useLiquidarBroker();
   const pago = usePagarLiquidacionBroker();
+  const aprobacion = useAprobarLiquidacionBroker();
   const recalcular = useRecalcularComisionesBroker();
   const liquidaciones = defineColumns<LiquidacionBroker>([
     { id: "broker", accessorKey: "broker", header: "Broker" },
@@ -41,6 +43,7 @@ export function BrokersComisiones() {
     { id: "estado", header: "Estado", cell: ({ row: { original: l } }) => {
       if (l.estado === "Pagado") return "Pagada · Por recuperar " + mxn(l.recuperar_mxn);
       if (l.revision) return "Revisar partidas antes de pagar";
+      if (!l.aprobada) return <Button size="sm" variant="outline" onClick={() => setAprobar(l)}>Aprobar</Button>;
       return <Button size="sm" onClick={() => setPagar(l.id)}>Marcar pagada</Button>;
     } },
   ]);
@@ -101,6 +104,18 @@ export function BrokersComisiones() {
         onConfirm={() => {
           if (!liquidarTarget || liquidar.isPending) return;
           liquidar.mutate({ brokerId: liquidarTarget.broker_id, periodo }, { onSuccess: () => setLiquidarTarget(null) });
+        }}
+      />
+      <ConfirmActionDialog
+        open={!!aprobar}
+        onOpenChange={(o) => { if (!o && !aprobacion.isPending) setAprobar(null); }}
+        title={`¿Aprobar la liquidación de ${aprobar?.broker ?? "este broker"}?`}
+        description={aprobar ? `Mes ${aprobar.periodo} por ${mxn(aprobar.total_mxn)}. Al aprobarla, Administración, Contabilidad o Tesorería podrán registrar su pago.` : ""}
+        confirmLabel="Aprobar"
+        isPending={aprobacion.isPending}
+        onConfirm={() => {
+          if (!aprobar || aprobacion.isPending) return;
+          aprobacion.mutate(aprobar.id, { onSuccess: () => setAprobar(null) });
         }}
       />
       <ReasonDialog open={!!pagar} onOpenChange={(o) => { if (!o && !pago.isPending) setPagar(null); }}

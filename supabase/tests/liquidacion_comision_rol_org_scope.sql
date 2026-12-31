@@ -44,6 +44,11 @@ INSERT INTO public.liquidaciones_comision (id, organization_id, vendedora_id, pe
 VALUES ('a1a1a1a1-0000-4000-8000-000000000030', 'a1a1a1a1-0000-4000-8000-000000000010',
         'a1a1a1a1-0000-4000-8000-000000000092', '2026-08', 1000, 'Generada');
 
+-- Aprobación previa (0293): estas liquidaciones ya fueron revisadas; el guard
+-- de la aprobación vive en comision_aprobacion_previa.sql.
+UPDATE public.liquidaciones_comision SET aprobada_at = now(), aprobada_por = 'a1a1a1a1-0000-4000-8000-000000000091'
+ WHERE organization_id IN ('a1a1a1a1-0000-4000-8000-000000000010') AND estado = 'Generada';
+
 DO $guard$
 DECLARE
   v_msg text;

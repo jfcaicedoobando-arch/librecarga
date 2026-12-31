@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { useMutationWithFeedback } from "@/hooks/shared";
 import {
-  liquidacionesPendientesBroker, liquidarBroker, recalcularComisionesBroker, pagarLiquidacionBroker, resumenComisionesBroker, setPorcentajesBroker,
+  aprobarLiquidacionBroker, liquidacionesPendientesBroker, liquidarBroker, recalcularComisionesBroker, pagarLiquidacionBroker, resumenComisionesBroker, setPorcentajesBroker,
 } from "@/features/admin/services/brokers";
 
 import { brokers } from "../queryKeys";
@@ -32,6 +32,13 @@ export const useLiquidarBroker = () =>
   useMutationWithFeedback({
     mutationFn: (v: { brokerId: string; periodo: string }) => liquidarBroker(v.brokerId, v.periodo),
     invalidate: [...brokers.all], successTitle: "Liquidación generada", errorTitle: "No se pudo liquidar",
+  });
+
+export const useAprobarLiquidacionBroker = () =>
+  useMutationWithFeedback({
+    mutationFn: (id: string) => aprobarLiquidacionBroker(id),
+    invalidate: [...brokers.all], successTitle: "Liquidación aprobada",
+    successDescription: "Ya se puede registrar su pago.", errorTitle: "No se pudo aprobar la liquidación",
   });
 
 export const usePagarLiquidacionBroker = () =>

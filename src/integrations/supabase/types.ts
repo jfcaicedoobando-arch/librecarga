@@ -9648,6 +9648,8 @@ export type Database = {
       }
       liquidaciones_broker: {
         Row: {
+          aprobada_at: string | null
+          aprobada_por: string | null
           broker_id: string
           creada_por: string | null
           created_at: string
@@ -9662,6 +9664,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          aprobada_at?: string | null
+          aprobada_por?: string | null
           broker_id: string
           creada_por?: string | null
           created_at?: string
@@ -9675,6 +9679,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          aprobada_at?: string | null
+          aprobada_por?: string | null
           broker_id?: string
           creada_por?: string | null
           created_at?: string
@@ -9706,6 +9712,8 @@ export type Database = {
       }
       liquidaciones_comision: {
         Row: {
+          aprobada_at: string | null
+          aprobada_por: string | null
           cancelada_at: string | null
           cancelada_por: string | null
           creada_por: string | null
@@ -9727,6 +9735,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          aprobada_at?: string | null
+          aprobada_por?: string | null
           cancelada_at?: string | null
           cancelada_por?: string | null
           creada_por?: string | null
@@ -9747,6 +9757,8 @@ export type Database = {
           vendedora_id: string
         }
         Update: {
+          aprobada_at?: string | null
+          aprobada_por?: string | null
           cancelada_at?: string | null
           cancelada_por?: string | null
           creada_por?: string | null
@@ -15462,6 +15474,37 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      aprobar_liquidacion_comision: {
+        Args: { p_liquidacion_id: string }
+        Returns: {
+          aprobada_at: string | null
+          aprobada_por: string | null
+          cancelada_at: string | null
+          cancelada_por: string | null
+          creada_por: string | null
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          estado: string
+          fecha_pago: string | null
+          id: string
+          metodo_pago: string | null
+          motivo_cancelacion: string | null
+          notas: string | null
+          organization_id: string
+          periodo: string
+          referencia: string | null
+          total_mxn: number
+          updated_at: string
+          vendedora_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "liquidaciones_comision"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       aprobar_nota_credito_proveedor: {
         Args: { _nc_id: string }
         Returns: undefined
@@ -15993,6 +16036,8 @@ export type Database = {
       cancelar_liquidacion_comision: {
         Args: { p_liquidacion_id: string; p_motivo: string }
         Returns: {
+          aprobada_at: string | null
+          aprobada_por: string | null
           cancelada_at: string | null
           cancelada_por: string | null
           creada_por: string | null
@@ -16801,6 +16846,10 @@ export type Database = {
         Args: { p_solicitud_id: string; p_tarifa_id: string }
         Returns: Json
       }
+      crm_aprobar_liquidacion_broker: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       crm_autorizar_margen: {
         Args: { _margen_pct: number; _oportunidad_id: string }
         Returns: undefined
@@ -16853,6 +16902,7 @@ export type Database = {
       crm_brokers_liquidaciones_revision: {
         Args: { p_org: string }
         Returns: {
+          aprobada: boolean
           broker: string
           broker_id: string
           estado: string
@@ -19245,6 +19295,8 @@ export type Database = {
           p_referencia?: string
         }
         Returns: {
+          aprobada_at: string | null
+          aprobada_por: string | null
           cancelada_at: string | null
           cancelada_por: string | null
           creada_por: string | null

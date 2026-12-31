@@ -10,6 +10,7 @@ import {
   generarLiquidacion,
   registrarPagoLiquidacion,
   cancelarLiquidacion,
+  aprobarLiquidacion,
   type GenerarLiquidacionParams,
   type RegistrarPagoLiquidacionParams,
   type CancelarLiquidacionParams,
@@ -85,6 +86,22 @@ export function useRegistrarPagoLiquidacion() {
     onError: (error: Error) => {
       if (error instanceof LiquidacionEnCursoError) return;
       notifyError(undefined, { title: "No se pudo registrar pago", description: getErrorMessage(error), error, method: "REGISTER_LIQUIDACION_PAYMENT" });
+    },
+  });
+}
+
+/** Aprobación de Gerencia o Administración, requisito para registrar el pago. */
+export function useAprobarLiquidacion() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => aprobarLiquidacion(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.comisiones.all });
+      qc.invalidateQueries({ queryKey: queryKeys.tesoreria.all });
+      notifySuccess(undefined, { title: "Liquidación aprobada", description: "Ya se puede registrar su pago." });
+    },
+    onError: (error: Error) => {
+      notifyError(undefined, { title: "No se pudo aprobar la liquidación", description: getErrorMessage(error), error, method: "APPROVE_LIQUIDACION" });
     },
   });
 }

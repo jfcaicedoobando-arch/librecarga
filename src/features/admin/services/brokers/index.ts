@@ -42,7 +42,7 @@ export interface ResumenComisionBroker {
 }
 export interface LiquidacionBroker {
   id: string; broker_id: string; broker: string; periodo: string; total_mxn: number; estado: string;
-  revision: boolean; recuperar_mxn: number;
+  revision: boolean; recuperar_mxn: number; aprobada: boolean;
 }
 
 export async function setPorcentajesBroker(id: string, brokerPct: number, kamPct: number | null): Promise<void> {
@@ -72,6 +72,12 @@ export async function liquidacionesPendientesBroker(organizationId: string): Pro
 
 export async function liquidarBroker(brokerId: string, periodo: string): Promise<void> {
   const { error } = await supabase.rpc("crm_generar_liquidacion_broker", { p_broker_id: brokerId, p_periodo: periodo });
+  if (error) throw error;
+}
+
+/** Aprobación previa al pago: sólo Administración o Gerencia comercial (lo valida la RPC). */
+export async function aprobarLiquidacionBroker(id: string): Promise<void> {
+  const { error } = await supabase.rpc("crm_aprobar_liquidacion_broker", { p_id: id });
   if (error) throw error;
 }
 

@@ -2052,6 +2052,13 @@
       "when": 1798674215288,
       "tag": "0292_carta_encomienda_agentes_aduanales",
       "breakpoints": true
+    },
+    {
+      "idx": 293,
+      "version": "7",
+      "when": 1798707382151,
+      "tag": "0293_comisiones_aprobacion_previa",
+      "breakpoints": true
     }
   ]
 }

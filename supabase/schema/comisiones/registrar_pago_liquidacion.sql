@@ -1,5 +1,5 @@
 -- Espejo canónico de public.registrar_pago_liquidacion
--- Fuente vigente (mayor timestamp): 20260913T_b3_idempotencia_registrar_pago_liquidacion
+-- Fuente vigente (mayor timestamp): drizzle 0293_comisiones_aprobacion_previa
 -- Vigilado por `bun run audit:replay-mirror` y `audit:schema-functions`.
 
 CREATE OR REPLACE FUNCTION public.registrar_pago_liquidacion(p_liquidacion_id uuid, p_fecha_pago date, p_metodo_pago text, p_referencia text DEFAULT NULL::text, p_notas text DEFAULT NULL::text)
@@ -60,6 +60,12 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  -- Aprobación previa: Gerencia o Administración revisa antes de pagar.
+  IF v_row.aprobada_at IS NULL THEN
+    RAISE EXCEPTION 'LC_LIQUIDACION_SIN_APROBAR: Gerencia o Administración debe revisar y aprobar la liquidación antes de pagarla.'
+      USING ERRCODE = '42501';
+  END IF;
+
   IF p_fecha_pago IS NULL OR p_fecha_pago > public.fecha_negocio_mx() THEN
     RAISE EXCEPTION 'LC_LIQUIDACION_FECHA_FUTURA: La fecha del pago no puede ser futura.'
       USING ERRCODE = '42501';
@@ -75,6 +81,7 @@ BEGIN
    WHERE id = p_liquidacion_id
      AND fecha_pago IS NULL
      AND estado = 'Generada'
+     AND aprobada_at IS NOT NULL
   RETURNING * INTO v_row;
 
   IF v_row.id IS NULL THEN

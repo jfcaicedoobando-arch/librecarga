@@ -1,20 +1,22 @@
-import { Ban, CheckCircle2 } from "lucide-react";
+import { Ban, CheckCircle2, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MoneyCell } from "@/components/shared/MoneyCell";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import type { LiquidacionRow } from "@/features/comisiones/services";
+import type { AccionesLiquidacion } from "@/features/comisiones/domain/aprobacionLiquidacion";
 
 interface Props {
   row: LiquidacionRow;
   vendedoraNombre?: string;
-  puedeGestionar: boolean;
+  acciones: AccionesLiquidacion;
+  onAprobar: (row: LiquidacionRow) => void;
   onPago: (row: LiquidacionRow) => void;
   onCancelar: (row: LiquidacionRow) => void;
 }
 
-export function LiquidacionMobileCard({ row, vendedoraNombre, puedeGestionar, onPago, onCancelar }: Props) {
-  const mostrarAcciones = !row.fecha_pago && row.estado !== "Cancelada" && puedeGestionar;
+export function LiquidacionMobileCard({ row, vendedoraNombre, acciones, onAprobar, onPago, onCancelar }: Props) {
+  const mostrarAcciones = acciones.puedeAprobar || acciones.puedePagar || acciones.puedeCancelar;
   return (
     <div className="space-y-2">
       <div className="flex items-start justify-between gap-2">
@@ -24,7 +26,7 @@ export function LiquidacionMobileCard({ row, vendedoraNombre, puedeGestionar, on
           </div>
           <div className="font-mono text-body-sm text-muted-foreground">{row.periodo}</div>
         </div>
-        <Badge variant="outline" size="sm" className="shrink-0">{row.estado ?? "Generada"}</Badge>
+        <Badge variant="outline" size="sm" className="shrink-0">{acciones.etiqueta}</Badge>
       </div>
       <div className="flex items-end justify-between gap-2">
         <div className="text-label text-muted-foreground space-y-0.5">
@@ -40,12 +42,21 @@ export function LiquidacionMobileCard({ row, vendedoraNombre, puedeGestionar, on
       </div>
       {mostrarAcciones && (
         <div className="flex flex-wrap gap-2 pt-1 border-t">
-          <Button size="sm" variant="outline" onClick={() => onPago(row)}>
-            <CheckCircle2 className="h-4 w-4 mr-1" /> Registrar pago
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => onCancelar(row)}>
-            <Ban className="h-4 w-4 mr-1" /> Cancelar
-          </Button>
+          {acciones.puedeAprobar && (
+            <Button size="sm" onClick={() => onAprobar(row)}>
+              <ShieldCheck className="h-4 w-4 mr-1" /> Aprobar
+            </Button>
+          )}
+          {acciones.puedePagar && (
+            <Button size="sm" variant="outline" onClick={() => onPago(row)}>
+              <CheckCircle2 className="h-4 w-4 mr-1" /> Registrar pago
+            </Button>
+          )}
+          {acciones.puedeCancelar && (
+            <Button size="sm" variant="ghost" onClick={() => onCancelar(row)}>
+              <Ban className="h-4 w-4 mr-1" /> Cancelar
+            </Button>
+          )}
         </div>
       )}
     </div>

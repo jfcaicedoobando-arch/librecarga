@@ -18248,6 +18248,93 @@ BEGIN
   RETURN v_row;
 END;
 $$;
+CREATE TABLE public.liquidaciones_comision (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid NOT NULL,
+    vendedora_id uuid NOT NULL,
+    periodo text NOT NULL,
+    total_mxn numeric(14,2) DEFAULT 0 NOT NULL,
+    fecha_pago date,
+    metodo_pago text,
+    referencia text,
+    notas text,
+    creada_por uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    estado text DEFAULT 'Generada'::text NOT NULL,
+    cancelada_at timestamp with time zone,
+    cancelada_por uuid,
+    motivo_cancelacion text,
+    aprobada_at timestamp with time zone,
+    aprobada_por uuid,
+    CONSTRAINT liquidaciones_comision_aprobacion_chk CHECK (((aprobada_at IS NULL) = (aprobada_por IS NULL))),
+    CONSTRAINT liquidaciones_comision_estado_chk CHECK ((estado = ANY (ARRAY['Generada'::text, 'Pagada'::text, 'Cancelada'::text]))),
+    CONSTRAINT liquidaciones_comision_total_chk CHECK ((total_mxn >= (0)::numeric))
+);
+CREATE FUNCTION public.aprobar_liquidacion_comision(p_liquidacion_id uuid) RETURNS public.liquidaciones_comision
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_row public.liquidaciones_comision;
+  v_email text;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'No autenticado' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_row FROM public.liquidaciones_comision
+  WHERE id = p_liquidacion_id AND deleted_at IS NULL
+  FOR UPDATE;
+  IF v_row.id IS NULL THEN
+    RAISE EXCEPTION 'LC_LIQUIDACION_NO_EXISTE: La liquidación no existe.';
+  END IF;
+  IF NOT public.rls_tenant_scope_ok(v_row.organization_id)
+     OR v_row.organization_id IS DISTINCT FROM public.org_scope() THEN
+    RAISE EXCEPTION 'LC_LIQUIDACION_OTRA_ORG: La liquidación pertenece a otra organización.';
+  END IF;
+  -- Rol POR MEMBRESÍA en la org dueña: administración o gerencia.
+  IF NOT public.has_any_role_in_org_exact(v_uid,
+       ARRAY['admin','admin_org','super_admin','gerente_comercial','gerente_operaciones']::public.app_role[],
+       v_row.organization_id) THEN
+    RAISE EXCEPTION 'LC_LIQUIDACION_APROBAR_SIN_ROL: Sólo gerencia o administración pueden aprobar liquidaciones.'
+      USING ERRCODE = '42501';
+  END IF;
+  IF v_row.estado = 'Cancelada' THEN
+    RAISE EXCEPTION 'LC_LIQUIDACION_CANCELADA: La liquidación está cancelada; genera una nueva.'
+      USING ERRCODE = '42501';
+  END IF;
+  IF v_row.fecha_pago IS NOT NULL OR v_row.estado = 'Pagada' THEN
+    RAISE EXCEPTION 'LC_LIQUIDACION_YA_PAGADA: Esta liquidación ya tiene un pago registrado el %.', v_row.fecha_pago
+      USING ERRCODE = '42501';
+  END IF;
+  -- Idempotencia: una liquidación ya aprobada conserva su primera aprobación.
+  IF v_row.aprobada_at IS NOT NULL THEN
+    RETURN v_row;
+  END IF;
+  UPDATE public.liquidaciones_comision
+     SET aprobada_at = now(),
+         aprobada_por = v_uid,
+         updated_at = now()
+   WHERE id = p_liquidacion_id
+     AND estado = 'Generada'
+     AND aprobada_at IS NULL
+  RETURNING * INTO v_row;
+  BEGIN
+    SELECT email INTO v_email FROM auth.users WHERE id = v_uid;
+    INSERT INTO public.bitacora_actividad
+      (organization_id, usuario_id, usuario_email, accion, modulo, entidad_id, entidad_nombre, detalles)
+    VALUES (v_row.organization_id, v_uid, COALESCE(v_email,''), 'aprobar_liquidacion_comision', 'comisiones',
+            v_row.id, 'Liquidación ' || v_row.periodo,
+            jsonb_build_object('total_mxn', v_row.total_mxn, 'vendedora_id', v_row.vendedora_id));
+  EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'bitacora insert failed en aprobar_liquidacion_comision: % %', SQLSTATE, SQLERRM;
+  END;
+  RETURN v_row;
+END;
+$$;
 CREATE FUNCTION public.aprobar_nota_credito_proveedor(_nc_id uuid) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -23569,28 +23656,6 @@ BEGIN
   END IF;
 END;
 $$;
-CREATE TABLE public.liquidaciones_comision (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    organization_id uuid NOT NULL,
-    vendedora_id uuid NOT NULL,
-    periodo text NOT NULL,
-    total_mxn numeric(14,2) DEFAULT 0 NOT NULL,
-    fecha_pago date,
-    metodo_pago text,
-    referencia text,
-    notas text,
-    creada_por uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    deleted_at timestamp with time zone,
-    deleted_by uuid,
-    estado text DEFAULT 'Generada'::text NOT NULL,
-    cancelada_at timestamp with time zone,
-    cancelada_por uuid,
-    motivo_cancelacion text,
-    CONSTRAINT liquidaciones_comision_estado_chk CHECK ((estado = ANY (ARRAY['Generada'::text, 'Pagada'::text, 'Cancelada'::text]))),
-    CONSTRAINT liquidaciones_comision_total_chk CHECK ((total_mxn >= (0)::numeric))
-);
 CREATE FUNCTION public.cancelar_liquidacion_comision(p_liquidacion_id uuid, p_motivo text) RETURNS public.liquidaciones_comision
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -28584,6 +28649,32 @@ BEGIN
   PERFORM set_config('lc.pricing_rpc', '', true);
   RETURN jsonb_build_object('id', v.id, 'ya_respondida', false);
 END $_$;
+CREATE FUNCTION public.crm_aprobar_liquidacion_broker(p_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE v_org uuid := public.org_scope(); v_uid uuid := auth.uid(); v_liq public.liquidaciones_broker%ROWTYPE; v_email text;
+BEGIN
+  IF v_uid IS NULL OR NOT public.has_any_role_in_org(v_uid, ARRAY['admin_org','gerente_comercial']::public.app_role[], v_org) THEN
+    RAISE EXCEPTION 'LC_BROKER_APROBAR_NO_AUTORIZADO' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_liq FROM public.liquidaciones_broker
+    WHERE id = p_id AND organization_id = v_org AND estado = 'Pendiente' FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'LC_BROKER_LIQUIDACION_NO_PENDIENTE'; END IF;
+  IF v_liq.aprobada_at IS NOT NULL THEN RETURN; END IF;
+  UPDATE public.liquidaciones_broker SET aprobada_at = now(), aprobada_por = v_uid, updated_at = now()
+   WHERE id = p_id AND organization_id = v_org AND estado = 'Pendiente' AND aprobada_at IS NULL;
+  BEGIN
+    SELECT email INTO v_email FROM auth.users WHERE id = v_uid;
+    INSERT INTO public.bitacora_actividad
+      (organization_id, usuario_id, usuario_email, accion, modulo, entidad_id, entidad_nombre, detalles)
+    VALUES (v_org, v_uid, COALESCE(v_email,''), 'aprobar_liquidacion_broker', 'comisiones',
+            v_liq.id, 'Liquidación de broker ' || v_liq.periodo,
+            jsonb_build_object('total_mxn', v_liq.total_mxn, 'broker_id', v_liq.broker_id));
+  EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'bitacora insert failed en crm_aprobar_liquidacion_broker: % %', SQLSTATE, SQLERRM;
+  END;
+END $$;
 CREATE FUNCTION public.crm_autorizar_margen(_oportunidad_id uuid, _margen_pct numeric) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -28771,13 +28862,14 @@ CREATE FUNCTION public.crm_brokers_comisiones_resumen() RETURNS TABLE(broker_id 
      AND public.has_any_role_in_org(auth.uid(), ARRAY['admin_org','contador','tesorero','gerente_comercial']::public.app_role[], b.organization_id)
    GROUP BY b.id, b.nombre ORDER BY b.nombre, b.id
 $$;
-CREATE FUNCTION public.crm_brokers_liquidaciones_revision(p_org uuid) RETURNS TABLE(id uuid, broker_id uuid, broker text, periodo text, total_mxn numeric, estado text, revision boolean, recuperar_mxn numeric)
+CREATE FUNCTION public.crm_brokers_liquidaciones_revision(p_org uuid) RETURNS TABLE(id uuid, broker_id uuid, broker text, periodo text, total_mxn numeric, estado text, revision boolean, recuperar_mxn numeric, aprobada boolean)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
   SELECT l.id, l.broker_id, b.nombre::text, l.periodo::text, l.total_mxn, l.estado::text,
          (count(c.id) = 0 OR l.total_mxn <= 0 OR sum(c.comision_mxn) IS DISTINCT FROM l.total_mxn OR bool_or(c.estado <> 'Liquidada')),
-         coalesce(sum(c.comision_mxn) FILTER (WHERE c.estado = 'Por recuperar' AND l.estado = 'Pagado'), 0)
+         coalesce(sum(c.comision_mxn) FILTER (WHERE c.estado = 'Por recuperar' AND l.estado = 'Pagado'), 0),
+         (l.aprobada_at IS NOT NULL)
     FROM public.liquidaciones_broker l
     JOIN public.crm_brokers b ON b.id = l.broker_id AND b.organization_id = l.organization_id
     LEFT JOIN public.comisiones_broker c ON c.liquidacion_id = l.id AND c.organization_id = l.organization_id AND c.broker_id = l.broker_id
@@ -29698,8 +29790,9 @@ BEGIN
       WHERE liquidacion_id = p_id ORDER BY id FOR UPDATE
     ) p;
   IF v_valida IS NOT TRUE THEN RAISE EXCEPTION 'LC_BROKER_LIQUIDACION_REVISAR'; END IF;
+  IF v_liq.aprobada_at IS NULL THEN RAISE EXCEPTION 'LC_BROKER_LIQUIDACION_SIN_APROBAR'; END IF;
   UPDATE public.liquidaciones_broker SET estado = 'Pagado', fecha_pago = p_fecha, referencia = btrim(p_referencia), updated_at = now()
-   WHERE id = p_id AND organization_id = v_org AND estado = 'Pendiente';
+   WHERE id = p_id AND organization_id = v_org AND estado = 'Pendiente' AND aprobada_at IS NOT NULL;
   IF NOT FOUND THEN RAISE EXCEPTION 'LC_BROKER_LIQUIDACION_NO_PENDIENTE'; END IF;
 END $$;
 CREATE FUNCTION public.crm_pricing_ampliar_plazo(p_id uuid, p_horas integer, p_motivo text) RETURNS jsonb
@@ -49116,6 +49209,11 @@ BEGIN
     RAISE EXCEPTION 'LC_LIQUIDACION_YA_PAGADA: Esta liquidación ya tiene un pago registrado el %.', v_row.fecha_pago
       USING ERRCODE = '42501';
   END IF;
+  -- Aprobación previa: Gerencia o Administración revisa antes de pagar.
+  IF v_row.aprobada_at IS NULL THEN
+    RAISE EXCEPTION 'LC_LIQUIDACION_SIN_APROBAR: Gerencia o Administración debe revisar y aprobar la liquidación antes de pagarla.'
+      USING ERRCODE = '42501';
+  END IF;
   IF p_fecha_pago IS NULL OR p_fecha_pago > public.fecha_negocio_mx() THEN
     RAISE EXCEPTION 'LC_LIQUIDACION_FECHA_FUTURA: La fecha del pago no puede ser futura.'
       USING ERRCODE = '42501';
@@ -49130,6 +49228,7 @@ BEGIN
    WHERE id = p_liquidacion_id
      AND fecha_pago IS NULL
      AND estado = 'Generada'
+     AND aprobada_at IS NOT NULL
   RETURNING * INTO v_row;
   IF v_row.id IS NULL THEN
     RAISE EXCEPTION 'LC_LIQUIDACION_YA_PAGADA: Esta liquidación ya tiene un pago registrado.'
@@ -57403,6 +57502,9 @@ CREATE TABLE public.liquidaciones_broker (
     creada_por uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    aprobada_at timestamp with time zone,
+    aprobada_por uuid,
+    CONSTRAINT liquidaciones_broker_aprobacion_chk CHECK (((aprobada_at IS NULL) = (aprobada_por IS NULL))),
     CONSTRAINT liquidaciones_broker_estado_check CHECK ((estado = ANY (ARRAY['Pendiente'::text, 'Pagado'::text]))),
     CONSTRAINT liquidaciones_broker_periodo_check CHECK ((periodo ~ '^\d{4}-\d{2}$'::text)),
     CONSTRAINT liquidaciones_broker_total_mxn_check CHECK ((total_mxn > (0)::numeric))
@@ -62822,6 +62924,11 @@ GRANT ALL ON TABLE public.proveedor_facturas TO service_role;
 REVOKE ALL ON FUNCTION public.aprobar_factura_proveedor(p_id uuid, p_aprobar boolean, p_motivo text, p_expected_updated_at timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.aprobar_factura_proveedor(p_id uuid, p_aprobar boolean, p_motivo text, p_expected_updated_at timestamp with time zone) TO authenticated;
 GRANT ALL ON FUNCTION public.aprobar_factura_proveedor(p_id uuid, p_aprobar boolean, p_motivo text, p_expected_updated_at timestamp with time zone) TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.liquidaciones_comision TO authenticated;
+GRANT ALL ON TABLE public.liquidaciones_comision TO service_role;
+REVOKE ALL ON FUNCTION public.aprobar_liquidacion_comision(p_liquidacion_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.aprobar_liquidacion_comision(p_liquidacion_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.aprobar_liquidacion_comision(p_liquidacion_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.aprobar_nota_credito_proveedor(_nc_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.aprobar_nota_credito_proveedor(_nc_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.aprobar_nota_credito_proveedor(_nc_id uuid) TO service_role;
@@ -63015,8 +63122,6 @@ GRANT ALL ON FUNCTION public.cancelar_anticipo_proveedor(p_id uuid, p_motivo tex
 REVOKE ALL ON FUNCTION public.cancelar_factura_proveedor(p_factura_id uuid, p_motivo text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.cancelar_factura_proveedor(p_factura_id uuid, p_motivo text) TO authenticated;
 GRANT ALL ON FUNCTION public.cancelar_factura_proveedor(p_factura_id uuid, p_motivo text) TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.liquidaciones_comision TO authenticated;
-GRANT ALL ON TABLE public.liquidaciones_comision TO service_role;
 REVOKE ALL ON FUNCTION public.cancelar_liquidacion_comision(p_liquidacion_id uuid, p_motivo text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.cancelar_liquidacion_comision(p_liquidacion_id uuid, p_motivo text) TO service_role;
 GRANT ALL ON FUNCTION public.cancelar_liquidacion_comision(p_liquidacion_id uuid, p_motivo text) TO authenticated;
@@ -63223,6 +63328,9 @@ GRANT ALL ON FUNCTION public.credito_en_uso_mxn(p_cliente_id uuid) TO service_ro
 REVOKE ALL ON FUNCTION public.crm_aplicar_tarifa_tarifario(p_solicitud_id uuid, p_tarifa_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.crm_aplicar_tarifa_tarifario(p_solicitud_id uuid, p_tarifa_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.crm_aplicar_tarifa_tarifario(p_solicitud_id uuid, p_tarifa_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.crm_aprobar_liquidacion_broker(p_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.crm_aprobar_liquidacion_broker(p_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.crm_aprobar_liquidacion_broker(p_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.crm_autorizar_margen(_oportunidad_id uuid, _margen_pct numeric) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.crm_autorizar_margen(_oportunidad_id uuid, _margen_pct numeric) TO authenticated;
 GRANT ALL ON FUNCTION public.crm_autorizar_margen(_oportunidad_id uuid, _margen_pct numeric) TO service_role;

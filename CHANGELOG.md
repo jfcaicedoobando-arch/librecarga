@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.176] - 2026-12-31
+
+- **Comisiones · aprobación previa al pago.** Las liquidaciones de comisión, internas y de brokers, nacen "Por aprobar": Gerencia o Administración las revisa y aprueba, y sólo entonces Contabilidad o Tesorería pueden registrar el pago. La aprobación queda en la bitácora con quién y cuándo. Migración `0293_comisiones_aprobacion_previa` y guard `supabase/tests/comision_aprobacion_previa.sql`.
+
 ## [13.824.175] - 2026-12-30
 
 - **Carta encomienda.** En embarques marítimos de importación, "Generar carta encomienda" descarga el PDF de la naviera (ONE, CMA CGM, Wan Hai o COSCO) con la hoja membretada y la firma; si faltan datos, indica cuáles y en qué pestaña. Nuevo catálogo Costeo → Agentes aduanales, y agente aduanal, buque y viaje opcionales en el embarque.

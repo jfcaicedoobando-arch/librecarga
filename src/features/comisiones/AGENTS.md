@@ -1,0 +1,2 @@
+# Decisiones técnicas Comisiones
+- Aprobación de comisiones: `aprobada_at/aprobada_por` en `liquidaciones_comision` y `liquidaciones_broker`, escritos sólo por `aprobar_liquidacion_comision` / `crm_aprobar_liquidacion_broker`; ambas RPC de pago rechazan sin aprobación y la UI deriva botones de `comisiones/domain/aprobacionLiquidacion.ts`. Why: quien paga no decide solo, sin estados ni tablas nuevas.

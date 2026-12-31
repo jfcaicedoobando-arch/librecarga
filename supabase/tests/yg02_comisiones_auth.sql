@@ -67,6 +67,11 @@ VALUES
    'b0b0b0b0-0000-4000-8000-000000000b02'::uuid,
    'a0a0a0a0-0000-4000-8000-000000000001', '2026-08', 700, 'Generada');
 
+-- Aprobación previa (0293): estas liquidaciones ya fueron revisadas; el guard
+-- de la aprobación vive en comision_aprobacion_previa.sql.
+UPDATE public.liquidaciones_comision SET aprobada_at = now(), aprobada_por = 'a0a0a0a0-0000-4000-8000-000000000002'
+ WHERE organization_id IN ('a0a0a0a0-0000-4000-8000-000000000a02','b0b0b0b0-0000-4000-8000-000000000b02') AND estado = 'Generada';
+
 -- -------------------------------------------------------------
 -- CASO 1: rol global 'contador' + membresía 'vendedor' → sin permiso de pago
 -- -------------------------------------------------------------

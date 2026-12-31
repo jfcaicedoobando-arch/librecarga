@@ -36,9 +36,9 @@ BEGIN
  VALUES(sale,'${org}',ship,'Flete',1,18000,18000,'MXN','no_objeto');
  UPDATE facturas SET estado='Emitida',uuid_fiscal=gen_random_uuid()::text WHERE id=sale;
  INSERT INTO crm_brokers(id,organization_id,nombre,email,comision_pct) VALUES(br,'${org}','Broker WF',br||'@example.test',10);
- INSERT INTO liquidaciones_broker(id,organization_id,broker_id,periodo,total_mxn) VALUES(pago,'${org}',br,'2026-11',500);
- INSERT INTO liquidaciones_comision(id,organization_id,vendedora_id,periodo,total_mxn)
- VALUES(v,'${org}',operador,'2026-11',300),(ef,'${org}',operador,'2026-10',200);
+ INSERT INTO liquidaciones_broker(id,organization_id,broker_id,periodo,total_mxn,aprobada_at,aprobada_por) VALUES(pago,'${org}',br,'2026-11',500,now(),operador);
+ INSERT INTO liquidaciones_comision(id,organization_id,vendedora_id,periodo,total_mxn,aprobada_at,aprobada_por)
+ VALUES(v,'${org}',operador,'2026-11',300,now(),operador),(ef,'${org}',operador,'2026-10',200,now(),operador);
 
  -- Tres cobros para liquidar y dos testigos aún por pagar: mismo importe y
  -- beneficiario, pero distinto devengo para aislar la reutilización del SPEI.

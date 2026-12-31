@@ -9,7 +9,8 @@ import { MemoryRouter } from "react-router";
 import { createWrapper } from "@/test/utils/queryWrapper";
 import { TabLiquidaciones } from "../TabLiquidaciones";
 
-const { mockUseAuth, mockUseLiquidaciones } = vi.hoisted(() => ({
+const { mockUseAuth, mockUseLiquidaciones, mockAprobar } = vi.hoisted(() => ({
+  mockAprobar: vi.fn(),
   mockUseAuth: vi.fn(),
   mockUseLiquidaciones: vi.fn(),
 }));
@@ -19,6 +20,7 @@ vi.mock("@/features/comisiones/hooks", () => ({
   useLiquidaciones: mockUseLiquidaciones,
   useGenerarLiquidacion: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
   useRegistrarPagoLiquidacion: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+  useAprobarLiquidacion: () => ({ mutate: mockAprobar, isPending: false }),
   useCancelarLiquidacion: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
 }));
 
@@ -30,6 +32,7 @@ const LIQ_ROW = {
   fecha_pago: null,
   referencia: null,
   estado: "Generada",
+  aprobada_at: "2024-02-01T10:00:00Z",
 };
 
 function renderTab(effectiveRole: string | null) {
@@ -95,9 +98,31 @@ describe("TabLiquidaciones — gating por rol (Ola 4 · N28)", () => {
     expect(screen.getByText("2024-01")).toBeInTheDocument();
   });
 
-  it("gerente_comercial y gerente_operaciones tampoco ven botones", () => {
+  it("gerente_comercial no genera ni paga una liquidación ya aprobada", () => {
     renderTab("gerente_comercial");
     expect(screen.queryByText(/Generar liquidación/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Registrar pago/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Aprobar" })).not.toBeInTheDocument();
+  });
+
+  it("sin aprobación, contabilidad no ve Registrar pago y la fila dice Por aprobar", () => {
+    mockUseAuth.mockReturnValue({ effectiveRole: "contador" });
+    mockUseLiquidaciones.mockReturnValue({ data: [{ ...LIQ_ROW, aprobada_at: null }], isLoading: false });
+    render(<MemoryRouter><TabLiquidaciones vendedoras={[]} /></MemoryRouter>, { wrapper: createWrapper() });
+    expect(screen.getByText("Por aprobar")).toBeInTheDocument();
+    expect(screen.queryByText(/Registrar pago/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Aprobar" })).not.toBeInTheDocument();
+  });
+
+  it("gerencia aprueba la liquidación pendiente tras confirmar", async () => {
+    mockAprobar.mockReset();
+    mockUseAuth.mockReturnValue({ effectiveRole: "gerente_comercial" });
+    mockUseLiquidaciones.mockReturnValue({ data: [{ ...LIQ_ROW, aprobada_at: null }], isLoading: false });
+    render(<MemoryRouter><TabLiquidaciones vendedoras={[]} /></MemoryRouter>, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByRole("button", { name: "Aprobar" }));
+    const alerta = await screen.findByRole("alertdialog");
+    fireEvent.click(within(alerta).getByRole("button", { name: "Aprobar" }));
+    expect(mockAprobar).toHaveBeenCalledWith("l1", expect.anything());
   });
 
   it("admin ve los botones de gestión", () => {

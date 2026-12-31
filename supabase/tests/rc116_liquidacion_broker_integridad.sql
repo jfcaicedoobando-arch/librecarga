@@ -76,6 +76,16 @@ BEGIN
 EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'LC_BROKER_LIQUIDACION_REVISAR' THEN RAISE; END IF;
 END $$;
 ROLLBACK TO liquidada;
+-- 0293. Sin aprobación de Administración o Gerencia comercial no se paga.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM crm_brokers_liquidaciones_revision(org_scope()) WHERE id=current_setting('audit.liq')::uuid AND NOT aprobada)
+    THEN RAISE EXCEPTION 'La liquidación nació aprobada'; END IF;
+  PERFORM crm_pagar_liquidacion_broker(current_setting('audit.liq')::uuid,fecha_negocio_mx(),'Prueba');
+  RAISE EXCEPTION 'Pagó sin aprobación';
+EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'LC_BROKER_LIQUIDACION_SIN_APROBAR' THEN RAISE; END IF;
+END $$;
+SELECT crm_aprobar_liquidacion_broker(current_setting('audit.liq')::uuid);
 SELECT crm_pagar_liquidacion_broker(current_setting('audit.liq')::uuid,fecha_negocio_mx(),'Prueba');
 SELECT public.eliminar_pago_cliente((SELECT id FROM pagos_factura WHERE referencia='LOCAL-1'),'Reversión de cobro de prueba');
 DO $$

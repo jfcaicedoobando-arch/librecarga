@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { BrokersComisiones } from "../BrokersComisiones";
 
-const mocks = vi.hoisted(() => ({ pagar: vi.fn(), liquidar: vi.fn() }));
+const mocks = vi.hoisted(() => ({ pagar: vi.fn(), liquidar: vi.fn(), aprobar: vi.fn() }));
 vi.mock("@/features/admin/hooks/useBrokerComisiones", () => ({
   useResumenComisionesBroker: () => ({
     data: Array.from({ length: 501 }, (_, i) => ({
@@ -12,10 +12,11 @@ vi.mock("@/features/admin/hooks/useBrokerComisiones", () => ({
   useLiquidacionesBroker: () => ({
     data: Array.from({ length: 201 }, (_, i) => ({
       id: String(i), broker: i === 200 ? "Broker 500" : "Broker " + i,
-      estado: "Pendiente", periodo: "2026-12", total_mxn: i + 1, revision: i === 200,
+      estado: "Pendiente", periodo: "2026-12", total_mxn: i + 1, revision: i === 200, aprobada: i !== 1,
     })),
   }),
   useLiquidarBroker: () => ({ mutate: mocks.liquidar, isPending: false }),
+  useAprobarLiquidacionBroker: () => ({ mutate: mocks.aprobar, isPending: false }),
   usePagarLiquidacionBroker: () => ({ mutateAsync: mocks.pagar, isPending: false }),
   useRecalcularComisionesBroker: () => ({}),
 }));
@@ -83,4 +84,17 @@ it("BrokersComisiones confirma Liquidar mes con ConfirmActionDialog y cierra al 
   const [, opciones] = mocks.liquidar.mock.calls[0] as [unknown, { onSuccess: () => void }];
   act(() => opciones.onSuccess());
   await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+});
+
+it("sin aprobación no ofrece pagar la liquidación del broker: primero se aprueba", async () => {
+  const { within } = await import("@testing-library/react");
+  mocks.aprobar.mockReset();
+  render(<BrokersComisiones />);
+  fireEvent.change(screen.getByLabelText("Buscar por broker"), { target: { value: "Broker 1" } });
+  const fila = (await screen.findAllByRole("row")).find((r) => within(r).queryByText("Broker 1") && within(r).queryByText("2026-12"))!;
+  expect(within(fila).queryByRole("button", { name: "Marcar pagada" })).toBeNull();
+  fireEvent.click(within(fila).getByRole("button", { name: "Aprobar" }));
+  const alerta = await screen.findByRole("alertdialog");
+  fireEvent.click(within(alerta).getByRole("button", { name: "Aprobar" }));
+  expect(mocks.aprobar).toHaveBeenCalledWith("1", expect.anything());
 });

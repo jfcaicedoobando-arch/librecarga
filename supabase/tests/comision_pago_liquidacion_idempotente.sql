@@ -45,6 +45,11 @@ VALUES ('c3c3c3c3-0000-4000-8000-000000000030', 'c3c3c3c3-0000-4000-8000-0000000
        ('c3c3c3c3-0000-4000-8000-000000000031', 'c3c3c3c3-0000-4000-8000-000000000010',
         'c3c3c3c3-0000-4000-8000-000000000092', '2026-08', 900, 'Cancelada');
 
+-- Aprobación previa (0293): estas liquidaciones ya fueron revisadas; el guard
+-- de la aprobación vive en comision_aprobacion_previa.sql.
+UPDATE public.liquidaciones_comision SET aprobada_at = now(), aprobada_por = 'c3c3c3c3-0000-4000-8000-000000000091'
+ WHERE organization_id IN ('c3c3c3c3-0000-4000-8000-000000000010') AND estado = 'Generada';
+
 DO $b3$
 DECLARE
   v_liq uuid := 'c3c3c3c3-0000-4000-8000-000000000030';

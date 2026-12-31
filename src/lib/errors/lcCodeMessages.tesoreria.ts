@@ -156,6 +156,9 @@ export const LC_CODE_MESSAGES_TESORERIA: Record<string, string> = {
   LC_LIQUIDACION_OTRA_ORG: "La liquidación pertenece a otra organización.",
   LC_LIQUIDACION_SIN_ROL:
     "Sólo administración, contabilidad o tesorería pueden pagar o cancelar liquidaciones de comisión.",
+  LC_LIQUIDACION_SIN_APROBAR:
+    "Gerencia o Administración debe revisar y aprobar la liquidación antes de registrar su pago.",
+  LC_LIQUIDACION_APROBAR_SIN_ROL: "Sólo gerencia o administración pueden aprobar liquidaciones de comisión.",
   LC_LIQUIDACION_YA_PAGADA:
     "Esta liquidación ya tiene un pago registrado; revisa el listado antes de volver a pagarla.",
   LC_LIQUIDACION_CANCELADA:
