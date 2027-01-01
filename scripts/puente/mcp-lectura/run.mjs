@@ -133,7 +133,7 @@ try {
   await probar("R03", async () => {
     assert(informe.red.jwks > 0 && informe.red.rpc > 0);
     for (const k of ["externa", "correo", "pac", "puente"]) assert.equal(informe.red[k], 0, k);
-    assert.equal(sql("lc", "SELECT count(*) FROM public.mcp_accesos WHERE rep_fiscal"), "0");
+    assert.equal(sql("lc", "SELECT count(*) FROM public.mcp_accesos WHERE rep_fiscal OR rep_agrupado"), "0");
     return { ...informe.red };
   });
   await probar("R04", async () => {

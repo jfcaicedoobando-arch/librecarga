@@ -21,7 +21,7 @@ export async function comunes(ctx) {
     assert.deepEqual(await nombres(lectura), [...catalogo.lectura].sort());
     assert.deepEqual(await nombres(prepara), originales.sort());
     assert.deepEqual(await nombres(modular), []);
-    assert.equal(sql("lc", "SELECT count(*) FROM public.mcp_accesos WHERE rep_fiscal"), "0");
+    assert.equal(sql("lc", "SELECT count(*) FROM public.mcp_accesos WHERE rep_fiscal OR rep_agrupado"), "0");
     await prepara.revocar();
     return { lectura: catalogo.lectura, preparacionAdicional: catalogo.preparacion,
       fiscalAisladoEnPerfilB: catalogo.rep, limitadas: [] };
