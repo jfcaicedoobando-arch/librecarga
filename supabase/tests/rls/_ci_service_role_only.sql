@@ -25,6 +25,9 @@
 DROP TABLE IF EXISTS pg_temp._ci_service_role_only;
 CREATE TEMP TABLE _ci_service_role_only (fn text);
 INSERT INTO _ci_service_role_only (fn) VALUES
+  -- REP agrupado. Sólo el servidor valida la conexión y procesa el abono.
+  ('public.rep_agrupado_mcp(text, text)'),
+  ('public.rep_agrupado(uuid, uuid, uuid, uuid, text, jsonb)'),
   -- AG19. Las rutas y los XML se resuelven en la función Edge.
   ('public.ag19_preparar_web(uuid, uuid, jsonb, jsonb)'),
   -- 0262. El trigger del catálogo USD conserva su cierre tras los privilegios del laboratorio.
