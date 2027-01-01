@@ -31,6 +31,10 @@ Deno.test("OAuth exige la concesión fiscal además de preparar y del permiso po
           canal: {
             contexto: () => Promise.resolve({ habilitado: true }),
             ejecutar: () => Promise.reject(new Error("Descubrir herramientas no ejecuta operaciones")),
+            agrupado: {
+              contexto: () => Promise.resolve({ org: profileId, actor: secondProfile, acceso: profileId }),
+              ejecutar: () => Promise.reject(new Error("El catálogo no timbra")),
+            },
           },
           operaciones: (_hash, paso) => {
             equal(paso, "contexto");
@@ -45,9 +49,10 @@ Deno.test("OAuth exige la concesión fiscal además de preparar y del permiso po
       equal(fiscal.length, 1);
     } else {
       equal(cierre, undefined);
-      equal(fiscal.length, scope === "lc.read lc.prepare lc.rep" ? 2 : 0);
+      equal(fiscal.length, scope === "lc.read lc.prepare lc.rep" ? 3 : 0);
     }
-    for (const name of ["lc_descargar_xml_rep", "lc_transferir_reps_librepaq"]) {
+    for (const name of ["lc_descargar_xml_rep", "lc_transferir_reps_librepaq",
+      "lc_previsualizar_rep_agrupado", "lc_timbrar_rep_agrupado", "lc_consultar_rep_agrupado"]) {
       const t = tools.find((x: { name: string }) => x.name === name);
       if (scope === "lc.read lc.prepare lc.rep") equal(t.securitySchemes[0].scopes.join(" "), scope);
       else equal(t, undefined);

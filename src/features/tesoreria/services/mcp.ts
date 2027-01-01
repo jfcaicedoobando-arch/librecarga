@@ -9,13 +9,14 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { toDbJson } from "@/lib/supabase/cast";
 
-// La lectura envía dos nulos explícitos. La intersección con la firma generada
-// de mcp_permiso_rep volvería a exigir valores antes de elegir una conexión.
+// La lectura envía dos nulos explícitos antes de elegir una conexión.
+type RpcRep = "mcp_permiso_rep" | "mcp_permiso_rep_agrupado";
+type PermisoRep = { Args: { p_org: string; p_acceso: string | null; p_habilitado: boolean | null }; Returns: Json };
+export type TipoPermisoRep = "sustitucion" | "agrupado";
 type Contract = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Omit<Database["public"]["Functions"], "mcp_permiso_rep"> & {
+    Functions: Omit<Database["public"]["Functions"], RpcRep> & Record<RpcRep, PermisoRep> & {
       mcp_erp: { Args: { p_org: string; p_accion: string; p_datos: Json }; Returns: Json };
-      mcp_permiso_rep: { Args: { p_org: string; p_acceso: string | null; p_habilitado: boolean | null }; Returns: Json };
     };
   };
 };
@@ -160,14 +161,16 @@ export async function leerConexiones(s: SesionAccesoMcp) {
   return conexiones.parse(await rpc(s, "conexiones"));
 }
 
-export async function permisosRepMcp(s: SesionAccesoMcp, cambio?: { acceso: string; habilitado: boolean }) {
-  const { data, error } = await cliente.parse(supabase).rpc("mcp_permiso_rep", {
+export async function permisosRepMcp(s: SesionAccesoMcp, cambio?: { acceso: string; habilitado: boolean },
+  tipo: TipoPermisoRep = "sustitucion") {
+  const funcion = tipo === "agrupado" ? "mcp_permiso_rep_agrupado" : "mcp_permiso_rep";
+  const { data, error } = await cliente.parse(supabase).rpc(funcion, {
     p_org: s.org, p_acceso: cambio ? id.parse(cambio.acceso) : null, p_habilitado: cambio?.habilitado ?? null,
   });
   if (error) throw new ErrorMcp(errorSeguro(error.message));
   const { accesos } = z.object({ accesos: z.array(id) }).parse(data);
   if (cambio && accesos.includes(cambio.acceso) !== cambio.habilitado) {
-    throw new ErrorMcp("No se pudo verificar el permiso de sustitución de REP.");
+    throw new ErrorMcp("No se pudo verificar el permiso de REP de esta conexión.");
   }
   return accesos;
 }

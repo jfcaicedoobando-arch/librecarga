@@ -7,6 +7,7 @@ import { z } from "npm:zod@4.6.7";
 import { herramientasRep } from "./rep.ts";
 import { documentosRep } from "./repDocumentos.ts";
 import { accionesRep } from "./repAcciones.ts";
+import { herramientasAgrupado } from "./repAgrupado.ts";
 import { herramientasIndividuales } from "./individuales.ts";
 import { herramientaVinculos } from "./vinculos.ts";
 
@@ -162,38 +163,42 @@ const tools = [
   ...herramientasAg19,
   ...herramientasRep,
   ...accionesRep,
+  ...herramientasAgrupado,
   ...documentosRep,
 ] as const;
 
 const escribe = (action: string) => ["preparar", "ag19_preparar", "archivar_xml_boveda", "transferir_reps", "fiscal"].includes(action);
 
-function permitido(accion: string, write: boolean, fiscal: boolean) {
+function permitido(accion: string, write: boolean, fiscal: boolean, agrupado: boolean) {
+  if (accion === "rep_agrupado") return write && agrupado;
   if (accion === "fiscal" || documentosRep.some(t => t.action === accion)) return write && fiscal;
   return write || !escribe(accion);
 }
 
-export function listTools(write: boolean, fiscal = false) {
+export function listTools(write: boolean, fiscal = false, agrupado = false) {
   return tools
-    .filter((t) => permitido(t.action, write, fiscal))
+    .filter((t) => permitido(t.action, write, fiscal, agrupado))
     .map((t) => ({
       name: t.name,
       description: t.description,
       inputSchema: z.toJSONSchema(t.schema, { target: "draft-7", io: "input" }),
       annotations: {
-        readOnlyHint: !escribe(t.action),
-        destructiveHint: t.action === "fiscal" && t.paso !== "consultar",
+        readOnlyHint: t.action === "rep_agrupado" ? t.paso === "previsualizar" : !escribe(t.action),
+        destructiveHint: t.action === "rep_agrupado" ? t.paso === "timbrar" : t.action === "fiscal" && t.paso !== "consultar",
         idempotentHint: t.action !== "archivar_xml_boveda",
         openWorldHint: documentosRep.some(d => d.action === t.action) ||
-          t.action === "archivar_xml_boveda" || t.action === "fiscal" || t.name === "lc_previsualizar_sustitucion_rep",
+          t.action === "archivar_xml_boveda" || t.action === "fiscal" || t.action === "rep_agrupado" ||
+          t.name === "lc_previsualizar_sustitucion_rep",
       },
     }));
 }
 
-export function toolCall(name: unknown, args: unknown, write: boolean, fiscal = false) {
-  const tool = tools.find((t) => t.name === name && permitido(t.action, write, fiscal));
+export function toolCall(name: unknown, args: unknown, write: boolean, fiscal = false, agrupado = false) {
+  const tool = tools.find((t) => t.name === name && permitido(t.action, write, fiscal, agrupado));
   if (!tool) return null;
   const parsed = tool.schema.safeParse(args ?? {});
   if (!parsed.success) return null;
+  if (tool.action === "rep_agrupado") return { action: tool.action, paso: tool.paso, data: parsed.data };
   if (tool.action === "fiscal") return { action: tool.action, paso: tool.paso, data: parsed.data };
   if ("view" in tool) return { action: tool.action, data: { ...parsed.data, vista: tool.view } };
   if ("proposalAction" in tool) return { action: tool.action, data: { ...parsed.data, accion: tool.proposalAction } };

@@ -43,6 +43,7 @@ export type OperacionRep = {
 };
 export type CanalRep = {
   archivos?: import("./repDocumentos.ts").ArchivosRep;
+  agrupado?: import("./repAgrupado.ts").CanalAgrupado;
   contexto: (digest: string, solicitud?: string, buscar?: Pick<Claves, "cuenta" | "original">) => Promise<unknown>;
   ejecutar: (op: OperacionRep) => Promise<Resultado>;
 };

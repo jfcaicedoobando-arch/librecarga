@@ -23,6 +23,7 @@ const panel = { empresa: "Empresa de prueba", rfc: "AAA010101AAA" };
 const consulta = { p_org: sesion.org, p_acceso: null, p_habilitado: null };
 const activacion = { p_org: sesion.org, p_acceso: id, p_habilitado: true };
 const rpcFiscal = "mcp_permiso_rep";
+const rpcAgrupado = "mcp_permiso_rep_agrupado";
 const activar = /Habilitar sustitución de REP/;
 const quitar = /Quitar permiso de sustitución de REP/;
 const llamadas = () => mock.rpc.mock.calls.filter(([rpc]) => rpc === rpcFiscal).map(([, args]) => args);
@@ -32,10 +33,12 @@ beforeEach(() => {
   mock.role = "contador";
 });
 
-function abrir(accesos: object[], permisos = vi.fn().mockResolvedValue({ data: { accesos: [] } })) {
+function abrir(accesos: object[], permisos = vi.fn().mockResolvedValue({ data: { accesos: [] } }),
+  agrupado = vi.fn().mockResolvedValue({ data: { accesos: [] } })) {
   mock.rpc.mockImplementation(async (rpc, args) => {
     if (rpc === "mcp_erp" && args.p_accion === "conexiones") return { data: { ...panel, accesos } };
     if (rpc === rpcFiscal) return permisos(args);
+    if (rpc === rpcAgrupado) return agrupado(args);
     throw new Error("Operación no esperada");
   });
   const client = new QueryClient();
@@ -90,6 +93,57 @@ it("no ofrece el permiso para claves de solo consulta, expiradas o revocadas", a
   await screen.findByText("Conexiones activas (1 de 5)");
   expect(screen.queryByRole("button", { name: activar })).toBeNull();
   expect(llamadas()).toEqual([]);
+  expect(mock.rpc.mock.calls.some(([rpc]) => rpc === rpcAgrupado)).toBe(false);
+});
+
+it("separa REP agrupado de sustitución y no transfiere el permiso al renovar", async () => {
+  const permisos = vi.fn().mockResolvedValue({ data: { accesos: [nueva] } });
+  const agrupado = vi.fn().mockResolvedValueOnce({ data: { accesos: [id] } })
+    .mockResolvedValueOnce({ data: { accesos: [id, nueva] } })
+    .mockResolvedValueOnce({ data: { accesos: [id] } });
+  abrir([acceso, { ...acceso, id: nueva, renovacion_de: id }], permisos, agrupado);
+  const habilitar = await screen.findByRole("button", { name: /Habilitar REP agrupado/ });
+  expect(habilitar).toHaveAccessibleName(/44444444/);
+  expect(screen.getByRole("button", { name: quitar })).toHaveAccessibleName(/44444444/);
+  expect(screen.getByRole("button", { name: /Quitar permiso de REP agrupado/ })).toHaveAccessibleName(/33333333/);
+  fireEvent.click(habilitar);
+  const dialogo = screen.getByRole("alertdialog");
+  expect(dialogo).toHaveTextContent(/independiente del permiso de sustitución/);
+  expect(dialogo).toHaveTextContent(/no permite transferir dinero ni se conserva al renovar/);
+  expect(dialogo).toHaveTextContent(/SAT y el ERP anterior/);
+  expect(agrupado.mock.calls).toEqual([[consulta]]);
+  fireEvent.click(within(dialogo).getByText("Cancelar"));
+  expect(agrupado.mock.calls).toEqual([[consulta]]);
+  fireEvent.click(habilitar);
+  fireEvent.click(screen.getByRole("button", { name: "Habilitar solo esta conexión" }));
+  await screen.findByText(/REP agrupado autorizado/);
+  expect(screen.getAllByText("REP agrupado habilitado")).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: /Quitar permiso de REP agrupado.*44444444/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Quitar permiso" }));
+  await screen.findByText(/Permiso de REP agrupado retirado/);
+  expect(screen.getByRole("button", { name: quitar })).toHaveAccessibleName(/44444444/);
+  expect(screen.getByRole("button", { name: /Habilitar REP agrupado/ })).toHaveAccessibleName(/44444444/);
+  expect(agrupado.mock.calls).toEqual([[consulta], [{ ...activacion, p_acceso: nueva }],
+    [{ ...activacion, p_acceso: nueva, p_habilitado: false }]]);
+  expect(llamadas()).toEqual([consulta]);
+});
+
+it("pide los alcances OAuth y retira el control de REP agrupado si cambia el rol", async () => {
+  const actualizar = abrir([{ ...acceso, modo: "oauth" }]);
+  fireEvent.click(await screen.findByRole("button", { name: /Habilitar REP agrupado/ }));
+  expect(screen.getByRole("alertdialog")).toHaveTextContent(/lc.read, lc.prepare y lc.rep/);
+  mock.role = "tesorero";
+  actualizar();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Habilitar REP agrupado/ })).toBeNull();
+});
+
+it("un error al leer REP agrupado oculta ese permiso sin inferirlo de sustitución", async () => {
+  abrir([acceso], vi.fn().mockResolvedValue({ data: { accesos: [id] } }),
+    vi.fn().mockResolvedValue({ error: { message: "MCP_ACCESO" } }));
+  await screen.findByText(/No se pudo verificar el permiso de REP agrupado/);
+  expect(screen.queryByRole("button", { name: /REP agrupado/ })).toBeNull();
+  expect(screen.getByRole("button", { name: quitar })).toBeEnabled();
 });
 
 it("valida cada conexión aunque otra del mismo usuario permita propuestas", async () => {

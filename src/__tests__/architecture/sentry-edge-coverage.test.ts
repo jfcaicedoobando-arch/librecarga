@@ -28,6 +28,7 @@ const WRAPPED_COVERAGE = [
   "supabase/functions/facturapi-cancelar/index.ts",
   "supabase/functions/facturapi-perfil-fiscal/index.ts",
   "supabase/functions/facturapi-emitir-rep/index.ts",
+  "supabase/functions/rep-agrupado/index.ts",
   "supabase/functions/facturapi-cancelar-rep/index.ts",
   "supabase/functions/enviar-cotizacion-email/index.ts",
   "supabase/functions/auditoria-weekly-digest/index.ts",

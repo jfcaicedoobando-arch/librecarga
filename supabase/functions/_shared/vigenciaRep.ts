@@ -104,13 +104,20 @@ const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 export async function consultarVigenciaRep({ original, emisor, receptor, ambiente }: {
   original: string; emisor: string; receptor: string; ambiente: string;
 }): Promise<VigenciaRep> {
+  // El Total fiscal del REP es cero, independientemente del monto de sus pagos.
+  return consultarVigenciaCfdi({ original, emisor, receptor, ambiente, total: 0 });
+}
+
+export async function consultarVigenciaCfdi({ original, emisor, receptor, ambiente, total }: {
+  original: string; emisor: string; receptor: string; ambiente: string; total: number;
+}): Promise<VigenciaRep> {
   const base = vigenciaNoVerificable(original);
+  if (!Number.isFinite(total) || total < 0) return base;
   if (ambiente === "sandbox") return { ...base, estado: "Pruebas" };
   const rfcEmisor = normalizarRfc(emisor), rfcReceptor = normalizarRfc(receptor);
   if (ambiente !== "live" || !uuid.test(original) || /^0{8}-(?:0{4}-){3}0{12}$/.test(original) ||
     !rfc.test(rfcEmisor) || !rfc.test(rfcReceptor)) return base;
-  // En un CFDI tipo P el Total es cero, independientemente del Monto de Pago.
-  const datos = { uuid: original.toUpperCase(), rfcEmisor, rfcReceptor, total: 0 };
+  const datos = { uuid: original.toUpperCase(), rfcEmisor, rfcReceptor, total };
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 6_000);
   try {

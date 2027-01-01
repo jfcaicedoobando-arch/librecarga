@@ -2,20 +2,20 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { consultaTesoreria, tesoreria } from "../queryKeys";
-import { permisosRepMcp, type AccesoMcp, type SesionAccesoMcp } from "../services/mcp";
+import { permisosRepMcp, type AccesoMcp, type SesionAccesoMcp, type TipoPermisoRep } from "../services/mcp";
 
 // La consulta fiscal es independiente de las claves y sus renovaciones.
-export function usePermisosRepMcp(sesion: SesionAccesoMcp, activos: AccesoMcp[]) {
+export function usePermisosRepMcp(sesion: SesionAccesoMcp, activos: AccesoMcp[], tipo: TipoPermisoRep = "sustitucion") {
   const { canEmitirFactura, role } = usePermissions();
   const enabled = !!canEmitirFactura && role !== "super_admin" && activos.some(a => a.preparar);
   const scope = captureAuthDataScope();
   const client = useQueryClient();
-  const queryKey = consultaTesoreria(tesoreria.permisosRepMcp(sesion.org, sesion.persona), scope);
+  const queryKey = consultaTesoreria(tesoreria.permisosRepMcp(sesion.org, sesion.persona, tipo), scope);
   const consulta = useQuery({
     enabled, queryKey, retry: false, gcTime: 0, refetchInterval: 30_000,
     queryFn: async () => {
       scope.assertCurrent();
-      const permisos = await permisosRepMcp(sesion);
+      const permisos = await permisosRepMcp(sesion, undefined, tipo);
       scope.assertCurrent();
       return permisos;
     },
@@ -27,7 +27,7 @@ export function usePermisosRepMcp(sesion: SesionAccesoMcp, activos: AccesoMcp[])
     }
     scope.assertCurrent();
     try {
-      const permisos = await permisosRepMcp(sesion, { acceso, habilitado });
+      const permisos = await permisosRepMcp(sesion, { acceso, habilitado }, tipo);
       scope.assertCurrent();
       await client.cancelQueries({ queryKey });
       scope.assertCurrent();
@@ -40,6 +40,7 @@ export function usePermisosRepMcp(sesion: SesionAccesoMcp, activos: AccesoMcp[])
   }
 
   return {
+    tipo,
     accesos: enabled && consulta.isSuccess ? consulta.data : undefined,
     error: enabled && consulta.isError,
     actualizando: consulta.isFetching,

@@ -349,6 +349,7 @@ supabase/tests/ag06_compras_mcp.sql
 supabase/tests/ag06_remesas_mcp.sql
 supabase/tests/ag09_expediente_cobro.sql
 supabase/tests/ag09_extracto_rep_fechas.sql
+supabase/tests/rep_agrupado.sql
 supabase/tests/ag09_repartos_mcp.sql
 supabase/tests/ag09_lote_cobro.sql
 supabase/tests/librepaq_cfdi_externo.sql

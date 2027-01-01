@@ -19,6 +19,7 @@ const CRITICAL = [
   "supabase/functions/facturapi-perfil-fiscal/index.ts",
   // 13.114.18 — REP fiscal (complementos de pago)
   "supabase/functions/facturapi-emitir-rep/index.ts",
+  "supabase/functions/rep-agrupado/index.ts",
   "supabase/functions/facturapi-cancelar-rep/index.ts",
   // F1 (13.65.0) — email/queue/sales/cron/exchange-rates
   "supabase/functions/enviar-cotizacion-email/index.ts",
