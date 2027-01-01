@@ -4,6 +4,7 @@ const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke } } }));
 
 import { emitirRep, cancelarRep, esRepYaTimbrado } from "../repFacturapi";
+import { TimbradoRecuperacionError } from "../timbradoRecuperacion";
 import { extractErrorDetails } from "@/lib/ui/errorDetailsExtract";
 
 /** Simula lo que hace `supabase.functions.invoke` con status ≠ 2xx. */
@@ -110,6 +111,39 @@ describe("repFacturapi service", () => {
     const err = await emitirRep("p1").catch((e: unknown) => e);
     expect(esRepYaTimbrado(err)).toBe(true);
     expect((err as Error).message).toBe("Este pago ya tiene REP timbrado.");
+  });
+
+  it("distingue un REP con reserva pendiente de uno ya timbrado", async () => {
+    invoke.mockResolvedValueOnce({
+      data: null,
+      error: httpError(409, { error: "ya_timbrado_rep", claim_pendiente: true }),
+    });
+    const err = await emitirRep("p1").catch((e: unknown) => e);
+    expect(esRepYaTimbrado(err) && err.claimPendiente).toBe(true);
+  });
+
+  it.each([
+    { status: 500, code: "db_update_failed", pgCode: "55P03", seguro: "55P03" },
+    { status: 409, code: "claim_perdido", pgCode: "dato privado", seguro: undefined },
+  ])("preserva solo el diagnóstico seguro y pide recuperar ante $code", async ({ status, code, pgCode, seguro }) => {
+    invoke.mockResolvedValueOnce({
+      data: null,
+      error: httpError(status, { error: code, pg_code: pgCode, detail: "detalle privado", message: "mensaje privado" }),
+    });
+
+    const err = await emitirRep("p1").catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(TimbradoRecuperacionError);
+    expect(err).toMatchObject({ fiscalCode: code, message: expect.stringContaining("En el historial de pagos, usa «Verificar y recuperar»") });
+    expect((err as TimbradoRecuperacionError).persistenceCode).toBe(seguro);
+    expect((err as Error).message).not.toMatch(/privado/);
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it("no convierte un error de cancelación en recuperación de timbrado", async () => {
+    invoke.mockResolvedValueOnce({ data: null, error: httpError(500, { error: "db_update_failed" }) });
+    const err = await cancelarRep("p1", "02").catch((e: unknown) => e);
+    expect(err).not.toBeInstanceOf(TimbradoRecuperacionError);
+    expect((err as Error).message).toBe("db_update_failed");
   });
 
   it("emitirRep lee el cuerpo del 422 con las validaciones fiscales", async () => {

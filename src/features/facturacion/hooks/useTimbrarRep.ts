@@ -18,6 +18,7 @@ import {
   type MotivoCancelacionSat,
 } from "@/features/facturacion/services/repFacturapi";
 import { esPendiente } from "@/features/facturacion/services/timbradoPendiente";
+import { TimbradoRecuperacionError } from "@/features/facturacion/services/timbradoRecuperacion";
 import { autoEnviarRepPorCorreo } from "@/features/facturacion/services/repAutoEmail";
 import { notifyError, notifyInfo } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
@@ -68,17 +69,30 @@ export function useTimbrarRep(facturaId?: string) {
         });
       });
     },
-    onError: (err: Error) => {
+    onError: (err: Error, pagoId) => {
       if (err instanceof RepOperacionEnCursoError) return;
       if (esRepYaTimbrado(err)) {
         // La pantalla estaba desactualizada: refrescar y avisar sin alarma.
         invalidarTrasRep(qc, facturaId);
         notifyInfo(undefined, {
-          title: "Este pago ya tenía su REP timbrado",
-          description: `${getErrorMessage(err)} Se actualizó la pantalla con el folio real.`,
+          title: err.claimPendiente ? "REP por verificar" : "Este pago ya tenía su REP timbrado",
+          description: err.claimPendiente
+            ? "En el historial de pagos, usa «Verificar y recuperar» para comprobar el REP de este pago."
+            : `${getErrorMessage(err)} Se actualizó la pantalla con el folio real.`,
           error: err,
           method: "REP_YA_TIMBRADO",
           context: { facturaId },
+        });
+        return;
+      }
+      if (err instanceof TimbradoRecuperacionError) {
+        invalidarTrasRep(qc, facturaId);
+        notifyError(undefined, {
+          title: "REP por verificar",
+          description: err.message,
+          error: err,
+          method: "FEATURES_FACTURACION_HOOKS_USETIMBRARREP_1",
+          context: { facturaId, pagoId },
         });
         return;
       }

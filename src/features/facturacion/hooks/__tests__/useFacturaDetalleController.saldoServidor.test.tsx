@@ -1,10 +1,13 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
+import { TimbradoRecuperacionError } from "@/features/facturacion/services/timbradoRecuperacion";
+import { useTimbrarRepConfirm } from "../useTimbrarRepConfirm";
 
 const mocks = vi.hoisted(() => ({
   permisos: { canEdit: true, canRegistrarCobro: true, canEmitirFactura: true, role: "contador" },
   deletedAt: null as string | null | undefined,
-  pagos: [] as Array<{ monto_aplicado_factura: number; estado_rep: string }>,
+  pagos: [] as Array<{ id?: string; monto_aplicado_factura: number; estado_rep: string; facturapi_rep_id?: string }>,
+  timbrar: vi.fn(),
   saldo: { data: 95, isError: false, isLoading: false, refetch: vi.fn() },
   notas: { data: [{ monto: 58 }], isError: false, isLoading: false, refetch: vi.fn() },
 }));
@@ -21,7 +24,7 @@ vi.mock("../useAcuseCancelacion", () => ({ useAcuseCancelacion: () => ({}) }));
 vi.mock("../useDescargarCfdi", () => ({ useDescargarCfdi: () => vi.fn() }));
 vi.mock("../useConceptosFactura", () => ({ useConceptosFactura: () => ({ data: [] }) }));
 vi.mock("../useEliminarBorradorFactura", () => ({ useEliminarBorradorFactura: () => ({ eliminar: vi.fn(), isPending: false }) }));
-vi.mock("../useTimbrarRep", () => ({ useTimbrarRep: () => ({}) }));
+vi.mock("../useTimbrarRep", () => ({ useTimbrarRep: () => ({ mutateAsync: mocks.timbrar, isPending: false }) }));
 import { useFacturaDetalleController } from "../useFacturaDetalleController";
 
 describe("detalle de factura: saldo del servidor y cobros vigentes", () => {
@@ -78,5 +81,29 @@ describe("detalle de factura: saldo del servidor y cobros vigentes", () => {
     const { result } = renderHook(() => useFacturaDetalleController("f1"));
     expect(result.current.saldo).toBe(38);
     expect(result.current.totalPagado).toBe(20);
+  });
+  it("ofrece timbrar solamente pagos sin un intento de REP por verificar", () => {
+    const retenido = { monto_aplicado_factura: 20, estado_rep: "Pendiente", facturapi_rep_id: "PENDING:rep-1" };
+    const libre = { monto_aplicado_factura: 10, estado_rep: "Error" };
+    mocks.pagos = [retenido, libre];
+    const { result, rerender } = renderHook(() => useFacturaDetalleController("f1"));
+    expect(result.current.pagoRepPendiente).toBe(libre);
+    mocks.pagos = [retenido];
+    rerender();
+    expect(result.current.pagoRepPendiente).toBeUndefined();
+  });
+
+  it("cierra la confirmación de cabecera si Facturapi respondió y no se guardó el REP", async () => {
+    mocks.pagos = [{ id: "p1", monto_aplicado_factura: 10, estado_rep: "Pendiente" }];
+    mocks.timbrar.mockRejectedValueOnce(new TimbradoRecuperacionError("db_update_failed", "rep"));
+    const { result } = renderHook(() => {
+      const detalle = useFacturaDetalleController("f1");
+      return useTimbrarRepConfirm(true, detalle.canEdit, detalle.pagoRepPendiente, detalle.timbrarRep);
+    });
+    act(() => result.current.solicitar());
+    expect(result.current.open).toBe(true);
+    await act(async () => result.current.confirmar());
+    expect(result.current.open).toBe(false);
+    expect(mocks.timbrar).toHaveBeenCalledExactlyOnceWith("p1");
   });
 });

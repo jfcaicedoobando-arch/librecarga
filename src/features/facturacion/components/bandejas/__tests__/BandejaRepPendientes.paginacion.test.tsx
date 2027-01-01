@@ -22,15 +22,29 @@ beforeEach(() => {
   timbrar.mockReset().mockResolvedValue({});
 });
 
-function paginaRep(id: number, count = 620) {
+function paginaRep(id: number, count = 620, requiereVerificacion = false) {
   return {
     count,
     rows: [{
       id: `rep-${id}`, factura_id: `factura-${id}`, factura_numero: `F-${id}`,
       cliente_nombre: "Cliente", fecha_pago: "2026-10-13", monto: 100, moneda: "MXN", estado_rep: "Pendiente",
+      requiereVerificacion,
     }],
   };
 }
+
+it("dirige al cobro por verificar y excluye el REP del timbrado individual y del lote", async () => {
+  fetchPage.mockResolvedValue(paginaRep(1, 1, true));
+  renderBandeja();
+
+  expect(await screen.findByRole("link", { name: "Verificar y recuperar" }))
+    .toHaveAttribute("href", "/facturacion/factura-1?tab=cobros#rep-rep-1");
+  expect(screen.queryByRole("button", { name: "Timbrar REP de la factura F-1" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("checkbox", { name: "Seleccionar fila" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar todas las filas visibles" }));
+  expect(screen.queryByRole("button", { name: "Timbrar REP seleccionados" })).not.toBeInTheDocument();
+  expect(timbrar).not.toHaveBeenCalled();
+});
 
 function renderBandeja() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });

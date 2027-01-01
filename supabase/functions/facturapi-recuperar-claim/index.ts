@@ -14,6 +14,7 @@ import { makeJson, withCors } from "../_shared/response.ts";
 import { recuperarFacturaIsr } from "./recuperarIsr.ts";
 import { recuperarNotaIsr } from "./recuperarNotaIsr.ts";
 import { recuperarPagoIsr } from "./recuperarPagoIsr.ts";
+import { resolverClientePagoLegacy, verificarFacturaOrigenPagoLegacy } from "./recuperar.pago.ts";
 import {
   loadFactura, loadNotaCredito, loadPago, validarClaim, buscarCfdiPorExternalId,
   promoverFactura, promoverNc, promoverPago, liberarClaim, liberarClaimNc, liberarClaimPago,
@@ -159,24 +160,21 @@ async function recuperarPago(supabase: SB, admin: SB, user: Usuario, pagoId: str
   const recuperado = await recuperarPagoIsr(admin, pago, claimTag);
   if (recuperado) return recuperado;
 
-  const resolved = await getFacturapiClient(admin, pago.organization_id);
-  if (!resolved.ok) {
-    return json(
-      { error: resolved.data.error, message: resolved.data.message },
-      resolved.data.status,
-    );
-  }
+  const resolved = await resolverClientePagoLegacy(supabase, admin, pago, json);
+  if (resolved instanceof Response) return resolved;
 
-  const cliente = resolved.data.client as FapiClientRetrieve;
+  const { facturapi, factura } = resolved;
+  const cliente = facturapi.client as FapiClientRetrieve;
   const busqueda = await buscarPorIdPendiente(cliente, pago.facturapi_rep_pendiente_id ?? null)
     ?? await buscarCfdiPorExternalId(cliente, claimTag, pago.facturapi_rep_claim_at);
   if (busqueda instanceof Response) return busqueda;
   if (busqueda.kind === "incierto") return respuestaBusquedaIncompleta(json);
   if (busqueda.kind === "pendiente_remoto") return respuestaPendienteRemoto(busqueda.invoice, claimTag);
-  if (busqueda.kind === "encontrado" && busqueda.invoice.id && busqueda.invoice.uuid) {
+  if (busqueda.kind === "encontrado") {
+    if (!busqueda.invoice.id) return respuestaPendienteRemoto(busqueda.invoice, claimTag);
     return promoverPago({
       supabase, pago, match: busqueda.invoice, claimTag, user,
-      apiKey: resolved.data.apiKey, ambiente: resolved.data.ambiente,
+      apiKey: facturapi.apiKey, ambiente: facturapi.ambiente,
     });
   }
   if (busqueda.kind === "fallido_remoto") {
@@ -184,6 +182,12 @@ async function recuperarPago(supabase: SB, admin: SB, user: Usuario, pagoId: str
   }
   // P0-A.5: con un intento pendiente registrado jamás se libera el claim.
   if (pago.facturapi_rep_pendiente_id) return respuestaPendienteRemoto(null, claimTag);
+  if (!await verificarFacturaOrigenPagoLegacy(cliente, factura)) {
+    return json({
+      outcome: "sin_cambios",
+      message: "No se pudo verificar la factura original en FacturAPI. El REP sigue pendiente de recuperación.",
+    }, 409);
+  }
   return liberarClaimPago({ supabase, pago, claimTag, edadMin, user });
 }
 
