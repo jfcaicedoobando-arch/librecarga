@@ -39,7 +39,7 @@ export function FacturaNotasCreditoTable({ notas, ...opciones }: Props) {
       cell: ({ row }) => formatCurrency(Number(row.original.monto), row.original.moneda),
     },
     {
-      id: "acciones", header: "Acciones", meta: { width: "w-44", align: "right" },
+      id: "acciones", header: "Acciones", meta: { width: opciones.onVinculos ? "w-72" : "w-44", align: "right" },
       cell: ({ row }) => <AccionesNotaCredito {...acciones} row={row.original} />,
     },
   ]);

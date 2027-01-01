@@ -2,9 +2,13 @@
 
 ## Sin publicar
 
-## [13.824.182] - 2027-01-01
+## [13.824.183] - 2027-01-01
 
 - **Tesorería · Cobros con REP agrupado.** Cuando un REP de facturas externas ya se aplicó, su abono sale de los pendientes de cobro y muestra el folio. La web y MCP distinguen los intentos en curso de los cobros aplicados. El vínculo con el extracto bancario se revisa por separado.
+
+## [13.824.182] - 2027-01-01
+
+- **Facturación · Vínculos de notas de crédito.** Desde la factura o por MCP puedes revisar y confirmar a qué conceptos corresponde una nota timbrada. Cada descuento se atribuye al embarque que le corresponde. Se conservan los CFDI, los cobros y el saldo. Si existen varias coincidencias, el sistema indica por qué no puede confirmar la asignación.
 
 ## [13.824.181] - 2027-01-01
 

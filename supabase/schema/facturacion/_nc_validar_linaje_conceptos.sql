@@ -28,7 +28,7 @@ BEGIN
   FOR r IN
     SELECT lower(btrim(l->>'concepto_factura_id')) AS cfid,
            SUM(round(COALESCE((l->>'cantidad')::numeric, 1) * COALESCE((l->>'precio_unitario')::numeric, 0), 2)) AS base
-    FROM jsonb_array_elements(NEW.conceptos) l
+    FROM jsonb_array_elements(mcp_privado.conceptos_nc(NEW)) l
     WHERE NULLIF(btrim(l->>'concepto_factura_id'), '') IS NOT NULL
     GROUP BY 1
   LOOP
@@ -44,7 +44,7 @@ BEGIN
       INTO v_otras
     FROM public.factura_notas_credito o
     CROSS JOIN LATERAL jsonb_array_elements(
-      CASE WHEN jsonb_typeof(o.conceptos) = 'array' THEN o.conceptos ELSE '[]'::jsonb END) l
+      CASE WHEN jsonb_typeof(o.conceptos) = 'array' THEN mcp_privado.conceptos_nc(o) ELSE '[]'::jsonb END) l
     WHERE o.factura_id = NEW.factura_id AND o.organization_id = NEW.organization_id
       AND o.id <> NEW.id AND o.deleted_at IS NULL AND o.estado <> 'Cancelada'
       AND lower(btrim(l->>'concepto_factura_id')) = r.cfid;

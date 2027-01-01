@@ -19,6 +19,11 @@ const erroresFx = new Map([
   ["LC_FX_ACCESO", "Verifica tus permisos para revisar este traspaso en LibreCarga."],
 ]);
 
+const erroresNc = new Map([
+  ["MCP_BLOQUEO", "Consulta lc_revisar_vinculos_nc y resuelve los bloqueos antes de solicitar autorización."],
+  ["MCP_NC_SEGUIMIENTO", "Resultado sin confirmar. Recupera el acuse con lc_revisar_vinculos_nc para la misma nota y factura. No repitas la decisión."],
+]);
+
 const erroresRep = new Map([
   ["MCP_AGRUPADO_PERMISO", "Verifica el permiso fiscal de la conexión y la empresa activa."],
   ["MCP_AGRUPADO_DOCUMENTOS", "Revisa los XML originales de las facturas y todas las notas de crédito relacionadas."],
@@ -41,7 +46,7 @@ const erroresRep = new Map([
 function mensajeConocido(code: string) {
   if (code.startsWith("MCP_AGRUPADO_")) return erroresRep.get(code);
   if (code.startsWith("MCP_REP_")) return erroresRep.get(code) ?? mensajeFiscalRep(code.slice(4));
-  return erroresFx.get(code);
+  return erroresNc.get(code) ?? erroresFx.get(code);
 }
 
 export function safeError(code = "") {
@@ -95,7 +100,7 @@ function detalleRep(code: string, base: string, datos?: DiagnosticoFiscal) {
 
 export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal) {
   const known = [
-    ...erroresFx.keys(), ...erroresRep.keys(),
+    ...erroresFx.keys(), ...erroresRep.keys(), ...erroresNc.keys(),
     "MCP_REP_TASA", "MCP_REP_FECHA", "MCP_REP_XML", "MCP_REP_PARCIALIDAD",
     "MCP_REP_IDENTIDAD", "MCP_REP_PERFIL", "MCP_REP_IMPUESTOS",
     "MCP_REP_RETENCIONES", "MCP_REP_REPARTO", "MCP_REP_FECHA_FACTURA", "MCP_REP_TOTALES",
@@ -121,9 +126,10 @@ export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal) 
   return {
     error,
     ...detalleRep(error, base, datos),
-    ...(erroresRep.has(error) && { mensaje: safeError(error) }),
+    ...((erroresRep.has(error) || erroresNc.has(error)) && { mensaje: safeError(error) }),
     retryable: error === "MCP_LIMITE",
     nextAction: error === "MCP_AGRUPADO_PENDIENTE" ? "lc_consultar_rep_agrupado" :
+      erroresNc.has(error) ? "lc_revisar_vinculos_nc" :
       error === "MCP_REP_SEGUIMIENTO" ? "lc_actualizar_sustitucion_rep" :
       error === "MCP_VERSION" || error === "MCP_REP_VERSION"
         ? "refresh"
