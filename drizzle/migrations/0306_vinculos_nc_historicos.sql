@@ -253,7 +253,12 @@ BEGIN
  LOOP
    SELECT encode(sha256(convert_to(prosrc,'UTF8')),'hex')
      INTO STRICT hash FROM pg_catalog.pg_proc WHERE oid=r.firma::regprocedure;
-   IF hash<>r.huella THEN RAISE EXCEPTION 'NC_DEFINICION_INESPERADA %',r.firma; END IF;
+   -- La versión en Lovable y el replay difieren sólo en comentarios e indentación.
+   -- Aceptar exclusivamente las dos definiciones cotejadas del lector de utilidad.
+   IF hash<>r.huella AND NOT (
+     r.firma='public.pnl_financiero_embarque(uuid)'
+     AND hash='e35c1a5692edc294acb95679029e3929c541cdf15ed05c90a2599c3e886821b9'
+   ) THEN RAISE EXCEPTION 'NC_DEFINICION_INESPERADA %',r.firma; END IF;
  END LOOP;
 END $cambios$;
 --> statement-breakpoint
