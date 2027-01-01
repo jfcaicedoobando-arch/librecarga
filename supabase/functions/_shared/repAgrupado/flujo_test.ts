@@ -109,14 +109,41 @@ Deno.test("No aplica el REP con desglose, fecha, moneda, saldo o impuestos incom
   }
 });
 
+Deno.test("Facturapi · acepta la página cero sólo como primera respuesta vacía completa", async () => {
+  const e = escenario();
+  const vacia = { data: [], page: 0, total_results: 0, total_pages: 0 };
+  const sinDetalle = async () => { throw new Error("No hay documentos que recuperar"); };
+  e.pac.comprobarPrevios = s => comprobarPrevios({ list: async () => vacia, retrieve: sinDetalle }, s);
+  const { resumen, estado } = await procesarAgrupado(e.io, vista);
+  if (!resumen) throw new Error("Falta desglose");
+  igual([estado, e.abono.estado, e.creados.length, e.simulacion.aplicaciones], ["previsualizado", "disponible", 0, 0]);
+  const buscar = (cambios: Record<string, unknown>) => comprobarPrevios({
+    list: async () => ({ ...vacia, ...cambios }),
+    retrieve: sinDetalle,
+  }, resumen);
+  await buscar({ page: 1, totals_are_capped: false, next_cursor: null });
+  for (const cambio of [
+    { page: 2 }, { page: undefined }, { total_pages: 1 }, { total_pages: undefined },
+    { total_results: 1 }, { total_results: undefined }, { data: [{}] },
+    { totals_are_capped: true }, { next_cursor: "sigue" }, { previous_cursor: "anterior" },
+    { page: 1, next_cursor: "sigue" }, { page: 1, totals_are_capped: true },
+  ]) {
+    await rejects(buscar(cambio), (e: ErrorAgrupado) => e.codigo === "PROVEEDOR");
+  }
+});
+
 Deno.test("Lee todas las páginas del PAC y bloquea UUID ya pagados o búsquedas incompletas", async () => {
   const e = escenario();
   const r = await procesarAgrupado(e.io, vista);
   if (!r.resumen) throw new Error("Falta desglose");
-  await comprobarPrevios({ list: async () => ({ data: [], page: 1, total_results: 0, total_pages: 0 }),
-    retrieve: async () => ({}) }, r.resumen);
   const lista = [rep, factura1].map((uuid, i) => ({ id: "pac" + i, type: "P", livemode: true,
     complements: [{ type: "pago", data: [{ related_documents: [{ uuid }] }] }] }));
+  const primera = { data: [lista[0]], page: 1, total_pages: 1, total_results: 1 };
+  await comprobarPrevios({ list: async () => primera, retrieve: async () => ({}) }, r.resumen);
+  for (const cambio of [{ page: 0 }, { totals_are_capped: true }, { next_cursor: "sigue" }]) {
+    await rejects(comprobarPrevios({ list: async () => ({ ...primera, ...cambio }),
+      retrieve: async () => ({}) }, r.resumen), (e: ErrorAgrupado) => e.codigo === "PROVEEDOR");
+  }
   let i = 0;
   await rejects(comprobarPrevios({ list: async () => ({ data: [lista[i++]], page: i, total_pages: 2, total_results: 2 }),
     retrieve: async () => ({}) }, r.resumen), (e: ErrorAgrupado) => e.codigo === "DUPLICADO");

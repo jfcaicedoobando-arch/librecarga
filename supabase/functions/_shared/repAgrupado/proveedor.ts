@@ -14,6 +14,14 @@ const pago = z.object({ type: z.literal("pago"), data: z.array(z.object({
   related_documents: z.array(z.object({ uuid: z.guid().toLowerCase() })).min(1),
 })).min(1) });
 const complementos = z.array(pago).min(1);
+const paginaNumerada = z.object({
+  page: z.int().nonnegative(),
+  total_pages: z.int().nonnegative(),
+  total_results: z.int().nonnegative(),
+  totals_are_capped: z.literal(false).optional(),
+  previous_cursor: z.null().optional(),
+  next_cursor: z.null().optional(),
+});
 type Busqueda = Pick<FacturapiInvoicesApi, "list" | "retrieve">;
 
 async function contrastar(api: Busqueda, doc: FacturapiInvoiceLike, facturas: Set<string>, leidos: Set<string>) {
@@ -38,12 +46,19 @@ export async function comprobarPrevios(api: Busqueda, s: Resumen) {
   let cantidad: number | undefined;
   for (let page = 1; page <= 20; page++) {
     const r = await withFacturapiTimeout("invoices.list", api.list({ type: "P", q: s.receptor, page, limit: 100 }));
-    cantidad ??= r.total_results;
-    exigir(cantidad !== undefined && Number.isSafeInteger(cantidad) && cantidad === r.total_results
-      && (r.page === undefined || r.page === page) && Array.isArray(r.data), "PROVEEDOR");
+    const meta = paginaNumerada.safeParse(r);
+    exigir(meta.success && Array.isArray(r.data), "PROVEEDOR");
+    const { page: recibida, total_pages, total_results } = meta.data;
+    // Facturapi puede responder página 0 cuando la primera búsqueda no tiene coincidencias.
+    if (page === 1 && total_results === 0) {
+      exigir(recibida <= 1 && total_pages === 0 && r.data.length === 0, "PROVEEDOR");
+      return;
+    }
+    cantidad ??= total_results;
+    exigir(cantidad === total_results && recibida === page && page <= total_pages && r.data.length > 0, "PROVEEDOR");
     for (const doc of r.data) await contrastar(api, doc, facturas, leidos);
-    if (leidos.size === cantidad && (r.total_pages === page || (!cantidad && !r.total_pages))) return;
-    exigir(r.data.length && r.total_pages && page < r.total_pages && leidos.size < cantidad, "PROVEEDOR");
+    if (leidos.size === cantidad && total_pages === page) return;
+    exigir(page < total_pages && leidos.size < cantidad, "PROVEEDOR");
   }
   throw new ErrorAgrupado("PROVEEDOR");
 }
