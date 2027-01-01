@@ -2416,5 +2416,13 @@
       "0303_comprobacion_aplicacion_0302.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0304_cierre_rep_historico.sql",
+    "sha256": "ee1488bb25c24452d0847698984df7849087229a0d393d1f96aad7ff43a3a05d",
+    "replays": [
+      "0304_cierre_rep_historico.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

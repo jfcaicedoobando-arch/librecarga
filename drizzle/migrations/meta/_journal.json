@@ -2129,6 +2129,13 @@
       "when": 1798827254599,
       "tag": "0303_comprobacion_aplicacion_0302",
       "breakpoints": true
+    },
+    {
+      "idx": 304,
+      "version": "7",
+      "when": 1798835011350,
+      "tag": "0304_cierre_rep_historico",
+      "breakpoints": true
     }
   ]
 }
