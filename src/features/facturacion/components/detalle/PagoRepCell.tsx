@@ -1,11 +1,5 @@
-/**
- * PagoRepCell — celda de estado/acciones del REP para el historial de pagos.
- * Extraído de `FacturaPagosSection` (Power of 10: ≤200 líneas).
- * v13.308.13 · Añade reintentar timbrado cuando el REP quedó en "Error".
- * v13.823.287 · Muestra "Cancelación en trámite" y permite actualizar el
- * estado ante el SAT sin esperar el cron de reconciliación.
- */
-import { useContext, useState } from "react";
+/** Estado y acciones del REP en el historial de pagos. */
+import { useContext } from "react";
 import { ContextoExterno } from "./contextoExterno";
 import { Eye, RotateCw, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +9,8 @@ import { useTimbrarRep } from "@/features/facturacion/hooks";
 import { useConsultarRep } from "@/features/facturacion/hooks/useConsultarRep";
 import { Hint } from "@/components/shared/Hint";
 import { PagoRepConfirmDialog } from "./FacturaRepConfirmModal";
+import { PagoRepRecuperacion } from "./PagoRepRecuperacion";
+import { useConfirmacionRepFila } from "@/features/facturacion/hooks/useConfirmacionRepFila";
 
 interface Props {
   pagoId: string;
@@ -29,6 +25,8 @@ interface Props {
   serieRep: string | null;
   folioRep: number | string | null;
   cancellationStatus?: string | null;
+  facturapiRepId?: string | null;
+  facturapiRepClaimAt?: string | null;
   canEdit?: boolean;
   soloLectura?: boolean;
   onPreview: (pagoId: string, label: string, uuidRep?: string) => void;
@@ -96,9 +94,8 @@ function PagoRepEnTramite({
 
 export function PagoRepCell({
   pagoId, uuidRep, facturaId, organizationId, clienteNombre, rfcCliente, monto, moneda,
-  estadoRep, serieRep, folioRep, cancellationStatus, canEdit, onPreview, soloLectura,
+  estadoRep, serieRep, folioRep, cancellationStatus, facturapiRepId, facturapiRepClaimAt, canEdit, onPreview, soloLectura,
 }: Props) {
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const puedeMutar = !soloLectura && canEdit !== false;
   const repTimbrado = estadoRep === "Timbrado" && folioRep != null;
   const repCancelado = estadoRep === "Cancelado";
@@ -106,19 +103,8 @@ export function PagoRepCell({
   const enTramite = ["pending", "verifying"].includes((cancellationStatus ?? "").toLowerCase());
   const timbrar = useTimbrarRep(facturaId);
   const consultar = useConsultarRep(facturaId);
-
-  const solicitarTimbrado = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (puedeMutar && !timbrar.isPending) setConfirmOpen(true);
-  };
-  const confirmarTimbrado = async () => {
-    if (!puedeMutar || timbrar.isPending) return;
-    try {
-      await timbrar.mutateAsync(pagoId);
-      setConfirmOpen(false);
-    } catch { /* el hook notifica el error */ }
-  };
-
+  const { confirmOpen, setConfirmOpen, requiereRecuperar, solicitarTimbrado, confirmarTimbrado, confirmarLiberacion } =
+    useConfirmacionRepFila(pagoId, facturapiRepId, repTimbrado, puedeMutar, timbrar);
   const confirmDialog = confirmOpen ? (
     <PagoRepConfirmDialog
       organizationId={organizationId}
@@ -142,6 +128,11 @@ export function PagoRepCell({
     return <span className="text-body text-muted-foreground">REP no aplica</span>;
   }
 
+  if (requiereRecuperar) {
+    return <PagoRepRecuperacion key={pagoId} pagoId={pagoId} facturaId={facturaId}
+      claimAt={facturapiRepClaimAt} editable={puedeMutar} onLiberado={confirmarLiberacion} />;
+  }
+
   if (enTramite && !repCancelado) {
     return (
       <PagoRepEnTramite
@@ -151,8 +142,6 @@ export function PagoRepCell({
       />
     );
   }
-
-
   if (repTimbrado) {
     const label = `${serieRep ?? ""}${folioRep}`;
     return (

@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.183] - 2027-01-01
+
+- **Facturación.** Cuando Facturapi responde y falla el guardado del REP, el historial del cobro ofrece «Verificar y recuperar». La reserva debe verificarse antes de volver a timbrar ese pago.
+
 ## [13.824.182] - 2027-01-01
 
 - **Facturación · Vínculos de notas de crédito.** Desde la factura o por MCP puedes revisar y confirmar a qué conceptos corresponde una nota timbrada. Cada descuento se atribuye al embarque que le corresponde. Se conservan los CFDI, los cobros y el saldo. Si existen varias coincidencias, el sistema indica por qué no puede confirmar la asignación.

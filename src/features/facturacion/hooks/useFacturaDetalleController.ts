@@ -45,12 +45,12 @@ export function useFacturaDetalleController(id: string | undefined) {
   const { saldo, pagado: totalPagado } = calcularSaldoFactura(
     Number(factura?.total ?? 0), pagos, notasAplicadas, factura?.estado, saldoServidorQuery.data,
   );
-  const pagoRepPendiente = pagos.find(
-    (p) => p.estado_rep === "Pendiente" || p.estado_rep === "Error",
+  const timbrables = pagos.filter((p) =>
+    !pagosQuery.isFetching && (p.estado_rep === "Pendiente" || p.estado_rep === "Error")
+    && !p.facturapi_rep_id?.startsWith("PENDING:"),
   );
-  const pagosRepPendientes = pagos.filter(
-    (p) => p.estado_rep === "Pendiente" || p.estado_rep === "Error",
-  ).length;
+  const pagoRepPendiente = timbrables[0];
+  const pagosRepPendientes = timbrables.length;
   const flags = deriveFacturaFlags(factura, canEdit, {
     saldo, pagosRegistrados: pagos.length, pagosActivos: pagos.filter((p) => !esPagoAnulado(p)).length, pagosRepPendientes, saldoError: saldoError || saldoCargando,
   }, canRegistrarCobro);

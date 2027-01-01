@@ -19,6 +19,7 @@ vi.mock("@/lib/ui/appFeedback", () => ({
 }));
 class RepYaTimbradoErrorMock extends Error {
   readonly code = "ya_timbrado_rep";
+  constructor(message: string, readonly claimPendiente = false) { super(message); }
 }
 vi.mock("@/features/facturacion/services/repFacturapi", () => ({
   emitirRep: (...a: unknown[]) => emitirRep(...a),
@@ -36,6 +37,7 @@ vi.mock("@/lib/formatters", () => ({
 }));
 
 import { useRegistrarPagoSubmit } from "../useRegistrarPagoSubmit";
+import { TimbradoRecuperacionError } from "../../services/timbradoRecuperacion";
 
 const invalidateSpy = vi.fn();
 let qc: QueryClient;
@@ -210,6 +212,45 @@ describe("useRegistrarPagoSubmit", () => {
     }));
     expect(notifyError).not.toHaveBeenCalled();
     expect(invalidateSpy).toHaveBeenCalled();
+  });
+
+  it("B4 conserva el cobro y envía a verificar el REP si falló su guardado", async () => {
+    const error = new TimbradoRecuperacionError("db_update_failed", "55P03", "rep");
+    mutateAsync.mockResolvedValue({ pagoId: "pago-b4", movimientoBancario: "no_aplica" });
+    emitirRep.mockRejectedValue(error);
+    const onSuccess = vi.fn();
+    const { result } = renderHook(() => useRegistrarPagoSubmit(onSuccess), { wrapper });
+
+    await act(async () => { await result.current.submit({ ...baseArgs, esPpdTimbrada: true }); });
+
+    expect(emitirRep).toHaveBeenCalledExactlyOnceWith("pago-b4");
+    expect(notifySuccess).toHaveBeenCalledExactlyOnceWith(undefined, { title: "Pago registrado" });
+    expect(notifyError).toHaveBeenCalledExactlyOnceWith(undefined, expect.objectContaining({
+      title: "Pago registrado · REP por verificar",
+      description: expect.stringContaining("Verificar y recuperar"),
+      error,
+      context: { facturaId: "fac-1", pagoId: "pago-b4" },
+    }));
+    expect(notifyError.mock.calls[0]?.[1].description).not.toMatch(/puedes reintentar/i);
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["pagos_factura", "fac-1"] });
+    expect(onSuccess).toHaveBeenCalledOnce();
+    expect(result.current.timbrandoRep).toBe(false);
+  });
+
+  it("PPD con una reserva vigente muestra recuperación sin declarar timbrado", async () => {
+    mutateAsync.mockResolvedValue({ pagoId: "pago-reserva", movimientoBancario: "no_aplica" });
+    emitirRep.mockRejectedValue(new RepYaTimbradoErrorMock("Reserva pendiente", true));
+    const { result } = renderHook(() => useRegistrarPagoSubmit(vi.fn()), { wrapper });
+
+    await act(async () => { await result.current.submit({ ...baseArgs, esPpdTimbrada: true }); });
+
+    expect(emitirRep).toHaveBeenCalledExactlyOnceWith("pago-reserva");
+    expect(notifyInfo).toHaveBeenCalledExactlyOnceWith(undefined, expect.objectContaining({
+      title: "Pago registrado · REP por verificar",
+      description: expect.stringContaining("Verificar y recuperar"),
+    }));
+    expect(notifyError).not.toHaveBeenCalled();
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["pagos_factura", "fac-1"] });
   });
 });
 

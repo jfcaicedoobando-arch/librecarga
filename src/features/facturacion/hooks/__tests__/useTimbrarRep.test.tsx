@@ -17,6 +17,7 @@ const notifyInfo = vi.fn();
 
 class RepYaTimbradoErrorMock extends Error {
   readonly code = "ya_timbrado_rep";
+  constructor(message: string, readonly claimPendiente = false) { super(message); }
 }
 
 vi.mock("sonner", () => ({
@@ -40,6 +41,7 @@ vi.mock("@/lib/ui/appFeedback", () => ({
 }));
 
 import { useTimbrarRep, useCancelarRep } from "../useTimbrarRep";
+import { TimbradoRecuperacionError } from "../../services/timbradoRecuperacion";
 
 function wrapper(qc: QueryClient) {
   return ({ children }: { children: React.ReactNode }) => (
@@ -112,6 +114,49 @@ describe("useTimbrarRep", () => {
     expect(notifyError).not.toHaveBeenCalled();
     expect(notifyInfo).toHaveBeenCalledWith(undefined, expect.objectContaining({
       title: "Este pago ya tenía su REP timbrado",
+    }));
+    expect(spy).toHaveBeenCalledWith({ queryKey: ["pagos_factura", "fac-1"] });
+    qc.clear();
+  });
+
+  it("B4 pide verificar el REP, conserva el diagnóstico y refresca el historial", async () => {
+    const error = new TimbradoRecuperacionError("db_update_failed", "55P03", "rep");
+    emitirRep.mockRejectedValue(error);
+    const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => useTimbrarRep("fac-1"), { wrapper: wrapper(qc) });
+
+    result.current.mutate("pago-b4");
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    expect(emitirRep).toHaveBeenCalledExactlyOnceWith("pago-b4");
+    expect(toastSuccess).not.toHaveBeenCalled();
+    expect(notifyError).toHaveBeenCalledExactlyOnceWith(undefined, expect.objectContaining({
+      title: "REP por verificar",
+      description: expect.stringContaining("Verificar y recuperar"),
+      error,
+      context: { facturaId: "fac-1", pagoId: "pago-b4" },
+    }));
+    expect(notifyError.mock.calls[0]?.[1].description).not.toMatch(/puedes reintentar/i);
+    expect(spy).toHaveBeenCalledWith({ queryKey: ["pagos_factura", "fac-1"] });
+    qc.clear();
+  });
+
+  it("409 con reserva pendiente: ofrece verificar y refresca sin confirmar timbrado", async () => {
+    emitirRep.mockRejectedValue(new RepYaTimbradoErrorMock("Reserva pendiente", true));
+    const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => useTimbrarRep("fac-1"), { wrapper: wrapper(qc) });
+
+    result.current.mutate("pago-reserva");
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    expect(emitirRep).toHaveBeenCalledExactlyOnceWith("pago-reserva");
+    expect(notifyError).not.toHaveBeenCalled();
+    expect(toastSuccess).not.toHaveBeenCalled();
+    expect(notifyInfo).toHaveBeenCalledExactlyOnceWith(undefined, expect.objectContaining({
+      title: "REP por verificar",
+      description: expect.stringContaining("Verificar y recuperar"),
     }));
     expect(spy).toHaveBeenCalledWith({ queryKey: ["pagos_factura", "fac-1"] });
     qc.clear();
