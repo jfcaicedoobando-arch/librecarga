@@ -2432,5 +2432,13 @@
       "0305_comprobacion_aplicacion_0304.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0306_vinculos_nc_historicos.sql",
+    "sha256": "bb9fadba33f3c9a07222e0773cf630b67fa55f939dc8f1b00b32cd24a435e46f",
+    "replays": [
+      "0306_vinculos_nc_historicos.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

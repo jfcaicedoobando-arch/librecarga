@@ -30,6 +30,17 @@ Documenta sólo traspasos que ya ocurrieron entre cuentas BBVA propias en USD y 
 
 Cada propuesta requiere una clave UUID única, la cuenta y el motivo. La persona que la preparó decide en el enlace de LibreCarga y puede recuperar su acuse con `lc_estado`. La integración debe permanecer en pausa para reasignar o registrar pagos históricos. Los controles de saldo siguen vigentes para los pagos ordinarios.
 
+## Asignar conceptos de una nota de crédito de venta
+
+Para una nota timbrada o aplicada que ya descuenta la factura, abre **Facturación → factura → Notas de crédito → Vínculos**. Compara claves, embarque y bases sin IVA contra ambos CFDI. Marca la revisión, explica el soporte en 20 a 400 caracteres y confirma. La misma acción está disponible para administración y contabilidad por MCP con el permiso de notas de crédito de **Permisos de embarques**. Se activa por conexión y empieza desactivado.
+
+1. Obtén el ID interno de la factura con `lc_buscar_factura` y el UUID fiscal de la nota en la Bóveda. Envía `factura` y `nota` a `lc_revisar_vinculos_nc`. También se admite el ID interno de la nota.
+2. Si aparece `bloqueada`, revisa los motivos. No se puede escoger entre dos coincidencias, acreditar más que la base del concepto ni modificar un periodo cerrado. Si aparece `vinculada`, conserva el acuse disponible y termina.
+3. Con estado `disponible`, muestra el desglose completo y recaba la aprobación individual. Envía esos dos identificadores, la `revision` devuelta, el `motivo` y la autorización literal `VINCULAR NOTA DE CREDITO` a `lc_confirmar_vinculos_nc`. La revisión dura hasta 15 minutos y pertenece a su actor, canal y conexión. Si cambió el soporte, revisa de nuevo.
+4. Ante una respuesta incierta, vuelve a consultar con `lc_revisar_vinculos_nc` para recuperar el acuse. Verifica `lc_margen_embarque` por cada expediente. Puede haber otros requisitos pendientes.
+
+El vínculo se guarda una sola vez por nota. Conserva el descuento ya aplicado, los comprobantes, el cobro y los movimientos bancarios. No timbra, cierra embarques ni envía pólizas.
+
 ## Embarques y compras ya pagadas
 
 En Configuración → Asistentes de IA y MCP → Conexiones activas, abre **Permisos de embarques** en tu propia conexión de preparación. Vincular, volver a aprobar y cerrar empiezan desactivados y se eligen por separado. Contabilidad puede habilitar las dos primeras acciones. El cierre corresponde a administración. Los perfiles modulares quedan fuera. En OAuth solicita también `lc.operaciones`. Actualiza el catálogo tras cualquier cambio. Al renovar hay que volver a elegir los permisos.

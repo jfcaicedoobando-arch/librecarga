@@ -474,6 +474,126 @@ CREATE TABLE public.embarques (
     CONSTRAINT embarques_tc_usd_pos CHECK ((tipo_cambio_usd > (0)::numeric)),
     CONSTRAINT embarques_volumen_nonneg CHECK ((volumen_m3 >= (0)::numeric))
 );
+CREATE TABLE public.factura_notas_credito (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
+    factura_id uuid NOT NULL,
+    folio text NOT NULL,
+    motivo public.motivo_nota_credito DEFAULT 'Otro'::public.motivo_nota_credito NOT NULL,
+    descripcion text DEFAULT ''::text NOT NULL,
+    monto numeric NOT NULL,
+    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
+    tipo_cambio numeric DEFAULT 1 NOT NULL,
+    estado public.estado_nota_credito DEFAULT 'Borrador'::public.estado_nota_credito NOT NULL,
+    fecha_emision date DEFAULT CURRENT_DATE NOT NULL,
+    aprobada_por uuid,
+    aprobada_at timestamp with time zone,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    serie text,
+    folio_fiscal bigint,
+    facturapi_id text,
+    uuid_fiscal text,
+    pdf_url text,
+    xml_url text,
+    uso_cfdi text,
+    forma_pago text,
+    conceptos jsonb DEFAULT '[]'::jsonb NOT NULL,
+    timbrado_en timestamp with time zone,
+    timbrado_por uuid,
+    cancelado_en timestamp with time zone,
+    cancelacion_motivo text,
+    ambiente public.ambiente_facturapi,
+    xml_backup_path text,
+    facturapi_claim_at timestamp with time zone,
+    cancellation_status text DEFAULT 'none'::text NOT NULL,
+    cancelacion_solicitada_en timestamp with time zone,
+    cancelacion_vence_en timestamp with time zone,
+    acuse_cancelacion_xml text,
+    acuse_cancelacion_fecha timestamp with time zone,
+    acuse_cancelacion_status text,
+    reconciliacion_checked_at timestamp with time zone,
+    facturapi_pendiente_id text,
+    facturapi_pendiente_at timestamp with time zone,
+    CONSTRAINT factura_notas_credito_monto_check CHECK ((monto > (0)::numeric)),
+    CONSTRAINT factura_notas_credito_tipo_cambio_check CHECK ((tipo_cambio > (0)::numeric))
+);
+CREATE TABLE public.facturas (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    numero text NOT NULL,
+    embarque_id uuid,
+    expediente text DEFAULT ''::text NOT NULL,
+    cliente_id uuid NOT NULL,
+    cliente_nombre text DEFAULT ''::text NOT NULL,
+    subtotal numeric DEFAULT 0 NOT NULL,
+    iva numeric DEFAULT 0 NOT NULL,
+    total numeric DEFAULT 0 NOT NULL,
+    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
+    tipo_cambio numeric,
+    fecha_emision date DEFAULT CURRENT_DATE NOT NULL,
+    fecha_vencimiento date NOT NULL,
+    estado public.estado_factura DEFAULT 'Borrador'::public.estado_factura NOT NULL,
+    referencia_bl text,
+    notas text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
+    proforma_id uuid,
+    factura_pdf_url text,
+    factura_xml_url text,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    snapshot_emision jsonb,
+    serie_id uuid,
+    folio_fiscal bigint,
+    rfc_cliente text,
+    uso_cfdi text,
+    forma_pago text,
+    metodo_pago text,
+    uuid_fiscal text,
+    dias_credito integer,
+    facturapi_id text,
+    serie text,
+    timbrado_en timestamp with time zone,
+    timbrado_por uuid,
+    cancelacion_motivo text,
+    cancelado_en timestamp with time zone,
+    enviada_cliente_at timestamp with time zone,
+    cotizacion_id uuid,
+    origen public.origen_factura DEFAULT 'proforma'::public.origen_factura NOT NULL,
+    sustituye_a uuid,
+    sustituida_por uuid,
+    ambiente public.ambiente_facturapi,
+    acuse_cancelacion_xml text,
+    acuse_cancelacion_fecha timestamp with time zone,
+    acuse_cancelacion_status text,
+    factura_xml_backup_path text,
+    ret_isr numeric DEFAULT 0 NOT NULL,
+    ret_iva numeric DEFAULT 0 NOT NULL,
+    uuid_verificado boolean DEFAULT false NOT NULL,
+    uuid_estatus_sat text,
+    uuid_verificado_fecha timestamp with time zone,
+    cancellation_status text,
+    cancelacion_solicitada_en timestamp with time zone,
+    cancelacion_vence_en timestamp with time zone,
+    facturapi_claim_at timestamp with time zone,
+    reconciliacion_checked_at timestamp with time zone,
+    facturapi_pendiente_id text,
+    facturapi_pendiente_at timestamp with time zone,
+    evaluacion_fiscal jsonb,
+    CONSTRAINT factura_evaluacion_fiscal_objeto_chk CHECK (((evaluacion_fiscal IS NULL) OR (jsonb_typeof(evaluacion_fiscal) = 'object'::text))),
+    CONSTRAINT facturas_cancelacion_motivo_sat CHECK (((cancelacion_motivo IS NULL) OR (cancelacion_motivo = ANY (ARRAY['01'::text, '02'::text, '03'::text, '04'::text])))),
+    CONSTRAINT facturas_cancellation_status_check CHECK ((cancellation_status = ANY (ARRAY['none'::text, 'verifying'::text, 'pending'::text, 'accepted'::text, 'rejected'::text, 'expired'::text]))),
+    CONSTRAINT facturas_iva_nonneg CHECK ((iva >= (0)::numeric)),
+    CONSTRAINT facturas_subtotal_nonneg CHECK ((subtotal >= (0)::numeric)),
+    CONSTRAINT facturas_tipo_cambio_pos CHECK (((tipo_cambio IS NULL) OR (tipo_cambio > (0)::numeric))),
+    CONSTRAINT facturas_total_nonneg CHECK ((total >= (0)::numeric)),
+    CONSTRAINT facturas_venc_despues_emision CHECK ((fecha_vencimiento >= fecha_emision))
+);
+ALTER TABLE ONLY public.facturas FORCE ROW LEVEL SECURITY;
 CREATE FUNCTION public._ag06_captura(empresa uuid, datos jsonb) RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -854,79 +974,6 @@ CREATE TABLE public.cxc_cfdi_externo (
     CONSTRAINT cxc_cfdi_externo_tipo_check CHECK ((tipo = ANY (ARRAY['I'::text, 'P'::text, 'E'::text])))
 );
 ALTER TABLE ONLY public.cxc_cfdi_externo FORCE ROW LEVEL SECURITY;
-CREATE TABLE public.facturas (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    numero text NOT NULL,
-    embarque_id uuid,
-    expediente text DEFAULT ''::text NOT NULL,
-    cliente_id uuid NOT NULL,
-    cliente_nombre text DEFAULT ''::text NOT NULL,
-    subtotal numeric DEFAULT 0 NOT NULL,
-    iva numeric DEFAULT 0 NOT NULL,
-    total numeric DEFAULT 0 NOT NULL,
-    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
-    tipo_cambio numeric,
-    fecha_emision date DEFAULT CURRENT_DATE NOT NULL,
-    fecha_vencimiento date NOT NULL,
-    estado public.estado_factura DEFAULT 'Borrador'::public.estado_factura NOT NULL,
-    referencia_bl text,
-    notas text,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
-    proforma_id uuid,
-    factura_pdf_url text,
-    factura_xml_url text,
-    deleted_at timestamp with time zone,
-    deleted_by uuid,
-    snapshot_emision jsonb,
-    serie_id uuid,
-    folio_fiscal bigint,
-    rfc_cliente text,
-    uso_cfdi text,
-    forma_pago text,
-    metodo_pago text,
-    uuid_fiscal text,
-    dias_credito integer,
-    facturapi_id text,
-    serie text,
-    timbrado_en timestamp with time zone,
-    timbrado_por uuid,
-    cancelacion_motivo text,
-    cancelado_en timestamp with time zone,
-    enviada_cliente_at timestamp with time zone,
-    cotizacion_id uuid,
-    origen public.origen_factura DEFAULT 'proforma'::public.origen_factura NOT NULL,
-    sustituye_a uuid,
-    sustituida_por uuid,
-    ambiente public.ambiente_facturapi,
-    acuse_cancelacion_xml text,
-    acuse_cancelacion_fecha timestamp with time zone,
-    acuse_cancelacion_status text,
-    factura_xml_backup_path text,
-    ret_isr numeric DEFAULT 0 NOT NULL,
-    ret_iva numeric DEFAULT 0 NOT NULL,
-    uuid_verificado boolean DEFAULT false NOT NULL,
-    uuid_estatus_sat text,
-    uuid_verificado_fecha timestamp with time zone,
-    cancellation_status text,
-    cancelacion_solicitada_en timestamp with time zone,
-    cancelacion_vence_en timestamp with time zone,
-    facturapi_claim_at timestamp with time zone,
-    reconciliacion_checked_at timestamp with time zone,
-    facturapi_pendiente_id text,
-    facturapi_pendiente_at timestamp with time zone,
-    evaluacion_fiscal jsonb,
-    CONSTRAINT factura_evaluacion_fiscal_objeto_chk CHECK (((evaluacion_fiscal IS NULL) OR (jsonb_typeof(evaluacion_fiscal) = 'object'::text))),
-    CONSTRAINT facturas_cancelacion_motivo_sat CHECK (((cancelacion_motivo IS NULL) OR (cancelacion_motivo = ANY (ARRAY['01'::text, '02'::text, '03'::text, '04'::text])))),
-    CONSTRAINT facturas_cancellation_status_check CHECK ((cancellation_status = ANY (ARRAY['none'::text, 'verifying'::text, 'pending'::text, 'accepted'::text, 'rejected'::text, 'expired'::text]))),
-    CONSTRAINT facturas_iva_nonneg CHECK ((iva >= (0)::numeric)),
-    CONSTRAINT facturas_subtotal_nonneg CHECK ((subtotal >= (0)::numeric)),
-    CONSTRAINT facturas_tipo_cambio_pos CHECK (((tipo_cambio IS NULL) OR (tipo_cambio > (0)::numeric))),
-    CONSTRAINT facturas_total_nonneg CHECK ((total >= (0)::numeric)),
-    CONSTRAINT facturas_venc_despues_emision CHECK ((fecha_vencimiento >= fecha_emision))
-);
-ALTER TABLE ONLY public.facturas FORCE ROW LEVEL SECURITY;
 CREATE FUNCTION public._ag09_aplicar_nc(f public.facturas, ingreso public.cxc_cfdi_externo, d public.cxc_cfdi_externo, linea integer, soporte text) RETURNS uuid
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -13369,7 +13416,7 @@ BEGIN
   FOR r IN
     SELECT lower(btrim(l->>'concepto_factura_id')) AS cfid,
            SUM(round(COALESCE((l->>'cantidad')::numeric, 1) * COALESCE((l->>'precio_unitario')::numeric, 0), 2)) AS base
-    FROM jsonb_array_elements(NEW.conceptos) l
+    FROM jsonb_array_elements(mcp_privado.conceptos_nc(NEW)) l
     WHERE NULLIF(btrim(l->>'concepto_factura_id'), '') IS NOT NULL
     GROUP BY 1
   LOOP
@@ -13385,7 +13432,7 @@ BEGIN
       INTO v_otras
     FROM public.factura_notas_credito o
     CROSS JOIN LATERAL jsonb_array_elements(
-      CASE WHEN jsonb_typeof(o.conceptos) = 'array' THEN o.conceptos ELSE '[]'::jsonb END) l
+      CASE WHEN jsonb_typeof(o.conceptos) = 'array' THEN mcp_privado.conceptos_nc(o) ELSE '[]'::jsonb END) l
     WHERE o.factura_id = NEW.factura_id AND o.organization_id = NEW.organization_id
       AND o.id <> NEW.id AND o.deleted_at IS NULL AND o.estado <> 'Cancelada'
       AND lower(btrim(l->>'concepto_factura_id')) = r.cfid;
@@ -15239,7 +15286,7 @@ CREATE FUNCTION public._venta_facturada_por_embarque(p_org uuid) RETURNS TABLE(e
                        'Parcialmente pagada'::estado_factura, 'Vencida'::estado_factura)
   ),
   nc AS (
-    SELECT nc.id, nc.factura_id, nc.monto, nc.conceptos,
+    SELECT nc.id, nc.factura_id, nc.monto, mcp_privado.conceptos_nc(nc) AS conceptos,
            public._nc_factor_moneda_factura(nc.moneda::text, nc.tipo_cambio, f0.moneda, f0.tipo_cambio) AS fx
     FROM public.factura_notas_credito nc JOIN f0 ON f0.id = nc.factura_id
     WHERE nc.deleted_at IS NULL AND nc.estado IN ('Timbrada', 'Aplicada')
@@ -25449,6 +25496,14 @@ BEGIN
   RETURN public.obtener_perfil_fiscal_emisor(p_org_id, p_ambiente);
 END;
 $$;
+CREATE FUNCTION public.confirmar_vinculos_nc(p_factura uuid, p_nota uuid, p_revision text, p_motivo text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+BEGIN
+ IF auth.role() IS DISTINCT FROM 'authenticated' THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+ RETURN mcp_privado.vinculos_nc(public.org_scope(),auth.uid(),NULL,NULL,p_factura,p_nota,true,p_revision,p_motivo);
+END $$;
 CREATE FUNCTION public.congelar_factura_al_emitir() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -40139,7 +40194,7 @@ CREATE FUNCTION public.lp_document_split_gross(p_org uuid, k text, doc uuid, fac
  ), nc_lines AS (
    SELECT cf.embarque_id AS ship,public.lp_customs_category(cf.descripcion) AS category,(line->>'cantidad')::numeric*(line->>'precio_unitario')::numeric AS w
    FROM public.factura_notas_credito n CROSS JOIN LATERAL jsonb_array_elements(
-      CASE WHEN jsonb_typeof(n.conceptos)='array' THEN n.conceptos ELSE '[]'::jsonb END) line
+      CASE WHEN jsonb_typeof(n.conceptos)='array' THEN mcp_privado.conceptos_nc(n) ELSE '[]'::jsonb END) line
    LEFT JOIN public.conceptos_factura cf ON cf.organization_id=p_org AND cf.factura_id=n.factura_id AND cf.id::text=line->>'concepto_factura_id' AND cf.deleted_at IS NULL
    WHERE k='sale_credit' AND n.organization_id=p_org AND n.id=doc
  ), final_weights AS (
@@ -42224,7 +42279,19 @@ BEGIN
  SELECT public.check_ratelimit('mcp:'||a.org||':'||a.persona,60,60) INTO cuota;
  IF cuota->>'ok' IS DISTINCT FROM 'true' THEN RETURN '{"error":"MCP_LIMITE"}'; END IF;
  IF p_accion='listado' THEN RETURN mcp_privado.listar_operaciones(a,p_datos,f.revision); END IF;
- IF p_accion='preparar' AND p_datos->>'accion'=ANY(habilitadas) THEN
+ IF p_accion IN ('revisar_nc','atribuir_nc') THEN
+   IF NOT ('atribuir_nc'=ANY(habilitadas)) THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+   IF NOT (p_datos ?& ARRAY['factura','nota']) OR (p_accion='revisar_nc' AND p_datos-ARRAY['factura','nota']<>'{}')
+      OR NOT pg_input_is_valid(p_datos->>'factura','uuid') OR NOT pg_input_is_valid(p_datos->>'nota','uuid')
+      OR (p_accion='atribuir_nc' AND (
+        p_datos->>'autorizacion' IS DISTINCT FROM 'VINCULAR NOTA DE CREDITO'
+        OR jsonb_typeof(p_datos->'motivo') IS DISTINCT FROM 'string'
+        OR p_datos-ARRAY['factura','nota','revision','motivo','autorizacion']<>'{}'))
+   THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+   RETURN mcp_privado.vinculos_nc(a.org,a.persona,a.id,f.revision,(p_datos->>'factura')::uuid,
+     (p_datos->>'nota')::uuid,p_accion='atribuir_nc',p_datos->>'revision',p_datos->>'motivo');
+ END IF;
+ IF p_accion='preparar' AND p_datos->>'accion'<>'atribuir_nc' AND p_datos->>'accion'=ANY(habilitadas) THEN
    s:=mcp_privado.preparar_operacion(a,p_datos,f.revision);
  ELSIF p_accion='estado' OR p_accion=ANY(habilitadas) THEN
    SELECT * INTO s FROM mcp_privado.operaciones_embarque x WHERE x.id=(p_datos->>'id')::uuid
@@ -43875,12 +43942,12 @@ BEGIN
       _subtotal := NULL; _net_mxn := NULL; _overflows := _overflows + 1;
     END;
     _invoice_bad := _net_mxn IS NULL;
-    FOR _note IN SELECT n.* FROM public.factura_notas_credito n
+    FOR _note IN SELECT n.*,mcp_privado.conceptos_nc(n) AS imputacion FROM public.factura_notas_credito n
       WHERE n.factura_id = _invoice.id AND n.deleted_at IS NULL
         AND n.estado::text IN ('Timbrada','Aplicada') ORDER BY n.id
     LOOP
       _active_nc := _active_nc + 1; _nc_count := _nc_count + 1;
-      _nc_conceptos := _note.conceptos;
+      _nc_conceptos := _note.imputacion;
       _nc_moneda := _note.moneda::text; _nc_tc := _note.tipo_cambio;
 <<credit132_parse_base>>
 DECLARE
@@ -44113,7 +44180,7 @@ END credit132_convert_base;
         END LOOP;
         -- Never distribute an undocumented tax/rounding residue across shipments.
         IF r_bases<>_invoice.subtotal OR r_gross_total<>_invoice.total THEN EXIT attribute_receivable; END IF;
-        FOR r_note IN SELECT n.* FROM public.factura_notas_credito n
+        FOR r_note IN SELECT n.*,mcp_privado.conceptos_nc(n) AS imputacion FROM public.factura_notas_credito n
           WHERE n.factura_id=_invoice.id AND n.deleted_at IS NULL
             AND n.estado::text IN ('Timbrada','Aplicada') ORDER BY n.id
         LOOP
@@ -44127,7 +44194,7 @@ END credit132_convert_base;
             OR (_factura_moneda<>'MXN' AND (_factura_tc IS NULL OR _factura_tc<=1
               OR _factura_tc::text IN ('NaN','Infinity','-Infinity')))) THEN EXIT attribute_receivable; END IF;
           r_note_lines := '[]'; r_note_total := 0;
-          FOR r_item IN SELECT value FROM jsonb_array_elements(r_note.conceptos)
+          FOR r_item IN SELECT value FROM jsonb_array_elements(r_note.imputacion)
           LOOP
             IF jsonb_typeof(r_item) IS DISTINCT FROM 'object' THEN EXIT attribute_receivable; END IF;
             FOREACH r_field IN ARRAY ARRAY['cantidad','precio_unitario'] LOOP
@@ -51906,6 +51973,14 @@ BEGIN
   RETURN v_resultado;
 END;
 $$;
+CREATE FUNCTION public.revisar_vinculos_nc(p_factura uuid, p_nota uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+BEGIN
+ IF auth.role() IS DISTINCT FROM 'authenticated' THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+ RETURN mcp_privado.vinculos_nc(public.org_scope(),auth.uid(),NULL,NULL,p_factura,p_nota,false,NULL,NULL);
+END $$;
 CREATE FUNCTION public.revocar_usuario_portal_cliente(p_id uuid) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -57791,53 +57866,6 @@ CREATE TABLE public.factura_envios (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT factura_envios_estado_check CHECK ((estado = ANY (ARRAY['enviado'::text, 'parcial'::text, 'fallido'::text])))
 );
-CREATE TABLE public.factura_notas_credito (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
-    factura_id uuid NOT NULL,
-    folio text NOT NULL,
-    motivo public.motivo_nota_credito DEFAULT 'Otro'::public.motivo_nota_credito NOT NULL,
-    descripcion text DEFAULT ''::text NOT NULL,
-    monto numeric NOT NULL,
-    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
-    tipo_cambio numeric DEFAULT 1 NOT NULL,
-    estado public.estado_nota_credito DEFAULT 'Borrador'::public.estado_nota_credito NOT NULL,
-    fecha_emision date DEFAULT CURRENT_DATE NOT NULL,
-    aprobada_por uuid,
-    aprobada_at timestamp with time zone,
-    created_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    deleted_at timestamp with time zone,
-    deleted_by uuid,
-    serie text,
-    folio_fiscal bigint,
-    facturapi_id text,
-    uuid_fiscal text,
-    pdf_url text,
-    xml_url text,
-    uso_cfdi text,
-    forma_pago text,
-    conceptos jsonb DEFAULT '[]'::jsonb NOT NULL,
-    timbrado_en timestamp with time zone,
-    timbrado_por uuid,
-    cancelado_en timestamp with time zone,
-    cancelacion_motivo text,
-    ambiente public.ambiente_facturapi,
-    xml_backup_path text,
-    facturapi_claim_at timestamp with time zone,
-    cancellation_status text DEFAULT 'none'::text NOT NULL,
-    cancelacion_solicitada_en timestamp with time zone,
-    cancelacion_vence_en timestamp with time zone,
-    acuse_cancelacion_xml text,
-    acuse_cancelacion_fecha timestamp with time zone,
-    acuse_cancelacion_status text,
-    reconciliacion_checked_at timestamp with time zone,
-    facturapi_pendiente_id text,
-    facturapi_pendiente_at timestamp with time zone,
-    CONSTRAINT factura_notas_credito_monto_check CHECK ((monto > (0)::numeric)),
-    CONSTRAINT factura_notas_credito_tipo_cambio_check CHECK ((tipo_cambio > (0)::numeric))
-);
 CREATE TABLE public.factura_recordatorios (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     factura_id uuid NOT NULL,
@@ -62713,6 +62741,11 @@ GRANT SELECT(buque) ON TABLE public.embarques TO authenticated;
 GRANT SELECT(buque) ON TABLE public.embarques TO anon;
 GRANT SELECT(viaje) ON TABLE public.embarques TO authenticated;
 GRANT SELECT(viaje) ON TABLE public.embarques TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.factura_notas_credito TO authenticated;
+GRANT ALL ON TABLE public.factura_notas_credito TO service_role;
+GRANT SELECT,INSERT,UPDATE ON TABLE public.facturas TO anon;
+GRANT SELECT,INSERT,UPDATE ON TABLE public.facturas TO authenticated;
+GRANT ALL ON TABLE public.facturas TO service_role;
 REVOKE ALL ON FUNCTION public._ag06_captura(empresa uuid, datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag06_consulta(empresa uuid, args jsonb) FROM PUBLIC;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.bbva_movimientos TO authenticated;
@@ -62722,9 +62755,6 @@ REVOKE ALL ON FUNCTION public._ag06_factura(empresa uuid, factura uuid) FROM PUB
 REVOKE ALL ON FUNCTION public._ag06_pago_resumen(p_org uuid, p_datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag06_reasignacion(p_org uuid, p_factura uuid, p_destino uuid, p_costo uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag06_remesa(empresa uuid, args jsonb) FROM PUBLIC;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.facturas TO anon;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.facturas TO authenticated;
-GRANT ALL ON TABLE public.facturas TO service_role;
 REVOKE ALL ON FUNCTION public._ag09_aplicar_nc(f public.facturas, ingreso public.cxc_cfdi_externo, d public.cxc_cfdi_externo, linea integer, soporte text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag09_apunte(m public.bbva_movimientos, aplicado numeric) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag09_aviso(e public.banco_evidencias, seleccion jsonb) FROM PUBLIC;
@@ -63792,6 +63822,9 @@ GRANT ALL ON FUNCTION public.configurar_operaciones_mcp(p_acceso uuid, p_permiso
 REVOKE ALL ON FUNCTION public.confirmar_perfil_fiscal_emisor(p_org_id uuid, p_ambiente text, p_perfil_id uuid, p_vigente_desde date) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.confirmar_perfil_fiscal_emisor(p_org_id uuid, p_ambiente text, p_perfil_id uuid, p_vigente_desde date) TO authenticated;
 GRANT ALL ON FUNCTION public.confirmar_perfil_fiscal_emisor(p_org_id uuid, p_ambiente text, p_perfil_id uuid, p_vigente_desde date) TO service_role;
+REVOKE ALL ON FUNCTION public.confirmar_vinculos_nc(p_factura uuid, p_nota uuid, p_revision text, p_motivo text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.confirmar_vinculos_nc(p_factura uuid, p_nota uuid, p_revision text, p_motivo text) TO authenticated;
+GRANT ALL ON FUNCTION public.confirmar_vinculos_nc(p_factura uuid, p_nota uuid, p_revision text, p_motivo text) TO service_role;
 REVOKE ALL ON FUNCTION public.congelar_factura_al_emitir() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.congelar_factura_al_emitir() TO authenticated;
 GRANT ALL ON FUNCTION public.congelar_factura_al_emitir() TO service_role;
@@ -65012,6 +65045,9 @@ GRANT ALL ON FUNCTION public.revertir_proforma_al_cancelar_sustitucion(p_factura
 GRANT ALL ON FUNCTION public.revertir_proforma_al_cancelar_sustitucion(p_factura_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.revisar_cotizacion_fiscal(p_cotizacion_id uuid, p_expected_fingerprint text, p_motivo text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.revisar_cotizacion_fiscal(p_cotizacion_id uuid, p_expected_fingerprint text, p_motivo text) TO authenticated;
+REVOKE ALL ON FUNCTION public.revisar_vinculos_nc(p_factura uuid, p_nota uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.revisar_vinculos_nc(p_factura uuid, p_nota uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.revisar_vinculos_nc(p_factura uuid, p_nota uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.revocar_usuario_portal_cliente(p_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.revocar_usuario_portal_cliente(p_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.revocar_usuario_portal_cliente(p_id uuid) TO service_role;
@@ -65501,8 +65537,6 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.factura_embarques TO authentic
 GRANT ALL ON TABLE public.factura_embarques TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.factura_envios TO authenticated;
 GRANT ALL ON TABLE public.factura_envios TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.factura_notas_credito TO authenticated;
-GRANT ALL ON TABLE public.factura_notas_credito TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.factura_recordatorios TO authenticated;
 GRANT ALL ON TABLE public.factura_recordatorios TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.factura_series TO authenticated;

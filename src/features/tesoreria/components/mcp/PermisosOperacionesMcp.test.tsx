@@ -71,6 +71,25 @@ it("cancelar o perder la versión no concede permisos", async () => {
   expect(mock.rpc).toHaveBeenCalledTimes(3);
 });
 
+it("vincular compras no habilita el vínculo de notas de crédito de venta", async () => {
+  const permisos = ["vincular"];
+  const activa = { disponibles: [...disponibles, "atribuir_nc"], permisos, revision };
+  const elegidos = [...permisos, "atribuir_nc"];
+  mock.rpc.mockResolvedValueOnce({ data: activa }).mockResolvedValueOnce({ data: { ...activa, permisos: elegidos } });
+  abrir();
+  fireEvent.click(boton());
+  const nc = await screen.findByLabelText(/vincular conceptos de notas de crédito/);
+  expect(screen.getByLabelText(/Vincular costos/)).toBeChecked();
+  expect(nc).not.toBeChecked();
+  fireEvent.click(nc);
+  expect(guardar()).toBeDisabled();
+  fireEvent.click(screen.getByLabelText(/Confirmo que mi cliente/));
+  fireEvent.click(guardar());
+  expect(await screen.findByRole("status")).toHaveTextContent("Permisos guardados");
+  expect(mock.rpc).toHaveBeenLastCalledWith("configurar_operaciones_mcp",
+    { p_acceso: id, p_permisos: elegidos, p_revision: revision });
+});
+
 it("no ofrece decisiones a un lector ni a un rol no autorizado", () => {
   abrir({ modular: true });
   abrir({ preparar: false });
