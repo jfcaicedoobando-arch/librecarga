@@ -6,6 +6,9 @@ import { type SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import { jsonResponse } from "../_shared/response.ts";
 import { FACTURAPI_BASE } from "../_shared/facturapiAuth.ts";
+import { getFacturapiClient, type FacturapiClientResolved, withFacturapiTimeout } from "../_shared/facturapiClient.ts";
+import { exigirInvoices } from "../_shared/facturapiSdk.ts";
+import { ambienteCfdiOrigen, MENSAJE_AMBIENTE_CFDI_ORIGEN } from "../_shared/perfilCfdiOrigen.ts";
 import { respaldarXmlTimbrado, type RespaldoResult } from "../_shared/respaldarXmlTimbrado.ts";
 import { type FapiInvoice, type UserIdentity } from "./recuperar.tipos.ts";
 import { MIN_EDAD_LIBERACION_MINUTOS } from "../_shared/timbradoPendiente.ts";
@@ -35,6 +38,59 @@ export async function loadPago(supabase: SupabaseClient, pagoId: string): Promis
     .maybeSingle<PagoRow>();
   if (pErr || !pago) return jsonResponse({ error: "pago_not_found" }, 404);
   return pago;
+}
+
+interface FacturaOrigenPago {
+  organization_id: string;
+  cliente_id: string;
+  ambiente: string | null;
+  facturapi_id: string | null;
+  uuid_fiscal: string | null;
+}
+
+/** Busca el REP legacy en el ambiente que se utilizó para emitirlo. */
+export async function resolverClientePagoLegacy(
+  supabase: SupabaseClient,
+  admin: SupabaseClient,
+  pago: Pick<PagoRow, "factura_id" | "organization_id">,
+  json: (body: unknown, status?: number) => Response,
+  resolver = getFacturapiClient,
+): Promise<{ facturapi: FacturapiClientResolved; factura: FacturaOrigenPago } | Response> {
+  const ambienteNoVerificado = () =>
+    json({ error: "ambiente_cfdi_origen", message: MENSAJE_AMBIENTE_CFDI_ORIGEN }, 409);
+  if (!pago.factura_id) return ambienteNoVerificado();
+
+  const { data: factura, error } = await supabase.from("facturas")
+    .select("organization_id, cliente_id, ambiente, facturapi_id, uuid_fiscal")
+    .eq("id", pago.factura_id)
+    .eq("organization_id", pago.organization_id)
+    .is("deleted_at", null)
+    .maybeSingle<FacturaOrigenPago>();
+  if (error || !factura) return ambienteNoVerificado();
+
+  const ambiente = ambienteCfdiOrigen(factura, pago.organization_id);
+  if (!ambiente) return ambienteNoVerificado();
+  const resolved = await resolver(admin, pago.organization_id, ambiente);
+  if (!resolved.ok) return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);
+  return resolved.data.ambiente === ambiente ? { facturapi: resolved.data, factura } : ambienteNoVerificado();
+}
+
+/** Confirma que una búsqueda sin resultados se hizo con acceso a la factura original. */
+export async function verificarFacturaOrigenPagoLegacy(
+  client: FacturapiClientResolved["client"],
+  factura: Pick<FacturaOrigenPago, "facturapi_id" | "uuid_fiscal">,
+): Promise<boolean> {
+  const id = factura.facturapi_id;
+  const uuid = factura.uuid_fiscal?.trim().toUpperCase();
+  if (!id || id.startsWith("PENDING:") || !uuid) return false;
+
+  try {
+    const invoices = exigirInvoices(client, "retrieve");
+    const remota = await withFacturapiTimeout("invoices.retrieve", invoices.retrieve(id));
+    return remota?.id === id && typeof remota.uuid === "string" && remota.uuid.trim().toUpperCase() === uuid;
+  } catch {
+    return false;
+  }
 }
 
 export interface PromoverPagoInput {

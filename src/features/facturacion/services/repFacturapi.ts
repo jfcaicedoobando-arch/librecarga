@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { parseFunctionError, toReadableError, type EdgeErrorBody } from "./facturapiError";
 import { type TimbradoPendiente } from "./timbradoPendiente";
 import { interpretarTimbrado } from "./timbradoParse";
+import { TimbradoRecuperacionError } from "./timbradoRecuperacion";
 import type { TimbradoExitoWire, TimbradoWire } from "./timbradoWire";
 
 /** Mismo contrato wire de éxito que la factura (seis campos del timbre). */
@@ -33,7 +34,7 @@ export class RepYaTimbradoError extends Error {
   }
 }
 
-export function esRepYaTimbrado(err: unknown): boolean {
+export function esRepYaTimbrado(err: unknown): err is RepYaTimbradoError {
   return err instanceof RepYaTimbradoError;
 }
 
@@ -45,6 +46,13 @@ function lanzarErrorRep(body: EdgeErrorBody, error: unknown, fallback: string): 
   throw toReadableError(error, body, fallback);
 }
 
+function lanzarErrorEmisionRep(body: EdgeErrorBody, error: unknown): never {
+  if (body.error === "db_update_failed" || body.error === "claim_perdido") {
+    throw new TimbradoRecuperacionError(body.error, body.pg_code, "rep");
+  }
+  return lanzarErrorRep(body, error, "No se pudo timbrar el REP.");
+}
+
 /** Timbre listo o 202 "pendiente" (sin UUID/folio, el pago sigue sin REP). */
 export type RepTimbradoRespuesta = RepTimbradoResult | TimbradoPendiente;
 
@@ -54,11 +62,11 @@ export async function emitirRep(pagoId: string): Promise<RepTimbradoRespuesta> {
     { body: { pago_id: pagoId } },
   );
   if (error) {
-    lanzarErrorRep(await parseFunctionError(error), error, "No se pudo timbrar el REP.");
+    lanzarErrorEmisionRep(await parseFunctionError(error), error);
   }
   // Mismo parser que la factura: error → pendiente (202) → éxito validado.
   return interpretarTimbrado(data, "El timbrado del REP", (body) => {
-    lanzarErrorRep(body, null, "No se pudo timbrar el REP.");
+    lanzarErrorEmisionRep(body, null);
   });
 }
 

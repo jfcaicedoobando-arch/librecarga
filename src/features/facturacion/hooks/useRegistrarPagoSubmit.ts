@@ -13,6 +13,7 @@ import { ERROR_CODES } from "@/lib/domain/errorCatalog";
 import { getErrorMessage } from "@/lib/errors";
 import { emitirRep, esRepYaTimbrado } from "@/features/facturacion/services/repFacturapi";
 import { esPendiente } from "@/features/facturacion/services/timbradoPendiente";
+import { TimbradoRecuperacionError } from "@/features/facturacion/services/timbradoRecuperacion";
 import { invalidarTrasRep } from "./invalidarRep";
 import { useRegistrarPagoFactura } from "@/features/facturacion/hooks";
 
@@ -65,8 +66,18 @@ export function useRegistrarPagoSubmit(
     } catch (err) {
       if (esRepYaTimbrado(err)) {
         notifyInfo(undefined, {
-          title: "Este pago ya tenía su REP timbrado",
-          description: "Se actualizó la pantalla con el folio real del REP.",
+          title: err.claimPendiente ? "Pago registrado · REP por verificar" : "Este pago ya tenía su REP timbrado",
+          description: err.claimPendiente
+            ? "En el historial de pagos, usa «Verificar y recuperar» para comprobar el REP de este pago."
+            : "Se actualizó la pantalla con el folio real del REP.",
+        });
+      } else if (err instanceof TimbradoRecuperacionError) {
+        notifyError(undefined, {
+          title: "Pago registrado · REP por verificar",
+          description: err.message,
+          error: err,
+          method: "FACTURACION_TIMBRAR_REP_TRAS_PAGO",
+          context: { facturaId, pagoId },
         });
       } else {
         notifyError(undefined, {

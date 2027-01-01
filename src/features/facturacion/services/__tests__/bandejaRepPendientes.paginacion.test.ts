@@ -35,13 +35,16 @@ it.each([["P187", "P-187"], ["P-187", "P187"]])("mantiene la búsqueda por clien
 it("aplica búsqueda, estado, orden y rango al servidor y devuelve el total filtrado", async () => {
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([{
     id: "rep-501", factura_id: "factura", fecha_pago: "2026-10-10", monto: 100, moneda: "MXN",
-    estado_rep: "Error", facturas: { numero: "F-501", cliente_nombre: "ACME, S.A." },
+    estado_rep: "Error", facturapi_rep_id: "PENDING:rep-501",
+    facturas: { numero: "F-501", cliente_nombre: "ACME, S.A." },
   }]), { headers: { "content-type": "application/json", "content-range": "500-500/624" } }));
   const result = await fetchPagosRepPendientes("org-a", params);
-  expect(result).toMatchObject({ count: 624, rows: [{ id: "rep-501", factura_numero: "F-501" }] });
+  expect(result).toMatchObject({ count: 624, rows: [{ id: "rep-501", factura_numero: "F-501", requiereVerificacion: true }] });
+  expect(result.rows[0]).not.toHaveProperty("facturapi_rep_id");
   const [input, init] = fetchMock.mock.calls.at(-1)!;
   const query = new URL(String(input)).searchParams;
   expect(query.get("select")).toContain("facturas!inner");
+  expect(query.get("select")).toContain("facturapi_rep_id");
   expect(query.get("organization_id")).toBe("eq.org-a");
   expect(query.get("deleted_at")).toBe("is.null");
   expect(query.get("facturas.deleted_at")).toBe("is.null");

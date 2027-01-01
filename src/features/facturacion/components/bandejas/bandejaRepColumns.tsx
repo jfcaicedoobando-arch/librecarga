@@ -9,9 +9,15 @@ import { defineColumns } from "@/components/shared/DataTable";
 import { clientColumn, moneyColumn, dateColumn } from "@/components/shared/dataTable/columnBuilders";
 import { COL_W } from "@/components/shared/dataTable/columnWidths";
 import type { FilaRepPendiente } from "@/features/facturacion/hooks/useBandejas";
+import { VerificarRepEnHistorial } from "./VerificarRepEnHistorial";
 
 function badgeTone(estado: string): "outline" | "destructive" {
   return estado === "Error" ? "destructive" : "outline";
+}
+
+export function hrefCobroRep(row: FilaRepPendiente) {
+  const ancla = row.requiereVerificacion ? "rep" : "cobro";
+  return `/facturacion/${row.factura_id}?tab=cobros#${ancla}-${row.id}`;
 }
 
 interface Opts {
@@ -48,7 +54,9 @@ export function buildRepPendientesColumns(o: Opts) {
       accessorFn: (r) => r.estado_rep,
       enableSorting: true,
       meta: { width: COL_W.folio },
-      cell: ({ row }) => <Badge variant={badgeTone(row.original.estado_rep)}>{row.original.estado_rep}</Badge>,
+      cell: ({ row }) => row.original.requiereVerificacion
+        ? <Badge variant="outline">Por verificar</Badge>
+        : <Badge variant={badgeTone(row.original.estado_rep)}>{row.original.estado_rep}</Badge>,
     },
     {
       id: "acciones",
@@ -59,7 +67,7 @@ export function buildRepPendientesColumns(o: Opts) {
         const enProceso = o.pagoEnProceso === row.original.id;
         return (
           <div data-no-row-nav onClick={(e) => e.stopPropagation()}>
-            <Button
+            {row.original.requiereVerificacion ? <VerificarRepEnHistorial href={hrefCobroRep(row.original)} /> : <Button
               size="sm"
               variant="outline"
               disabled={o.bloqueado}
@@ -69,7 +77,7 @@ export function buildRepPendientesColumns(o: Opts) {
             >
               {!enProceso && <ReceiptText className="mr-2 h-3.5 w-3.5" />}
               Timbrar REP
-            </Button>
+            </Button>}
           </div>
         );
       },
