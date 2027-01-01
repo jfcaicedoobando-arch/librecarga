@@ -10,6 +10,10 @@ vi.mock("@/features/facturacion/hooks/useNotasCreditoDeFactura", () => ({ useNot
 vi.mock("@/features/facturacion/hooks/useNotaCreditoFacturapi", () => ({ useTimbrarNotaCredito: () => ({ mutateAsync: mocks.timbrar, isPending: false }), useCancelarNotaCredito: () => ({ mutate: mocks.cancelar }) }));
 vi.mock("@/features/facturacion/hooks/useAmbienteEmision", () => ({ useAmbienteEmision: () => ({ data: "sandbox" }) }));
 vi.mock("../FacturaNotasCreditoTable", () => ({ FacturaNotasCreditoTable: (p: Record<string, (id: string) => void>) => { mocks.tabla = p; return <p>NC histórica visible</p>; } }));
+vi.mock("../VinculosNotaCredito", () => ({
+  VinculosNotaCredito: ({ factura, nota, organizacion, cerrar }: { factura: string; nota: string; organizacion: string; cerrar: () => void }) =>
+    <button type="button" onClick={cerrar}>Cerrar revisión {organizacion} {factura} {nota}</button>,
+}));
 vi.mock("../ClaimPendingBanner", () => ({ ClaimPendingBanner: ({ soloLectura }: { soloLectura: boolean }) => <p>{soloLectura ? "Claim en consulta" : "Claim recuperable"}</p> }));
 vi.mock("../../DialogCrearNotaCredito", () => ({ DialogCrearNotaCredito: ({ open }: { open: boolean }) => open ? <p>Crear NC abierto</p> : null }));
 vi.mock("../../DialogEnviarCfdi", () => ({ DialogEnviarCfdi: ({ open }: { open: boolean }) => open ? <p>Email NC abierto</p> : null }));
@@ -23,6 +27,24 @@ describe("NC: cambio de elegibilidad con modal abierto", () => {
     vi.clearAllMocks();
     permisos.role = "contador";
     mocks.notas.mockReturnValue({ data: [{ id: "nc1", facturapi_id: "PENDING:claim" }], isLoading: false });
+  });
+
+  it("abre y cierra la revisión de la nota aplicada aun con saldo cero y la retira si se cancela", () => {
+    const notas = [{ id: "nc1", estado: "Timbrada" }, { id: "nc25", estado: "Aplicada" }];
+    mocks.notas.mockReturnValue({ data: notas, isLoading: false });
+    const factura = <FacturaNotasCreditoSeccion {...props} organizationId="org" saldoFactura={0} />;
+    const { rerender } = render(factura);
+    const revision = () => screen.queryByRole("button", { name: "Cerrar revisión org f1 nc25" });
+    act(() => mocks.tabla.onVinculos("nc25"));
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar revisión org f1 nc25" }));
+    expect(revision()).toBeNull();
+    act(() => mocks.tabla.onVinculos("nc25"));
+    expect(revision()).toBeInTheDocument();
+    mocks.notas.mockReturnValue({ data: [notas[0], { id: "nc25", estado: "Cancelada" }], isLoading: false });
+    rerender(<FacturaNotasCreditoSeccion {...props} organizationId="org" saldoFactura={0} />);
+    expect(revision()).toBeNull();
+    expect(mocks.timbrar).not.toHaveBeenCalled();
+    expect(mocks.cancelar).not.toHaveBeenCalled();
   });
 
   it.each(["admin", "admin_org", "contador"])("sólo ofrece revisar con acceso vigente de %s", (role) => {
