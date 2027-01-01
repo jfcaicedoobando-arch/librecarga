@@ -9,3 +9,4 @@
 \ir ../facturacion_bandejas_ligeras.sql
 \ir ../ag09_extracto_rep_fechas.sql
 \ir ../rep_agrupado.sql
+\ir test_rls_cierre_rep_historico.sql

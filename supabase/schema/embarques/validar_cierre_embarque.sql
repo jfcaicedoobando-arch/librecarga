@@ -311,7 +311,16 @@ BEGIN
       EXISTS (SELECT 1 FROM pagos_factura px
         WHERE px.factura_id=f.id AND px.organization_id=v_emb.organization_id
           AND px.deleted_at IS NULL AND NOT public.pago_rep_anulado(px.estado_rep)
-          AND px.monto_aplicado_factura>0) AS tiene_pago_activo
+          AND px.monto_aplicado_factura>0) AS tiene_pago_activo,
+      (SELECT COALESCE(SUM(pf.monto_aplicado_factura),0) FROM pagos_factura pf
+        WHERE pf.factura_id=f.id AND pf.deleted_at IS NULL
+          AND NOT public.pago_rep_anulado(pf.estado_rep)
+          AND pf.organization_id=v_emb.organization_id) AS abonos_cxc,
+      (SELECT COALESCE(SUM(public.nc_convertida_a_moneda_factura(
+          nc.monto,nc.moneda::text,nc.tipo_cambio,f.moneda::text,f.tipo_cambio)),0)
+        FROM factura_notas_credito nc
+        WHERE nc.factura_id=f.id AND nc.deleted_at IS NULL AND nc.estado IN ('Timbrada','Aplicada')
+          AND nc.organization_id=v_emb.organization_id) AS notas_cxc
     FROM facturas f
     WHERE f.embarque_id=p_embarque_id AND f.organization_id=v_emb.organization_id
       AND f.deleted_at IS NULL AND f.estado NOT IN ('Cancelada','Sustituida','Borrador')
@@ -319,18 +328,33 @@ BEGIN
     SELECT f.*, CASE WHEN f.estado='Pagada' AND NOT f.tiene_pago_activo THEN 0
       ELSE GREATEST(ROUND(f.saldo_exacto,2),0) END AS saldo
     FROM facturas_cxc f
+  ), rep_pendientes AS (
+    -- Sólo una baja confirmada y cubierta por la propia factura deja de bloquear.
+    -- No usar el saldo histórico de Pagada ni compensar con otra factura u organización.
+    SELECT pf.id
+    FROM facturas_cxc f JOIN pagos_factura pf
+      ON pf.factura_id=f.id AND pf.organization_id=f.organization_id
+    WHERE f.metodo_pago='PPD' AND pf.deleted_at IS NULL
+      AND CASE
+        WHEN public.pago_rep_anulado(pf.estado_rep) THEN (
+          pf.rep_cancellation_status='accepted' AND pf.rep_cancelado_en IS NOT NULL
+          -- Un trámite abierto impide dispensar la baja, sin reclasificar el REP vigente.
+          AND NOT EXISTS (
+            SELECT 1 FROM pagos_factura tramite
+            WHERE tramite.factura_id=f.id AND tramite.organization_id=f.organization_id
+              AND tramite.deleted_at IS NULL
+              AND tramite.rep_cancellation_status IN ('pending','verifying')
+          )
+          AND ROUND(f.saldo_exacto,2)<=0
+          AND (f.abonos_cxc>0 OR f.notas_cxc>0)
+          AND ROUND(f.total-f.abonos_cxc-f.notas_cxc,2)<=0
+        ) IS NOT TRUE
+        ELSE COALESCE(pf.estado_rep,'Pendiente') NOT IN ('Timbrado','No aplica')
+      END
   ), agg AS (
     SELECT COALESCE(f.moneda,'MXN') AS moneda, COALESCE(SUM(f.total),0) AS total,
       COALESCE(SUM(f.saldo),0) AS saldo,
-      COALESCE(SUM((SELECT COALESCE(SUM(pf.monto_aplicado_factura),0) FROM pagos_factura pf
-        WHERE pf.factura_id=f.id AND pf.deleted_at IS NULL
-          AND NOT public.pago_rep_anulado(pf.estado_rep)
-          AND pf.organization_id=v_emb.organization_id)),0) AS pagado,
-      COALESCE(SUM((SELECT COALESCE(SUM(public.nc_convertida_a_moneda_factura(
-          nc.monto,nc.moneda::text,nc.tipo_cambio,f.moneda::text,f.tipo_cambio)),0)
-        FROM factura_notas_credito nc
-        WHERE nc.factura_id=f.id AND nc.deleted_at IS NULL AND nc.estado IN ('Timbrada','Aplicada')
-          AND nc.organization_id=v_emb.organization_id)),0) AS notas_credito,
+      SUM(f.abonos_cxc) AS pagado, SUM(f.notas_cxc) AS notas_credito,
       COUNT(*) FILTER (WHERE f.saldo>0) AS facturas_pendientes,
       COUNT(*) FILTER (WHERE f.estado='Pagada' AND NOT f.tiene_pago_activo
         AND ROUND(f.saldo_exacto,2)>0) AS pagadas_sin_pago_registrado
@@ -339,8 +363,9 @@ BEGIN
       'moneda',moneda,'total',total,'pagado',pagado,'notas_credito',notas_credito,
       'saldo',GREATEST(saldo,0),'facturas_pendientes',facturas_pendientes
     ) ORDER BY moneda),'[]'::jsonb), COALESCE(SUM(GREATEST(saldo,0)),0),
-    COALESCE(SUM(pagadas_sin_pago_registrado),0)
-  INTO v_cxc_por_moneda, v_cxc_saldo, v_cxc_pagadas_sin_pago FROM agg;
+    COALESCE(SUM(pagadas_sin_pago_registrado),0),
+    ARRAY(SELECT id FROM rep_pendientes ORDER BY id)
+  INTO v_cxc_por_moneda, v_cxc_saldo, v_cxc_pagadas_sin_pago, v_rep_ids FROM agg;
   -- La suma ya contiene saldos monetarios positivos POR factura y moneda.
   -- Sobrepagos o residuos subcentavo de otra factura no compensan deuda real.
   v_ok := NOT EXISTS (
@@ -351,12 +376,7 @@ BEGIN
     'regla','cxc_cobrada','ok',v_ok,
     'detalle', jsonb_build_object('por_moneda', v_cxc_por_moneda, 'saldo_total', v_cxc_saldo,
       'pagadas_sin_pago_registrado', v_cxc_pagadas_sin_pago)));
-  SELECT COUNT(*), COALESCE(array_agg(pf.id), ARRAY[]::uuid[]) INTO v_rep_pendientes, v_rep_ids
-    FROM pagos_factura pf JOIN facturas f ON f.id=pf.factura_id
-   WHERE f.embarque_id=p_embarque_id AND f.deleted_at IS NULL
-     AND f.estado NOT IN ('Cancelada','Sustituida','Borrador')
-     AND pf.deleted_at IS NULL AND f.metodo_pago='PPD'
-     AND COALESCE(pf.estado_rep,'Pendiente') NOT IN ('Timbrado','No aplica');
+  v_rep_pendientes := cardinality(v_rep_ids);
   v_ok := (v_rep_pendientes=0); v_puede := v_puede AND v_ok;
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','rep_timbrados','ok',v_ok,
