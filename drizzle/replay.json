@@ -2435,7 +2435,7 @@
   },
   {
     "file": "0306_vinculos_nc_historicos.sql",
-    "sha256": "d10f3c1e752d6946676f5b9ebd0955a01063f20432957760919dd42cac47a348",
+    "sha256": "4a939b0890f5faf8e218d162e3deeed38fb58c39507c4298ebd9328e89c0da04",
     "replays": [
       "0306_vinculos_nc_historicos.sql"
     ],
