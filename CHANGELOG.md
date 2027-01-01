@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.181] - 2027-01-01
+
+- **Tesorería · Hora de abono del REP agrupado.** Puedes indicar en la web y por MCP la hora de recepción que aparece en el comprobante bancario. Si se desconoce, se usa el mediodía. LibreCarga coteja la hora del XML timbrado antes de aplicar el depósito, incluso al recuperar un intento interrumpido.
+
 ## [13.824.180] - 2026-12-31
 
 - **Tesorería · REP agrupado del ERP anterior.** Desde un abono existente por transferencia en MXN puedes revisar los XML de dos a diez facturas PPD sin serie con IVA del 16 %, descontar una nota de crédito por factura y autorizar un solo REP por el importe exacto. El expediente conserva los saldos por UUID y el timbre verificado. Si se interrumpe el proceso, consulta el mismo abono para recuperar el resultado. En MCP se habilita por conexión con un permiso independiente.

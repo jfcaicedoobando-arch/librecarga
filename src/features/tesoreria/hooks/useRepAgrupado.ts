@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { leerXmlRep, validarArchivosRep } from "../domain/xmlRepAgrupado";
-import { ErrorRepAgrupado, solicitarRep, type AbonoRep, type ResultadoRep, type SolicitudRep } from "../services/repAgrupado";
+import { ErrorRepAgrupado, horaPagoRep, solicitarRep, type AbonoRep, type ResultadoRep, type SolicitudRep } from "../services/repAgrupado";
 
 type Paso = SolicitudRep["paso"];
 
@@ -13,7 +13,10 @@ export function useRepAgrupado(movimiento: AbonoRep, manual: boolean) {
   const [error, setError] = useState<string | null>(null);
   const [autorizado, autorizar] = useState(false);
   const [cotejado, cotejar] = useState(false);
-  const puedeTimbrar = autorizado && (!manual || cotejado);
+  const [horaPago, setHoraPago] = useState("");
+  const horaInvalida = horaPago !== "" && !horaPagoRep.safeParse(horaPago).success;
+  const puedeTimbrar = autorizado && (!manual || cotejado) && resultado?.estado === "previsualizado"
+    && resultado.horaPago === (horaPago || undefined);
   const [cantidad, setCantidad] = useState(0);
   const activo = useRef(true);
   const enCurso = useRef(false);
@@ -41,6 +44,7 @@ export function useRepAgrupado(movimiento: AbonoRep, manual: boolean) {
   function cerrar() {
     if (enCurso.current) return;
     limpiar();
+    setHoraPago("");
     setAbierto(false);
     setResultado(null);
   }
@@ -54,9 +58,11 @@ export function useRepAgrupado(movimiento: AbonoRep, manual: boolean) {
     setCantidad(lista.length);
   }
 
-  function cambiarArchivos() {
+  function cambiarDatos() {
     if (enCurso.current || resultado?.estado !== "previsualizado") return;
-    limpiar();
+    autorizar(false);
+    cotejar(false);
+    setCantidad(xmls.current.length);
     setResultado({ estado: "disponible", movimiento: movimiento.id, fecha: movimiento.fecha, importe: movimiento.abono });
   }
 
@@ -66,14 +72,16 @@ export function useRepAgrupado(movimiento: AbonoRep, manual: boolean) {
 
   async function preparar(paso: Paso): Promise<SolicitudRep | null> {
     if (paso === "consultar") return { paso };
+    if (horaInvalida) return null;
+    const hora = horaPago ? { horaPago } : {};
     if (paso === "timbrar") {
       if (!puedeTimbrar || resultado?.estado !== "previsualizado" || !xmls.current.length) return null;
-      return { paso, revision: resultado.revision, xmls: xmls.current, autorizacion: "TIMBRAR REP AGRUPADO", sinPrevios: true };
+      return { paso, ...hora, revision: resultado.revision, xmls: xmls.current, autorizacion: "TIMBRAR REP AGRUPADO", sinPrevios: true };
     }
-    if (resultado?.estado !== "disponible" || !archivos.current.length) return null;
-    const originales = await leerXmlRep(archivos.current);
+    if (resultado?.estado !== "disponible" || !cantidad) return null;
+    const originales = xmls.current.length ? xmls.current : await leerXmlRep(archivos.current);
     if (!vigente()) return null;
-    if (originales) return { paso, xmls: originales };
+    if (originales) return { paso, ...hora, xmls: originales };
     limpiar();
     setError("Elige XML distintos, legibles y guardados en UTF-8.");
     return null;
@@ -114,5 +122,5 @@ export function useRepAgrupado(movimiento: AbonoRep, manual: boolean) {
   }
 
   return { abierto, ocupado, resultado, autorizado, autorizar, cotejado, cotejar, puedeTimbrar,
-    cantidad, error, seleccionar, cambiarArchivos, cerrar, ejecutar };
+    cantidad, error, horaPago, setHoraPago, horaInvalida, seleccionar, cambiarDatos, cerrar, ejecutar };
 }

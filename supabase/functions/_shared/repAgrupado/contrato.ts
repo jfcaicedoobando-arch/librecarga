@@ -23,9 +23,11 @@ export function exigir(condicion: unknown, codigo: keyof typeof mensajes = "DOCU
 }
 
 const id = z.guid().toLowerCase();
+export const horaPago = z.iso.time({ precision: 0 });
 const revision = z.string().regex(/^[a-f0-9]{64}$/);
 const fuente = {
   movimiento: id,
+  horaPago: horaPago.optional(),
   xmls: z.array(z.string().min(100).max(262144)).min(2).max(12).optional(),
   documentos: z.array(id).min(2).max(12).optional(),
 };

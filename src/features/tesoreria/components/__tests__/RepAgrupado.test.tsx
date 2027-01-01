@@ -58,6 +58,8 @@ const consulta = { paso: "consultar", movimiento: m.id };
 const timbrar = "Timbrar un REP y aplicar";
 const titulo = "REP de facturas externas";
 const selector = "XML de facturas y notas de crédito";
+const hora = "Hora del abono (opcional)";
+const capturarHora = (value: string) => fireEvent.change(screen.getByLabelText(hora), { target: { value } });
 const boton = (name: string) => screen.getByRole("button", { name });
 const pulsar = (name: string) => fireEvent.click(boton(name));
 const subir = (files: File[]) => fireEvent.change(screen.getByLabelText(selector), { target: { files } });
@@ -101,6 +103,7 @@ it("previsualiza un abono con dos facturas y una nota, y timbra una sola vez tra
   expect(screen.getByRole("dialog")).toHaveTextContent("Abono del 07/12/2026 · MXN 63,220.00");
   expect(boton("Previsualizar REP")).toBeDisabled();
   await previsualizar();
+  expect(screen.getByText(/12:00:00 \(hora desconocida\)/)).toBeVisible();
   expect(screen.getByText(/Factura 848/)).toBeVisible();
   expect(screen.getByText(/Factura 957/).closest("section")).toHaveTextContent("Saldo anteriorMXN 34,800.00");
   expect(screen.getByText("−MXN 12,760.00")).toBeVisible();
@@ -124,6 +127,69 @@ it("previsualiza un abono con dos facturas y una nota, y timbra una sola vez tra
   expect(cuerpos().slice(2)).toEqual([{
     paso: "timbrar", movimiento: m.id, revision, xmls, autorizacion: "TIMBRAR REP AGRUPADO", sinPrevios: true,
   }]);
+});
+
+it("permite corregir la hora del CEP, exige nueva revisión y envía exactamente esa hora al timbrar", async () => {
+  await abrir();
+  capturarHora("09:42:00");
+  subir(archivos());
+  responder({ ...vista, horaPago: "09:42:00" });
+  pulsar("Previsualizar REP");
+  await screen.findByText(/Hora del abono · 09:42:00/);
+  fireEvent.click(screen.getByRole("checkbox"));
+  pulsar("Cambiar XML u hora");
+  expect(screen.getByLabelText(hora)).toHaveValue("09:42:00");
+  const horaPago = "09:42:13";
+  const nueva = "b".repeat(64);
+  capturarHora(horaPago);
+  responder({ ...vista, horaPago, revision: nueva });
+  pulsar("Previsualizar REP");
+  await screen.findByText(/Hora del abono · 09:42:13/);
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  expect(boton(timbrar)).toBeDisabled();
+  responder(aplicado);
+  fireEvent.click(screen.getByRole("checkbox"));
+  pulsar(timbrar);
+  await screen.findByText("REP emitido y abono aplicado");
+  expect(cuerpos().slice(1)).toEqual([
+    { paso: "previsualizar", movimiento: m.id, xmls, horaPago: "09:42:00" },
+    { paso: "previsualizar", movimiento: m.id, xmls, horaPago },
+    { paso: "timbrar", movimiento: m.id, xmls, horaPago, revision: nueva, autorizacion: "TIMBRAR REP AGRUPADO", sinPrevios: true },
+  ]);
+});
+
+it.each([undefined, "12:00:00", "09:42"])("bloquea la autorización si la vista devuelve otra hora (%s)", async horaPago => {
+  await abrir();
+  subir(archivos());
+  capturarHora("09:42:13");
+  responder({ ...vista, horaPago });
+  pulsar("Previsualizar REP");
+  await screen.findByRole("alert");
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: timbrar })).toBeNull();
+  expect(cuerpos().map(b => b.paso)).toEqual(["consultar", "previsualizar"]);
+});
+
+it("impide usar una hora parcial o inválida como mediodía y borra la hora al cerrar o cambiar de abono", async () => {
+  const ui = await abrir();
+  subir(archivos());
+  for (const valor of ["09:42", "24:00:00", "09:60:13", "09:42:60", "09:42:13Z", " "]) {
+    capturarHora(valor);
+    expect(screen.getByLabelText(hora)).toHaveAttribute("aria-invalid", "true");
+    expect(boton("Previsualizar REP")).toBeDisabled();
+  }
+  capturarHora("00:00:00");
+  expect(boton("Previsualizar REP")).toBeEnabled();
+  fireEvent.click(screen.getByText("Cerrar", { selector: "button" }));
+  responder(disponible);
+  pulsar(titulo);
+  expect(await screen.findByLabelText(hora)).toHaveValue("");
+  capturarHora("09:42:13");
+  ui.rerender(panel({ ...m, id: id(44) }));
+  responder({ ...disponible, movimiento: id(44) });
+  pulsar(titulo);
+  expect(await screen.findByLabelText(hora)).toHaveValue("");
+  expect(cuerpos().map(b => b.paso)).toEqual(["consultar", "consultar", "consultar"]);
 });
 
 it.each(["PENDIENTE", "red", "DUPLICADO"])("tras un intento con %s sólo permite consultar y recuperar", async codigo => {
@@ -167,7 +233,7 @@ it("descarta el consentimiento si se cambian los XML y al cambiar el movimiento"
   const ui = await abrir();
   await previsualizar();
   fireEvent.click(screen.getByRole("checkbox"));
-  pulsar("Cambiar XML");
+  pulsar("Cambiar XML u hora");
   await previsualizar();
   expect(screen.getByRole("checkbox")).not.toBeChecked();
   expect(boton(timbrar)).toBeDisabled();
@@ -228,7 +294,7 @@ it("exige cotejar el depósito y el ordenante contra el banco antes de autorizar
   const banco = screen.getByRole("checkbox", { name: /Cotejé el depósito y el ordenante/ });
   fireEvent.click(banco);
   expect(boton(timbrar)).toBeEnabled();
-  pulsar("Cambiar XML");
+  pulsar("Cambiar XML u hora");
   await previsualizar();
   expect(screen.getByRole("checkbox", { name: /Cotejé el depósito y el ordenante/ })).not.toBeChecked();
   expect(boton(timbrar)).toBeDisabled();

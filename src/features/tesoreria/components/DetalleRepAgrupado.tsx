@@ -19,6 +19,9 @@ export function DetalleRepAgrupado({ resultado: r }: { resultado: Exclude<Result
     <div className="space-y-3 text-body-sm [overflow-wrap:anywhere]">
       <div className="space-y-1" role="status">
         <p className="text-subsection">{estados[r.estado]}</p>
+        {r.estado === "previsualizado" && (
+          <p className="tabular-nums">Hora del abono · {r.horaPago ?? "12:00:00 (hora desconocida)"} · Centro de México</p>
+        )}
         {"rep" in r && <p>REP {r.folio} · UUID {r.rep}</p>}
         {aplicado && <>
           <p>Verificado el {formatFechaHora(r.verificado)} (hora de México).</p>

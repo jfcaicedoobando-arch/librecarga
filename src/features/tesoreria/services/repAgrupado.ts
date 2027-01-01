@@ -6,9 +6,10 @@ import { centavos } from "../domain/evidencia";
 export type AbonoRep = Pick<MovimientoBBVA, "id" | "organization_id" | "fecha" | "abono">;
 export type SolicitudRep =
   | { paso: "consultar" }
-  | { paso: "previsualizar"; xmls: string[] }
-  | { paso: "timbrar"; xmls: string[]; revision: string; autorizacion: "TIMBRAR REP AGRUPADO"; sinPrevios: true };
+  | { paso: "previsualizar"; xmls: string[]; horaPago?: string }
+  | { paso: "timbrar"; xmls: string[]; horaPago?: string; revision: string; autorizacion: "TIMBRAR REP AGRUPADO"; sinPrevios: true };
 
+export const horaPagoRep = z.iso.time({ precision: 0 });
 const uuid = z.guid().toLowerCase();
 const fecha = z.iso.date();
 const rfc = z.string().regex(/^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/);
@@ -26,7 +27,7 @@ const resumen = abono.extend({
 const conDetalle = abono.extend({ resumen });
 const respuesta = z.discriminatedUnion("estado", [
   abono.extend({ estado: z.literal("disponible") }),
-  conDetalle.extend({ estado: z.literal("previsualizado"), revision: z.string().regex(/^[a-f0-9]{64}$/) }),
+  conDetalle.extend({ estado: z.literal("previsualizado"), revision: z.string().regex(/^[a-f0-9]{64}$/), horaPago: horaPagoRep.optional() }),
   conDetalle.extend({ estado: z.literal("reservado") }),
   conDetalle.extend({ estado: z.literal("emitido") }),
   conDetalle.extend({ estado: z.literal("aplicado"), rep: uuid, folio, verificado: z.iso.datetime({ offset: true }) }),
@@ -89,7 +90,7 @@ export async function solicitarRep(m: AbonoRep, solicitud: SolicitudRep) {
   const r = resultado.data;
   if (!coincide(m, r) || ("resumen" in r && (!coincide(m, r.resumen) || !cuadra(r.resumen))))
     throw new ErrorRepAgrupado("CAMBIO");
-  if (r.estado === "previsualizado" && (solicitud.paso !== "previsualizar" ||
+  if (r.estado === "previsualizado" && (solicitud.paso !== "previsualizar" || r.horaPago !== solicitud.horaPago ||
     r.resumen.facturas.length + r.resumen.notas.length !== solicitud.xmls.length)) throw new ErrorRepAgrupado("PENDIENTE");
   if (r.estado === "disponible" && solicitud.paso !== "consultar") throw new ErrorRepAgrupado("PENDIENTE");
   return r;
