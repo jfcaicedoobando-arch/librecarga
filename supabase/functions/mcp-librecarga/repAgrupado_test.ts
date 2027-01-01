@@ -142,6 +142,32 @@ Deno.test("REP agrupado · exige fuente única y confirmación específica sin a
   assertEquals(toolCall(consultar, { movimiento, xmls }, true, false, true), null);
 });
 
+Deno.test("REP agrupado · exige la misma hora del CEP en la vista y conserva los segundos al timbrar", async () => {
+  const c = escenario();
+  const args = { movimiento, documentos, horaPago: "09:42:13" };
+  assert(!("horaPago" in await c.llamar(ver, { movimiento, documentos })));
+  assertEquals((await c.llamar(ver, args)).error, "MCP_AGRUPADO_DATOS");
+  c.prueba.salida = { ...vista, horaPago: "09:42:12" };
+  assertEquals((await c.llamar(ver, args)).error, "MCP_AGRUPADO_DATOS");
+  assertEquals((await c.llamar(ver, { movimiento, documentos })).error, "MCP_AGRUPADO_DATOS");
+  c.prueba.salida = { ...vista, horaPago: args.horaPago };
+  assertEquals((await c.llamar(ver, args)).horaPago, args.horaPago);
+  c.prueba.salida = aplicado;
+  assertEquals((await c.llamar(timbrar, { ...args, ...confirmar })).rep, rep);
+  assertEquals(c.pasos.slice(-2), [
+    { actor: identidad, datos: { ...args, paso: "previsualizar" } },
+    { actor: identidad, datos: { ...args, ...confirmar, paso: "timbrar" } },
+  ]);
+});
+
+Deno.test("REP agrupado · sólo acepta HH:mm:ss local y la consulta sólo usa el movimiento", () => {
+  for (const horaPago of ["", "9:42:13", "09:42", "24:00:00", "09:60:00", "09:42:60", "09:42:13.1", "09:42:13Z", "09:42:13-06:00", null]) {
+    assertEquals(toolCall(ver, { movimiento, xmls, horaPago }, true, false, true), null);
+    assertEquals(toolCall(timbrar, { movimiento, xmls, horaPago, ...confirmar }, true, false, true), null);
+  }
+  assertEquals(toolCall(consultar, { movimiento, horaPago: "09:42:13" }, true, false, true), null);
+});
+
 for (const oauth of [false, true]) {
   Deno.test("REP agrupado · revisión, emisión y recuperación por el mismo movimiento · OAuth " + oauth, async () => {
     for (const origen of [{ documentos }, { xmls }]) {

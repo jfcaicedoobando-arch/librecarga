@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { z } from "npm:zod@4.6.7";
-import { ErrorAgrupado } from "../_shared/repAgrupado/contrato.ts";
+import { ErrorAgrupado, horaPago } from "../_shared/repAgrupado/contrato.ts";
 import type { Invoke } from "./handler.ts";
 import type { CanalRep } from "./repAcciones.ts";
 
@@ -10,7 +10,10 @@ const documentos = z.array(z.uuid().toLowerCase()).min(2).max(12)
   .describe("IDs de los XML en cliente_documentos. Omite xmls.");
 const xmls = z.array(z.string().min(100).max(262_144)).min(2).max(12)
   .describe("XML originales completos como texto UTF-8, hasta 256 KiB por archivo y 1 MiB en total. Omite documentos.");
-const origen = { movimiento, documentos: documentos.optional(), xmls: xmls.optional() };
+const origen = {
+  movimiento, documentos: documentos.optional(), xmls: xmls.optional(),
+  horaPago: horaPago.optional().describe("Hora de abono según el CEP en el centro de México (HH:mm:ss, 24 h). Omítela sólo si la desconoces. Repite la hora de la vista previa al timbrar."),
+};
 
 function fuenteUnica(datos: { documentos?: string[]; xmls?: string[] }) {
   if (datos.documentos) return !datos.xmls && new Set(datos.documentos).size === datos.documentos.length;
@@ -61,7 +64,7 @@ const completo = abono.extend({ resumen });
 const timbrado = completo.extend({ rep: id, folio: folioRep });
 const recibo = z.discriminatedUnion("estado", [
   abono.extend({ estado: z.literal("disponible") }),
-  completo.extend({ estado: z.literal("previsualizado"), revision }),
+  completo.extend({ estado: z.literal("previsualizado"), revision, horaPago: horaPago.optional() }),
   completo.extend({ estado: z.literal("reservado") }),
   completo.extend({ estado: z.literal("emitido") }),
   timbrado.extend({ estado: z.literal("aplicado"), verificado: z.iso.datetime({ offset: true }) }),
@@ -83,13 +86,13 @@ export async function habilitadoAgrupado(canal: CanalRep | undefined, digest: st
   }
 }
 
-function validarRecibo(bruto: unknown, paso: Paso, esperado: unknown) {
+function validarRecibo(bruto: unknown, paso: Paso, entrada: Record<string, unknown>) {
   const respuesta = recibo.safeParse(bruto);
-  if (!respuesta.success || respuesta.data.movimiento !== esperado) return null;
+  if (!respuesta.success || respuesta.data.movimiento !== entrada.movimiento) return null;
   const r = respuesta.data;
   if ("resumen" in r && (r.resumen.movimiento !== r.movimiento || r.resumen.importe !== r.importe ||
     r.resumen.fecha !== r.fecha)) return null;
-  if (r.estado === "previsualizado" && paso !== "previsualizar") return null;
+  if (r.estado === "previsualizado" && (paso !== "previsualizar" || r.horaPago !== entrada.horaPago)) return null;
   if (r.estado === "disponible" && paso !== "consultar") return null;
   return r;
 }
@@ -106,7 +109,7 @@ export async function agruparRep(canal: CanalRep | undefined, invoke: Invoke, di
     const actor = identidad.safeParse(await canal.agrupado.contexto(digest));
     if (!actor.success) return permiso;
     const bruto = await canal.agrupado.ejecutar(actor.data, { ...datos, paso });
-    const data = validarRecibo(bruto, paso, datos.movimiento);
+    const data = validarRecibo(bruto, paso, datos);
     return data ? { data } : incierto;
   } catch (error) {
     return error instanceof ErrorAgrupado ? fallo("MCP_AGRUPADO_" + error.codigo) : incierto;

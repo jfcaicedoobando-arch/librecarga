@@ -1,5 +1,5 @@
 import { deepStrictEqual as igual, rejects, throws } from "node:assert/strict";
-import { leerSolicitud, ErrorAgrupado } from "./contrato.ts";
+import { expediente, leerSolicitud, ErrorAgrupado } from "./contrato.ts";
 import { escenario, factura1, factura2, movimiento, nota, rep, xmls } from "./cartera.fixture.ts";
 import { procesarAgrupado } from "./flujo.ts";
 import { comprobarPrevios } from "./proveedor.ts";
@@ -37,6 +37,40 @@ Deno.test("Cartera externa · un SPEI, dos UUID, una nota y un solo pago, aunque
     [factura1.toUpperCase(), 28420, 28420, 24500], [factura2.toUpperCase(), 34800, 34800, 30000],
   ]);
   igual(e.consultas.slice(-4).sort((a, b) => a - b), [0, 12760, 28420, 47560]);
+});
+
+Deno.test("Hora del CEP · valida segundos, exige la misma hora revisada y coteja el timbre al recuperar", async () => {
+  const e = escenario();
+  const horaPago = "09:42:13";
+  for (const hora of ["", "9:42:13", "09:42", "24:00:00", "09:60:01", "09:42:60", "09:42:13Z", "09:42:13.123"]) {
+    throws(() => leerSolicitud({ ...vista, horaPago: hora }), ErrorAgrupado);
+  }
+  const guardar = e.io.guardar;
+  // Postgres jsonb no garantiza el orden de las claves. El motor tipa cada respuesta del RPC.
+  e.io.guardar = async (paso, datos) => {
+    const r = await guardar(paso, datos);
+    if (!r.resumen) return expediente.parse(r);
+    const { notas, ...resto } = r.resumen;
+    return expediente.parse({ ...r, resumen: { notas, ...resto } });
+  };
+  const previa = await procesarAgrupado(e.io, leerSolicitud({ ...vista, horaPago }));
+  if (!("revision" in previa)) throw new Error("Falta revisión");
+  igual(previa.horaPago, horaPago);
+  const orden = confirmar(previa.revision);
+  for (const otra of [undefined, "09:42:14"]) {
+    await rejects(procesarAgrupado(e.io, leerSolicitud({ ...orden, horaPago: otra })),
+      (err: ErrorAgrupado) => err.codigo === "REVISION");
+  }
+  igual([e.abono.estado, e.creados.length], ["disponible", 0]);
+  const emision = leerSolicitud({ ...orden, horaPago });
+  // El PAC devuelve mediodía en vez de la hora autorizada. No aplicar ni reemitir.
+  await rejects(procesarAgrupado(e.io, emision), ErrorAgrupado);
+  igual(e.creados[0].complements[0].data[0].date, "2026-12-07T09:42:13-06:00");
+  await rejects(procesarAgrupado(e.io, consulta), ErrorAgrupado);
+  igual([e.creados.length, e.simulacion.aplicaciones], [1, 0]);
+  e.simulacion.cambio = x => x.replace("T12:00:00", "T" + horaPago);
+  igual((await procesarAgrupado(e.io, consulta)).estado, "aplicado");
+  igual([e.creados.length, e.simulacion.aplicaciones], [1, 1]);
 });
 
 Deno.test("PAC sin respuesta · segunda decisión no emite y consultar recupera el original", async () => {

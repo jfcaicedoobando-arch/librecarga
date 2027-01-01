@@ -1,14 +1,15 @@
 import { validarXmlRep } from "../validarXmlRep.ts";
-import { exigir, type Resumen, type Vista } from "./contrato.ts";
+import { exigir, horaPago, type Resumen, type Vista } from "./contrato.ts";
 import { abrir, centavos, clave, solo, todos, traslado, uno } from "./xml.ts";
 
-// La hora no figura en el auxiliar bancario. FechaPago sin hora documentada se expresa al mediodía.
-export function pagoAgrupado({ cliente, resumen }: Vista) {
+// Hora civil del centro de México. Sólo se usa mediodía si no hay hora documentada.
+export const horaSinSoporte = "12:00:00";
+export function pagoAgrupado({ cliente, resumen }: Vista, hora = horaSinSoporte) {
   return {
     type: "P", series: "P",
     customer: { legal_name: cliente.nombre, tax_id: cliente.rfc, tax_system: cliente.regimen, address: { zip: cliente.cp } },
     complements: [{ type: "pago", data: [{
-      payment_form: "03", currency: "MXN", date: resumen.fecha + "T12:00:00-06:00",
+      payment_form: "03", currency: "MXN", date: resumen.fecha + "T" + hora + "-06:00",
       related_documents: resumen.facturas.map(f => ({
         uuid: f.uuid.toUpperCase(), folio_number: Number(f.folio), currency: "MXN",
         installment: 1, last_balance: f.aplicado, amount: f.aplicado, taxability: "02",
@@ -29,7 +30,8 @@ export function comprobarPago(t: Timbre, s: Resumen) {
   solo(pagos, "Pago", "Totales");
   const p = uno(pagos, "Pago");
   solo(p, "DoctoRelacionado", "ImpuestosP");
-  exigir(p.a.FechaPago?.slice(0, 10) === s.fecha && p.a.FormaDePagoP === "03" && p.a.MonedaP === "MXN"
+  const hora = horaPago.safeParse(p.a.FechaPago?.slice(11));
+  exigir(hora.success && p.a.FechaPago?.startsWith(s.fecha + "T") && p.a.FormaDePagoP === "03" && p.a.MonedaP === "MXN"
     && (!p.a.TipoCambioP || /^1(?:\.0+)?$/.test(p.a.TipoCambioP)) && centavos(p.a.Monto) / 100 === s.importe);
   const { base, iva } = comprobarAplicaciones(p, s);
   traslado(p, "P", base, iva);
@@ -37,6 +39,7 @@ export function comprobarPago(t: Timbre, s: Resumen) {
   exigir(centavos(totales.MontoTotalPagos) === base + iva &&
     centavos(totales.TotalTrasladosBaseIVA16) === base && centavos(totales.TotalTrasladosImpuestoIVA16) === iva
     && Object.keys(totales).every(k => ["MontoTotalPagos", "TotalTrasladosBaseIVA16", "TotalTrasladosImpuestoIVA16"].includes(k)));
+  return hora.data;
 }
 
 function comprobarAplicaciones(p: ReturnType<typeof uno>, s: Resumen) {

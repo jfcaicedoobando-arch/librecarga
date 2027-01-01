@@ -73,7 +73,7 @@ function PieRep({ editor }: { editor: Editor }) {
   return <>
     <FormDialogCancelarBoton onCancelar={cerrar} disabled={bloqueado}>Cerrar</FormDialogCancelarBoton>
     {estado === "disponible" && (
-      <Button type="button" disabled={bloqueado || !cantidad} onClick={() => void ejecutar("previsualizar")}>
+      <Button type="button" disabled={bloqueado || !cantidad || editor.horaInvalida} onClick={() => void ejecutar("previsualizar")}>
         Previsualizar REP
       </Button>
     )}
@@ -96,6 +96,17 @@ function AdjuntarXml({ editor }: { editor: Editor }) {
     <div className="space-y-3 text-body-sm">
       <p>Este abono debe liquidar de 2 a 10 facturas PPD en MXN del mismo cliente con IVA del 16 %, sin serie y con folios numéricos distintos.</p>
       <p>Incluye los XML de las notas de crédito anteriores al pago. Se acepta una por factura, con relación 01.</p>
+      <div className="space-y-2">
+        <Label htmlFor={id + "-hora"}>Hora del abono (opcional)</Label>
+        <Input id={id + "-hora"} type="text" className="max-w-40 tabular-nums" autoComplete="off"
+          placeholder="HH:mm:ss" value={editor.horaPago} disabled={Boolean(editor.ocupado)}
+          aria-describedby={id + "-formato"} aria-invalid={editor.horaInvalida}
+          onChange={e => editor.setHoraPago(e.currentTarget.value)} />
+        <p id={id + "-formato"} className={editor.horaInvalida ? "text-destructive" : "text-muted-foreground"}>
+          Usa la hora del comprobante en horario del centro de México (HH:mm:ss, 24 horas).
+          Si se desconoce, deja el campo vacío para usar las 12:00:00.
+        </p>
+      </div>
       <div className="space-y-2">
         <Label htmlFor={id}>XML de facturas y notas de crédito</Label>
         <div className="relative flex min-h-11 min-w-0 flex-wrap items-center gap-3 rounded-md border border-input bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring">
@@ -123,8 +134,8 @@ function Consentimiento({ editor, manual }: { editor: Editor; manual: Movimiento
   const id = useId();
   return (
     <div className="space-y-3">
-      <Button type="button" variant="outline" size="sm" disabled={Boolean(editor.ocupado)} onClick={editor.cambiarArchivos}>
-        Cambiar XML
+      <Button type="button" variant="outline" size="sm" disabled={Boolean(editor.ocupado)} onClick={editor.cambiarDatos}>
+        Cambiar XML u hora
       </Button>
       {manual && (
         <div className="space-y-2 rounded-md border p-3 text-body-sm [overflow-wrap:anywhere]">
