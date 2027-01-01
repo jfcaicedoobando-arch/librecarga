@@ -19,7 +19,22 @@ const erroresFx = new Map([
   ["LC_FX_ACCESO", "Verifica tus permisos para revisar este traspaso en LibreCarga."],
 ]);
 
+const erroresNc = new Map([
+  ["MCP_BLOQUEO", "Consulta lc_revisar_vinculos_nc y resuelve los bloqueos antes de solicitar autorización."],
+  ["MCP_NC_SEGUIMIENTO", "Resultado sin confirmar. Recupera el acuse con lc_revisar_vinculos_nc para la misma nota y factura. No repitas la decisión."],
+]);
+
 const erroresRep = new Map([
+  ["MCP_AGRUPADO_PERMISO", "Verifica el permiso fiscal de la conexión y la empresa activa."],
+  ["MCP_AGRUPADO_DOCUMENTOS", "Revisa los XML originales de las facturas y todas las notas de crédito relacionadas."],
+  ["MCP_AGRUPADO_CLIENTE", "Comprueba los datos fiscales del emisor y del cliente de todos los XML."],
+  ["MCP_AGRUPADO_PROVEEDOR", "No se pudo validar al emisor o sus antecedentes en Facturapi. Consulta el movimiento antes de continuar."],
+  ["MCP_AGRUPADO_DATOS", "Revisa el abono, las facturas históricas y el desglose en MXN con Contabilidad."],
+  ["MCP_AGRUPADO_CAMBIO", "El abono o sus documentos cambiaron. Consulta el movimiento y revisa una nueva vista previa antes de autorizar."],
+  ["MCP_AGRUPADO_VIGENCIA", "No se pudo confirmar la vigencia fiscal. Verifica los CFDI con Contabilidad."],
+  ["MCP_AGRUPADO_REVISION", "Comprueba la revisión del resumen autorizado y el estado del movimiento antes de continuar."],
+  ["MCP_AGRUPADO_DUPLICADO", "Hay una operación previa. Revisa el movimiento y los UUID fiscales sin registrar otro pago."],
+  ["MCP_AGRUPADO_PENDIENTE", "Resultado sin confirmar. Usa lc_consultar_rep_agrupado con el mismo movimiento. No repitas el timbrado."],
   ["MCP_REP_XML", "No pude recuperar el XML exacto. Verifica el UUID, la cuenta, el respaldo y el tamaño del lote."],
   ["MCP_REP_BOVEDA", "Envío sin confirmar. Revisa la Bóveda y reintenta con la misma referencia y los mismos documentos en el mismo orden."],
   ["MCP_REP_SOLICITUD", "No encontré una única propuesta propia. Revisa el historial local y proporciona la solicitud exacta."],
@@ -29,8 +44,9 @@ const erroresRep = new Map([
 ]);
 
 function mensajeConocido(code: string) {
+  if (code.startsWith("MCP_AGRUPADO_")) return erroresRep.get(code);
   if (code.startsWith("MCP_REP_")) return erroresRep.get(code) ?? mensajeFiscalRep(code.slice(4));
-  return erroresFx.get(code);
+  return erroresNc.get(code) ?? erroresFx.get(code);
 }
 
 export function safeError(code = "") {
@@ -84,7 +100,7 @@ function detalleRep(code: string, base: string, datos?: DiagnosticoFiscal) {
 
 export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal) {
   const known = [
-    ...erroresFx.keys(), ...erroresRep.keys(),
+    ...erroresFx.keys(), ...erroresRep.keys(), ...erroresNc.keys(),
     "MCP_REP_TASA", "MCP_REP_FECHA", "MCP_REP_XML", "MCP_REP_PARCIALIDAD",
     "MCP_REP_IDENTIDAD", "MCP_REP_PERFIL", "MCP_REP_IMPUESTOS",
     "MCP_REP_RETENCIONES", "MCP_REP_REPARTO", "MCP_REP_FECHA_FACTURA", "MCP_REP_TOTALES",
@@ -110,9 +126,11 @@ export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal) 
   return {
     error,
     ...detalleRep(error, base, datos),
-    ...(erroresRep.has(error) && { mensaje: safeError(error) }),
+    ...((erroresRep.has(error) || erroresNc.has(error)) && { mensaje: safeError(error) }),
     retryable: error === "MCP_LIMITE",
-    nextAction: error === "MCP_REP_SEGUIMIENTO" ? "lc_actualizar_sustitucion_rep" :
+    nextAction: error === "MCP_AGRUPADO_PENDIENTE" ? "lc_consultar_rep_agrupado" :
+      erroresNc.has(error) ? "lc_revisar_vinculos_nc" :
+      error === "MCP_REP_SEGUIMIENTO" ? "lc_actualizar_sustitucion_rep" :
       error === "MCP_VERSION" || error === "MCP_REP_VERSION"
         ? "refresh"
         : error === "MCP_LIMITE"

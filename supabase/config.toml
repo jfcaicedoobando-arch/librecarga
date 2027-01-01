@@ -62,6 +62,8 @@ project_id = "eorqadkulqtneqjbsblk"
     verify_jwt = true
   [functions.facturapi-emitir-rep]
     verify_jwt = true
+  [functions.rep-agrupado]
+    verify_jwt = true
   [functions.facturapi-enviar-email]
     verify_jwt = true
   [functions.facturapi-perfil-fiscal]

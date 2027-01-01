@@ -76,10 +76,8 @@ def main():
             (out/(label+'.stderr.log')).write_text(p.stderr)
             require(p.returncode==0 and not re.search(r'(^|\n)(WARNING|ERROR|FATAL):',p.stderr),label+': '+p.stderr)
             return p.stdout
-        fingerprint_sql="SELECT jsonb_build_object('body',md5(prosrc),'metadata',md5(to_jsonb(p)::text)) FROM pg_proc p WHERE oid='public.aprobar_factura_proveedor(uuid,boolean,text,timestamptz)'::regprocedure;"
-        baseline=m.one_json(query('postgres',fingerprint_sql,'source-before'),'source-before')
-        require(baseline['body']==m.EXPECTED_BODY_MD5,'Reviewed Contador migration postimage is not applied')
-        record['source_function']=baseline
+        baseline=m.one_json(query('postgres',m.FINGERPRINT_SQL,'source-before'),'source-before')
+        record['source_functions']=m.verify_fingerprint(baseline,'postgres')
         try:
             for iteration in (1,2):
                 name='cxp_approval_race_'+uuid.uuid4().hex
@@ -100,6 +98,8 @@ def main():
                     created_oid=int(query('template1',"SELECT oid FROM pg_database WHERE datname="+m.literal(name)+';',f'clone-{iteration}-oid').strip())
                     item['oid']=created_oid
                     result=m.run_concurrency(m.Context(argv(name),env,out/f'run-{iteration}',name,commit))
+                    require(result['preflight']['functions']==record['source_functions'],
+                            'Clone approval definitions differ from the reviewed source')
                     item['status']=result['status']
                 finally:
                     # Only the random name allocated above is eligible for
@@ -113,7 +113,7 @@ def main():
                             require(remaining=='0','Clone remains after DROP')
                         item['dropped']=True
                         save()
-            after=m.one_json(query('postgres',fingerprint_sql,'source-after'),'source-after')
+            after=m.one_json(query('postgres',m.FINGERPRINT_SQL,'source-after'),'source-after')
             require(after==baseline,'Source function metadata changed during isolated tests')
             require(len(record['clone_runs'])==2 and all(x['status']=='pass' and x['dropped'] for x in record['clone_runs']),
                     'Both fresh-clone runs must pass and be removed')

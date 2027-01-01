@@ -32,7 +32,7 @@ export const opcionesCompras = [
   {
     name: "lc_consultar_remanentes_anticipo", paso: "remanentes", permiso: "aplicar_remanente",
     schema: z.strictObject({ embarque: id, proveedor: id }),
-    description: "Muestra importes originales, aplicaciones previas, saldos y conciliación de anticipos del proveedor y embarque.",
+    description: "Muestra importes originales, aplicaciones previas, saldos y conciliación de anticipos del proveedor y embarque. Si posibleDuplicado es verdadero, revisa el origen antes de continuar.",
   },
   {
     name: "lc_preparar_captura_no_fiscal", paso: "preparar", permiso: "capturar_nacional",
@@ -78,7 +78,8 @@ const procedencia = {
 };
 const consulta = z.object({
   embarque: id, proveedor: id, anticipos: z.array(z.object({
-    ...procedencia, conciliado: z.boolean(), disponible: importe, aplicado: importe, estado: z.string(),
+    ...procedencia, conciliado: z.boolean(), posibleDuplicado: z.literal(true).optional(),
+    disponible: importe, aplicado: importe, estado: z.string(),
     aplicaciones: z.array(z.object({
       aplicacion: id, factura: id, pago: id.nullish(), importe, fechaAplicacion: fecha,
     })),

@@ -4,19 +4,21 @@
  */
 import { useMemo, useState } from "react";
 import { FileMinus } from "lucide-react";
+import { usePermissions } from "@/hooks/shared";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useNotasCreditoDeFactura } from "@/features/facturacion/hooks/useNotasCreditoDeFactura";
 import { usePagosFactura } from "@/features/facturacion/hooks";
 import { useTimbrarNotaCredito, useCancelarNotaCredito } from "@/features/facturacion/hooks/useNotaCreditoFacturapi";
 import { useAmbienteEmision } from "@/features/facturacion/hooks/useAmbienteEmision";
 import { FacturaNotasCreditoTable } from "./FacturaNotasCreditoTable";
+import { VinculosNotaCredito } from "./VinculosNotaCredito";
 import { FacturaNotasCreditoModales } from "./FacturaNotasCreditoModales";
 import type { Moneda } from "@/features/facturacion/types";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { ClaimPendingBanner } from "./ClaimPendingBanner";
 import { NuevaNotaCreditoButton } from "./NuevaNotaCreditoButton";
-import { parseConceptosSugeridos, usaCuadreAgrupadoNC } from "./facturaNotasCreditoConceptos";
+import { admiteVinculos, parseConceptosSugeridos, usaCuadreAgrupadoNC } from "./facturaNotasCreditoConceptos";
 
 interface Props {
   facturaId: string;
@@ -37,12 +39,20 @@ interface Props {
   soloLectura?: boolean;
 }
 
+function usePermisoVinculos({ canEdit, soloLectura, uuidFacturaOriginal, organizationId }: Props) {
+  const { role } = usePermissions();
+  return canEdit && !soloLectura && uuidFacturaOriginal && organizationId
+    && (role === "admin" || role === "admin_org" || role === "contador") ? organizationId : null;
+}
+
 export function FacturaNotasCreditoSeccion(props: Props) {
   const { facturaId, facturaNumero, fechaFactura, monedaFactura, tipoCambioFactura, saldoFactura, saldoError, uuidFacturaOriginal, snapshotEmision, clienteNombre, rfcCliente, organizationId, canEdit, soloLectura } = props;
   const [openCrear, setOpenCrear] = useState(false);
   const [emailNcId, setEmailNcId] = useState<string | null>(null);
   const [cancelarNcId, setCancelarNcId] = useState<string | null>(null);
   const [timbrarNcId, setTimbrarNcId] = useState<string | null>(null);
+  const [revision, setRevision] = useState<string | null>(null);
+  const organizacionRevision = usePermisoVinculos(props);
 
   const timbrar = useTimbrarNotaCredito(facturaId);
   const cancelar = useCancelarNotaCredito(facturaId);
@@ -112,7 +122,12 @@ export function FacturaNotasCreditoSeccion(props: Props) {
               onTimbrar={(id) => { if (canEdit) setTimbrarNcId(id); }}
               onEmail={setEmailNcId}
               onCancelar={setCancelarNcId}
+              onVinculos={organizacionRevision ? setRevision : undefined}
             />
+            {organizacionRevision && revision && notas.some(n => n.id === revision && admiteVinculos(n)) && (
+              <VinculosNotaCredito key={[organizacionRevision, facturaId, revision].join("/")} factura={facturaId} nota={revision}
+                organizacion={organizacionRevision} cerrar={() => setRevision(null)} />
+            )}
           </>
         )}
       </div>

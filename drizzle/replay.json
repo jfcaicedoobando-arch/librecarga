@@ -2402,10 +2402,58 @@
     "scope": "isolated-ci"
   },
   {
-    "file": "0302_mcp_compras_nacionales.sql",
-    "sha256": "2bb811bc8041826efd756ffd886ec632cc469b210368a0d683656be0c7623b24",
+    "file": "0302_rep_agrupado.sql",
+    "sha256": "2ab8ca9414bbd119ae4891ee3d56780f09f75089d2a0d3244f310fd91a25d4c7",
     "replays": [
-      "0302_mcp_compras_nacionales.sql"
+      "0302_rep_agrupado.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0303_comprobacion_aplicacion_0302.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0303_comprobacion_aplicacion_0302.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0304_cierre_rep_historico.sql",
+    "sha256": "9457c6dd77dd62200900b150fd07baecd98c00f81446ab848502dca8655f878d",
+    "replays": [
+      "0304_cierre_rep_historico.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0305_comprobacion_aplicacion_0304.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0305_comprobacion_aplicacion_0304.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0306_vinculos_nc_historicos.sql",
+    "sha256": "bb9fadba33f3c9a07222e0773cf630b67fa55f939dc8f1b00b32cd24a435e46f",
+    "replays": [
+      "0306_vinculos_nc_historicos.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0307_comprobacion_aplicacion_0306.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0307_comprobacion_aplicacion_0306.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0308_mcp_compras_nacionales.sql",
+    "sha256": "23e61f35667af149d168af67d20ae1907d5736004f3e7d8321df03f34c15ff60",
+    "replays": [
+      "0308_mcp_compras_nacionales.sql"
     ],
     "scope": "isolated-ci"
   }

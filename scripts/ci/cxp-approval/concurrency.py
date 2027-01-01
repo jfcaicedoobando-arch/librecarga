@@ -19,7 +19,45 @@ COMMAND_SECONDS = 25
 BARRIER_SECONDS = 8
 SUITE_SECONDS = 180
 EXPECTED_SOURCE = '1559f48d4818d0edfe98dc46cf4cbe69770d9f82'
-EXPECTED_BODY_MD5 = 'cce3a3eadfb89db0412a60f02c90a015'
+# 0295 keeps the public session boundary and delegates to the body from 0119
+# with exactly two substitutions (p_actor and p_empresa). Pin both independently.
+EXPECTED_FUNCTIONS = {
+    'public': {
+        'body': '3b3240d1d0aaf64d0c674fe5ab8583d01ae7dc43bb61f73dbe9e0459c43615ba',
+        'definer': True, 'config': ['search_path=""'],
+        'grants': ['authenticated', 'service_role'], 'effective': ['authenticated', 'service_role'],
+    },
+    'private': {
+        'body': '2473eac702094730215a66c95092a77ad8c8d0aed981876dd0eb45f8ea3b68d4',
+        'definer': False, 'config': ['search_path=public, pg_temp'],
+        'grants': [], 'effective': [],
+    },
+}
+FINGERPRINT_SQL = """
+WITH targets(label, id) AS (VALUES
+  ('public', 'public.aprobar_factura_proveedor(uuid,boolean,text,timestamptz)'::regprocedure),
+  ('private', 'mcp_privado.aprobar_compra(uuid,boolean,text,timestamptz,uuid,uuid)'::regprocedure)
+), clients(role_name) AS (VALUES ('anon'),('authenticated'),('service_role'))
+SELECT jsonb_build_object(
+  'database', current_database(), 'user', current_user, 'local', inet_server_addr() IS NULL,
+  'server_version', version(),
+  'private_schema_access', ARRAY(SELECT role_name FROM clients
+     WHERE has_schema_privilege(role_name,'mcp_privado','USAGE,CREATE')),
+  'functions', jsonb_object_agg(t.label, jsonb_build_object(
+    'body', encode(sha256(convert_to(p.prosrc,'UTF8')),'hex'),
+    'metadata', md5(to_jsonb(p)::text),
+    'contract', pg_get_userbyid(p.proowner)='postgres' AND l.lanname='plpgsql'
+       AND p.prorettype='public.proveedor_facturas'::regtype AND NOT p.proretset
+       AND p.prokind='f' AND p.provolatile='v' AND NOT p.proisstrict,
+    'definer', p.prosecdef, 'config', p.proconfig,
+    'grants', ARRAY(SELECT CASE WHEN g.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(g.grantee)::text END
+       FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) g
+       WHERE g.grantee<>p.proowner AND g.privilege_type='EXECUTE' ORDER BY 1),
+    'can_grant', EXISTS(SELECT FROM aclexplode(p.proacl) g WHERE g.grantee<>p.proowner AND g.is_grantable),
+    'effective', ARRAY(SELECT role_name FROM clients WHERE has_function_privilege(role_name,p.oid,'EXECUTE')
+                       ORDER BY role_name))))
+FROM targets t JOIN pg_proc p ON p.oid=t.id JOIN pg_language l ON l.oid=p.prolang;
+"""
 CASES = ('creator_double_click', 'creator_wins_other_contador', 'creator_rollback_waiter_succeeds')
 JUSTIFICATION = 'Gasto administrativo sintético'
 APPROVAL_MUTABLE_FIELDS = frozenset({
@@ -30,6 +68,21 @@ APPROVAL_MUTABLE_FIELDS = frozenset({
 def require(condition, message):
     if not condition:
         raise RuntimeError('CXP_CONCURRENCY_ASSERT: ' + message)
+
+def verify_fingerprint(row, database):
+    require(row.get('database') == database and row.get('user') == 'postgres'
+            and row.get('local') is True, 'Disposable local database identity mismatch')
+    require(row.get('private_schema_access') == [], 'Private approval schema exposed')
+    functions = row.get('functions')
+    require(isinstance(functions, dict) and functions.keys() == EXPECTED_FUNCTIONS.keys(),
+            'Missing approval function')
+    for name, expected in EXPECTED_FUNCTIONS.items():
+        value = functions[name]
+        require(value.get('contract') is True and value.get('can_grant') is False
+                and re.fullmatch(r'[0-9a-f]{32}', value.get('metadata', ''))
+                and all(value.get(key) == wanted for key, wanted in expected.items()),
+                'Reviewed ' + name + ' approval definition or privileges changed')
+    return functions
 
 def literal(value):
     return "'" + str(value).replace("'", "''") + "'"
@@ -153,14 +206,14 @@ class Session:
         sql = ("BEGIN ISOLATION LEVEL READ COMMITTED; SET LOCAL ROLE authenticated; "
                "DO $claims$ BEGIN PERFORM set_config('request.jwt.claims'," + literal(claims) + ",true); END $claims$; "
                "SELECT jsonb_build_object('pid',pg_backend_pid(),'caller',current_user,'subject',auth.uid(),"
-               "'auth_role',auth.role(),'member',EXISTS(SELECT 1 FROM public.organization_members "
+               "'auth_role',auth.role(),'org',public.org_scope(),'member',EXISTS(SELECT 1 FROM public.organization_members "
                "WHERE user_id=auth.uid() AND organization_id=" + literal(fixture['org']) + "::uuid),"
                "'contador',public.has_role(auth.uid(),'contador'::public.app_role),"
                "'super_admin',public.has_role(auth.uid(),'super_admin'::public.app_role));")
         data = one_json(self.execute(sql), self.label + ' actor')
         require(data['pid'] == self.pid and data['caller'] == 'authenticated'
                 and data['subject'] == actor and data['auth_role'] == 'authenticated'
-                and data['member'] is True and data['contador'] is True
+                and data['org'] == fixture['org'] and data['member'] is True and data['contador'] is True
                 and data['super_admin'] is False, self.label + ': incorrect authenticated Contador identity')
         self.h.events.append({'identity': data, 'session': self.label})
 
@@ -363,6 +416,10 @@ def scenario(h, case, rollback=False, same_actor=False):
     try:
         a=Session(h,case+'-A'); b=Session(h,case+'-B')
         a.begin(f,f['a'])
+        other=invoice_row(before,f['other_invoice'])
+        denied=a.call(f['other_invoice'],other['updated_at'])
+        require(denied['ok'] is False and denied['sqlstate']=='42501'
+                and denied['message']=='Factura no encontrada','Cross-organization approval was not denied')
         winner=approved(a.call(f['invoice'],f['version']),f['a'],f['a'])
         b.begin(f,f['a'] if same_actor else f['b'])
         b.call(f['invoice'],f['version'],asynchronous=True)
@@ -414,18 +471,15 @@ def run_concurrency(context):
     record={'status':'running','source_commit':context.source_commit,'reviewed_baseline':EXPECTED_SOURCE,'cases':[], 'sqlExecuted':True}
     try:
         require(re.fullmatch(r'[a-f0-9]{40}',context.source_commit) is not None,'Invalid source commit')
-        identity=h.query("SELECT jsonb_build_object('database',current_database(),'user',current_user,"
-                         "'local',inet_server_addr() IS NULL,'server_version',version(),'body_md5',md5(prosrc)) "
-                         "FROM pg_proc WHERE oid='public.aprobar_factura_proveedor(uuid,boolean,text,timestamptz)'::regprocedure;",'preflight')
+        identity=h.query(FINGERPRINT_SQL,'preflight')
         record['preflight']=identity
-        require(identity['database']==context.database and identity['user']=='postgres'
-                and identity['local'] is True and identity['body_md5']==EXPECTED_BODY_MD5,
-                'Disposable local clone or exact reviewed function postimage mismatch')
+        verify_fingerprint(identity,context.database)
         for case,rollback,same in ((CASES[0],False,True),(CASES[1],False,False),(CASES[2],True,False)):
             start=len(h.events)
             scenario(h,case,rollback,same)
             record['cases'].append({'id':case,'status':'pass','events':h.events[start:]})
         require(tuple(c['id'] for c in record['cases'])==CASES,'Missing cases')
+        require(h.query(FINGERPRINT_SQL,'postflight')==identity,'Clone approval metadata changed during races')
         record['status']='pass'
     except BaseException as error:
         record.update(status='fail',error_type=type(error).__name__,error=str(error))

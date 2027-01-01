@@ -30,6 +30,17 @@ Documenta sólo traspasos que ya ocurrieron entre cuentas BBVA propias en USD y 
 
 Cada propuesta requiere una clave UUID única, la cuenta y el motivo. La persona que la preparó decide en el enlace de LibreCarga y puede recuperar su acuse con `lc_estado`. La integración debe permanecer en pausa para reasignar o registrar pagos históricos. Los controles de saldo siguen vigentes para los pagos ordinarios.
 
+## Asignar conceptos de una nota de crédito de venta
+
+Para una nota timbrada o aplicada que ya descuenta la factura, abre **Facturación → factura → Notas de crédito → Vínculos**. Compara claves, embarque y bases sin IVA contra ambos CFDI. Marca la revisión, explica el soporte en 20 a 400 caracteres y confirma. La misma acción está disponible para administración y contabilidad por MCP con el permiso de notas de crédito de **Permisos de embarques**. Se activa por conexión y empieza desactivado.
+
+1. Obtén el ID interno de la factura con `lc_buscar_factura` y el UUID fiscal de la nota en la Bóveda. Envía `factura` y `nota` a `lc_revisar_vinculos_nc`. También se admite el ID interno de la nota.
+2. Si aparece `bloqueada`, revisa los motivos. No se puede escoger entre dos coincidencias, acreditar más que la base del concepto ni modificar un periodo cerrado. Si aparece `vinculada`, conserva el acuse disponible y termina.
+3. Con estado `disponible`, muestra el desglose completo y recaba la aprobación individual. Envía esos dos identificadores, la `revision` devuelta, el `motivo` y la autorización literal `VINCULAR NOTA DE CREDITO` a `lc_confirmar_vinculos_nc`. La revisión dura hasta 15 minutos y pertenece a su actor, canal y conexión. Si cambió el soporte, revisa de nuevo.
+4. Ante una respuesta incierta, vuelve a consultar con `lc_revisar_vinculos_nc` para recuperar el acuse. Verifica `lc_margen_embarque` por cada expediente. Puede haber otros requisitos pendientes.
+
+El vínculo se guarda una sola vez por nota. Conserva el descuento ya aplicado, los comprobantes, el cobro y los movimientos bancarios. No timbra, cierra embarques ni envía pólizas.
+
 ## Compras nacionales sin CFDI y remanentes de anticipos
 
 En **Permisos de embarques**, el titular de una conexión de preparación activa cada facultad por separado. Se requieren el perfil completo vigente de administración o contabilidad de la organización y, en OAuth, el alcance `lc.operaciones`. La renovación no hereda facultades. El servidor comprueba el permiso al preparar y al decidir. La conexión con LibrePaq debe seguir en pausa operativa, sin suspensión. Ninguna herramienta cambia esa configuración.
@@ -47,10 +58,13 @@ En **Permisos de embarques**, el titular de una conexión de preparación activa
 5. Muestra la vista, los bloqueos, la vigencia y los efectos antes de cada decisión. Usa un cliente de confianza que pida confirmación humana para cada llamada sensible. La interacción humana se recoge en el cliente según el contrato de operaciones de embarque. El servidor valida `id`, `revision` y `autorizacion` exactos. La autorización de una acción no cubre la siguiente. La vista vence a los 30 minutos o antes si caduca la conexión. Un cambio de datos, rol o permiso exige revisar de nuevo.
 6. Si se pierde la respuesta, consulta `lc_estado` con `familia: "operativa"` e `id` desde la misma conexión. El acuse incluye el registro de compra o de aplicación, el pago y los saldos antes y después cuando procede. `cierre.automatico` distingue el cierre ordinario registrado de los bloqueos pendientes. Nunca se solicita cierre forzado. Al reintentar la decisión exacta se devuelve el mismo acuse.
 
+Si llega un PDF pendiente del mismo embarque y proveedor, se comprueban el folio y los importes del buzón antes de capturar y antes de aprobar. Una coincidencia de importe y moneda, ya sea declarada o detectada, activa `revisar_buzon` incluso sin XML ni folio. Cada importe se compara con la moneda de su propia fuente.
+
+Cuando otra evidencia, anticipo o movimiento coincide en cuenta, fecha, importe y referencia normalizada, la consulta avisa de un posible duplicado y la aplicación queda bloqueada hasta aclarar el origen. Si el duplicado aparece después de la vista previa, esa revisión pierde validez.
+
 ### Verificación aislada de Compras
 
-En una base local efímera con el esquema al día, ejecutar los guards `mcp_captura_nacional.sql`, `mcp_compras_remanentes.sql` y `mcp_operaciones_embarque.sql`. Los casos usan registros sintéticos y revierten las transacciones. El caso de control aplica USD 435 y 69.60 sobre dos anticipos de 495 y 69.60. Captura cinco unidades a USD 12, aprueba y aplica los USD 60 restantes en una sola operación o en dos por 20 y 40. Deben quedar dos cargos, saldos cero, venta y REP intactos y un cierre ordinario con margen completo. La prueba fuerza un fallo entre el pago y la aplicación para verificar reversión atómica. Las pruebas del catálogo y de los permisos están en `comprasNacionales_test.ts`, `operaciones_test.ts` y `PermisosOperacionesMcp.test.tsx`.
-
+En una base local efímera con el esquema al día, ejecutar los guards `mcp_captura_nacional.sql`, `mcp_compras_remanentes.sql` y `mcp_operaciones_embarque.sql`. Los casos usan registros sintéticos y revierten las transacciones. El caso de control aplica USD 435 y 69.60 sobre dos anticipos de 495 y 69.60. La compra previa conserva su presupuesto de USD 550, el ajuste de −115 y un reparto positivo de 435. Se comparan los vínculos antes y después. La variante con reparto positivo de 550 conserva el diagnóstico de sobreasignación. La prueba principal captura cinco unidades a USD 12, aprueba y aplica los USD 60 restantes en una sola operación o en dos por 20 y 40. Deben quedar dos cargos, saldos cero, venta y REP intactos y un cierre ordinario con margen completo. La prueba fuerza un fallo entre el pago y la aplicación para verificar reversión atómica. Las pruebas del catálogo y de los permisos están en `comprasNacionales_test.ts`, `operaciones_test.ts` y `PermisosOperacionesMcp.test.tsx`.
 
 ## Embarques y compras ya pagadas
 
@@ -103,7 +117,7 @@ El portapapeles permite copiar la clave durante un minuto sin mostrarla. Guarda 
 
 ## Renovar o revocar
 
-**Renovar acceso** emite una clave de siete días con los permisos de lectura y preparación de la anterior. La sustitución fiscal de REP requiere habilitación nueva. La clave anterior sigue activa durante la sustitución. El máximo de cinco accesos incluye ambas claves temporalmente.
+**Renovar acceso** emite una clave de siete días con los permisos de lectura y preparación de la anterior. La sustitución y la emisión de REP agrupado requieren habilitación nueva por separado. La clave anterior sigue activa durante la sustitución. El máximo de cinco accesos incluye ambas claves temporalmente.
 
 Actualiza el cliente, confirma que aparezca el último uso en la nueva conexión y selecciona **Completar renovación**. Al revocar una clave se bloquea el acceso y quedan sin efecto las propuestas pendientes asociadas. Los acuses y registros aprobados se conservan.
 
@@ -162,7 +176,19 @@ El permiso permite ejecutar operaciones fiscales reales. Usa únicamente cliente
 
 **Después del canje** abre Más acciones del pago → Historial del REP. Comprueba el original cancelado, el REP vigente y la valuación fiscal. Descarga el acuse verificado y coteja por UUID el expediente de LibrePaq con `lp_expediente_poliza`. El PDF y el XML vigentes corresponden al nuevo comprobante. La diferencia cambiaria y el tipo de cambio operativos conservan su valor anterior. La conciliación contable requiere una revisión independiente.
 
-Una sustitución conserva el cobro. No registres otro pago ni desvincules el banco. El permiso se limita al canje de REP de la propia conexión. No permite pagos, aprobaciones generales, exportación de XML ni reactivación de envíos. Consulta el [laboratorio con datos sintéticos](../scripts/puente/rep/README.md) para reproducir el flujo completo.
+Una sustitución conserva el cobro. No registres otro pago ni desvincules el banco. Habilitar la sustitución no autoriza emitir un REP agrupado, transferir dinero, aprobar propuestas generales ni reactivar envíos. Consulta el [laboratorio con datos sintéticos](../scripts/puente/rep/README.md) para reproducir el flujo completo.
+
+### Un REP para varias facturas históricas
+
+En **Configuración → Asistentes de IA y MCP → Conexiones activas**, el titular con rol de administración o contabilidad puede seleccionar **Habilitar REP agrupado** en una conexión de preparación. Este permiso empieza apagado y se concede por conexión. Si usas OAuth, autoriza también `lc.read`, `lc.prepare` y `lc.rep`. El alcance `lc.rep` cubre las herramientas fiscales que hayas habilitado en esa conexión. La sustitución y el REP agrupado se habilitan por separado. Actualiza el catálogo después de cambiar los permisos.
+
+1. En Tesorería, abre el abono existente en la conciliación bancaria y elige **REP de facturas externas**. Usa el **ID del abono para MCP** como `movimiento`. Verifica fecha, importe, ordenante y destinatario. Reúne de 2 a 10 facturas PPD sin serie, en MXN, del mismo cliente y con IVA del 16 %. Incluye las notas de crédito relacionadas por UUID, hasta una nota con relación 01 por factura.
+2. Llama a `lc_previsualizar_rep_agrupado` con `movimiento` y una sola fuente. Si conoces la hora de abono, envía `horaPago` con horas, minutos y segundos en formato de 24 horas del centro de México. Comprueba que la vista previa muestre la misma hora. Si la desconoces, omite el campo para usar el mediodía. Usa `documentos` para indicar los identificadores de los XML en el expediente del cliente o `xmls` para proporcionar los originales como cadenas UTF-8 desde un cliente de confianza. El límite es de 12 archivos, 256 KiB por XML y 1 MiB en conjunto. Las tres herramientas omiten los XML en la respuesta.
+3. Si el estado es `previsualizado`, presenta los RFC, la fecha y el importe del abono. Revisa por UUID cada factura, el crédito descontado, la base, el IVA, el importe aplicado y el saldo previsto. Pide autorización expresa para ese resumen. La persona debe confirmar que cotejó la transferencia con el banco y verificó al ordenante, revisó todos los REP en el SAT y el ERP anterior y descartó pagos previos, sustituciones y notas adicionales.
+4. Sólo con ambas confirmaciones, llama a `lc_timbrar_rep_agrupado` una vez con el mismo movimiento, la misma `horaPago` si la indicaste y los mismos archivos, la `revision` exacta de la vista previa, `sinPrevios` en `true` y `autorizacion` igual a `TIMBRAR REP AGRUPADO`. Si el expediente cambió, vuelve a revisar el resumen con la persona.
+5. Si falta la respuesta o el estado es `reservado` o `emitido`, usa `lc_consultar_rep_agrupado` con sólo `movimiento`. Recupera el intento y puede completar la aplicación sin emitir otro REP. En `aplicado`, coteja el UUID del REP, folio y fecha de verificación. Hasta entonces los saldos del resumen son una previsión. Si persiste la duda, entrega el caso a Contabilidad sin repetir el cobro ni el timbrado.
+
+También puedes terminar en la web. Selecciona los XML en el mismo diálogo, usa **Previsualizar REP** y coteja el desglose antes de autorizar **Timbrar un REP y aplicar**. Si el banco se capturó manualmente, confirma también el cotejo con el estado de cuenta. Tras una interrupción, usa **Consultar y recuperar**. Ambos canales comparten la reserva del abono y de los UUID. Si el proveedor rechaza el timbrado sin emitir, la reserva queda protegida para revisión por Contabilidad. La consulta sólo recupera un timbre existente.
 
 ### Privacidad y reintentos
 

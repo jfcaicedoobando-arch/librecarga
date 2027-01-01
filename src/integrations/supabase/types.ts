@@ -10186,13 +10186,15 @@ export type Database = {
           persona: string
           preparar: boolean
           renovacion_de: string | null
+          rep_agrupado: boolean
           rep_fiscal: boolean
           revocado: string | null
           ultimo_uso: string | null
           vence: string
           _mcp_rep_habilitado: boolean | null
+          _rep_agrupado_habilitado: boolean | null
         }
-        ComputedFields: "_mcp_rep_habilitado"
+        ComputedFields: "_mcp_rep_habilitado" | "_rep_agrupado_habilitado"
         Insert: {
           creado?: string
           huella: string
@@ -10204,6 +10206,7 @@ export type Database = {
           persona: string
           preparar: boolean
           renovacion_de?: string | null
+          rep_agrupado?: boolean
           rep_fiscal?: boolean
           revocado?: string | null
           ultimo_uso?: string | null
@@ -10220,6 +10223,7 @@ export type Database = {
           persona?: string
           preparar?: boolean
           renovacion_de?: string | null
+          rep_agrupado?: boolean
           rep_fiscal?: boolean
           revocado?: string | null
           ultimo_uso?: string | null
@@ -12729,6 +12733,171 @@ export type Database = {
           },
         ]
       }
+      rep_agrupado_documentos: {
+        Row: {
+          aplicado: number
+          contenido: string
+          credito: number
+          factura_id: string | null
+          folio: string | null
+          importe: number
+          movimiento: string
+          organization_id: string
+          relacionado: string | null
+          saldo: number | null
+          tipo: string
+          uuid_cfdi: string
+        }
+        ComputedFields: never
+        Insert: {
+          aplicado?: number
+          contenido: string
+          credito?: number
+          factura_id?: string | null
+          folio?: string | null
+          importe: number
+          movimiento: string
+          organization_id: string
+          relacionado?: string | null
+          saldo?: never
+          tipo: string
+          uuid_cfdi: string
+        }
+        Update: {
+          aplicado?: number
+          contenido?: string
+          credito?: number
+          factura_id?: string | null
+          folio?: string | null
+          importe?: number
+          movimiento?: string
+          organization_id?: string
+          relacionado?: string | null
+          saldo?: never
+          tipo?: string
+          uuid_cfdi?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rep_agrupado_documentos_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: true
+            referencedRelation: "facturas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_agrupado_documentos_organization_id_movimiento_fkey"
+            columns: ["organization_id", "movimiento"]
+            isOneToOne: false
+            referencedRelation: "rep_agrupados"
+            referencedColumns: ["organization_id", "movimiento"]
+          },
+          {
+            foreignKeyName: "rep_agrupado_documentos_relacionado_fkey"
+            columns: ["relacionado"]
+            isOneToOne: false
+            referencedRelation: "rep_agrupado_documentos"
+            referencedColumns: ["uuid_cfdi"]
+          },
+        ]
+      }
+      rep_agrupados: {
+        Row: {
+          acceso: string | null
+          actor: string
+          cliente: string
+          creado: string
+          cuenta: string
+          fecha: string
+          folio: string | null
+          huella_xml: string
+          importe: number
+          movimiento: string
+          organization_id: string
+          proveedor: string | null
+          rep: string | null
+          resumen: NonNullable<Json>
+          revision: string
+          verificado: string | null
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          acceso?: string | null
+          actor: string
+          cliente: string
+          creado?: string
+          cuenta: string
+          fecha: string
+          folio?: string | null
+          huella_xml: string
+          importe: number
+          movimiento: string
+          organization_id: string
+          proveedor?: string | null
+          rep?: string | null
+          resumen: NonNullable<Json>
+          revision: string
+          verificado?: string | null
+          version: string
+        }
+        Update: {
+          acceso?: string | null
+          actor?: string
+          cliente?: string
+          creado?: string
+          cuenta?: string
+          fecha?: string
+          folio?: string | null
+          huella_xml?: string
+          importe?: number
+          movimiento?: string
+          organization_id?: string
+          proveedor?: string | null
+          rep?: string | null
+          resumen?: NonNullable<Json>
+          revision?: string
+          verificado?: string | null
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rep_agrupados_acceso_fkey"
+            columns: ["acceso"]
+            isOneToOne: false
+            referencedRelation: "mcp_accesos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_agrupados_cliente_fkey"
+            columns: ["cliente"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_agrupados_cuenta_fkey"
+            columns: ["cuenta"]
+            isOneToOne: false
+            referencedRelation: "cuentas_bancarias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_agrupados_movimiento_fkey"
+            columns: ["movimiento"]
+            isOneToOne: true
+            referencedRelation: "bbva_movimientos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_agrupados_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       role_change_log: {
         Row: {
           changed_by: string | null
@@ -15041,6 +15210,67 @@ export type Database = {
         }
         Returns: undefined
       }
+      _rep_agrupado_abono: {
+        Args: {
+          cuenta: Omit<
+            Database["public"]["Tables"]["cuentas_bancarias"]["Row"],
+            Database["public"]["Tables"]["cuentas_bancarias"]["ComputedFields"]
+          >
+          m: Omit<
+            Database["public"]["Tables"]["bbva_movimientos"]["Row"],
+            Database["public"]["Tables"]["bbva_movimientos"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      _rep_agrupado_acceso: {
+        Args: { conexion: string; empresa: string; usuario: string }
+        Returns: string
+      }
+      _rep_agrupado_habilitado: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["mcp_accesos"]["Row"],
+            Database["public"]["Tables"]["mcp_accesos"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      _rep_agrupado_originales: {
+        Args: {
+          emisor: string
+          m: Omit<
+            Database["public"]["Tables"]["bbva_movimientos"]["Row"],
+            Database["public"]["Tables"]["bbva_movimientos"]["ComputedFields"]
+          >
+          resumen: Json
+          xmls: Json
+        }
+        Returns: Json
+      }
+      _rep_agrupado_previo: {
+        Args: { claves: string[]; empresa: string; proveedor: string }
+        Returns: boolean
+      }
+      _rep_agrupado_timbre: {
+        Args: {
+          datos: Json
+          r: Omit<
+            Database["public"]["Tables"]["rep_agrupados"]["Row"],
+            Database["public"]["Tables"]["rep_agrupados"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      _rep_agrupado_xml: {
+        Args: {
+          contenido: string
+          dia: string
+          emisor: string
+          receptor: string
+        }
+        Returns: Json
+      }
       _rep_validar_fiscal: {
         Args: { d: Json; fiscal: Json; manual: boolean }
         Returns: undefined
@@ -16279,6 +16509,15 @@ export type Database = {
           p_org_id: string
           p_perfil_id: string
           p_vigente_desde?: string
+        }
+        Returns: Json
+      }
+      confirmar_vinculos_nc: {
+        Args: {
+          p_factura: string
+          p_motivo: string
+          p_nota: string
+          p_revision: string
         }
         Returns: Json
       }
@@ -18670,6 +18909,10 @@ export type Database = {
         Args: { p_acceso?: string; p_habilitado?: boolean; p_org: string }
         Returns: Json
       }
+      mcp_permiso_rep_agrupado: {
+        Args: { p_acceso?: string; p_habilitado?: boolean; p_org: string }
+        Returns: Json
+      }
       mcp_rep_contexto: {
         Args: {
           p_cuenta?: string
@@ -19421,6 +19664,21 @@ export type Database = {
         }
         Returns: string
       }
+      rep_agrupado: {
+        Args: {
+          p_acceso: string
+          p_actor: string
+          p_datos: Json
+          p_movimiento: string
+          p_org: string
+          p_paso: string
+        }
+        Returns: Json
+      }
+      rep_agrupado_mcp: {
+        Args: { p_huella: string; p_perfil: string }
+        Returns: Json
+      }
       rep_fuente_fiscal: {
         Args: { p_org: string; p_original: string; p_pago: string }
         Returns: Json
@@ -19578,6 +19836,10 @@ export type Database = {
           p_expected_fingerprint: string
           p_motivo: string
         }
+        Returns: Json
+      }
+      revisar_vinculos_nc: {
+        Args: { p_factura: string; p_nota: string }
         Returns: Json
       }
       revocar_usuario_portal_cliente: {

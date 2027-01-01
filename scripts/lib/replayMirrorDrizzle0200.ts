@@ -102,5 +102,11 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0299_comprobacion_aplicacion_0298.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0300_ag18_liberar_cotizacion_historica.sql", "f38e8f25bf8cbfeadf79a654fa436e8cdbbb68f6cd22b16d74d9039c6a36e4ee"],
   ["0301_comprobacion_aplicacion_0300.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
-  ["0302_mcp_compras_nacionales.sql", "2bb811bc8041826efd756ffd886ec632cc469b210368a0d683656be0c7623b24"],
+  ["0302_rep_agrupado.sql", "2ab8ca9414bbd119ae4891ee3d56780f09f75089d2a0d3244f310fd91a25d4c7"],
+  ["0303_comprobacion_aplicacion_0302.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
+  ["0304_cierre_rep_historico.sql", "9457c6dd77dd62200900b150fd07baecd98c00f81446ab848502dca8655f878d"],
+  ["0305_comprobacion_aplicacion_0304.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
+  ["0306_vinculos_nc_historicos.sql", "bb9fadba33f3c9a07222e0773cf630b67fa55f939dc8f1b00b32cd24a435e46f"],
+  ["0307_comprobacion_aplicacion_0306.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
+  ["0308_mcp_compras_nacionales.sql", "23e61f35667af149d168af67d20ae1907d5736004f3e7d8321df03f34c15ff60"],
 ];

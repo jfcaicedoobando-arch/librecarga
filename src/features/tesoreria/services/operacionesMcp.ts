@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 
-const operacion = z.enum(["vincular", "reaprobar", "cerrar", "capturar_nacional", "aprobar_inicial", "aplicar_remanente"]);
+const operacion = z.enum(["vincular", "reaprobar", "cerrar", "atribuir_nc", "capturar_nacional", "aprobar_inicial", "aplicar_remanente"]);
 export type OperacionMcp = z.infer<typeof operacion>;
 const opciones = z.object({
   disponibles: z.array(operacion), permisos: z.array(operacion), revision: z.uuid().nullable(),

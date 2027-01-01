@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { type Invoke, mcp } from "./handler.ts";
+import { catalogoOperaciones } from "./operaciones.ts";
 import { base, cuenta, id, request } from "./handler.fixture.ts";
 
 const revision = "3".repeat(64);
@@ -26,7 +27,7 @@ const acciones = [
   ["aplicar_remanente", "remanente_anticipo", "aplicar_remanente_anticipo", "APLICAR REMANENTE", aplicar],
 ] as const;
 
-function cliente(permiso: string, scope = true, alterar = {}) {
+function cliente(permiso: string, scope = true, alterar = {}, bloqueo?: string) {
   const pasos: string[] = [];
   const canal: Invoke = (_, paso, datos) => {
     pasos.push(paso);
@@ -38,10 +39,14 @@ function cliente(permiso: string, scope = true, alterar = {}) {
     } });
     if (paso === "remanentes") return Promise.resolve({ data: {
       embarque: cuenta, proveedor: id, anticipos: [{ anticipo: id, estado: "parcial", moneda: "USD",
-        fechaBanco: "2026-09-02", cuenta, conciliado: true, original: "495", aplicado: "435", disponible: "60",
+        fechaBanco: "2026-09-02", cuenta, conciliado: !bloqueo, original: "495", aplicado: "435", disponible: "60",
+        ...(bloqueo ? { posibleDuplicado: true } : {}),
         tipoCambio: "18", aplicaciones: [], sello: "privado" }],
     } });
     const aplicar = permiso === "aplicar_remanente";
+    if (paso === "preparar" && bloqueo) return Promise.resolve({ data: {
+      ...vista, ...datos, accion: permiso, estado: "devuelta", elegible: false, bloqueos: [bloqueo],
+    } });
     const previo = aplicar ? {
       ...saldos, anticipo: cuenta, movimiento: id, vinculo: id, cuenta, proveedor: id, factura: id,
       original: "495", moneda: "USD", tipoCambio: "18.5321", fechaBanco: "2026-09-02", fechaAplicacion: "2026-09-02",
@@ -108,6 +113,24 @@ for (const [permiso, preparacion, nombre, autorizacion, campos] of acciones) {
   });
 }
 
+Deno.test("El buzón y el origen repetido devuelven una vista bloqueada sin proyectar saldos", async () => {
+  for (const [permiso, preparacion, , , campos] of acciones) {
+    const anticipo = permiso === "aplicar_remanente";
+    const bloqueo = anticipo ? "posible_duplicado" : "revisar_buzon";
+    const { pedir } = cliente(permiso, true, {}, bloqueo);
+    const salida = (await pedir("lc_preparar_" + preparacion, campos)).result.structuredContent;
+    assertEquals(salida.bloqueos, [bloqueo]);
+    assertEquals(salida.elegible, false);
+    assert(!salida.despues && !salida.acuse);
+    if (anticipo) {
+      const r = await pedir("lc_consultar_remanentes_anticipo", { proveedor: id, embarque: cuenta });
+      const [origen] = r.result.structuredContent.anticipos;
+      assertEquals(origen.posibleDuplicado, true);
+      assertEquals(origen.conciliado, false);
+    }
+  }
+});
+
 Deno.test("Soporte, precisión e identidad de la operación se validan antes del envío", async () => {
   const { pedir, pasos } = cliente("capturar_nacional");
   for (const extra of [{ xml: "x" }, { uuid: id }, { iva: 16 }, { cantidad: 0 }, { origen: "documento" },
@@ -125,4 +148,20 @@ Deno.test("Soporte, precisión e identidad de la operación se validan antes del
   for (const importe of [60, "0", "1e2", "60.006", "-5"]) {
     assertEquals((await remanente.pedir("lc_preparar_remanente_anticipo", { ...aplicar, importe })).error.code, -32602);
   }
+});
+
+Deno.test("una conexión puede revisar notas y aprobar compras sin recibir otras facultades", async () => {
+  const permisos = ["atribuir_nc", "aprobar_inicial"];
+  const catalogo = () => catalogoOperaciones(() => Promise.resolve({ data: { permisos } }), "");
+  const nombres = (await catalogo()).map(t => t.name).sort();
+  assertEquals(nombres, [
+    "lc_aprobar_compra_inicial", "lc_confirmar_vinculos_nc", "lc_preparar_aprobacion_inicial", "lc_revisar_vinculos_nc",
+  ]);
+  permisos.push("vincular", "reaprobar", "cerrar", "capturar_nacional", "aplicar_remanente");
+  const activas = await catalogo();
+  assertEquals(new Set(activas.map(t => t.name)).size, 14);
+  assertEquals(activas.filter(t => t.annotations.readOnlyHint).map(t => t.name).sort(), [
+    "lc_consultar_remanentes_anticipo", "lc_insumos_compra_no_fiscal", "lc_revisar_vinculos_nc",
+  ]);
+  assertEquals(activas.filter(t => t.annotations.destructiveHint).length, 7);
 });

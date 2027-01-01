@@ -84,7 +84,8 @@ BEGIN
  IF EXISTS(SELECT FROM public.embarque_facturas_entrantes x WHERE x.organization_id=e.organization_id
     AND x.embarque_id=e.id AND x.proveedor_id=prov.id AND x.deleted_at IS NULL AND x.estado='por_capturar'
     AND (upper(btrim(coalesce(x.folio_serie,x.folio_detectado)))=upper(datos->>'referencia')
-      OR (x.total_detectado=importe AND x.moneda_detectada=datos->>'moneda')))
+      OR (x.total_detectado=importe AND x.moneda_detectada=datos->>'moneda')
+      OR (x.monto_declarado=importe AND x.moneda_declarada=datos->>'moneda')))
  THEN bloqueos:=array_append(bloqueos,'revisar_buzon'); END IF;
  soporte:=datos->>'soporte';
  IF datos->>'origen'='inferencia' THEN
@@ -199,13 +200,13 @@ REVOKE ALL ON FUNCTION mcp_privado.aplicar_anticipo(uuid,uuid,numeric,date,uuid,
 -- vigente e íntegra en ambos sentidos y constar en la lectura verificada.
 CREATE FUNCTION mcp_privado.origen_remanente(ant public.anticipos_proveedor) RETURNS jsonb
 LANGUAGE plpgsql STABLE SET search_path='' AS $$
-DECLARE origen jsonb;
+DECLARE origen_validado jsonb;
 BEGIN
  SELECT jsonb_build_object('movimiento',m.id,'vinculo',b.id,'linea',e.id,
    'statementId',d.id,'versionDocumento',d.version,'conciliado',true,
    'selloBanco',encode(sha256(convert_to(jsonb_build_array(
        m,b,e.id,e.origen,c.fecha_saldo_inicial,public.banco_version_linea(e),d.id,d.version)::text,'UTF8')),'hex'))
- INTO STRICT origen FROM public.bbva_movimientos m
+ INTO STRICT origen_validado FROM public.bbva_movimientos m
  JOIN public.cuentas_bancarias c ON c.organization_id=ant.organization_id AND c.id=ant.cuenta_bancaria_id
    AND c.activa AND c.deleted_at IS NULL AND c.moneda=ant.moneda AND m.cuenta_bancaria_id=c.id
  JOIN public.banco_aplicaciones b ON b.movimiento_id=m.id AND b.reverso IS NULL AND b.importe=m.cargo
@@ -229,7 +230,22 @@ BEGIN
      AND t.id<>b.id AND t.reverso IS NULL AND NOT EXISTS(SELECT FROM public.banco_aplicaciones z WHERE z.reverso=t.id))
    AND NOT EXISTS(SELECT FROM public.bbva_movimientos t WHERE t.organization_id=ant.organization_id
      AND t.anticipo_proveedor_id=ant.id AND t.id<>m.id AND t.deleted_at IS NULL);
- RETURN origen;
+ -- El vínculo por ID no distingue una segunda carga del mismo cargo. El
+ -- origen validado ya comparte cuenta, fecha, monto y referencia con ant.
+ IF EXISTS(SELECT FROM public.banco_evidencias x
+    WHERE x.organization_id=ant.organization_id AND x.cuenta_id=ant.cuenta_bancaria_id
+      AND x.id<>(origen_validado->>'linea')::uuid AND x.fecha=ant.fecha_anticipo AND x.importe=-ant.monto
+      AND lower(btrim(x.referencia))=lower(btrim(ant.referencia)))
+ OR EXISTS(SELECT FROM public.anticipos_proveedor x
+    WHERE x.organization_id=ant.organization_id AND x.cuenta_bancaria_id=ant.cuenta_bancaria_id
+      AND x.id<>ant.id AND x.deleted_at IS NULL AND x.fecha_anticipo=ant.fecha_anticipo AND x.monto=ant.monto
+      AND lower(btrim(x.referencia))=lower(btrim(ant.referencia)))
+ OR EXISTS(SELECT FROM public.bbva_movimientos x
+    WHERE x.organization_id=ant.organization_id AND x.cuenta_bancaria_id=ant.cuenta_bancaria_id
+      AND x.id<>(origen_validado->>'movimiento')::uuid AND x.deleted_at IS NULL AND x.fecha=ant.fecha_anticipo AND x.cargo=ant.monto
+      AND lower(btrim(x.referencia))=lower(btrim(ant.referencia)))
+ THEN RETURN '{"conciliado":false,"posibleDuplicado":true}'; END IF;
+ RETURN origen_validado;
 EXCEPTION WHEN no_data_found OR too_many_rows THEN RETURN '{"conciliado":false}';
 END $$;
 REVOKE ALL ON FUNCTION mcp_privado.origen_remanente(public.anticipos_proveedor) FROM PUBLIC,anon,authenticated,service_role;
@@ -318,7 +334,9 @@ BEGIN
    JOIN public.banco_versiones v ON v.estado_id=d.id AND v.version=d.version AND v.estado='verified'
    WHERE d.id=(detalle->>'statementId')::uuid AND d.organization_id=empresa
    AND d.cuenta_id=c.id AND d.version=(detalle->>'versionDocumento')::int AND d.motivo_retiro IS NULL FOR SHARE;
- IF NOT FOUND OR detalle->'conciliado' IS DISTINCT FROM 'true' THEN
+ IF detalle->'posibleDuplicado'='true' THEN
+   impedimentos:=array_append(impedimentos,'posible_duplicado');
+ ELSIF NOT FOUND OR detalle->'conciliado' IS DISTINCT FROM 'true' THEN
    impedimentos:=array_append(impedimentos,'conciliacion_incompleta');
  END IF;
  IF ant.estado<>'aplicado_parcial' OR ant.saldo_disponible<=0 OR ant.saldo_disponible>=ant.monto
@@ -364,7 +382,7 @@ BEGIN
      (t.moneda=ant.moneda AND t.fecha_pago=fecha AND t.monto=importe_solicitado) OR
      (NOT t.es_anticipo_aplicado AND lower(btrim(t.referencia))=lower(btrim(ant.referencia)))))
  THEN impedimentos:=array_append(impedimentos,'posible_duplicado'); END IF;
- vista:=(detalle-ARRAY['estado','aplicaciones','selloBanco','integro','conciliado','aplicado','disponible'])||
+ vista:=(detalle-ARRAY['estado','aplicaciones','selloBanco','integro','conciliado','posibleDuplicado','aplicado','disponible'])||
    jsonb_build_object('factura',f.id,'proveedor',ant.proveedor_id,'importe',importe_solicitado::text,'fechaAplicacion',fecha,
     'bloqueos',impedimentos);
  -- Sólo mostrar saldos comparables y una proyección ejecutable.

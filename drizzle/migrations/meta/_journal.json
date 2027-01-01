@@ -2119,8 +2119,50 @@
     {
       "idx": 302,
       "version": "7",
-      "when": 1798762944173,
-      "tag": "0302_mcp_compras_nacionales",
+      "when": 1798762925531,
+      "tag": "0302_rep_agrupado",
+      "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1798827254599,
+      "tag": "0303_comprobacion_aplicacion_0302",
+      "breakpoints": true
+    },
+    {
+      "idx": 304,
+      "version": "7",
+      "when": 1798835011350,
+      "tag": "0304_cierre_rep_historico",
+      "breakpoints": true
+    },
+    {
+      "idx": 305,
+      "version": "7",
+      "when": 1798838704533,
+      "tag": "0305_comprobacion_aplicacion_0304",
+      "breakpoints": true
+    },
+    {
+      "idx": 306,
+      "version": "7",
+      "when": 1798840725000,
+      "tag": "0306_vinculos_nc_historicos",
+      "breakpoints": true
+    },
+    {
+      "idx": 307,
+      "version": "7",
+      "when": 1798845525972,
+      "tag": "0307_comprobacion_aplicacion_0306",
+      "breakpoints": true
+    },
+    {
+      "idx": 308,
+      "version": "7",
+      "when": 1798845702329,
+      "tag": "0308_mcp_compras_nacionales",
       "breakpoints": true
     }
   ]

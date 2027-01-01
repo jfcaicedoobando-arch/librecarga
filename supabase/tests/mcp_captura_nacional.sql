@@ -1,6 +1,42 @@
 -- Datos sintéticos. Una compra no fiscal y su aprobación son dos decisiones.
 BEGIN;
 SET LOCAL statement_timeout='45s';
+-- El PDF puede llegar después de una vista válida. Probar el mismo filtro
+-- durante el alta y la primera aprobación, sin compartir filas entre casos.
+CREATE FUNCTION pg_temp.buzon_351(llave text, datos jsonb, solicitud jsonb, decision jsonb)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE muestra record; vista jsonb; archivo uuid;
+BEGIN
+ FOR muestra IN SELECT * FROM (VALUES
+    (60, 'USD', NULL, NULL, true),
+    (NULL, NULL, 60, 'USD', true),
+    (60, 'USD', 59, 'MXN', true),
+    (59, 'MXN', 60, 'USD', true),
+    (60, 'MXN', 59, 'USD', false),
+    (59, 'USD', 60, 'MXN', false),
+    (NULL, NULL, NULL, NULL, false)
+ ) AS t(declarado,moneda,detectado,divisa,bloquear) LOOP
+  BEGIN
+   archivo:=gen_random_uuid();
+   INSERT INTO public.embarque_facturas_entrantes(organization_id,embarque_id,proveedor_id,archivo_path,
+     archivo_hash,nombre_archivo,estado,monto_declarado,moneda_declarada,total_detectado,moneda_detectada)
+   SELECT e.organization_id,e.id,(datos->>'proveedor')::uuid,'pruebas/'||archivo||'.pdf',
+     archivo::text,'soporte.pdf','por_capturar',muestra.declarado,muestra.moneda,muestra.detectado,muestra.divisa
+   FROM public.embarques e WHERE e.id=(datos->>'embarque')::uuid;
+   vista:=public.mcp_operacion_embarque(llave,NULL,'preparar',solicitud||jsonb_build_object('clave',gen_random_uuid()));
+   IF (vista->'bloqueos'?'revisar_buzon') IS DISTINCT FROM muestra.bloquear
+      OR (vista->>'elegible')::boolean IS DISTINCT FROM (NOT muestra.bloquear)
+   THEN RAISE EXCEPTION 'Buzón incorrecto en % para %: %',solicitud->>'accion',muestra,vista; END IF;
+   IF muestra.bloquear THEN
+     BEGIN
+       PERFORM public.mcp_operacion_embarque(llave,NULL,solicitud->>'accion',decision);
+       RAISE EXCEPTION 'La autorización anterior ignoró el PDF pendiente';
+     EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_VERSION' THEN RAISE; END IF; END;
+   END IF;
+   RAISE SQLSTATE 'ZX001';
+  EXCEPTION WHEN SQLSTATE 'ZX001' THEN NULL; END;
+ END LOOP;
+END $$;
 DO $probar$
 <<caso>>
 DECLARE
@@ -114,6 +150,7 @@ BEGIN
    OR EXISTS(SELECT FROM public.proveedor_facturas x WHERE x.organization_id=org)
  THEN RAISE EXCEPTION 'La propuesta creó deuda o perdió sus datos %',vista; END IF;
  decision:=jsonb_build_object('id',vista->'id','revision',vista->'revision','autorizacion','CAPTURAR COMPRA NO FISCAL');
+ PERFORM pg_temp.buzon_351(huella,datos,datos,decision);
  resultado:=public.mcp_operacion_embarque(huella,NULL,'capturar_nacional',decision);
  compra:=(resultado#>>'{acuse,factura}')::uuid;
  SELECT to_jsonb(f) INTO anterior FROM public.proveedor_facturas f WHERE id=compra;
@@ -139,6 +176,7 @@ BEGIN
  vista:=public.mcp_operacion_embarque(huella,NULL,'preparar',aprobacion);
  IF vista->>'elegible' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'No pudo revisar la captura %',vista; END IF;
  decision:=jsonb_build_object('id',vista->'id','revision',vista->'revision','autorizacion','APROBAR COMPRA INICIAL');
+ PERFORM pg_temp.buzon_351(huella,datos,aprobacion,decision);
  BEGIN
    UPDATE public.organization_members m SET role='tesorero' WHERE m.organization_id=caso.org AND m.user_id=usuario;
    PERFORM public.mcp_operacion_embarque(huella,NULL,'aprobar_inicial',decision);

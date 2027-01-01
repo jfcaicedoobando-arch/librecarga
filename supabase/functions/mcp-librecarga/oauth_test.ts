@@ -31,10 +31,14 @@ Deno.test("OAuth exige la concesión fiscal además de preparar y del permiso po
           canal: {
             contexto: () => Promise.resolve({ habilitado: true }),
             ejecutar: () => Promise.reject(new Error("Descubrir herramientas no ejecuta operaciones")),
+            agrupado: {
+              contexto: () => Promise.resolve({ org: profileId, actor: secondProfile, acceso: profileId }),
+              ejecutar: () => Promise.reject(new Error("El catálogo no timbra")),
+            },
           },
           operaciones: (_hash, paso) => {
             equal(paso, "contexto");
-            return Promise.resolve({ data: { permisos: ["cerrar"] } });
+            return Promise.resolve({ data: { permisos: ["cerrar", "atribuir_nc"] } });
           },
         }));
     const tools = (await response.json()).result.tools;
@@ -42,12 +46,20 @@ Deno.test("OAuth exige la concesión fiscal además de preparar y del permiso po
     const cierre = tools.find((t: { name: string }) => t.name === "lc_cerrar_embarque");
     if (scope === "lc.read lc.prepare lc.operaciones") {
       equal(cierre.securitySchemes[0].scopes.join(" "), scope);
-      equal(fiscal.length, 1);
+      equal(fiscal.length, 2);
     } else {
       equal(cierre, undefined);
-      equal(fiscal.length, scope === "lc.read lc.prepare lc.rep" ? 2 : 0);
+      equal(fiscal.length, scope === "lc.read lc.prepare lc.rep" ? 3 : 0);
     }
-    for (const name of ["lc_descargar_xml_rep", "lc_transferir_reps_librepaq"]) {
+    for (const name of ["lc_revisar_vinculos_nc", "lc_confirmar_vinculos_nc"]) {
+      const t = tools.find((x: { name: string }) => x.name === name);
+      if (scope === "lc.read lc.prepare lc.operaciones") {
+        equal(t.securitySchemes[0].scopes.join(" "), scope);
+        equal(t.annotations.readOnlyHint, name === "lc_revisar_vinculos_nc");
+      } else equal(t, undefined);
+    }
+    for (const name of ["lc_descargar_xml_rep", "lc_transferir_reps_librepaq",
+      "lc_previsualizar_rep_agrupado", "lc_timbrar_rep_agrupado", "lc_consultar_rep_agrupado"]) {
       const t = tools.find((x: { name: string }) => x.name === name);
       if (scope === "lc.read lc.prepare lc.rep") equal(t.securitySchemes[0].scopes.join(" "), scope);
       else equal(t, undefined);

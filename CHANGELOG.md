@@ -2,9 +2,21 @@
 
 ## Sin publicar
 
-## [13.824.180] - 2027-01-01
+## [13.824.183] - 2027-01-01
 
-- **Compras por MCP.** Permite registrar una compra nacional sin CFDI sobre un costo libre, aprobar la captura inicial y aplicar el remanente de un anticipo conciliado. Cada decisión requiere permiso propio, una vista previa y autorización individual. El acuse conserva los saldos y el resultado del cierre automático ordinario.
+- **Compras por MCP.** Permite registrar una compra nacional sin CFDI sobre un costo libre, aprobar la captura y aplicar el saldo disponible de un anticipo conciliado. Cada paso requiere permiso y confirmación propios. Se bloquean las coincidencias con el buzón y los cargos duplicados. El acuse incluye los saldos y el resultado del cierre ordinario.
+
+## [13.824.182] - 2027-01-01
+
+- **Facturación · Vínculos de notas de crédito.** Desde la factura o por MCP puedes revisar y confirmar a qué conceptos corresponde una nota timbrada. Cada descuento se atribuye al embarque que le corresponde. Se conservan los CFDI, los cobros y el saldo. Si existen varias coincidencias, el sistema indica por qué no puede confirmar la asignación.
+
+## [13.824.181] - 2027-01-01
+
+- **Tesorería · Hora de abono del REP agrupado.** Puedes indicar en la web y por MCP la hora de recepción que aparece en el comprobante bancario. Si se desconoce, se usa el mediodía. LibreCarga coteja la hora del XML timbrado antes de aplicar el depósito, incluso al recuperar un intento interrumpido.
+
+## [13.824.180] - 2026-12-31
+
+- **Tesorería · REP agrupado del ERP anterior.** Desde un abono existente por transferencia en MXN puedes revisar los XML de dos a diez facturas PPD sin serie con IVA del 16 %, descontar una nota de crédito por factura y autorizar un solo REP por el importe exacto. El expediente conserva los saldos por UUID y el timbre verificado. Si se interrumpe el proceso, consulta el mismo abono para recuperar el resultado. En MCP se habilita por conexión con un permiso independiente.
 
 ## [13.824.179] - 2026-12-31
 

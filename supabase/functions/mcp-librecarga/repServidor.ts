@@ -2,6 +2,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { authorizeOrgRole, ROLES_COBRANZA_FISCAL } from "../_shared/auth.ts";
 import { getFacturapiClient } from "../_shared/facturapiClient.ts";
 import { sustituirRep } from "../_shared/sustitucionRep/sustitucion.ts";
+import { ejecutarAgrupado } from "../_shared/repAgrupado/motor.ts";
 import { archivosRep } from "./repBoveda.ts";
 import type { CanalRep } from "./repAcciones.ts";
 
@@ -10,6 +11,13 @@ import type { CanalRep } from "./repAcciones.ts";
 export function canalFiscal(db: SupabaseClient, perfil?: string): CanalRep {
   return {
     archivos: archivosRep(db),
+    agrupado: {
+      async contexto(digest) {
+        const { data, error } = await db.rpc("rep_agrupado_mcp", { p_huella: digest || null, p_perfil: perfil ?? null });
+        return error ? null : data;
+      },
+      ejecutar: (actor, datos) => ejecutarAgrupado(db, actor, datos),
+    },
     async contexto(digest, solicitud, buscar) {
       const { data, error } = await db.rpc("mcp_rep_contexto", {
         p_huella: digest || null, p_perfil: perfil ?? null, p_solicitud: solicitud ?? null,

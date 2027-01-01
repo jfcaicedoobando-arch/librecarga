@@ -12,6 +12,7 @@ const etiquetas = {
   vincular: "Vincular costos del mismo embarque a compras pagadas",
   reaprobar: "Volver a aprobar compras pagadas con vínculo corregido",
   cerrar: "Cerrar embarques y dejar definitivas sus comisiones",
+  atribuir_nc: "Revisar y vincular conceptos de notas de crédito timbradas a sus facturas de venta",
 };
 type Props = { acceso: AccesoMcp; empresa: string; ocupado: boolean };
 

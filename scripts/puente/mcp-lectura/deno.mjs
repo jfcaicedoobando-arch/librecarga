@@ -40,11 +40,16 @@ globalThis.fetch = async (input, init) => {
   }
   // tools/list comprueba los permisos de la conexión. La preparación y las
   // decisiones nunca se habilitan en el laboratorio de lectura.
+  const agrupado = target.pathname === "/rest/v1/rpc/rep_agrupado_mcp";
   if (db === "http://127.0.0.1:58431" && target.origin === db && entry.endsWith("/mcp-librecarga.mjs") &&
-      request.method === "POST" && target.pathname === "/rest/v1/rpc/mcp_operacion_embarque" && !target.search) {
+      request.method === "POST" && !target.search && (agrupado || target.pathname === "/rest/v1/rpc/mcp_operacion_embarque")) {
     const args = await request.clone().json();
-    if (args.p_accion === "contexto" && JSON.stringify(args.p_datos) === "{}" &&
-        Object.keys(args).sort().join(",") === "p_accion,p_datos,p_huella,p_perfil") {
+    const campos = Object.keys(args).sort().join(",");
+    const contexto = agrupado
+      ? campos === "p_huella,p_perfil" && args.p_perfil === null &&
+        typeof args.p_huella === "string" && /^[a-f0-9]{64}$/.test(args.p_huella)
+      : campos === "p_accion,p_datos,p_huella,p_perfil" && args.p_accion === "contexto" && JSON.stringify(args.p_datos) === "{}";
+    if (contexto) {
       console.error("QA_RED rpc");
       return original(request, { redirect: "error" });
     }

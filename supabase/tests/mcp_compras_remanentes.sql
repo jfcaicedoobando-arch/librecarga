@@ -15,8 +15,16 @@ CREATE TRIGGER fallo_aplicacion_351 BEFORE INSERT ON public.anticipos_aplicacion
  FOR EACH ROW EXECUTE FUNCTION pg_temp.fallar_aplicacion_351();
 
 CREATE FUNCTION pg_temp.foto_351(empresa uuid) RETURNS jsonb LANGUAGE sql AS $$
+ WITH previa AS (
+   SELECT id FROM public.proveedor_facturas WHERE organization_id=empresa AND folio_proveedor='QA-ORIGINAL'
+ )
  SELECT jsonb_build_object('ventas',(SELECT jsonb_agg(f ORDER BY f.id) FROM public.facturas f WHERE f.organization_id=empresa),
    'rep',(SELECT jsonb_agg(p ORDER BY p.id) FROM public.pagos_factura p WHERE p.organization_id=empresa),
+   'renglones',(SELECT jsonb_agg(jsonb_build_array(pc,c) ORDER BY pc.id)
+     FROM public.proveedor_facturas_conceptos pc LEFT JOIN public.conceptos_costo c ON c.id=pc.concepto_costo_id
+     WHERE pc.proveedor_factura_id IN (SELECT id FROM previa)),
+   'aplicaciones',(SELECT jsonb_agg(a ORDER BY a.id) FROM public.anticipos_aplicaciones a
+     WHERE a.proveedor_factura_id IN (SELECT id FROM previa)),
    'movimientos',(SELECT jsonb_agg(m ORDER BY m.id) FROM public.bbva_movimientos m WHERE m.organization_id=empresa),
    'vinculos',(SELECT jsonb_agg(v ORDER BY v.id) FROM public.banco_aplicaciones v
      JOIN public.banco_evidencias b ON b.id=v.evidencia_id WHERE b.organization_id=empresa))
@@ -37,12 +45,13 @@ BEGIN
  RETURN recibo->'acuse';
 END $$;
 
-CREATE FUNCTION pg_temp.preparar_351() RETURNS jsonb LANGUAGE plpgsql AS $$
+CREATE FUNCTION pg_temp.preparar_351(sobreasignada boolean DEFAULT false) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE
  empresa uuid:=gen_random_uuid(); actor uuid:=gen_random_uuid(); cli uuid:=gen_random_uuid(); prov uuid:=gen_random_uuid();
  categoria uuid:=gen_random_uuid(); envio uuid:=gen_random_uuid(); cuenta uuid:=gen_random_uuid(); acceso uuid:=gen_random_uuid();
  doc uuid:=gen_random_uuid(); lineas uuid[]:=ARRAY[gen_random_uuid(),gen_random_uuid()]; importes numeric[]:=ARRAY[495,69.60];
  compra uuid:=gen_random_uuid(); original uuid:=gen_random_uuid(); libre uuid:=gen_random_uuid(); venta uuid:=gen_random_uuid();
+ ajuste uuid:=gen_random_uuid(); asignado numeric:=CASE WHEN sobreasignada THEN 550 ELSE 435 END;
  dia date:=date '2026-09-02'; fecha date:=date '2026-08-03'; i integer; ant public.anticipos_proveedor;
  mov public.bbva_movimientos; llave text:=encode(sha256(convert_to(acceso::text,'UTF8')),'hex');
  anticipos uuid[]:='{}'; comun jsonb; consulta jsonb; recibo jsonb; alta uuid; foto jsonb; pedido jsonb;
@@ -63,14 +72,24 @@ BEGIN
  VALUES(envio,empresa,cli,'ELIMP09351','Marítimo','Importación','LCL','EIR',18,'BL-QA-351');
  INSERT INTO public.cuentas_bancarias(id,organization_id,alias,banco,moneda,saldo_inicial,fecha_saldo_inicial)
  VALUES(cuenta,empresa,'Prueba','BBVA','USD',5000,fecha-1);
- INSERT INTO public.conceptos_costo(id,organization_id,embarque_id,proveedor_id,concepto,moneda,monto)
- VALUES(original,empresa,envio,prov,'Flete original','USD',435),(libre,empresa,envio,prov,'Cinco unidades','USD',60);
+ -- Presupuesto histórico ya ajustado. La operación MCP sólo puede tomar el costo libre.
+ INSERT INTO public.conceptos_costo(id,organization_id,embarque_id,proveedor_id,concepto,moneda,monto,origen)
+ VALUES(original,empresa,envio,prov,'Flete original','USD',550,'manual'),
+       (ajuste,empresa,envio,prov,'Ajuste histórico','USD',-115,'ajuste_factura_proveedor'),
+       (libre,empresa,envio,prov,'Cinco unidades','USD',60,'manual');
  INSERT INTO public.proveedor_facturas(id,organization_id,embarque_id,proveedor_id,proveedor_nombre,folio_proveedor,
    categoria_presupuesto_id,fecha_emision,moneda,tipo_cambio_usd,subtotal,iva,total,estado,archivo_pdf_url)
  VALUES(compra,empresa,envio,prov,'Proveedor nacional de prueba','QA-ORIGINAL',categoria,fecha,'USD',18,435,69.60,504.60,
    'Vigente','prueba.pdf');
+ -- Como en audit124_130, la base del documento y el reparto son distintos.
+ -- Sólo la asignación positiva entra al reparto. El ajuste conserva su vínculo.
+ IF NOT sobreasignada THEN
+   INSERT INTO public.proveedor_facturas_conceptos(organization_id,proveedor_factura_id,descripcion,cantidad,monto)
+   VALUES(empresa,compra,'Base del documento previo',1,435);
+ END IF;
  INSERT INTO public.proveedor_facturas_conceptos(organization_id,proveedor_factura_id,concepto_costo_id,descripcion,cantidad,monto)
- VALUES(empresa,compra,original,'Flete original',1,435);
+ VALUES(empresa,compra,original,'Flete original',1,asignado),
+       (empresa,compra,ajuste,'Ajuste histórico',1,-115);
  PERFORM public.aprobar_factura_proveedor(compra,true,NULL,(SELECT updated_at FROM public.proveedor_facturas WHERE id=compra));
  INSERT INTO public.tipos_cambio_dof(fecha,usd_mxn,fecha_publicacion_usd) VALUES(dia,18,dia-1) ON CONFLICT DO NOTHING;
  INSERT INTO public.facturas(id,organization_id,cliente_id,cliente_nombre,numero,embarque_id,fecha_emision,
@@ -110,6 +129,12 @@ BEGIN
    PERFORM public.aplicar_anticipo_a_factura(ant.id,compra,CASE WHEN i=1 THEN 435 ELSE 69.60 END,dia,gen_random_uuid());
  END LOOP;
  foto:=pg_temp.foto_351(empresa);
+ IF jsonb_array_length(foto->'aplicaciones') IS DISTINCT FROM 2
+   OR NOT EXISTS(SELECT FROM public.anticipos_aplicaciones a WHERE a.proveedor_factura_id=compra
+     AND a.anticipo_id=anticipos[1] AND a.monto_aplicado=435 AND a.deleted_at IS NULL)
+   OR NOT EXISTS(SELECT FROM public.anticipos_aplicaciones a WHERE a.proveedor_factura_id=compra
+     AND a.anticipo_id=anticipos[2] AND a.monto_aplicado=69.60 AND a.deleted_at IS NULL)
+ THEN RAISE EXCEPTION 'Aplicaciones previas incorrectas'; END IF;
  IF jsonb_array_length(foto->'movimientos')<>2 OR jsonb_array_length(foto->'vinculos')<>2
    OR public.saldo_cuenta_bancaria(cuenta) IS DISTINCT FROM 4435.40
  THEN RAISE EXCEPTION 'Auxiliar inicial incorrecto'; END IF;
@@ -142,11 +167,66 @@ BEGIN
      WHERE f.id=alta AND f.total=60 AND f.iva=0 AND f.uuid_fiscal IS NULL AND f.fecha_emision=fecha
        AND pc.concepto_costo_id=libre AND pc.cantidad=5 AND pc.monto=12 AND f.estado_aprobacion='aprobada')
    OR NOT EXISTS(SELECT FROM public.proveedor_facturas_conceptos pc WHERE pc.proveedor_factura_id=compra
-       AND pc.concepto_costo_id=original AND pc.monto=435)
+       AND pc.concepto_costo_id=original AND pc.cantidad=1 AND pc.monto=asignado)
+   OR NOT EXISTS(SELECT FROM public.proveedor_facturas_conceptos pc WHERE pc.proveedor_factura_id=compra
+       AND pc.concepto_costo_id=ajuste AND pc.cantidad=1 AND pc.monto=-115)
+   OR (SELECT count(*) FROM public.conceptos_costo c WHERE c.embarque_id=envio)<>3
    OR foto IS DISTINCT FROM pg_temp.foto_351(empresa)
  THEN RAISE EXCEPTION 'Compra incorrecta o movimiento previo alterado'; END IF;
  RETURN jsonb_build_object('llave',llave,'datos',pedido,'empresa',empresa,'foto',foto,'cuenta',cuenta,
     'compra',compra,'otroAnticipo',anticipos[2]);
+END $$;
+-- Otro identificador no distingue dos copias de la misma salida. Las
+-- variantes se revierten antes de seguir con las aplicaciones válidas.
+CREATE FUNCTION pg_temp.origen_351(llave text,datos jsonb,propuesta jsonb,firma jsonb,actor uuid)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+ tipo text; prov uuid; consulta jsonb; vista jsonb; ref text; e public.banco_evidencias;
+BEGIN
+ FOREACH tipo IN ARRAY ARRAY['referencia_distinta','evidencia','movimiento','anticipo','ambos'] LOOP
+  BEGIN
+   SET LOCAL ROLE postgres;
+   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
+   SELECT * INTO STRICT e FROM public.banco_evidencias WHERE id=(propuesta->>'linea')::uuid;
+   SELECT proveedor_id INTO STRICT prov FROM public.anticipos_proveedor WHERE id=(datos->>'anticipo')::uuid;
+   ref:='  '||lower(e.referencia)||'  ';
+   IF tipo IN ('referencia_distinta','evidencia') THEN
+     INSERT INTO public.banco_evidencias(organization_id,cuenta_id,moneda,fecha,referencia,concepto,importe,saldo,
+       archivo,huella,ocurrencia,autor,origen)
+     VALUES(e.organization_id,e.cuenta_id,e.moneda,e.fecha,CASE WHEN tipo='evidencia' THEN ref ELSE 'OTRA' END,
+       e.concepto,e.importe,e.saldo,e.archivo,gen_random_uuid()::text,2,actor,e.origen);
+   ELSIF tipo='movimiento' THEN
+     INSERT INTO public.bbva_movimientos(organization_id,cuenta_bancaria_id,fecha,concepto,referencia,cargo,hash_dedupe)
+     VALUES(e.organization_id,e.cuenta_id,e.fecha,e.concepto,ref,-e.importe,gen_random_uuid()::text);
+   ELSIF tipo='anticipo' THEN
+     INSERT INTO public.anticipos_proveedor(organization_id,cuenta_bancaria_id,fecha_anticipo,referencia,monto,
+       moneda,tipo_cambio_usd,saldo_disponible,proveedor_id,embarque_id,created_by)
+     VALUES(e.organization_id,e.cuenta_id,e.fecha,ref,-e.importe,'USD',17.78,-e.importe,prov,(datos->>'embarque')::uuid,actor);
+   ELSE
+     PERFORM public.registrar_anticipo_proveedor(prov,-e.importe,'USD',e.fecha,17.78,'Transferencia',ref,
+       e.cuenta_id,'Segundo anticipo sintético',(datos->>'embarque')::uuid,gen_random_uuid());
+   END IF;
+   PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+   SET LOCAL ROLE service_role;
+   consulta:=public.mcp_operacion_embarque(llave,NULL,'remanentes',jsonb_build_object('embarque',datos->'embarque','proveedor',prov));
+   vista:=public.mcp_operacion_embarque(llave,NULL,'preparar',datos||jsonb_build_object('clave',gen_random_uuid()));
+   IF NOT EXISTS(SELECT FROM jsonb_array_elements(consulta->'anticipos') a WHERE a->'anticipo'=datos->'anticipo'
+      AND (a->>'conciliado')::boolean=(tipo='referencia_distinta')
+      AND coalesce((a->>'posibleDuplicado')::boolean,false)=(tipo<>'referencia_distinta'))
+   THEN RAISE EXCEPTION 'Identificación incorrecta del origen por %',tipo; END IF;
+   IF tipo='referencia_distinta' THEN
+     IF vista->>'estado' IS DISTINCT FROM 'pendiente' THEN RAISE EXCEPTION 'Confundió cargas con distinta referencia'; END IF;
+   ELSE
+     IF vista->>'estado' IS DISTINCT FROM 'devuelta' OR NOT (vista->'bloqueos' ? 'posible_duplicado')
+        OR vista?'despues' THEN RAISE EXCEPTION 'Proyectó un origen duplicado por %',tipo; END IF;
+     BEGIN
+       PERFORM public.mcp_operacion_embarque(llave,NULL,'aplicar_remanente',firma);
+       RAISE EXCEPTION 'Aceptó una propuesta anterior al duplicado por %',tipo;
+     EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_VERSION' THEN RAISE; END IF; END;
+   END IF;
+   RAISE SQLSTATE 'ZX001';
+  EXCEPTION WHEN SQLSTATE 'ZX001' THEN NULL; END;
+ END LOOP;
 END $$;
 DO $prueba$
 DECLARE
@@ -190,6 +270,7 @@ BEGIN
    OR propuesta IS DISTINCT FROM public.mcp_operacion_embarque(llave,NULL,'preparar',datos)
  THEN RAISE EXCEPTION 'Propuesta incorrecta %',propuesta; END IF;
  firma:=jsonb_build_object('id',propuesta->'id','revision',propuesta->'revision','autorizacion',frase);
+ PERFORM pg_temp.origen_351(llave,datos,propuesta,firma,actor);
  BEGIN
    PERFORM public.mcp_operacion_embarque(llave,NULL,'aplicar_remanente',firma||'{"revision":"otra"}');
    RAISE EXCEPTION 'Aceptó otra versión';
@@ -282,4 +363,23 @@ BEGIN
    OR caso->'foto' IS DISTINCT FROM pg_temp.foto_351(empresa)
  THEN RAISE EXCEPTION 'Cierre incorrecto o alteración del REP'; END IF;
 END $prueba$;
+
+-- Con ambos vínculos por sus importes brutos, el reparto positivo de 550
+-- supera la base de 435. Una aplicación parcial debe preservar el diagnóstico
+-- de P&L, los vínculos originales y el bloqueo ordinario por saldo pendiente.
+DO $historico$
+DECLARE
+ caso jsonb:=pg_temp.preparar_351(true); datos jsonb:=caso->'datos'; recibo jsonb; margen jsonb;
+BEGIN
+ SET LOCAL ROLE service_role;
+ recibo:=pg_temp.autorizar_351(caso->>'llave',datos||'{"importe":"20.00"}','APLICAR REMANENTE');
+ SET LOCAL ROLE postgres;
+ SELECT mcp_privado.rentabilidad(e,0) INTO STRICT margen FROM public.embarques e WHERE e.id=(datos->>'embarque')::uuid;
+ IF margen->'completa' IS DISTINCT FROM 'false' OR margen->'margenPct' IS DISTINCT FROM 'null'
+   OR NOT (margen->'motivos' ? 'sobreasignacion')
+   OR (recibo#>>'{despues,saldoFactura}')::numeric IS DISTINCT FROM 40
+   OR recibo#>'{cierre,automatico}' IS DISTINCT FROM 'false' OR NOT (recibo#>'{cierre,bloqueos}' ? 'cxp_pagada')
+   OR caso->'foto' IS DISTINCT FROM pg_temp.foto_351((caso->>'empresa')::uuid)
+ THEN RAISE EXCEPTION 'El reparto histórico se alteró o se dio por completo %, %',margen,recibo; END IF;
+END $historico$;
 ROLLBACK;

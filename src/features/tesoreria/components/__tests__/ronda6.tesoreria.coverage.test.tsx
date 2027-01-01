@@ -60,9 +60,18 @@ const pagoBase: PagoLibro = {
 };
 
 describe("Ronda 6 · cobertura complementaria tesorería", () => {
-  it("BandejaEvidencia usa el mes actual cuando no recibe periodo", () => {
-    render(<QueryClientProvider client={qc()}><BandejaEvidencia cuenta="c1" /></QueryClientProvider>);
-    expect(screen.getByLabelText("Periodo")).toHaveValue("12/2026");
+  it.each([
+    ["2027-01-01T05:59:59Z", "12/2026"],
+    ["2027-01-01T06:00:00Z", "01/2027"],
+  ])("BandejaEvidencia sin periodo usa el mes de Ciudad de México en %s", (instante, esperado) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(instante));
+      render(<QueryClientProvider client={qc()}><BandejaEvidencia cuenta="c1" /></QueryClientProvider>);
+      expect(screen.getByLabelText("Periodo")).toHaveValue(esperado);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("TraspasoBanco maneja contraparte sin fecha ni tipo de cambio", () => {
