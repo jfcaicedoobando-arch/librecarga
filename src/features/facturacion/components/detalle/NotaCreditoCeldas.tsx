@@ -1,10 +1,11 @@
-import { Mail, XCircle, Stamp, Eye } from "lucide-react";
+import { Mail, XCircle, Stamp, Eye, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
 import { FacturaDownloadButton } from "@/features/facturacion/components/FacturaDownloadButton";
 import { AmbienteBadge } from "@/features/facturacion/components/AmbienteBadge";
 import { CfdiEstadoBadge, type CfdiEstadoTono } from "@/features/facturacion/components/CfdiEstadoBadge";
 import type { EstadoNotaCredito } from "@/features/facturacion/services/notasCredito";
+import { admiteVinculos, cancelacionEnCurso } from "./facturaNotasCreditoConceptos";
 
 const ESTADO_TONO: Record<EstadoNotaCredito, CfdiEstadoTono> = {
   Borrador: "borrador",
@@ -41,6 +42,7 @@ export interface OpcionesNotaCredito {
   onTimbrar: (id: string) => void;
   onEmail: (id: string) => void;
   onCancelar: (id: string) => void;
+  onVinculos?: (id: string) => void;
 }
 
 export interface PropsNotaCredito extends OpcionesNotaCredito {
@@ -64,11 +66,18 @@ export function EstadoNota({ estado }: { estado: EstadoNotaCredito }) {
   return <CfdiEstadoBadge tono={ESTADO_TONO[estado]}>{estado}</CfdiEstadoBadge>;
 }
 
-export function AccionesNotaCredito({
-  row: n, canEdit, soloLectura, uuidFacturaOriginal, timbrando, onTimbrar, onEmail, onCancelar, onPreview, movil,
-}: PropsNotaCredito & { movil?: boolean }) {
+function RevisarVinculos({ row, movil, onVinculos, canEdit, soloLectura }: PropsNotaCredito & { movil?: boolean }) {
+  if (!onVinculos || !canEdit || soloLectura || !admiteVinculos(row)) return null;
+  return <Button type="button" variant="outline" size="sm" className={movil ? "min-h-11" : "h-7"}
+    aria-label="Revisar vínculos de conceptos" onClick={() => onVinculos(row.id)}>
+    <Link2 aria-hidden className="size-3.5" /> Vínculos
+  </Button>;
+}
+
+export function AccionesNotaCredito(props: PropsNotaCredito & { movil?: boolean }) {
+  const { row: n, canEdit, soloLectura, uuidFacturaOriginal, timbrando, onTimbrar, onEmail, onCancelar, onPreview, movil } = props;
   const timbrada = n.estado === "Timbrada" || n.estado === "Aplicada";
-  const enVerificacion = ["pending", "verifying"].includes((n.cancellation_status ?? "").toLowerCase());
+  const enVerificacion = cancelacionEnCurso(n.cancellation_status);
   const puedeTimbrar = n.estado === "Borrador" && !!uuidFacturaOriginal;
   const iconSize = movil ? "min-h-11 min-w-11" : "min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0";
 
@@ -76,6 +85,7 @@ export function AccionesNotaCredito({
     <div className={movil ? "flex flex-wrap items-center justify-end gap-1" : "flex justify-end items-center gap-1"}>
       {timbrada && (
         <>
+          <RevisarVinculos {...props} />
           <Hint label="Previsualizar PDF">
             <Button
               variant="outline" size="icon" className={iconSize}

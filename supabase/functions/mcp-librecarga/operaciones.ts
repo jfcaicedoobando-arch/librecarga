@@ -2,13 +2,15 @@ import { z } from "npm:zod@4.6.7";
 import type { Invoke } from "./handler.ts";
 import { codigo, cursor, fecha, folio, paginacion } from "./paginas.ts";
 import { escalares } from "./campos.ts";
+import { ejecutarNc, esPasoNc, opcionesNc } from "./vinculosNc.ts";
 
 type Data = Record<string, unknown>;
 const id = z.uuid().toLowerCase();
 const temporal = z.iso.datetime({ offset: true });
 const accion = z.enum(["reaprobar", "cerrar", "vincular"]);
-type Accion = z.infer<typeof accion>;
-const permisos = z.object({ permisos: z.array(accion) });
+const permiso = accion.or(z.literal("atribuir_nc"));
+type Permiso = z.infer<typeof permiso>;
+const permisos = z.object({ permisos: z.array(permiso) });
 const revision = z.string().regex(/^[a-f0-9]{64}$/);
 const familia = z.literal("operativa");
 const preparacion = z.strictObject({
@@ -41,25 +43,33 @@ const opciones = [
     schema: z.strictObject({ ...entrada, autorizacion: z.literal("VINCULAR COSTO") }),
     description: "Vincula un costo libre a la compra pagada del mismo embarque. Puede dejar pendiente una nueva aprobación. " + instrucciones,
   },
+  ...opcionesNc,
 ] as const;
 
 export function esOperacion(nombre: unknown) {
   return opciones.some(t => t.name === nombre);
 }
 
-async function comprobar(canal: Invoke, digest: string): Promise<Accion[]> {
+async function comprobar(canal: Invoke, digest: string): Promise<Permiso[]> {
   const r = await canal(digest, "contexto", {});
   const p = permisos.safeParse(r.data);
   return r.error || !p.success ? [] : p.data.permisos;
 }
 
+// La revisión de notas comparte el permiso de confirmación, nunca el de compras.
+function requerido(paso: Permiso | "revisar_nc"): Permiso {
+  return paso === "revisar_nc" ? "atribuir_nc" : paso;
+}
+
 export async function catalogoOperaciones(canal: Invoke | undefined, digest: string) {
   if (!canal) return [];
   const activas = await comprobar(canal, digest);
-  return opciones.filter(t => t.paso === "preparar" ? activas.length : activas.includes(t.paso)).map(t => ({
+  const preparar = activas.some(p => p !== "atribuir_nc");
+  return opciones.filter(t => t.paso === "preparar" ? preparar : activas.includes(requerido(t.paso))).map(t => ({
     name: t.name, description: t.description,
     inputSchema: z.toJSONSchema(t.schema, { target: "draft-7", io: "input" }),
-    annotations: { readOnlyHint: false, destructiveHint: t.paso !== "preparar", idempotentHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: t.paso === "revisar_nc", destructiveHint: t.paso !== "preparar" && t.paso !== "revisar_nc",
+      idempotentHint: true, openWorldHint: false },
   }));
 }
 
@@ -111,7 +121,7 @@ function solicitud(nombre: unknown, args: unknown) {
     const datos = herramienta.schema.safeParse(args);
     if (!datos.success) return null;
     const paso = herramienta.paso;
-    const requerida = paso === "preparar" ? accion.parse("accion" in datos.data && datos.data.accion) : paso;
+    const requerida = paso === "preparar" ? accion.parse("accion" in datos.data && datos.data.accion) : requerido(paso);
     return { paso, datos, requerida };
   }
   if (nombre !== "lc_estado" && nombre !== "lc_mis_solicitudes") return undefined;
@@ -130,6 +140,7 @@ export async function operar(nombre: unknown, args: unknown, acceso: Acceso) {
   const lista = paso === "listado";
   if (lista && !lecturas.nombres.includes("lc_mis_solicitudes")) return null;
   if (requerida && !(await comprobar(canal, digest)).includes(requerida)) return null;
+  if (esPasoNc(paso)) return ejecutarNc(canal, digest, paso, datos.data, base);
   const r = await canal(digest, paso, datos.data);
   if (r.error || !r.data || r.data.error) return { error: r.error ?? r.data?.error ?? "MCP_DATOS" };
   try {

@@ -4,6 +4,8 @@ import type { ComponentProps } from "react";
 
 const mocks = vi.hoisted(() => ({ notas: vi.fn(), timbrar: vi.fn(), cancelar: vi.fn(), tabla: {} as Record<string, (id: string) => void>, confirmar: null as null | ((motivo: string) => void) }));
 vi.mock("@/features/facturacion/hooks", () => ({ usePagosFactura: () => ({ data: [] }) }));
+const permisos = vi.hoisted(() => ({ role: "contador" }));
+vi.mock("@/hooks/shared", () => ({ usePermissions: () => permisos }));
 vi.mock("@/features/facturacion/hooks/useNotasCreditoDeFactura", () => ({ useNotasCreditoDeFactura: mocks.notas }));
 vi.mock("@/features/facturacion/hooks/useNotaCreditoFacturapi", () => ({ useTimbrarNotaCredito: () => ({ mutateAsync: mocks.timbrar, isPending: false }), useCancelarNotaCredito: () => ({ mutate: mocks.cancelar }) }));
 vi.mock("@/features/facturacion/hooks/useAmbienteEmision", () => ({ useAmbienteEmision: () => ({ data: "sandbox" }) }));
@@ -19,7 +21,20 @@ const props: ComponentProps<typeof FacturaNotasCreditoSeccion> = { facturaId: "f
 describe("NC: cambio de elegibilidad con modal abierto", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    permisos.role = "contador";
     mocks.notas.mockReturnValue({ data: [{ id: "nc1", facturapi_id: "PENDING:claim" }], isLoading: false });
+  });
+
+  it.each(["admin", "admin_org", "contador"])("sólo ofrece revisar con acceso vigente de %s", (role) => {
+    permisos.role = role;
+    const { rerender } = render(<FacturaNotasCreditoSeccion {...props} organizationId="org" />);
+    expect(mocks.tabla.onVinculos).toBeTypeOf("function");
+    permisos.role = "operador";
+    rerender(<FacturaNotasCreditoSeccion {...props} organizationId="org" />);
+    expect(mocks.tabla.onVinculos).toBeUndefined();
+    permisos.role = role;
+    rerender(<FacturaNotasCreditoSeccion {...props} organizationId="org" soloLectura />);
+    expect(mocks.tabla.onVinculos).toBeUndefined();
   });
 
   it("ofrece reintento ante error y conserva el vacío para una lectura exitosa", () => {
@@ -59,7 +74,7 @@ describe("NC: cambio de elegibilidad con modal abierto", () => {
     render(<FacturaNotasCreditoSeccion {...props} />);
     act(() => { mocks.tabla.onTimbrar("nc1"); });
     expect(mocks.timbrar).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Timbrar ahora" }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Timbrar ahora" })); });
     expect(mocks.timbrar).toHaveBeenCalledWith("nc1");
   });
 });

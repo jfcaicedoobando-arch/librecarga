@@ -9,10 +9,18 @@
  * ISR/IVA. Nada se infiere: un renglón sin tratamiento reconocido llega con
  * `tipo_iva: null` y el borrador bloquea la emisión con un aviso.
  */
-import type { ConceptoNotaCredito } from "@/features/facturacion/services/notasCredito";
+import type { ConceptoNotaCredito, EstadoNotaCredito } from "@/features/facturacion/services/notasCredito";
 import { esTratamientoNC } from "@/features/facturacion/utils/impuestosNotaCredito";
 
 import { conceptosDeSnapshot } from "@/lib/financial/conceptosSnapshot";
+
+export function cancelacionEnCurso(estado?: string | null) {
+  return ["pending", "verifying"].includes((estado ?? "").toLowerCase());
+}
+
+export function admiteVinculos(n: { estado: EstadoNotaCredito; cancellation_status?: string | null }) {
+  return (n.estado === "Timbrada" || n.estado === "Aplicada") && !cancelacionEnCurso(n.cancellation_status);
+}
 
 export function usaCuadreAgrupadoNC(snapshot: unknown): boolean {
   return snapshot != null && typeof snapshot === "object"

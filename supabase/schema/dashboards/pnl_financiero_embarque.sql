@@ -107,12 +107,12 @@ BEGIN
       _subtotal := NULL; _net_mxn := NULL; _overflows := _overflows + 1;
     END;
     _invoice_bad := _net_mxn IS NULL;
-    FOR _note IN SELECT n.* FROM public.factura_notas_credito n
+    FOR _note IN SELECT n.*,mcp_privado.conceptos_nc(n) AS imputacion FROM public.factura_notas_credito n
       WHERE n.factura_id = _invoice.id AND n.deleted_at IS NULL
         AND n.estado::text IN ('Timbrada','Aplicada') ORDER BY n.id
     LOOP
       _active_nc := _active_nc + 1; _nc_count := _nc_count + 1;
-      _nc_conceptos := _note.conceptos;
+      _nc_conceptos := _note.imputacion;
       _nc_moneda := _note.moneda::text; _nc_tc := _note.tipo_cambio;
 -- Local block for an EXISTING PL/pgSQL reader. This is not a new function/RPC.
 -- Input: _nc_conceptos jsonb. Output: _nc_base numeric (NULL = unknown).
@@ -355,7 +355,7 @@ END credit132_convert_base;
         END LOOP;
         -- Never distribute an undocumented tax/rounding residue across shipments.
         IF r_bases<>_invoice.subtotal OR r_gross_total<>_invoice.total THEN EXIT attribute_receivable; END IF;
-        FOR r_note IN SELECT n.* FROM public.factura_notas_credito n
+        FOR r_note IN SELECT n.*,mcp_privado.conceptos_nc(n) AS imputacion FROM public.factura_notas_credito n
           WHERE n.factura_id=_invoice.id AND n.deleted_at IS NULL
             AND n.estado::text IN ('Timbrada','Aplicada') ORDER BY n.id
         LOOP
@@ -369,7 +369,7 @@ END credit132_convert_base;
             OR (_factura_moneda<>'MXN' AND (_factura_tc IS NULL OR _factura_tc<=1
               OR _factura_tc::text IN ('NaN','Infinity','-Infinity')))) THEN EXIT attribute_receivable; END IF;
           r_note_lines := '[]'; r_note_total := 0;
-          FOR r_item IN SELECT value FROM jsonb_array_elements(r_note.conceptos)
+          FOR r_item IN SELECT value FROM jsonb_array_elements(r_note.imputacion)
           LOOP
             IF jsonb_typeof(r_item) IS DISTINCT FROM 'object' THEN EXIT attribute_receivable; END IF;
             FOREACH r_field IN ARRAY ARRAY['cantidad','precio_unitario'] LOOP

@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.182] - 2027-01-01
+
+- **Facturación · Vínculos de notas de crédito.** Desde la factura o por MCP puedes revisar y confirmar a qué conceptos corresponde una nota timbrada. Cada descuento se atribuye al embarque que le corresponde. Se conservan los CFDI, los cobros y el saldo. Si existen varias coincidencias, el sistema indica por qué no puede confirmar la asignación.
+
 ## [13.824.181] - 2027-01-01
 
 - **Tesorería · Hora de abono del REP agrupado.** Puedes indicar en la web y por MCP la hora de recepción que aparece en el comprobante bancario. Si se desconoce, se usa el mediodía. LibreCarga coteja la hora del XML timbrado antes de aplicar el depósito, incluso al recuperar un intento interrumpido.

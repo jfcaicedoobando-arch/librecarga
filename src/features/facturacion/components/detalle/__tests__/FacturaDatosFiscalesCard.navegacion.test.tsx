@@ -83,6 +83,13 @@ beforeEach(() => {
 });
 
 describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Query reales", () => {
+  it("el enlace de MCP abre directamente las notas de crédito sin editar la factura", () => {
+    setup("f1", "/facturacion/f1?tab=notas-credito");
+    expect(screen.getByRole("tab", { name: /Notas de crédito/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: /Notas de crédito/ })).toBeVisible();
+    expect(mocks.actualizar).not.toHaveBeenCalled();
+  });
+
   it("cambiar de pestaña antes de 500 ms conserva S01, lo guarda una vez y no cambia defaults del cliente", async () => {
     const { qc } = setup();
     await selectUso("S01"); tab("Cliente y datos fiscales");

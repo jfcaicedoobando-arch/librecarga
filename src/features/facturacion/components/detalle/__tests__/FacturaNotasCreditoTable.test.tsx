@@ -47,7 +47,7 @@ describe.each(["escritorio", "móvil"])("FacturaNotasCreditoTable en %s", (vista
     canEdit?: boolean; soloLectura?: boolean; uuidFacturaOriginal?: string | null; timbrando?: boolean;
   } = {}) {
     mobile.mockReturnValue(vista === "móvil");
-    const eventos = { onTimbrar: vi.fn(), onEmail: vi.fn(), onCancelar: vi.fn() };
+    const eventos = { onTimbrar: vi.fn(), onEmail: vi.fn(), onCancelar: vi.fn(), onVinculos: vi.fn() };
     render(
       <FacturaNotasCreditoTable
         notas={[baseNota(nota)]} canEdit uuidFacturaOriginal="uuid-orig" timbrando={false}
@@ -56,6 +56,12 @@ describe.each(["escritorio", "móvil"])("FacturaNotasCreditoTable en %s", (vista
     );
     return eventos;
   }
+
+  it.each(["Timbrada", "Aplicada"] as const)("permite revisar los vínculos de la nota %s", (estado) => {
+    const { onVinculos } = mostrar({ estado });
+    fireEvent.click(screen.getByRole("button", { name: "Revisar vínculos de conceptos" }));
+    expect(onVinculos).toHaveBeenCalledWith("nc-1");
+  });
 
   it("permite cancelar y reenviar la nota timbrada sin cancelación en curso", () => {
     const { onCancelar, onEmail } = mostrar({ folio: "previo", folio_fiscal: 0 });
@@ -70,6 +76,7 @@ describe.each(["escritorio", "móvil"])("FacturaNotasCreditoTable en %s", (vista
 
   it.each(["pending", "verifying", "VERIFYING"])("bloquea una segunda cancelación en %s", (status) => {
     const { onCancelar } = mostrar({ cancellation_status: status });
+    expect(screen.queryByRole("button", { name: "Revisar vínculos de conceptos" })).toBeNull();
     const cancelar = screen.getByRole("button", { name: "Cancelar NC" });
     expect(cancelar).toBeDisabled();
     expect(cancelar.parentElement).toHaveAttribute("tabindex", "0");
@@ -79,6 +86,7 @@ describe.each(["escritorio", "móvil"])("FacturaNotasCreditoTable en %s", (vista
 
   it.each(["Timbrada", "Aplicada"] as const)("mantiene vista previa y descargas de %s en solo lectura", (estado) => {
     mostrar({ estado, folio_fiscal: null, serie: null, folio: "NC-29" }, { canEdit: false, soloLectura: true });
+    expect(screen.queryByRole("button", { name: "Revisar vínculos de conceptos" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancelar NC" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reenviar por email" })).toBeNull();
     expect(screen.getByRole("button", { name: "Descargar PDF" })).toBeEnabled();
