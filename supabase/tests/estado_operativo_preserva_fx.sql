@@ -1,6 +1,8 @@
 -- Guard financiero de reconciliación: preservar TC USD documental live y
 -- fallback EUR/DOF ya existente en replay. Fixtures reales, sin mocks y rollback.
 BEGIN;
+-- El control compara la misma mensualidad de negocio para current_date y fecha_negocio_mx().
+SET LOCAL TIME ZONE 'America/Mexico_City';
 DO $$
 DECLARE
   org uuid; uid uuid := gen_random_uuid(); cli uuid; emb uuid; fallback_emb uuid; eur_emb uuid;

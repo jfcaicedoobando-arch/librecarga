@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.180] - 2027-01-01
+
+- **Compras por MCP.** Permite registrar una compra nacional sin CFDI sobre un costo libre, aprobar la captura inicial y aplicar el remanente de un anticipo conciliado. Cada decisión requiere permiso propio, una vista previa y autorización individual. El acuse conserva los saldos y el resultado del cierre automático ordinario.
+
 ## [13.824.179] - 2026-12-31
 
 - **Tesorería · conciliación con extracto y REP.** Una remesa puede incluir pagos de hasta dos días naturales antes o después del abono. Cada pago conserva su fecha y su REP original. El reparto exige cobros completos de un solo cliente en la misma cuenta y moneda, con una suma exacta al centavo.

@@ -45,12 +45,13 @@ BEGIN
   VALUES (v_emb, v_org, 'Costo 1', 10, 'USD'), (v_emb, v_org, 'Costo 2', 20, 'USD'),
          (v_emb, v_org, 'Costo 3', 30, 'USD');
 
-  -- N8: embarque del año actual con venta en USD y con tipo_cambio_usd = 1 (equivale a "sin TC").
+  -- N8: enero del ejercicio anterior evita sumar N7 cuando la prueba corre en enero.
+  -- Embarque con venta en USD y con tipo_cambio_usd = 1 (equivale a "sin TC").
   INSERT INTO public.embarques (id, organization_id, cliente_id, expediente, modo, tipo, eta, tipo_cambio_usd)
   VALUES ('c4444444-4444-4444-4444-444444444444', v_org,
           'c7777777-7777-7777-7777-777777777777', 'ELNSB001',
           'Marítimo'::public.modo_transporte, 'Importación'::public.tipo_operacion,
-          make_date(EXTRACT(year FROM CURRENT_DATE)::int, 1, 15), 1)
+          make_date(EXTRACT(year FROM CURRENT_DATE)::int - 1, 1, 15), 1)
   ON CONFLICT (id) DO NOTHING;
   INSERT INTO public.conceptos_venta (embarque_id, organization_id, descripcion, precio_unitario, total, moneda)
   VALUES ('c4444444-4444-4444-4444-444444444444', v_org, 'Venta sin TC', 500, 500, 'USD');
@@ -108,7 +109,7 @@ $n7$ LANGUAGE plpgsql;
 -- -------------------------------------------------------------
 DO $n8$
 DECLARE
-  v_year int := EXTRACT(year FROM CURRENT_DATE)::int;
+  v_year int := EXTRACT(year FROM CURRENT_DATE)::int - 1;
   v_ingresos numeric; v_excluidos int;
 BEGIN
   SELECT r.ingresos_mxn, r.excluidos_sin_tc INTO v_ingresos, v_excluidos

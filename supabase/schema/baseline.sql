@@ -317,6 +317,23 @@ CREATE TABLE public.banco_evidencias (
     CONSTRAINT banco_evidencias_importe_check CHECK ((importe <> (0)::numeric)),
     CONSTRAINT banco_evidencias_ocurrencia_check CHECK ((ocurrencia > 0))
 );
+CREATE TABLE public.anticipos_aplicaciones (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid NOT NULL,
+    anticipo_id uuid NOT NULL,
+    proveedor_factura_id uuid NOT NULL,
+    pago_proveedor_id uuid NOT NULL,
+    monto_aplicado numeric(18,4) NOT NULL,
+    moneda_aplicada public.moneda NOT NULL,
+    fecha_aplicacion date DEFAULT CURRENT_DATE NOT NULL,
+    created_by uuid,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT anticipos_aplicaciones_monto_aplicado_check CHECK ((monto_aplicado > (0)::numeric))
+);
+ALTER TABLE ONLY public.anticipos_aplicaciones FORCE ROW LEVEL SECURITY;
 CREATE FUNCTION public.current_user_org_id() RETURNS uuid
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
@@ -473,6 +490,40 @@ CREATE TABLE public.embarques (
     CONSTRAINT embarques_tc_usd_pos CHECK ((tipo_cambio_usd > (0)::numeric)),
     CONSTRAINT embarques_volumen_nonneg CHECK ((volumen_m3 >= (0)::numeric))
 );
+CREATE TABLE public.anticipos_proveedor (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid NOT NULL,
+    proveedor_id uuid NOT NULL,
+    fecha_anticipo date DEFAULT CURRENT_DATE NOT NULL,
+    monto numeric(18,4) NOT NULL,
+    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
+    tipo_cambio_usd numeric(18,6),
+    metodo_pago text,
+    referencia text,
+    cuenta_bancaria_id uuid,
+    notas text,
+    estado text DEFAULT 'disponible'::text NOT NULL,
+    saldo_disponible numeric(18,4) NOT NULL,
+    motivo_cancelacion text,
+    created_by uuid,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    embarque_id uuid,
+    devuelto_at timestamp with time zone,
+    devuelto_by uuid,
+    monto_devuelto numeric(18,4),
+    motivo_devolucion text,
+    fecha_devolucion date,
+    medio_devolucion text,
+    referencia_devolucion text,
+    CONSTRAINT anticipos_proveedor_estado_check CHECK ((estado = ANY (ARRAY['disponible'::text, 'aplicado_parcial'::text, 'aplicado_total'::text, 'cancelado'::text, 'devuelto'::text]))),
+    CONSTRAINT anticipos_proveedor_medio_devolucion_check CHECK ((medio_devolucion = ANY (ARRAY['Efectivo'::text, 'Bancario'::text]))),
+    CONSTRAINT anticipos_proveedor_monto_check CHECK ((monto > (0)::numeric)),
+    CONSTRAINT anticipos_proveedor_saldo_rango_check CHECK (((saldo_disponible IS NULL) OR ((saldo_disponible >= (0)::numeric) AND (saldo_disponible <= (monto + 0.01)))))
+);
+ALTER TABLE ONLY public.anticipos_proveedor FORCE ROW LEVEL SECURITY;
 CREATE FUNCTION public._ag06_captura(empresa uuid, datos jsonb) RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -17726,23 +17777,6 @@ BEGIN
   ) x;
   RETURN jsonb_build_object('id', v_id, 'estado', 'solicitada', 'replay', false);
 END $$;
-CREATE TABLE public.anticipos_aplicaciones (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    organization_id uuid NOT NULL,
-    anticipo_id uuid NOT NULL,
-    proveedor_factura_id uuid NOT NULL,
-    pago_proveedor_id uuid NOT NULL,
-    monto_aplicado numeric(18,4) NOT NULL,
-    moneda_aplicada public.moneda NOT NULL,
-    fecha_aplicacion date DEFAULT CURRENT_DATE NOT NULL,
-    created_by uuid,
-    deleted_at timestamp with time zone,
-    deleted_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT anticipos_aplicaciones_monto_aplicado_check CHECK ((monto_aplicado > (0)::numeric))
-);
-ALTER TABLE ONLY public.anticipos_aplicaciones FORCE ROW LEVEL SECURITY;
 CREATE FUNCTION public.aplicar_anticipo_a_factura(p_anticipo_id uuid, p_factura_id uuid, p_monto numeric, p_fecha_aplicacion date DEFAULT NULL::date, p_request_id uuid DEFAULT NULL::uuid) RETURNS public.anticipos_aplicaciones
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -23307,40 +23341,6 @@ CREATE FUNCTION public.can_view_financials(_user_id uuid) RETURNS boolean
       AND role IN ('super_admin','admin_org','admin','gerente_operaciones','contador','tesorero','ejecutivo_pricing')
   )
 $$;
-CREATE TABLE public.anticipos_proveedor (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    organization_id uuid NOT NULL,
-    proveedor_id uuid NOT NULL,
-    fecha_anticipo date DEFAULT CURRENT_DATE NOT NULL,
-    monto numeric(18,4) NOT NULL,
-    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
-    tipo_cambio_usd numeric(18,6),
-    metodo_pago text,
-    referencia text,
-    cuenta_bancaria_id uuid,
-    notas text,
-    estado text DEFAULT 'disponible'::text NOT NULL,
-    saldo_disponible numeric(18,4) NOT NULL,
-    motivo_cancelacion text,
-    created_by uuid,
-    deleted_at timestamp with time zone,
-    deleted_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    embarque_id uuid,
-    devuelto_at timestamp with time zone,
-    devuelto_by uuid,
-    monto_devuelto numeric(18,4),
-    motivo_devolucion text,
-    fecha_devolucion date,
-    medio_devolucion text,
-    referencia_devolucion text,
-    CONSTRAINT anticipos_proveedor_estado_check CHECK ((estado = ANY (ARRAY['disponible'::text, 'aplicado_parcial'::text, 'aplicado_total'::text, 'cancelado'::text, 'devuelto'::text]))),
-    CONSTRAINT anticipos_proveedor_medio_devolucion_check CHECK ((medio_devolucion = ANY (ARRAY['Efectivo'::text, 'Bancario'::text]))),
-    CONSTRAINT anticipos_proveedor_monto_check CHECK ((monto > (0)::numeric)),
-    CONSTRAINT anticipos_proveedor_saldo_rango_check CHECK (((saldo_disponible IS NULL) OR ((saldo_disponible >= (0)::numeric) AND (saldo_disponible <= (monto + 0.01)))))
-);
-ALTER TABLE ONLY public.anticipos_proveedor FORCE ROW LEVEL SECURITY;
 CREATE FUNCTION public.cancelar_anticipo_proveedor(p_id uuid, p_motivo text) RETURNS public.anticipos_proveedor
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -41844,6 +41844,12 @@ BEGIN
  THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
  SELECT public.check_ratelimit('mcp:'||a.org||':'||a.persona,60,60) INTO cuota;
  IF cuota->>'ok' IS DISTINCT FROM 'true' THEN RETURN '{"error":"MCP_LIMITE"}'; END IF;
+ IF p_accion='insumos_compra' AND 'capturar_nacional'=ANY(habilitadas) THEN
+   RETURN mcp_privado.insumos_compra(a,p_datos);
+ END IF;
+ IF p_accion='remanentes' AND 'aplicar_remanente'=ANY(habilitadas) THEN
+   RETURN mcp_privado.consultar_remanentes(a,p_datos);
+ END IF;
  IF p_accion='listado' THEN RETURN mcp_privado.listar_operaciones(a,p_datos,f.revision); END IF;
  IF p_accion='preparar' AND p_datos->>'accion'=ANY(habilitadas) THEN
    s:=mcp_privado.preparar_operacion(a,p_datos,f.revision);
@@ -61922,6 +61928,8 @@ CREATE POLICY vendedora_config_self_read ON public.vendedora_config FOR SELECT T
 GRANT USAGE ON SCHEMA public TO anon;
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT USAGE ON SCHEMA public TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.anticipos_aplicaciones TO authenticated;
+GRANT ALL ON TABLE public.anticipos_aplicaciones TO service_role;
 REVOKE ALL ON FUNCTION public.current_user_org_id() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.current_user_org_id() TO authenticated;
 GRANT ALL ON FUNCTION public.current_user_org_id() TO service_role;
@@ -62088,6 +62096,8 @@ GRANT SELECT(buque) ON TABLE public.embarques TO authenticated;
 GRANT SELECT(buque) ON TABLE public.embarques TO anon;
 GRANT SELECT(viaje) ON TABLE public.embarques TO authenticated;
 GRANT SELECT(viaje) ON TABLE public.embarques TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.anticipos_proveedor TO authenticated;
+GRANT ALL ON TABLE public.anticipos_proveedor TO service_role;
 REVOKE ALL ON FUNCTION public._ag06_captura(empresa uuid, datos jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._ag06_consulta(empresa uuid, args jsonb) FROM PUBLIC;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.bbva_movimientos TO authenticated;
@@ -62848,8 +62858,6 @@ GRANT ALL ON FUNCTION public.almacenaje_resolver_salida(p_salida_id uuid, p_deci
 GRANT ALL ON FUNCTION public.almacenaje_resolver_salida(p_salida_id uuid, p_decision text, p_fecha_real date, p_motivo text) TO service_role;
 REVOKE ALL ON FUNCTION public.almacenaje_solicitar_salida(p_servicio_id uuid, p_fecha date, p_comentario text, p_request_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.almacenaje_solicitar_salida(p_servicio_id uuid, p_fecha date, p_comentario text, p_request_id uuid) TO authenticated;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.anticipos_aplicaciones TO authenticated;
-GRANT ALL ON TABLE public.anticipos_aplicaciones TO service_role;
 REVOKE ALL ON FUNCTION public.aplicar_anticipo_a_factura(p_anticipo_id uuid, p_factura_id uuid, p_monto numeric, p_fecha_aplicacion date, p_request_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.aplicar_anticipo_a_factura(p_anticipo_id uuid, p_factura_id uuid, p_monto numeric, p_fecha_aplicacion date, p_request_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.aplicar_anticipo_a_factura(p_anticipo_id uuid, p_factura_id uuid, p_monto numeric, p_fecha_aplicacion date, p_request_id uuid) TO service_role;
@@ -63057,8 +63065,6 @@ GRANT ALL ON FUNCTION public.can_manage_document_object(_object_name text) TO su
 REVOKE ALL ON FUNCTION public.can_view_financials(_user_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.can_view_financials(_user_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.can_view_financials(_user_id uuid) TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.anticipos_proveedor TO authenticated;
-GRANT ALL ON TABLE public.anticipos_proveedor TO service_role;
 REVOKE ALL ON FUNCTION public.cancelar_anticipo_proveedor(p_id uuid, p_motivo text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.cancelar_anticipo_proveedor(p_id uuid, p_motivo text) TO authenticated;
 GRANT ALL ON FUNCTION public.cancelar_anticipo_proveedor(p_id uuid, p_motivo text) TO service_role;
