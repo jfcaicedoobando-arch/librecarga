@@ -48,5 +48,10 @@
     "lc_actualizar_sustitucion_rep",
     "lc_descargar_xml_rep",
     "lc_transferir_reps_librepaq"
+  ],
+  "agrupado": [
+    "lc_previsualizar_rep_agrupado",
+    "lc_timbrar_rep_agrupado",
+    "lc_consultar_rep_agrupado"
   ]
 }

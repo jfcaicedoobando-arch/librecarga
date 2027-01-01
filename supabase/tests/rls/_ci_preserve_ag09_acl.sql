@@ -48,3 +48,21 @@ REVOKE ALL ON FUNCTION public.ag19_erp(text,jsonb) FROM PUBLIC,anon,authenticate
 GRANT EXECUTE ON FUNCTION public.ag19_erp(text,jsonb) TO authenticated;
 REVOKE ALL ON FUNCTION public._ag19_mcp(public.mcp_accesos,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION public._ag19_proteger_apunte() FROM PUBLIC,anon,authenticated,service_role;
+-- REP agrupado de cartera externa.
+REVOKE ALL ON public.rep_agrupados FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON public.rep_agrupado_documentos FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public.mcp_permiso_rep_agrupado(uuid,uuid,boolean) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.mcp_permiso_rep_agrupado(uuid,uuid,boolean) TO authenticated;
+REVOKE ALL ON FUNCTION public._rep_agrupado_habilitado(public.mcp_accesos) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public.rep_agrupado_mcp(text,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.rep_agrupado_mcp(text,text) TO service_role;
+REVOKE ALL ON FUNCTION public._rep_agrupado_acceso(uuid,uuid,uuid) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public._rep_agrupado_abono(public.bbva_movimientos,public.cuentas_bancarias) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public._rep_agrupado_xml(text,text,text,date) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public._rep_agrupado_previo(uuid,uuid[],text) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public._rep_agrupado_originales(public.bbva_movimientos,text,jsonb,jsonb) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public._rep_agrupado_timbre(public.rep_agrupados,jsonb) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public.rep_agrupado(uuid,uuid,uuid,uuid,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.rep_agrupado(uuid,uuid,uuid,uuid,text,jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public._rep_agrupado_proteger_cfdi() FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public._rep_agrupado_proteger_banco() FROM PUBLIC,anon,authenticated,service_role;

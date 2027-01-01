@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.180] - 2026-12-31
+
+- **Tesorería · REP agrupado del ERP anterior.** Desde un abono existente por transferencia en MXN puedes revisar los XML de dos a diez facturas PPD sin serie con IVA del 16 %, descontar una nota de crédito por factura y autorizar un solo REP por el importe exacto. El expediente conserva los saldos por UUID y el timbre verificado. Si se interrumpe el proceso, consulta el mismo abono para recuperar el resultado. En MCP se habilita por conexión con un permiso independiente.
+
 ## [13.824.179] - 2026-12-31
 
 - **Tesorería · conciliación con extracto y REP.** Una remesa puede incluir pagos de hasta dos días naturales antes o después del abono. Cada pago conserva su fecha y su REP original. El reparto exige cobros completos de un solo cliente en la misma cuenta y moneda, con una suma exacta al centavo.

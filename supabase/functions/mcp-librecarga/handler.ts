@@ -5,6 +5,8 @@ import { listTools, toolCall, withLinks } from "./tools.ts";
 import { salidaHerramienta } from "./privacy.ts";
 import { ejecutarDocumento } from "./repDocumentos.ts";
 import { ejecutarRep, habilitadoRep, type CanalRep } from "./repAcciones.ts";
+import { agruparRep, habilitadoAgrupado } from "./repAgrupado.ts";
+import { excedeCabecera, leerCuerpo } from "./cuerpo.ts";
 import type { OAuthAccess } from "./oauth.ts";
 
 type Data = Record<string, unknown>;
@@ -15,28 +17,9 @@ const legacy = "2025-11-25";
 const versions = [modern, legacy, "2025-06-18", "2025-03-26"];
 const serverInfo = { name: "librecarga", version: "1.4.0" };
 const capabilities = { tools: {} };
-const MAX_BYTES = 16_384;
 
 function object(value: unknown): value is Data {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-async function body(req: Request) {
-  const reader = req.body?.getReader();
-  if (!reader) return null;
-  const buffer = new Uint8Array(MAX_BYTES);
-  let size = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (size + value.byteLength > MAX_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    buffer.set(value, size);
-    size += value.byteLength;
-  }
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, size)));
 }
 
 async function hash(token: string) {
@@ -67,7 +50,7 @@ function autorizacionOAuth(oauth: OAuthSession) {
   return { lecturas, write: oauth.write && !lecturas.modular };
 }
 
-async function authenticate(req: Request, invoke: Invoke, base: string, oauth?: OAuthSession) {
+async function authenticate(req: Request, invoke: Invoke, base: string, admiteXml: boolean, oauth?: OAuthSession) {
   const headers = transport(req, base);
   if (headers instanceof Response) return headers;
   const unauthorized = () =>
@@ -76,7 +59,7 @@ async function authenticate(req: Request, invoke: Invoke, base: string, oauth?: 
   if (!token && !oauth) return unauthorized();
   if (!/^application\/json(?:;|$)/i.test(req.headers.get("Content-Type") ?? ""))
     return new Response(null, { status: 415, headers });
-  if (Number(req.headers.get("Content-Length")) > MAX_BYTES) return new Response(null, { status: 413, headers });
+  if (excedeCabecera(req, admiteXml)) return new Response(null, { status: 413, headers });
   if (oauth) return { ...autorizacionOAuth(oauth), headers, digest: "", base, invoke, oauth };
   if (!token) return unauthorized();
   const digest = await hash(token);
@@ -121,10 +104,13 @@ function parseMessage(q: unknown, headers: HeadersInit) {
 
 /** HTTP sin sesiones ni SSE. El Bearer sólo sirve para este recurso. */
 export async function mcp(req: Request, invoke: Invoke, base = "https://librecarga.com", oauth?: OAuthSession, canales: Canales = {}) {
-  const access = await authenticate(req, invoke, base, oauth);
+  const access = await authenticate(req, invoke, base, !!canales.canal?.agrupado && (!oauth || !!oauth.rep), oauth);
   if (access instanceof Response) return access;
   const { headers } = access;
-  const q: unknown = await body(req).catch(() => null);
+  const permisos = autorizados(access.write, oauth, canales);
+  const q = await leerCuerpo(req, () => habilitadoAgrupado(permisos.canal, access.digest))
+    .catch(() => null);
+  if (q === undefined) return new Response(null, { status: 413, headers });
   const message = parseMessage(q, headers);
   if (message instanceof Response) return message;
   const { id, fail, params, method, notify } = message;
@@ -155,7 +141,7 @@ export async function mcp(req: Request, invoke: Invoke, base = "https://librecar
     );
   if (notify) return new Response(null, { status: 202, headers });
   if (id === null) return fail(-32600, "Se requiere id de solicitud");
-  return dispatch(method, params, { ...access, ...autorizados(access.write, oauth, canales) }, result, fail);
+  return dispatch(method, params, { ...access, ...permisos }, result, fail);
 }
 
 async function dispatch(method: string, params: Data, access: Access, result: Reply, fail: Fail) {
@@ -180,7 +166,8 @@ async function dispatch(method: string, params: Data, access: Access, result: Re
         });
       }
       const originales = access.lecturas.modular ? [] :
-        listTools(access.write, access.canal && await habilitadoRep(access.canal, access.digest));
+        listTools(access.write, access.canal && await habilitadoRep(access.canal, access.digest),
+          await habilitadoAgrupado(access.canal, access.digest));
       const tools = [...originales, ...descriptores(access.lecturas), ...await catalogoOperaciones(access.operaciones, access.digest)];
       return result({ tools: access.oauth?.tools(tools) ?? tools });
     }
@@ -244,27 +231,32 @@ async function dispatchLectura(params: Data, access: Access, result: Reply, fail
   return undefined;
 }
 
+function falloHerramienta(code: unknown, diagnostico: DiagnosticoFiscal | undefined, { base, oauth }: Access) {
+  return {
+    isError: true,
+    structuredContent: failure(code, base, diagnostico),
+    content: [{ type: "text", text: safeError(typeof code === "string" ? code : undefined) }],
+    ...(oauth && code === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } } : {}),
+  };
+}
+
 async function dispatchTool(params: Data, access: Access, result: Reply, fail: Fail) {
   const { write, digest, invoke, base, oauth, canal } = access;
   if (params.name === "lc_perfil" && oauth) return perfilMcp(params, oauth, result, fail);
   const lectura = await dispatchLectura(params, access, result, fail);
   if (lectura) return lectura;
-  const call = toolCall(params.name, params.arguments, write, !!canal);
+  const call = toolCall(params.name, params.arguments, write, !!canal, !!canal?.agrupado);
   if (!call) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
   if (call.action === "descargar_xml_rep" || call.action === "transferir_reps") {
     return documentoMcp(access, call.action, call.data, result, fail);
   }
-  const response: Result = call.action === "fiscal" && canal
+  const response: Result = call.action === "rep_agrupado"
+    ? await agruparRep(canal, invoke, digest, call.paso, call.data)
+    : call.action === "fiscal" && canal
     ? await ejecutarRep(canal, invoke, digest, call.paso, call.data)
     : await invoke(digest, call.action, call.data);
   const code = response.error ?? response.data?.error;
-  if (code || !response.data)
-    return result({
-      isError: true,
-      structuredContent: failure(code, base, response.diagnosticoFiscal),
-      content: [{ type: "text", text: safeError(typeof code === "string" ? code : undefined) }],
-      ...(oauth && code === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } } : {}),
-    });
+  if (code || !response.data) return result(falloHerramienta(code, response.diagnosticoFiscal, access));
   await invoke(digest, "conectado", {}).catch(() => undefined);
   const output = withLinks(salidaHerramienta(params.name, response.data, !!oauth), base);
   return result(contenido(output));

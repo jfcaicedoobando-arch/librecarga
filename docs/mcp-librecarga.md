@@ -81,7 +81,7 @@ El portapapeles permite copiar la clave durante un minuto sin mostrarla. Guarda 
 
 ## Renovar o revocar
 
-**Renovar acceso** emite una clave de siete días con los permisos de lectura y preparación de la anterior. La sustitución fiscal de REP requiere habilitación nueva. La clave anterior sigue activa durante la sustitución. El máximo de cinco accesos incluye ambas claves temporalmente.
+**Renovar acceso** emite una clave de siete días con los permisos de lectura y preparación de la anterior. La sustitución y la emisión de REP agrupado requieren habilitación nueva por separado. La clave anterior sigue activa durante la sustitución. El máximo de cinco accesos incluye ambas claves temporalmente.
 
 Actualiza el cliente, confirma que aparezca el último uso en la nueva conexión y selecciona **Completar renovación**. Al revocar una clave se bloquea el acceso y quedan sin efecto las propuestas pendientes asociadas. Los acuses y registros aprobados se conservan.
 
@@ -140,7 +140,19 @@ El permiso permite ejecutar operaciones fiscales reales. Usa únicamente cliente
 
 **Después del canje** abre Más acciones del pago → Historial del REP. Comprueba el original cancelado, el REP vigente y la valuación fiscal. Descarga el acuse verificado y coteja por UUID el expediente de LibrePaq con `lp_expediente_poliza`. El PDF y el XML vigentes corresponden al nuevo comprobante. La diferencia cambiaria y el tipo de cambio operativos conservan su valor anterior. La conciliación contable requiere una revisión independiente.
 
-Una sustitución conserva el cobro. No registres otro pago ni desvincules el banco. El permiso se limita al canje de REP de la propia conexión. No permite pagos, aprobaciones generales, exportación de XML ni reactivación de envíos. Consulta el [laboratorio con datos sintéticos](../scripts/puente/rep/README.md) para reproducir el flujo completo.
+Una sustitución conserva el cobro. No registres otro pago ni desvincules el banco. Habilitar la sustitución no autoriza emitir un REP agrupado, transferir dinero, aprobar propuestas generales ni reactivar envíos. Consulta el [laboratorio con datos sintéticos](../scripts/puente/rep/README.md) para reproducir el flujo completo.
+
+### Un REP para varias facturas históricas
+
+En **Configuración → Asistentes de IA y MCP → Conexiones activas**, el titular con rol de administración o contabilidad puede seleccionar **Habilitar REP agrupado** en una conexión de preparación. Este permiso empieza apagado y se concede por conexión. Si usas OAuth, autoriza también `lc.read`, `lc.prepare` y `lc.rep`. El alcance `lc.rep` cubre las herramientas fiscales que hayas habilitado en esa conexión. La sustitución y el REP agrupado se habilitan por separado. Actualiza el catálogo después de cambiar los permisos.
+
+1. En Tesorería, abre el abono existente en la conciliación bancaria y elige **REP de facturas externas**. Usa el **ID del abono para MCP** como `movimiento`. Verifica fecha, importe, ordenante y destinatario. Reúne de 2 a 10 facturas PPD sin serie, en MXN, del mismo cliente y con IVA del 16 %. Incluye las notas de crédito relacionadas por UUID, hasta una nota con relación 01 por factura.
+2. Llama a `lc_previsualizar_rep_agrupado` con `movimiento` y una sola fuente. Usa `documentos` para indicar los identificadores de los XML en el expediente del cliente o `xmls` para proporcionar los originales como cadenas UTF-8 desde un cliente de confianza. El límite es de 12 archivos, 256 KiB por XML y 1 MiB en conjunto. Las tres herramientas omiten los XML en la respuesta.
+3. Si el estado es `previsualizado`, presenta los RFC, la fecha y el importe del abono. Revisa por UUID cada factura, el crédito descontado, la base, el IVA, el importe aplicado y el saldo previsto. Pide autorización expresa para ese resumen. La persona debe confirmar que cotejó la transferencia con el banco y verificó al ordenante, revisó todos los REP en el SAT y el ERP anterior y descartó pagos previos, sustituciones y notas adicionales.
+4. Sólo con ambas confirmaciones, llama a `lc_timbrar_rep_agrupado` una vez con el mismo movimiento y los mismos archivos, la `revision` exacta de la vista previa, `sinPrevios` en `true` y `autorizacion` igual a `TIMBRAR REP AGRUPADO`. Si el expediente cambió, vuelve a revisar el resumen con la persona.
+5. Si falta la respuesta o el estado es `reservado` o `emitido`, usa `lc_consultar_rep_agrupado` con sólo `movimiento`. Recupera el intento y puede completar la aplicación sin emitir otro REP. En `aplicado`, coteja el UUID del REP, folio y fecha de verificación. Hasta entonces los saldos del resumen son una previsión. Si persiste la duda, entrega el caso a Contabilidad sin repetir el cobro ni el timbrado.
+
+También puedes terminar en la web. Selecciona los XML en el mismo diálogo, usa **Previsualizar REP** y coteja el desglose antes de autorizar **Timbrar un REP y aplicar**. Si el banco se capturó manualmente, confirma también el cotejo con el estado de cuenta. Tras una interrupción, usa **Consultar y recuperar**. Ambos canales comparten la reserva del abono y de los UUID. Si el proveedor rechaza el timbrado sin emitir, la reserva queda protegida para revisión por Contabilidad. La consulta sólo recupera un timbre existente.
 
 ### Privacidad y reintentos
 

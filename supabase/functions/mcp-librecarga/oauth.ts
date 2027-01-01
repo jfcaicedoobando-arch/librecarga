@@ -2,7 +2,10 @@ import { esOperacion } from "./operaciones.ts";
 import { permiso, type Permiso } from "./lecturas.ts";
 import { documentosRep } from "./repDocumentos.ts";
 import { accionesRep } from "./repAcciones.ts";
+import { herramientasAgrupado } from "./repAgrupado.ts";
 import { createRemoteJWKSet, customFetch, jwtVerify } from "npm:jose@6.2.18";
+
+const fiscales = new Set<string>([...accionesRep, ...documentosRep, ...herramientasAgrupado].map(t => t.name));
 
 type Data = Record<string, unknown>;
 type Reply = { data: Data | null; error?: string };
@@ -160,7 +163,7 @@ export function createOAuth(config: OAuthConfig, prefix: string, fetchKeys: type
       return [...tools, profile].map(tool => {
         const securitySchemes = [{
           type: "oauth2",
-          scopes: esOperacion(tool.name) ? [...scopes, operacionesScope] : [...accionesRep, ...documentosRep].some(a => a.name === tool.name)
+          scopes: esOperacion(tool.name) ? [...scopes, operacionesScope] : fiscales.has(tool.name)
             ? [...scopes, repScope] : tool.annotations.readOnlyHint ? [readScope] : scopes,
         }];
         return {

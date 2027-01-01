@@ -18,10 +18,16 @@ type Credencial = Awaited<ReturnType<typeof crearAcceso>>;
 const esActivo = (a: AccesoMcp) => a.estado !== "expirada" && a.estado !== "revocada";
 const conexionesActivas = (datos?: { accesos: AccesoMcp[] }) => datos?.accesos.filter(esActivo) ?? [];
 
+const avisosPermiso = {
+  sustitucion: ["Permiso de sustitución de REP retirado.", "Permiso concedido. Actualiza las herramientas en tu cliente MCP."],
+  agrupado: ["Permiso de REP agrupado retirado.", "REP agrupado autorizado. Actualiza las herramientas en tu cliente MCP."],
+};
+
 export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
   const q = useConexionesMcp(sesion);
   const activos = conexionesActivas(q.data);
-  const rep = usePermisosRepMcp(sesion, activos);
+  const rep = usePermisosRepMcp(sesion, activos, "sustitucion");
+  const agrupado = usePermisosRepMcp(sesion, activos, "agrupado");
   const [credencial, mostrar] = useState<Credencial>();
   const [confirmacion, confirmar] = useState<Confirmacion>();
   const [aviso, avisar] = useState("");
@@ -95,15 +101,15 @@ export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SectionHeading id="conexiones-activas-mcp" as="h2" variant="section">Conexiones activas ({activos.length} de 5)</SectionHeading>
           <Button variant="outline" disabled={q.isFetching || ocupado}
-            onClick={() => { void q.refetch(); rep.actualizar(); }}>Actualizar conexiones</Button>
+            onClick={() => { void q.refetch(); rep.actualizar(); agrupado.actualizar(); }}>Actualizar conexiones</Button>
         </div>
         {rep.error && <p role="status">No se pudieron verificar los permisos de sustitución de REP. Actualiza las conexiones.</p>}
+        {agrupado.error && <p role="status">No se pudo verificar el permiso de REP agrupado. Actualiza las conexiones.</p>}
         {!activos.length && <p>Aún no tienes conexiones activas.</p>}
         <ul className="divide-y">
           {activos.map(a => {
             const anterior = activos.find(c => c.id === a.renovacion_de);
             const reemplazo = activos.find(c => c.renovacion_de === a.id);
-            const habilitado = rep.accesos?.includes(a.id);
             return (
               <li key={a.id} className="space-y-2 py-3">
                 <ConexionDatos acceso={a} />
@@ -113,14 +119,16 @@ export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <PermisosOperacionesMcp key={[sesion.org, sesion.persona, a.id].join("-")} acceso={a}
                     empresa={empresa + " · " + rfc} ocupado={ocupado} />
-                  {a.preparar && habilitado !== undefined && (
-                    <PermisoRepMcp key={String(habilitado)} acceso={a} empresa={empresa + " · " + rfc}
-                      habilitado={habilitado} ocupado={ocupado} actualizando={rep.actualizando}
+                  {a.preparar && [rep, agrupado].map(permiso => {
+                    const habilitado = permiso.accesos?.includes(a.id);
+                    if (habilitado === undefined) return null;
+                    return <PermisoRepMcp tipo={permiso.tipo} key={[sesion.org, sesion.persona, permiso.tipo, habilitado].join("-")}
+                      acceso={a} empresa={empresa + " · " + rfc} habilitado={habilitado} ocupado={ocupado} actualizando={permiso.actualizando}
                       guardar={() => ejecutar(async () => {
-                        await rep.cambiar(a.id, !habilitado);
-                        avisar(habilitado ? "Permiso de sustitución de REP retirado." : "Permiso concedido. Actualiza las herramientas en tu cliente MCP.");
-                      })} />
-                  )}
+                        await permiso.cambiar(a.id, !habilitado);
+                        avisar(avisosPermiso[permiso.tipo][habilitado ? 0 : 1]);
+                      })} />;
+                  })}
                   {anterior ? (
                     <Button variant="outline" onClick={() => confirmar({ anterior, reemplazo: a })} disabled={ocupado || !a.ultimo_uso}>
                       Completar renovación
