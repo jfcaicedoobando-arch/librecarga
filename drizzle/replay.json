@@ -2440,5 +2440,13 @@
       "0306_vinculos_nc_historicos.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0307_comprobacion_aplicacion_0306.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0307_comprobacion_aplicacion_0306.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

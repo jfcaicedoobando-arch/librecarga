@@ -2150,6 +2150,13 @@
       "when": 1798840725000,
       "tag": "0306_vinculos_nc_historicos",
       "breakpoints": true
+    },
+    {
+      "idx": 307,
+      "version": "7",
+      "when": 1798845525972,
+      "tag": "0307_comprobacion_aplicacion_0306",
+      "breakpoints": true
     }
   ]
 }
