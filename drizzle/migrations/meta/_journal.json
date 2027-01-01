@@ -2122,6 +2122,13 @@
       "when": 1798762925531,
       "tag": "0302_rep_agrupado",
       "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1798827254599,
+      "tag": "0303_comprobacion_aplicacion_0302",
+      "breakpoints": true
     }
   ]
 }
