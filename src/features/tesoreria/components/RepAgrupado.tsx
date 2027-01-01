@@ -98,7 +98,7 @@ function AdjuntarXml({ editor }: { editor: Editor }) {
       <p>Incluye los XML de las notas de crédito anteriores al pago. Se acepta una por factura, con relación 01.</p>
       <div className="space-y-2">
         <Label htmlFor={id + "-hora"}>Hora del abono (opcional)</Label>
-        <Input id={id + "-hora"} type="text" className="max-w-40 tabular-nums" autoComplete="off"
+        <Input id={id + "-hora"} type="text" className="w-40 max-w-full tabular-nums" autoComplete="off"
           placeholder="HH:mm:ss" value={editor.horaPago} disabled={Boolean(editor.ocupado)}
           aria-describedby={id + "-formato"} aria-invalid={editor.horaInvalida}
           onChange={e => editor.setHoraPago(e.currentTarget.value)} />
