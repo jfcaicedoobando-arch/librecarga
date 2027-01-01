@@ -336,9 +336,15 @@ BEGIN
       ON pf.factura_id=f.id AND pf.organization_id=f.organization_id
     WHERE f.metodo_pago='PPD' AND pf.deleted_at IS NULL
       AND CASE
-        WHEN pf.rep_cancellation_status IN ('pending','verifying') THEN true
         WHEN public.pago_rep_anulado(pf.estado_rep) THEN (
           pf.rep_cancellation_status='accepted' AND pf.rep_cancelado_en IS NOT NULL
+          -- Un trámite abierto impide dispensar la baja, sin reclasificar el REP vigente.
+          AND NOT EXISTS (
+            SELECT 1 FROM pagos_factura tramite
+            WHERE tramite.factura_id=f.id AND tramite.organization_id=f.organization_id
+              AND tramite.deleted_at IS NULL
+              AND tramite.rep_cancellation_status IN ('pending','verifying')
+          )
           AND ROUND(f.saldo_exacto,2)<=0
           AND (f.abonos_cxc>0 OR f.notas_cxc>0)
           AND ROUND(f.total-f.abonos_cxc-f.notas_cxc,2)<=0

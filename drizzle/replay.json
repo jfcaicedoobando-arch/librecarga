@@ -2419,7 +2419,7 @@
   },
   {
     "file": "0304_cierre_rep_historico.sql",
-    "sha256": "ee1488bb25c24452d0847698984df7849087229a0d393d1f96aad7ff43a3a05d",
+    "sha256": "9457c6dd77dd62200900b150fd07baecd98c00f81446ab848502dca8655f878d",
     "replays": [
       "0304_cierre_rep_historico.sql"
     ],

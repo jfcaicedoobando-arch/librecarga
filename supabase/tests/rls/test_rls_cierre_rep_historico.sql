@@ -57,8 +57,9 @@ BEGIN
     ('NC otra factura',    5548.40,'Timbrado', 'none',     true, false),
     ('NC otra empresa',    5548.40,'Timbrado', 'none',     true, false),
     ('pago otra empresa',  5548.40,'Timbrado', 'none',     true, false),
-    ('cancelación abierta',5548.40,'Timbrado', 'pending',  false,true),
-    ('en verificación',    5548.40,'Timbrado', 'verifying',false,true),
+    ('cancelación abierta',5548.40,'Timbrado', 'pending',  true, false),
+    ('en verificación',    5548.40,'Timbrado', 'verifying',true, false),
+    ('sin histórico',      5548.40,'Timbrado', 'pending',  false,false),
     ('baja en trámite',    5548.40,'Timbrado', 'none',     true, false),
     ('baja sin aceptar',   5548.40,'Timbrado', 'none',     true, false),
     ('baja sin fecha',     5548.40,'Timbrado', 'none',     true, false),
@@ -73,6 +74,7 @@ BEGIN
       organization_id=CASE WHEN caso.nombre='pago otra empresa' THEN fx.org_b ELSE fx.org_a END
     WHERE id=cobro;
     UPDATE public.pagos_factura SET
+      deleted_at=CASE WHEN caso.nombre='sin histórico' THEN now() END,
       rep_cancellation_status=CASE caso.nombre
         WHEN 'baja en trámite' THEN 'pending' WHEN 'baja sin aceptar' THEN 'none' ELSE 'accepted' END,
       rep_cancelado_en=CASE WHEN caso.nombre<>'baja sin fecha' THEN now() END
@@ -114,7 +116,7 @@ BEGIN
     PERFORM pg_temp.assert(((alertas->'filas' @> jsonb_build_array(jsonb_build_object('id',emb)))
       = (bloqueos='[]'::jsonb)) IS TRUE,
       caso.nombre||' · el filtro de expedientes sin bloqueos difiere del detalle');
-    IF caso.nombre='cubierto' THEN
+    IF caso.nombre IN ('cubierto','sin histórico') THEN
       PERFORM pg_temp.assert((resultado->>'puede_cerrar'='true' AND bloqueos='[]'::jsonb
         AND vista#>'{saldos,cxc_cobrada}' @> '[{"moneda":"USD","saldo":0,"pagado":5548.40,"notas_credito":171.60}]') IS TRUE,
         'El pago vigente y la nota cubren la factura '||resultado::text);
