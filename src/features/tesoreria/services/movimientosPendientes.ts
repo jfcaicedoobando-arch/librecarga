@@ -3,15 +3,11 @@
  * organización; RLS acota por tenant). Alimenta el aviso del dashboard de
  * Tesorería sin traer los renglones.
  */
-import { supabase } from "@/integrations/supabase/client";
+import { z } from "zod";
+import { clienteConciliacion } from "@/services/conciliacion2027";
 
 export async function contarMovimientosPendientes(): Promise<number> {
-  const { count, error } = await supabase
-    .from("bbva_movimientos")
-    .select("id", { count: "exact", head: true })
-    .eq("estado_conciliacion", "Pendiente")
-    // Ola 5 · A6/B9: los movimientos manuales borrados (soft delete) no cuentan.
-    .is("deleted_at", null);
+  const { data, error } = await clienteConciliacion().rpc("banco_contar_pendientes_pago");
   if (error) throw error;
-  return count ?? 0;
+  return z.int().nonnegative().parse(data);
 }

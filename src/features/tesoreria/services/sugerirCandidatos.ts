@@ -62,7 +62,7 @@ export async function sugerirCandidatosDetalle(
 ): Promise<SugerenciasResultado> {
   const cargo = Number(mov.cargo);
   const monto = cargo > 0 ? cargo : Number(mov.abono);
-  if (!Number.isFinite(monto) || monto <= 0 || cargo < 0 || (cargo > 0 && Number(mov.abono))) {
+  if (mov.repAgrupado || !Number.isFinite(monto) || monto <= 0 || cargo < 0 || (cargo > 0 && Number(mov.abono))) {
     return { candidatos: [], truncado: false };
   }
   // FIN-NEW-03: sin moneda confirmada no hay sugerencias (fail-closed).

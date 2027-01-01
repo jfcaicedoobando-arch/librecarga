@@ -1,11 +1,40 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { mcp, type Invoke } from "./handler.ts";
-import { request, id, cuenta } from "./handler.fixture.ts";
+import { request, id, cuenta, base } from "./handler.fixture.ts";
 import { listTools } from "./tools.ts";
 import { permiso, habilitadas } from "./lecturas.ts";
 import original from "./catalogo.fixture.json" with { type: "json" };
+import { excepciones } from "./excepciones.ts";
+import { remesa } from "./remesa.ts";
+import { repAgrupado } from "./repEnBanco.ts";
 
 const perfil = { preparar: false, modular: true, revisionLecturas: id, lecturas: ["lc_cuentas"] };
+
+Deno.test("Las lecturas modulares muestran el REP sin exponer el archivo ni inventar documentos internos", () => {
+  const fecha = "2026-12-07", importe = 63220;
+  const aplicado = { estado: "aplicado", folio: "P241" };
+  const partida = { movimiento: cuenta, importe, repAgrupado: { ...aplicado, xml: "privado" }, documentos: [] };
+  const evento = { id, ...partida, estado: "vigente", siguienteDocumentos: null };
+  const detalle = { source_id: id, totalHistorial: 1, paginaHistorial: 0, siguienteHistorial: null, historial: [evento] };
+  const corte = { corte: fecha, zonaHoraria: "America/Mexico_City" };
+  const excepcion = excepciones.salida({
+    ...corte, total: 1, siguienteCursor: null, filas: [],
+    resumen: { completa: true, meses: [], conRemanente: 0, sinRemanente: 1, remanentes: { MXN: "0" }, detalle },
+  }, base);
+  const saldos = { disponible: "0", remanente: "0", simulado: "63220", exceso: "63220" };
+  const simulado = remesa.salida({
+    ...corte, cuenta, revision: "1".repeat(64), viable: false, soloErp: false, numeroPartidas: 1, movimientos: [],
+    depositos: [{ ...saldos, linea: id, fecha, statementId: id, version: 1, moneda: "MXN", banco: "63220",
+      elegible: false, requiereAviso: false, estadoAviso: "no_requerido", aviso: null, incompleta: false,
+      partidas: [{ ...partida, elegible: false, motivoElegibilidad: "sin_saldo", documentosTruncados: false }] }],
+  }, base);
+  for (const r of [excepcion, simulado]) {
+    const json = JSON.stringify(r);
+    assert(json.includes(JSON.stringify(aplicado)) && json.includes('"documentos":[]') && !json.includes("privado"));
+  }
+  assert(!repAgrupado.safeParse({ ...aplicado, folio: "P241 con texto libre" }).success);
+  assert(!repAgrupado.safeParse({ ...aplicado, estado: "reservado" }).success);
+});
 
 Deno.test("Se conserva cada herramienta original por permiso, incluidas las dos de documentos REP", () => {
   for (const [escribe, fiscal] of [[false, false], [false, true], [true, false], [true, true]]) {

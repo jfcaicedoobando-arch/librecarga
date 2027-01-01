@@ -68,6 +68,7 @@ export const bandeja = z.object({
       repeticiones: z.number().optional(),
       estadoConciliacion: z.enum(["Pendiente", "Ignorado", "Conciliado"]).nullish(),
       motivoIgnorar: z.string().nullish(), tipoRegistro: z.string().nullish(),
+      repAgrupado: z.object({ estado: z.enum(["reservado", "emitido", "aplicado"]), folio: z.string().nullable() }).optional(),
       elegible: z.boolean().optional(), motivoElegibilidad: z.string().nullish(),
       disponible: z.number().optional(), ajusteElegible: z.boolean().optional(),
       cobros: z.number().int().nonnegative().optional(),

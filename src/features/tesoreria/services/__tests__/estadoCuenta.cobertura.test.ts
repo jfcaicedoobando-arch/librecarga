@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchEstadoCuentaBancario } from "../estadoCuenta";
-import { resumenEstadoCuenta } from "../estadoCuentaExport";
+import { filasEstadoCuentaExport, resumenEstadoCuenta } from "../estadoCuentaExport";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
@@ -41,7 +41,7 @@ describe("Estado de cuenta: cobertura histórica (86)", () => {
   });
 
   it("explica el periodo efectivo al cruzar el arranque y conserva los importes cubiertos", async () => {
-    rpc.mockResolvedValue({ data: base, error: null });
+    rpc.mockResolvedValueOnce({ data: base, error: null }).mockResolvedValueOnce({ data: [], error: null });
     const result = await fetchEstadoCuentaBancario("cuenta", "2026-10-01", "2026-10-05");
     expect(result).toMatchObject({ cobertura_historica: "parcial", desde: "2026-10-03", desde_solicitado: "2026-10-01", saldo_inicial: 1000, total_entradas: 50, total_salidas: 20, saldo_final: 1030 });
     const resumen = resumenEstadoCuenta(result);
@@ -59,10 +59,23 @@ describe("Estado de cuenta: cobertura histórica (86)", () => {
   });
 
   it("preserva importes desconocidos aun en una respuesta cubierta", async () => {
-    rpc.mockResolvedValue({ data: { ...base, saldo_inicial: null, saldo_final: null }, error: null });
+    rpc.mockResolvedValueOnce({ data: { ...base, saldo_inicial: null, saldo_final: null }, error: null })
+      .mockResolvedValueOnce({ data: [], error: null });
     const result = await fetchEstadoCuentaBancario("cuenta", "2026-10-03", "2026-10-05");
     expect(result.saldo_inicial).toBeNull();
     expect(result.saldo_final).toBeNull();
+  });
+
+  it("mantiene un solo apunte y su saldo corrido al presentar y exportar su REP agrupado", async () => {
+    const id = "aa000000-0000-4000-8000-000000000001";
+    const movimientos = [{ id, fecha: "2026-12-07", abono: 63220, cargo: 0, saldo_corrido: 64220 }];
+    rpc.mockResolvedValueOnce({ data: { ...base, movimientos }, error: null })
+      .mockResolvedValueOnce({ data: [{ movimiento: id, folio: "P241" }], error: null });
+    const estado = await fetchEstadoCuentaBancario("cuenta", "2026-12-01", "2026-12-31");
+    expect(estado.movimientos).toMatchObject(movimientos);
+    expect(filasEstadoCuentaExport(estado.movimientos, "MXN")).toMatchObject([
+      { estado: "Cobrado · REP P241", entrada: "MXN 63,220.00", saldo: "MXN 64,220.00" },
+    ]);
   });
 
   it("propaga errores de autorización y validación de la RPC", async () => {

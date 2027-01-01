@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.182] - 2027-01-01
+
+- **Tesorería · Cobros con REP agrupado.** Cuando un REP de facturas externas ya se aplicó, su abono sale de los pendientes de cobro y muestra el folio. La web y MCP distinguen los intentos en curso de los cobros aplicados. El vínculo con el extracto bancario se revisa por separado.
+
 ## [13.824.181] - 2027-01-01
 
 - **Tesorería · Hora de abono del REP agrupado.** Puedes indicar en la web y por MCP la hora de recepción que aparece en el comprobante bancario. Si se desconoce, se usa el mediodía. LibreCarga coteja la hora del XML timbrado antes de aplicar el depósito, incluso al recuperar un intento interrumpido.

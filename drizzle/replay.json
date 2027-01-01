@@ -2432,5 +2432,13 @@
       "0305_comprobacion_aplicacion_0304.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0306_auxiliar_rep_agrupado.sql",
+    "sha256": "0b882032daac88f277685ebd54fde0e6e3200b5ea8109c6c2914a7d62787a757",
+    "replays": [
+      "0306_auxiliar_rep_agrupado.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

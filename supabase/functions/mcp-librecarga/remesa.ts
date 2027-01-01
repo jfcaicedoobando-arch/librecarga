@@ -1,6 +1,7 @@
 import { z } from "npm:zod@4.6.7";
 import type { Lector } from "./lecturas.ts";
 import { cantidad, fecha, folio, importe, linkBanco, linkCobro, moneda } from "./paginas.ts";
+import { repAgrupado } from "./repEnBanco.ts";
 
 const id = z.uuid().transform(x => x.toLowerCase());
 const suma = z.number().positive().lt(1e12).multipleOf(0.01);
@@ -15,7 +16,7 @@ const entrada = z.strictObject({
 });
 const documento = z.object({ factura: id, pago: id, folio, monto: z.number(), estadoRep: z.string().nullable() });
 const partida = z.object({
-  movimiento: id, importe: suma, elegible: z.boolean(), documentos: z.array(documento),
+  movimiento: id, importe: suma, elegible: z.boolean(), documentos: z.array(documento), repAgrupado,
   motivoElegibilidad: z.enum(["disponible","sin_saldo","ignorado","revisar_cobro"]),
   documentosTruncados: z.boolean(),
 });

@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { diferente, sinReferencia, tieneRelaciones } from "../domain/identificarApunte";
+import { estadoAuxiliar } from "../domain/conciliacionPago";
 import { libre, resto, type Apunte, type Linea } from "../domain/evidencia";
 import { formatoImporteRevision as importe } from "../domain/import/importesRevision";
 
@@ -19,6 +20,7 @@ function Motivo({ apunte: m, linea: l, moneda, abrir }: Props & { apunte: Apunte
         <Button type="button" variant="link" className="h-auto min-h-11 p-0" aria-expanded={ver}
           aria-controls={id} onClick={() => mostrar(!ver)}>Ignorado · Revisar motivo</Button>
       ) : <strong>Fuera de la selección</strong>}
+      {m.repAgrupado && <p>{estadoAuxiliar(m)}</p>}
       <p>
         {m.concepto} · {importe(m.importe, moneda)}
         {m.motivoIgnorar && " · " + m.motivoIgnorar}

@@ -3,6 +3,7 @@ import { escalares, lecturaProveedor, select } from "./campos.ts";
 import { salidaTraspaso } from "./traspaso.ts";
 import { salidaConsolidacion } from "./consolidacion.ts";
 import { detalle, envios, facturas } from "./paridad.ts";
+import { repAgrupado } from "./repEnBanco.ts";
 type Data = Record<string, unknown>;
 
 const proposalFields = [
@@ -40,6 +41,11 @@ const proposalFields = [
   "requiereAviso", "avisoId", "estadoAviso", "versionAviso",
 ];
 
+function conAgrupado(value: unknown, item: Data) {
+  const rep = repAgrupado.parse(select(value, ["repAgrupado"]).repAgrupado);
+  return rep ? { ...item, repAgrupado: rep } : item;
+}
+
 // Sólo los campos escalares del contrato pueden cruzar el límite. Filtrar
 // también el desglose y los apuntes descartados, tanto con clave como OAuth.
 function partidaSegura(value: unknown) {
@@ -53,7 +59,7 @@ function partidaSegura(value: unknown) {
   const { documentos } = select(value, ["documentos"]);
   if (Array.isArray(documentos)) item.documentos = documentos.map(d =>
     escalares(d, ["factura", "pago", "folio", "folioRep", "estadoRep", "monto", "tipo", "interno", "expediente", "proveedor"]));
-  return item;
+  return conAgrupado(value, item);
 }
 
 function opciones(value: unknown) {
@@ -141,9 +147,9 @@ export function oauthToolOutput(name: unknown, data: Data): Data {
                 "historialTruncado",
               ]);
               if (Array.isArray(line.coincidencias)) {
-                line.coincidencias = line.coincidencias.map((match) => select(match, ["id", "rep"]));
+                line.coincidencias = line.coincidencias.map(match => conAgrupado(match, select(match, ["id", "rep"])));
               }
-              return line;
+              return conAgrupado(row, line);
             })
           : [],
       };
