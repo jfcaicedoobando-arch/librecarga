@@ -2108,6 +2108,13 @@
       "when": 1798760490566,
       "tag": "0300_ag18_liberar_cotizacion_historica",
       "breakpoints": true
+    },
+    {
+      "idx": 301,
+      "version": "7",
+      "when": 1798762762514,
+      "tag": "0301_comprobacion_aplicacion_0300",
+      "breakpoints": true
     }
   ]
 }
