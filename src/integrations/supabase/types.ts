@@ -16512,15 +16512,6 @@ export type Database = {
         }
         Returns: Json
       }
-      confirmar_vinculos_nc: {
-        Args: {
-          p_factura: string
-          p_motivo: string
-          p_nota: string
-          p_revision: string
-        }
-        Returns: Json
-      }
       consolidar_proformas: {
         Args: {
           p_bl_master: string
@@ -19836,10 +19827,6 @@ export type Database = {
           p_expected_fingerprint: string
           p_motivo: string
         }
-        Returns: Json
-      }
-      revisar_vinculos_nc: {
-        Args: { p_factura: string; p_nota: string }
         Returns: Json
       }
       revocar_usuario_portal_cliente: {
