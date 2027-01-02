@@ -136,6 +136,39 @@ BEGIN
     'Cuentas por pagar en pesos respetan los centavos de cada factura');
   PERFORM pg_temp.check_source((public.lp_balances(org,cutoff)->>'costs')::numeric-(value->>'costs')::numeric=4567.66,
     'Costos en pesos respetan los centavos de cada factura');
+
+  -- Al cancelar en otro mes el cierre conserva el movimiento original en ambos casos.
+  advance_id:=gen_random_uuid();
+  INSERT INTO public.anticipos_proveedor(id,organization_id,proveedor_id,fecha_anticipo,monto,moneda,
+    estado,saldo_disponible,cuenta_bancaria_id,metodo_pago)
+    VALUES(advance_id,org,vendor,cutoff+1,30,'MXN','disponible',30,bank,'Transferencia');
+  value:=public.lp_source(org,'advance',advance_id::text,cutoff);
+  UPDATE public.anticipos_proveedor SET deleted_at='2026-04-02 12:00Z' WHERE id=advance_id;
+  PERFORM pg_temp.check_source(value->>'state'='active'
+    AND public.lp_source(org,'advance',advance_id::text,cutoff)->'priorMovement'=value,
+    'Respaldo de anticipo del mes anterior');
+
+  transfer_id:=gen_random_uuid();
+  INSERT INTO public.traspasos_bancarios(id,organization_id,folio,cuenta_origen_id,cuenta_destino_id,fecha,
+    monto_origen,moneda_origen,monto_destino,moneda_destino,tipo_cambio,comision)
+    VALUES(transfer_id,org,'LP-TRA-02',bank,bank2,cutoff+3,200,'MXN',10,'USD',20,5);
+  value:=public.lp_source(org,'transfer',transfer_id::text,cutoff);
+  UPDATE public.traspasos_bancarios SET deleted_at='2026-04-02 12:00Z' WHERE id=transfer_id;
+  PERFORM pg_temp.check_source(value->>'state'='active'
+    AND public.lp_source(org,'transfer',transfer_id::text,cutoff)->'priorMovement'=value,
+    'Respaldo de traspaso del mes anterior');
+
+  -- La diferencia de subtotal sigue siendo un bloqueo para una compra extranjera sin UUID.
+  vendor:=gen_random_uuid();
+  purchase:=gen_random_uuid();
+  INSERT INTO public.proveedores(id,organization_id,nombre,categoria,tipo,origen_proveedor,pais)
+    VALUES(vendor,org,'Proveedor extranjero','Logistico','Naviera','Extranjero','Estados Unidos');
+  INSERT INTO public.proveedor_facturas(id,organization_id,proveedor_id,categoria_presupuesto_id,folio_proveedor,
+    moneda,subtotal,iva,total,estado,estado_aprobacion,fecha_emision,archivo_pdf_url)
+    VALUES(purchase,org,vendor,cat,'LP-EXT-01','MXN',100,16,116,'Vigente','aprobada',cutoff,'invoice.pdf');
+  value:=public.lp_source(org,'purchase',purchase::text,cutoff);
+  PERFORM pg_temp.check_source(value->>'issue' LIKE 'El subtotal extranjero difiere del total.%',
+    'La compra sin UUID exige desglose si subtotal y total difieren');
 END
 $test$;
 ROLLBACK;
