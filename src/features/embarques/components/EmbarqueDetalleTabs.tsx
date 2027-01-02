@@ -61,17 +61,24 @@ function useOpcionesContenedor(embarqueId: string, esMaritimo: boolean, activeTa
   };
 }
 
+function usePermisosDetalleTabs(canEdit: boolean, antecedente?: boolean) {
+  const { canEditCostosEmbarque, role } = usePermissions();
+  return {
+    mostrarTabsFinancieras: role !== "coordinador_logistico",
+    canEditDocumentos: canEdit && hasRole(EDITAR_DOCUMENTOS_EMBARQUE, role ?? null),
+    canEditCostos: canEditCostosEmbarque && !antecedente,
+  };
+}
+
 export function EmbarqueDetalleTabs({
-  embarque, embarqueId, activeTab, setActiveTab, estadoVisual, canEdit, borradorNota, trackingGuard,
+  embarque, embarqueId, activeTab, setActiveTab, estadoVisual, canEdit, antecedente, borradorNota, trackingGuard,
 }: EmbarqueDetalleTabsProps) {
   const [pnlView, setPnlView] = useState<PnlView>("global");
-  const { canEditCostosEmbarque, role } = usePermissions();
-  const mostrarTabsFinancieras = role !== "coordinador_logistico";
+  const { mostrarTabsFinancieras, canEditDocumentos, canEditCostos } = usePermisosDetalleTabs(canEdit, antecedente);
   const almacenaje = useAlmacenajeOperacion(embarqueId);
   const sinAlmacenaje = activeTab === "almacenaje" && almacenaje.data === null;
   const tabEfectivo = sinAlmacenaje || (!mostrarTabsFinancieras && TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE.has(activeTab))
     ? "resumen" : activeTab;
-  const canEditDocumentos = canEdit && hasRole(EDITAR_DOCUMENTOS_EMBARQUE, role ?? null);
   const esMaritimo = embarque.modo === "Marítimo";
   const { conceptosVenta, conceptosCosto, documentos, facturas, financials, query } =
     useEmbarqueDetalleTabsData(embarque, activeTab);
@@ -125,7 +132,7 @@ export function EmbarqueDetalleTabs({
             tipoCambioEur={embarque.tipo_cambio_eur}
             monedasExtranjeras={monedasExtranjeras}
             embarqueId={embarqueId}
-            canEditCostos={canEditCostosEmbarque}
+            canEditCostos={canEditCostos}
           />
           <Separator />
           <TabFacturasEntrantes embarqueId={embarqueId} canEdit={canEdit}
@@ -176,6 +183,7 @@ export function EmbarqueDetalleTabs({
             docsRequeridos={docsRequeridos}
             docsFaltantes={docsFaltantes} sinVerificar={verificacionCierrePendiente}
             mostrarTabsFinancieras={mostrarTabsFinancieras}
+            antecedente={antecedente}
           />
         </TabsContent>
 

@@ -34,6 +34,11 @@ export const LC_CODE_MESSAGES_OPERATIVO: Record<string, string> = {
   LC_MARGEN_TC_REQUERIDO: "Captura los tipos de cambio para calcular el margen antes de guardar.",
   LC_REAPERTURA_INTENTO_DISTINTO:
     "La reapertura ya se guardó con otros datos. Revisa el estado y el historial del embarque.",
+  LC_EMBARQUE_CONSOLIDADO: "El embarque es un antecedente documental. Consulta el expediente que conserva la operación.",
+  LC_FUSION_ACCESO: "Esta fusión requiere un administrador de la organización activa y dos expedientes accesibles.",
+  LC_FUSION_BLOQUEADA: "Hay un bloqueo para fusionar estos expedientes. Vuelve a compararlos para revisarlo.",
+  LC_FUSION_DATOS: "Revisa los folios y el motivo. Incluye los dos números de Master si difieren.",
+  LC_FUSION_REVISION: "La revisión cambió. Vuelve a comparar los expedientes.",
   ...LC_CODE_MESSAGES_OPERATIVO_AUTH,
   ...LC_CODE_MESSAGES_OPERATIVO_OPERACIONES,
   ...LC_CODE_MESSAGES_OPERATIVO_GARANTIAS,

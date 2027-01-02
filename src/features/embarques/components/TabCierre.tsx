@@ -42,11 +42,12 @@ interface Props {
   docsFaltantes?: string[];
   sinVerificar?: VerificacionDocumentalPendiente;
   mostrarTabsFinancieras?: boolean;
+  antecedente?: boolean;
 }
 
 // eslint-disable-next-line complexity
 export function TabCierre({
-  embarqueId, estatus, modo, expediente, docsRequeridos, docsFaltantes, mostrarTabsFinancieras, sinVerificar,
+  embarqueId, estatus, modo, expediente, docsRequeridos, docsFaltantes, mostrarTabsFinancieras, sinVerificar, antecedente,
 }: Props) {
   const validacion = useValidacionCierre(embarqueId);
   const historial = useCierreLog(embarqueId);
@@ -63,7 +64,7 @@ export function TabCierre({
   const checks = sincronizarCheckDocumentosCierre(resultadoVigente?.checks ?? [], docsFaltantes);
   const { esCerrado, listoParaCierre, puedeReabrir, pendientes, ofrecerCierre, cierreDisponible, cierreForzado } =
     resolverAccionesCierre({
-      estatus, autorizado: canCerrarEmbarque, administrador: isAdmin || isSuperAdmin, validacion: resultadoVigente,
+      estatus, autorizado: canCerrarEmbarque, administrador: !antecedente && (isAdmin || isSuperAdmin), validacion: resultadoVigente,
     });
   const puedeConfirmarCierre = cierreForzado
     ? dlg.confirmText === "FORZAR CIERRE" : cierreDisponible && dlg.puedeConfirmarCerrar;

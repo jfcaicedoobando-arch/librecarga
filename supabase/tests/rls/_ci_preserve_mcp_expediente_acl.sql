@@ -39,3 +39,11 @@ REVOKE EXECUTE ON FUNCTION public._ag18_foto(uuid,uuid[],uuid[]), public._ag18_c
   public._ag18_vista(uuid,jsonb), public._ag18_revisar(uuid,text,jsonb),
   public._ag18_ejecutar(public.mcp_solicitudes) FROM authenticated, service_role;
 REVOKE EXECUTE ON FUNCTION public.embarque_consolidacion(uuid,uuid) FROM service_role;
+
+-- La fusión documental requiere la sesión del administrador de la organización.
+REVOKE EXECUTE ON FUNCTION public._consolidacion_documental_admin(uuid),
+  public._consolidacion_documental_vista(uuid,uuid,uuid),
+  public._embarque_consolidado_documental_inmutable(),
+  public._adjunto_consolidado_documental_inmutable() FROM authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION public.previsualizar_consolidacion_documental(uuid,uuid,uuid),
+  public.consolidar_embarques_documental(uuid,uuid,uuid,text,text) FROM service_role;
