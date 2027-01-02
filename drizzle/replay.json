@@ -2619,7 +2619,7 @@
   },
   {
     "file": "0329_conciliacion_bancaria_extracto.sql",
-    "sha256": "3c607c2950263df360e83c04d5148ef85fda6767e6ad51e3475045968c7e8e53",
+    "sha256": "813f6673d1b9aa59d07722cb006a617292b1e178e419a47e35ce43ca022363d5",
     "replays": [
       "0329_conciliacion_bancaria_extracto.sql"
     ],

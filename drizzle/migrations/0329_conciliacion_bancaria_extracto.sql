@@ -659,7 +659,7 @@ BEGIN
    OR cardinality(string_to_array(srv,marca_publica))<>2
    OR cardinality(string_to_array(srv,marca_conflicto))<>2
    OR cardinality(string_to_array(lista,marca_lista))<>2
- THEN RAISE EXCEPTION 'LC_APUNTES_INTEGRACION'; END IF;
+ THEN RAISE EXCEPTION 'Revisar los contratos de conciliación de apuntes antes de aplicar la migración'; END IF;
  EXECUTE replace(banco,marca_banco,$s$IF p_accion='previsualizar_apuntes_extracto' THEN
    RETURN public._apuntes_extracto_vista(org,p_cuenta,p_datos);
  ELSIF p_accion='conciliar_apuntes_extracto' THEN
@@ -688,7 +688,7 @@ BEGIN
            OR x.datos->>'accion' IN ('vinculos','clasificar','vinculos_individuales','apuntes_extracto'))$s$);
  IF cardinality(string_to_array(srv,$m$jsonb_array_elements(coalesce(x.datos->'partidas',jsonb_build_array(x.datos))) previa$m$))<>2
    OR cardinality(string_to_array(srv,$m$jsonb_array_elements(coalesce(p_datos->'partidas',jsonb_build_array(p_datos))) propuesta$m$))<>2
- THEN RAISE EXCEPTION 'LC_APUNTES_INTEGRACION'; END IF;
+ THEN RAISE EXCEPTION 'Revisar los contratos de conciliación de apuntes antes de aplicar la migración'; END IF;
  srv:=replace(srv,$m$jsonb_array_elements(coalesce(x.datos->'partidas',jsonb_build_array(x.datos))) previa$m$,
    $s$jsonb_array_elements(CASE WHEN x.datos->>'accion'='apuntes_extracto' THEN x.resumen->'partidas'
        ELSE coalesce(x.datos->'partidas',jsonb_build_array(x.datos)) END) previa$s$);
