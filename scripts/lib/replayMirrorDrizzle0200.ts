@@ -130,6 +130,7 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0327_cierre_mensual_por_lote.sql", "6fd00a4996684294c032d79336c544b1afe71a494bbb90e96baf3921c978021b"],
   ["0328_comprobacion_aplicacion_0327.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0329_conciliacion_bancaria_extracto.sql", "813f6673d1b9aa59d07722cb006a617292b1e178e419a47e35ce43ca022363d5"],
-  ["0330_mcp_alertas_y_lote.sql", "ee650578c37fe8676b5093f14c30a6fbf9e4db9369c40d5cc6a82cd6ac6cde9a"],
-  ["0331_mcp_cuota_retry_after.sql", "e47ee32fbe432d40d3099e77c09674eb3d85baa8f9098464dc16332d96b9dbb4"],
+  ["0330_comprobacion_aplicacion_0329.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
+  ["0331_mcp_alertas_y_lote.sql", "ee650578c37fe8676b5093f14c30a6fbf9e4db9369c40d5cc6a82cd6ac6cde9a"],
+  ["0332_mcp_cuota_retry_after.sql", "e47ee32fbe432d40d3099e77c09674eb3d85baa8f9098464dc16332d96b9dbb4"],
 ];
