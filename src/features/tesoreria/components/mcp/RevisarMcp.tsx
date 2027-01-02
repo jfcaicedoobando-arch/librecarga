@@ -14,6 +14,7 @@ import { Clasificacion, CompararVinculos, Documentos, type RevisionPares } from 
 import { faltaExpediente, numeroVinculos } from "../../domain/acuseMcp";
 import { AcuseConsolidacion, CompararEmbarques } from "./CompararEmbarques";
 import { DecisionConsolidacion } from "./DecisionConsolidacion";
+import { ResumenApuntesExtracto } from "../ResumenApuntesExtracto";
 
 const acciones = {
   corregir_lote: "Corregir importe del lote",
@@ -24,13 +25,26 @@ const acciones = {
   aclarar: "Guardar aclaración",
   clasificar: "Guardar clasificación",
   vinculos_individuales: "Confirmar vínculos individuales",
+  apuntes_extracto: "Confirmar apuntes y vínculos",
 };
 
 const etiquetaDestino = (accion: string) => accion === "vincular" ? "Movimiento" : "Factura";
 
+function SaldoFactura({ previo, final, moneda }: { previo: number | null; final: number | null; moneda: string }) {
+  if (previo == null || final == null) return null;
+  return <p>Saldo de factura · {formatoImporteRevision(previo, moneda)} → {formatoImporteRevision(final, moneda)}</p>;
+}
+
 function Resumen({ propuesta, revision }: { propuesta: DetalleMcp; revision?: RevisionPares }) {
   const { resumen: r } = propuesta;
   if (r.accion === "consolidacion_embarques") return <CompararEmbarques resumen={r} pausada={propuesta.puente.pausa} />;
+  if (r.accion === "apuntes_extracto") return (
+    <div className="space-y-2">
+      <SectionHeading as="h3" variant="subsection">Conciliación desde el extracto</SectionHeading>
+      <ResumenApuntesExtracto vista={r} />
+      <p>Motivo propuesto · {r.motivo}</p>
+    </div>
+  );
   if (r.accion === "corregir_lote") return (
     <div className="space-y-2">
       <ResumenLote vista={r} />
@@ -48,7 +62,7 @@ function Resumen({ propuesta, revision }: { propuesta: DetalleMcp; revision?: Re
       {r.destino && <p>{etiquetaDestino(r.accion)} · {r.documento} {r.tercero} · {r.destino}</p>}
       {r.forma && <p>Forma de pago · {r.forma} {r.forma === "03" && "Transferencia"} · Tipo de cambio {r.tipoCambio}</p>}
       <p>Saldo del auxiliar · {importe(r.saldo)} → {importe(r.saldoFinal)}</p>
-      {r.cartera !== null && r.carteraFinal !== null && <p>Saldo de factura · {importe(r.cartera)} → {importe(r.carteraFinal)}</p>}
+      <SaldoFactura previo={r.cartera} final={r.carteraFinal} moneda={r.moneda} />
       <p>Motivo propuesto · {r.motivo}</p>
       <details className="text-muted-foreground">
         <summary className="cursor-pointer">Identificadores de la propuesta</summary>
@@ -65,12 +79,28 @@ function EstadoPuente({ puente }: Pick<DetalleMcp, "puente">) {
     {" "}{puente.entrega ? label(puente.entrega) : "Sin acuse de entrega"} · {puente.poliza ? polizaDelAcuse(puente.poliza) : "Contabilización sin confirmar"}</p>;
 }
 
+function VinculosDelAcuse({ resumen: r, acuse }: DetalleMcp) {
+  if (!acuse?.vinculos) return null;
+  return (
+    <ul className="divide-y">
+      {acuse.vinculos.map((v, i) => {
+        const original = (r.accion === "vinculos" || r.accion === "vinculos_individuales") && r.partidas?.find(p =>
+          p.linea === v.linea && p.movimiento === v.movimiento && p.importe === v.importe);
+        return <li className="py-2" key={v.id}>
+          <p>Vínculo {i + 1} · {formatoImporteRevision(v.importe, r.moneda)}</p>
+          <Documentos partida={v.documentos ? v : original || v} moneda={r.moneda} />
+        </li>;
+      })}
+    </ul>
+  );
+}
+
 function Acuse({ propuesta }: { propuesta: DetalleMcp }) {
-  const { acuse: a, puente } = propuesta;
+  const { acuse: a, puente, resumen } = propuesta;
   if (!a) return null;
-  if (propuesta.resumen.accion === "consolidacion_embarques")
-    return <AcuseConsolidacion resumen={propuesta.resumen} acuse={a} />;
-  const total = numeroVinculos(propuesta);
+  if (resumen.accion === "consolidacion_embarques")
+    return <AcuseConsolidacion resumen={resumen} acuse={a} />;
+  const total = resumen.accion === "apuntes_extracto" ? a.vinculos?.length ?? 0 : numeroVinculos({ resumen, acuse: a });
   return (
     <div role="status" className="space-y-1 break-words rounded-md bg-muted p-3">
       <SectionHeading as="h3" variant="subsection">Propuesta {a.estado} en LibreCarga</SectionHeading>
@@ -83,22 +113,9 @@ function Acuse({ propuesta }: { propuesta: DetalleMcp }) {
       </details>
       {a.pago && <p>Registro {a.pago}</p>}
       {a.actual != null && <p>Auxiliar corregido · {formatoImporteRevision(a.actual, propuesta.resumen.moneda)}</p>}
-      {a.movimiento && !a.vinculo && <p>Movimiento {a.movimiento}</p>}
-      {a.movimiento && a.vinculo && <p>Movimiento {a.movimiento} · Vínculo {a.vinculo}</p>}
+      {a.movimiento && <p>Movimiento {a.movimiento}{a.vinculo && <> · Vínculo {a.vinculo}</>}</p>}
       {a.revision && <p>Revisión {a.revision}</p>}
-      {a.vinculos && (
-        <ul className="divide-y">
-          {a.vinculos.map((v, i) => {
-            const r = propuesta.resumen;
-            const original = (r.accion === "vinculos" || r.accion === "vinculos_individuales") && r.partidas?.find(p =>
-              p.linea === v.linea && p.movimiento === v.movimiento && p.importe === v.importe);
-            return <li className="py-2" key={v.id}>
-              <p>Vínculo {i + 1} · {formatoImporteRevision(v.importe, r.moneda)}</p>
-              <Documentos partida={v.documentos ? v : original || v} moneda={r.moneda} />
-            </li>;
-          })}
-        </ul>
-      )}
+      <VinculosDelAcuse {...propuesta} />
       {a.pago && <EstadoPuente puente={puente} />}
     </div>
   );
@@ -120,6 +137,8 @@ function decisionBloqueada({ consulta, decidir }: ReturnType<typeof useDetalleMc
   return decidir.isPending || decidir.isError || consulta.isFetching || !motivo.trim();
 }
 
+const requiereConfirmacion = new Set<string | undefined>(["clasificar", "vinculos_individuales", "apuntes_extracto"]);
+
 function useRevisionPares({ consulta, decidir }: ReturnType<typeof useDetalleMcp>) {
   const [seleccionados, seleccionar] = useState<string[]>([]);
   const r = consulta.data?.resumen;
@@ -131,7 +150,7 @@ function useRevisionPares({ consulta, decidir }: ReturnType<typeof useDetalleMcp
     marcar: (clave, valor) => seleccionar(prev => valor ? [...prev, clave] : prev.filter(k => k !== clave)),
   } : undefined;
   const confirmacion = {
-    ...(individuales || r?.accion === "clasificar" ? { revisionConfirmada: true as const } : {}),
+    ...(requiereConfirmacion.has(r?.accion) ? { revisionConfirmada: true as const } : {}),
     ...(pares ? { paresConfirmados: pares } : {}),
   };
   return { revision, pendientes, confirmacion, reiniciar: () => seleccionar([]) };
@@ -178,7 +197,7 @@ export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
             <Label htmlFor={checkId} className="font-normal">Revisé la evidencia, la cuenta y el efecto en los saldos.</Label>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={bloqueada || !revisada || pendientes || faltaExpediente(r)} onClick={() =>
+            <Button type="button" disabled={bloqueada || !revisada || pendientes || (r.accion !== "apuntes_extracto" && faltaExpediente(r))} onClick={() =>
               decidirUnaVez({ accion: "aprobar", id, version: propuesta.version, motivo, ...confirmacion })}>
               {acciones[r.accion]}
             </Button>

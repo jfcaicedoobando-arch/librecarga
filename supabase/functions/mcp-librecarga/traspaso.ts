@@ -14,7 +14,7 @@ const accion = "traspaso_historico";
 export const herramientasTraspaso = [
   {
     name: "lc_revisar_traspasos",
-    description: "Busca hasta 100 traspasos BBVA entre cuentas propias USD y MXN en estados verificados, máximo 366 días. Acota fechas o especifica una línea si truncado es verdadero. Revisa ambigüedades y aplicaciones previas en Tesorería.",
+    description: "Busca hasta 100 traspasos entre cuentas propias en estados verificados, máximo 366 días. Incluye cruces BBVA USD/MXN y líneas de la misma moneda relacionadas en Tesorería. Acota fechas o especifica una línea si truncado es verdadero.",
     schema: z.strictObject({ cuenta: id, inicio: z.iso.date(), fin: z.iso.date(), linea: id.optional() })
       .refine(p => p.inicio <= p.fin && Date.parse(p.fin) - Date.parse(p.inicio) <= 365 * 86_400_000),
     action: "consultar", view: "traspasos",
@@ -27,7 +27,7 @@ export const herramientasTraspaso = [
   },
   {
     name: "lc_preparar_traspaso_historico",
-    description: "Prepara una propuesta para documentar un traspaso ya realizado. Entrega el enlace para que una persona compruebe y decida en LibreCarga. No mueve dinero, registra ni autoriza.",
+    description: "Prepara una propuesta para documentar un traspaso ya realizado o completar los vínculos de un traspaso existente. Entrega el enlace de revisión en LibreCarga. La decisión se toma en la web.",
     schema: z.strictObject({
       ...seleccion,
       clave: id.describe("UUID único del intento. Reutilízalo sólo para recuperar la misma solicitud."),
@@ -55,7 +55,7 @@ function par(value: unknown) {
   const { origen, destino } = select(value, ["origen", "destino"]);
   return {
     ...escalares(value, ["cuenta", "linea", "contraparte", "fecha", "estado", "referenciaCoincide",
-      "tipoCambio", "traspaso", "folio", "aviso", "version"]),
+      "tipoCambio", "traspaso", "folio", "aviso", "version", "recuperado"]),
     origen: extremo(origen), destino: extremo(destino),
   };
 }

@@ -55,7 +55,7 @@ export function TraspasoConversion({
   return (
     <FormDialogSection
       title="Conversión"
-      description="Las cuentas son de distinta moneda: captura el tipo de cambio de tu banco (hasta 4 decimales)."
+      description="Las cuentas tienen distinta moneda. Captura el tipo de cambio de tu banco con hasta 8 decimales."
       cols={1}
     >
       <div className="space-y-1.5 md:max-w-xs">
@@ -63,6 +63,7 @@ export function TraspasoConversion({
         <NumericInput
           id="traspaso-tc"
           decimals
+          maxDecimals={8}
           value={tcQuote}
           onChange={onTcQuoteChange}
           placeholder={par.quote === "MXN" ? "18.4235" : "1.0800"}

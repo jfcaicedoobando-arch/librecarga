@@ -15,6 +15,7 @@ const base = z.object({
   estado: z.enum(["disponible", "existente", "ambiguo", "parcial", "bloqueado", "registrado", "revertido"]),
   origen: extremo, destino: extremo.nullable(), tipoCambio: z.number().positive().nullable(),
   traspaso: id.nullish(), folio: z.string().nullish(), aviso: z.string().nullish(),
+  recuperado: z.boolean().optional(),
 });
 const conSaldos = extremo.extend({ saldo: z.number(), proyectado: z.number() });
 const conMovimiento = extremo.extend({ movimiento: id, pendiente: z.number().nonnegative() });
@@ -44,14 +45,20 @@ export function comprobarPareja(p: VistaFx | DetalleFx, s: SeleccionFx) {
   const local = s.linea.importe < 0 ? o : d;
   const ajena = local === o ? d : o;
   if (!corresponde(local, s) || p.fecha !== s.linea.fecha || o.linea === d.linea ||
-      o.cuenta === d.cuenta || o.moneda === d.moneda) throw new ErrorFx(cambioInesperado);
+      o.cuenta === d.cuenta) throw new ErrorFx(cambioInesperado);
   if (p.estado === "disponible" && (p.cuenta !== s.cuenta || p.linea !== s.linea.id ||
       p.contraparte !== ajena.linea || !saldosCuadran(p))) throw new ErrorFx(cambioInesperado);
-  const mxn = o.moneda === "MXN" ? o : d;
-  const usd = mxn === o ? d : o;
-  if (!new Decimal(mxn.importe).div(usd.importe).toDecimalPlaces(8).equals(p.tipoCambio)) {
+  if (!conversionCuadra(p)) {
     throw new ErrorFx("El tipo de cambio ya no corresponde a ambos importes. Actualiza la conciliación.");
   }
+}
+
+function conversionCuadra({ origen, destino, tipoCambio }: VistaFx | DetalleFx) {
+  if (origen.moneda === destino.moneda) return tipoCambio === 1 && origen.importe === destino.importe;
+  const mxn = origen.moneda === "MXN" ? origen.importe : destino.importe;
+  const usd = origen.moneda === "USD" ? origen.importe : destino.importe;
+  return new Decimal(mxn).div(usd).toDecimalPlaces(8).equals(tipoCambio) &&
+    new Decimal(usd).times(tipoCambio).toDecimalPlaces(2).equals(mxn);
 }
 
 function corresponde(extremo: ParFx["origen"], s: SeleccionFx) {
@@ -61,13 +68,18 @@ function corresponde(extremo: ParFx["origen"], s: SeleccionFx) {
 }
 
 function saldosCuadran(p: VistaFx) {
+  if (p.recuperado) return !!p.traspaso && !!p.folio && !!p.origen.movimiento && !!p.destino.movimiento &&
+    p.origen.saldo === p.origen.proyectado && p.destino.saldo === p.destino.proyectado;
   return new Decimal(p.origen.saldo).minus(p.origen.importe).equals(p.origen.proyectado) &&
     new Decimal(p.destino.saldo).plus(p.destino.importe).equals(p.destino.proyectado);
 }
 
 export function mismosExtremos(a: ParFx, b: ParFx) {
-  return a.origen.linea === b.origen.linea && a.destino?.linea === b.destino?.linea &&
-    a.origen.cuenta === b.origen.cuenta && a.destino?.cuenta === b.destino?.cuenta &&
-    a.origen.importe === b.origen.importe && a.destino?.importe === b.destino?.importe &&
-    a.origen.moneda === b.origen.moneda && a.destino?.moneda === b.destino?.moneda;
+  return mismoExtremo(a.origen, b.origen) && mismoExtremo(a.destino, b.destino) &&
+    Boolean(a.recuperado) === Boolean(b.recuperado) && (!a.recuperado || a.traspaso === b.traspaso);
+}
+
+function mismoExtremo(a: ParFx["destino"], b: ParFx["destino"]) {
+  if (!a || !b) return a === b;
+  return a.linea === b.linea && a.cuenta === b.cuenta && a.importe === b.importe && a.moneda === b.moneda;
 }

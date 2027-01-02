@@ -8,7 +8,7 @@ import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { formatoImporteRevision } from "../../domain/import/importesRevision";
 import type { DetalleMcp, PartidaMcp } from "../../services/mcp";
 
-type Resumen = Exclude<DetalleMcp["resumen"], { accion: "corregir_lote" | "consolidacion_embarques" }>;
+type Resumen = Exclude<DetalleMcp["resumen"], { accion: "corregir_lote" | "consolidacion_embarques" | "apuntes_extracto" }>;
 
 export function Documentos({ partida: p, moneda }: { partida: Partial<PartidaMcp>; moneda: string }) {
   const { role } = usePermissions();

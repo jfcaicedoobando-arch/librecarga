@@ -2616,5 +2616,13 @@
       "0328_comprobacion_aplicacion_0327.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0329_conciliacion_bancaria_extracto.sql",
+    "sha256": "3c607c2950263df360e83c04d5148ef85fda6767e6ad51e3475045968c7e8e53",
+    "replays": [
+      "0329_conciliacion_bancaria_extracto.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

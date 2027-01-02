@@ -43,7 +43,9 @@ export function ResumenTraspasoHistorico({ par, efecto, abonoSuelto }: { par: Pa
         <Cuenta lado={abonoSuelto ? "Entrada" : "Salida"} datos={par.origen} fecha={par.fecha} efecto={efecto} />
         {par.destino && <Cuenta lado="Entrada" datos={par.destino} fecha={par.fecha} efecto={efecto} />}
       </dl>
-      {par.tipoCambio != null && <p className="tabular-nums">Tipo de cambio implícito · <strong>{tipoCambio(par.tipoCambio)} MXN por USD</strong></p>}
+      {par.tipoCambio != null && par.destino && (par.origen.moneda === par.destino.moneda ?
+        <p>Ambas cuentas en {par.origen.moneda}</p> :
+        <p className="tabular-nums">Tipo de cambio implícito · <strong>{tipoCambio(par.tipoCambio)} MXN por USD</strong></p>)}
     </div>
   );
 }

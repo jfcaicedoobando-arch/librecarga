@@ -1,4 +1,5 @@
 import { numeroVinculos } from "../domain/acuseMcp";
+import { acuseApuntes, coincideAcuseApuntes, vistaApuntes } from "../domain/apuntesExtracto";
 import {
   acuseConsolidacionValido, coincideConsolidacion, consolidacionMcp, datosAcuseConsolidacion, type confirmarConsolidacion,
 } from "../domain/consolidacionMcp";
@@ -34,7 +35,7 @@ const credencial = z.object({ id, token: z.string().regex(/^lc_mcp_[a-f0-9]{64}$
 const bandeja = z.object({
   solicitudes: z.array(z.object({
     id, accion: accion.or(z.enum(["corregir_lote", "pago_historico", "anticipo_proveedor", "traspaso_historico",
-      "factura_proveedor", "reasignar", "consolidacion_embarques"])),
+      "factura_proveedor", "reasignar", "consolidacion_embarques", "apuntes_extracto"])),
     factura: id.nullish(), linea: id.nullish(), fecha: z.string(), estado: z.string(), creada: z.string(), cuenta: id, alias: z.string(),
   })),
 });
@@ -49,7 +50,8 @@ const acuse = z.object({
   autor: id, responsable: id, version: z.string(), pago: id.nullish(), movimiento: id.nullish(),
   anterior: z.number().optional(), actual: z.number().optional(),
   revision: z.number().nullish(), vinculo: id.nullish(),
-  vinculos: z.array(z.object({ id, linea: id, movimiento: id, importe: z.number(), documentos, documentosTruncados: z.boolean().optional() })).optional(),
+  vinculos: z.array(z.object({ id, linea: id, movimiento: id, importe: z.number(), documentos, documentosTruncados: z.boolean().optional(),
+    pendiente: z.number().optional() })).optional(),
 });
 const avisoMcp = {
   requiereAviso: z.boolean().optional(), avisoId: id.nullish(), versionAviso: z.number().int().positive().nullish(),
@@ -69,7 +71,7 @@ const partidaMcp = z.object({
 export type PartidaMcp = z.infer<typeof partidaMcp>;
 const detalle = z.object({
   id, version: z.string(), vence: z.string(), creada: z.string(), autor: id,
-  resumen: z.union([consolidacionMcp, datosLote.extend({ accion: z.literal("corregir_lote"), motivo: z.string() }), z.object({
+  resumen: z.union([vistaApuntes, consolidacionMcp, datosLote.extend({ accion: z.literal("corregir_lote"), motivo: z.string() }), z.object({
     empresa: z.string(), accion, cuenta: id, banco: z.string(), ultimos: z.string(),
     fecha: z.string(), linea: id, referencia: z.string(), importe: z.number(), moneda: z.string(),
     destino: id.nullable(), documento: z.string().nullable(), tercero: z.string().nullable(),
@@ -126,6 +128,10 @@ function acuseIncompleto({ resumen, acuse }: DetalleMcp) {
   if (acuse?.estado !== "registrada") return false;
   if (resumen.accion === "consolidacion_embarques") return !acuseConsolidacionValido(resumen, acuse);
   if (resumen.accion === "clasificar") return !acuse.revision;
+  if (resumen.accion === "apuntes_extracto") {
+    const a = acuseApuntes.safeParse(acuse);
+    return !a.success || !coincideAcuseApuntes(resumen, a.data);
+  }
   return resumen.accion === "vinculos_individuales" && !numeroVinculos({ resumen, acuse });
 }
 

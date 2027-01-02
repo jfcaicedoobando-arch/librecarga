@@ -103,6 +103,29 @@ Deno.test("una propuesta de traspaso incompleta no abre el diálogo de otra acci
   }
 });
 
+Deno.test("MCP devuelve la paridad exacta y el folio de una recuperación sin autorizar movimientos", async () => {
+  for (const [fecha, usd, mxn, tc] of [
+    ["2026-12-15", 18617.88, 353024.84, 18.96160250],
+    ["2026-12-24", 9305.03, 176320, 18.94889108],
+  ] as const) {
+    const vista = { ...par, fecha, estado: "disponible", version: revision, traspaso, folio: "TR-1", recuperado: true,
+      tipoCambio: tc, origen: { cuenta, linea, moneda: "USD", importe: usd, pendiente: 0 },
+      destino: { cuenta: id, linea: contraparte, moneda: "MXN", importe: mxn, pendiente: mxn } };
+    const invoke: Invoke = (_, op, datos) => {
+      if (op === "contexto") return Promise.resolve({ data: { preparar: true } });
+      if (op === "conectado") return Promise.resolve({ data: { ok: true } });
+      assertEquals(op, "preparar");
+      assertEquals(datos, { ...propuesta, accion });
+      return Promise.resolve({ data: { id, cuenta, fecha, resumen: { ...vista, accion }, estado: "pendiente" } });
+    };
+    const { result } = await (await mcp(request("tools/call", { name: preparar, arguments: propuesta }), invoke, base)).json();
+    assertEquals(result.structuredContent.estado, "pendiente");
+    const { origen, destino, tipoCambio, recuperado, folio } = result.structuredContent.resumen;
+    assertEquals([origen.importe, destino.importe, tipoCambio, recuperado, folio], [usd, mxn, tc, true, "TR-1"]);
+    assertEquals(Math.round(usd * tipoCambio * 100), Math.round(mxn * 100));
+  }
+});
+
 Deno.test("sólo se muestran los errores previstos de traspasos", async () => {
   for (const code of ["LC_FX_AMBIGUA", "LC_FX_PERIODO", "LC_FX_DATOS", "LC_FX_ACCESO", "LC_FX_EXISTENTE", "LC_FX_REVISAR", "privado"]) {
     const res = await mcp(request("tools/call", { name: ver, arguments: par }),

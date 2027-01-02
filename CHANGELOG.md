@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.189] - 2027-01-02
+
+- **Tesorería.** Conciliación de traspasos de cuentas propias con importes exactos del extracto. Reconoce el formato reciente de BBVA y permite completar vínculos pendientes de un traspaso existente. El registro manual admite hasta ocho decimales en la conversión.
+- **Tesorería por MCP.** Prepara compensaciones y devoluciones a partir de líneas verificadas para que Tesorería decida en LibreCarga. El acuse permite comprobar los apuntes y vínculos sin volver a registrarlos.
+
 ## [13.824.188] - 2027-01-02
 
 - **Embarques por MCP.** Consulta expedientes por fecha de alta, verifica cierres y dependencias de baja, compara BL y contenedores y revisa cargos de demora por contenedor. En LibreCarga, una retención legal registrada impide cerrar, cancelar, fusionar o dar de baja el expediente.

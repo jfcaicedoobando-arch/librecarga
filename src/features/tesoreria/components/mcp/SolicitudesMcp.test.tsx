@@ -150,6 +150,30 @@ it("la comprobación de acuse reinicia la selección y un recibo parcial nunca c
   await expect(leerPropuesta({ org: mock.org, persona: mock.persona, cuenta }, id)).rejects.toThrow(/comprobar el acuse/);
 });
 
+it("la propuesta MCP de devolución exige aprobación y recupera los dos vínculos del extracto", async () => {
+  const partidas = [
+    { linea: mock.org, fecha: "2026-12-28", importe: -329.84, naturaleza: "Otro", movimiento: null, aplicacion: null, pendiente: 329.84 },
+    { linea: id, fecha: "2026-12-29", importe: 329.84, naturaleza: "Reintegro", movimiento: null, aplicacion: null, pendiente: 329.84 },
+  ];
+  const datos = { ...propuesta, resumen: { accion: "apuntes_extracto", version: "f".repeat(64), estado: "disponible",
+    cuenta, fecha: "2026-12-29", moneda: "USD", motivo: "Cotejé las referencias bancarias.", saldo: 3000, saldoFinal: 3000, neto: 0,
+    partidas } };
+  const vinculos = partidas.map(p => ({ linea: p.linea, movimiento: crypto.randomUUID(), id: crypto.randomUUID(), importe: 329.84, pendiente: 0 }));
+  mock.rpc.mockResolvedValueOnce({ data: datos }).mockResolvedValueOnce({ data: { ...datos, acuse: { ...acuseRevision, vinculos } } });
+  setup();
+  const aprobar = await screen.findByRole("button", { name: "Confirmar apuntes y vínculos" });
+  expect(screen.getByText("Neto de las dos líneas · USD 0.00")).toBeVisible();
+  expect(mock.rpc).toHaveBeenCalledOnce();
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Revisé la orden y su devolución" } });
+  expect(aprobar).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: /Revisé la evidencia/ }));
+  fireEvent.click(aprobar);
+  expect(await screen.findByText("2 vínculos registrados")).toBeVisible();
+  expect(mock.rpc).toHaveBeenLastCalledWith("mcp_erp", { p_org: mock.org, p_accion: "aprobar", p_datos: {
+    cuenta, id, version: propuesta.version, motivo: "Revisé la orden y su devolución", revisionConfirmada: true,
+  } });
+});
+
 it("separa la propuesta registrada en Tesorería de la referencia contable durante la pausa", async () => {
   mock.rpc.mockResolvedValue({ data: {
     ...propuesta, acuse, puente: { estado: "paused", pausa: true, entrega: "approved", poliza: "ING-273" },

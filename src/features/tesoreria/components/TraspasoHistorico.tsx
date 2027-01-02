@@ -48,7 +48,8 @@ function Acceso(props: Props) {
   const { cuenta, linea: l } = props;
   if (!organizationId || !userId || !puedeRevisarTraspaso(role)) return revision(props);
   const solicitud = params.get("linea") === l.id ? params.get("fx") ?? "" : "";
-  if (!solicitud && l.revision?.naturaleza !== "Traspaso" && !/^E(62|57) TRASPASO ENTRE CUENTAS$/.test(l.concepto)) {
+  if (!solicitud && l.revision?.naturaleza !== "Traspaso" &&
+      !/^(?:E(?:62|57) TRASPASO ENTRE CUENTAS$|TRASPASO ENTRE CUENTAS\s*\/)/i.test(l.concepto.trim())) {
     return revision(props);
   }
   const key = JSON.stringify([cuenta, l.id, l.versionLinea, l.version, organizationId, userId, generation, solicitud]);
@@ -70,7 +71,9 @@ function Candidato({ par, revisar, cerrado, abono }: { par: ParFx; revisar: () =
       <p role="status">{par.aviso || avisos[par.estado] ||
         "Relacionar las líneas conserva los saldos. Registrar el traspaso actualiza ambos auxiliares y vincula las dos líneas."}</p>
       {par.folio && <p>Folio · {par.folio}</p>}
-      {disponible && !cerrado && <Button type="button" onClick={revisar}>Revisar traspaso</Button>}
+      {disponible && !cerrado && <Button type="button" onClick={revisar}>
+        {par.recuperado ? "Revisar vínculos faltantes" : "Revisar traspaso"}
+      </Button>}
     </>
   );
 }

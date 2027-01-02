@@ -8,6 +8,13 @@ import { enlacesRep } from "./rep.ts";
 const cuenta = z.uuid();
 const uuid = z.uuid();
 const seguimientoRep = z.object({ documento: uuid, pago: uuid, original: uuid });
+const pasosCobertura: Record<string, string> = {
+  sin_evidencia: "Incorpora el estado de cuenta del periodo en LibreCarga.",
+  recibido: "Coteja las líneas y los saldos del PDF en LibreCarga para verificar el documento.",
+  en_revision: "Revisa la apertura, los movimientos y el cierre en LibreCarga. Si el PDF discrepa, usa la revisión de excepción con justificación.",
+  retirado: "Revisa el acuse de retiro e incorpora el estado de cuenta vigente en LibreCarga.",
+  verificado_parcial: "Incorpora el estado de cuenta de los días faltantes.",
+};
 
 export function withLinks(data: Record<string, unknown>, base: string) {
   return enlaceAg19(data, base) ?? enlaceTraspaso(data, base) ?? enlaceProveedor(data, base) ?? enlacesGenerales(data, base);
@@ -31,7 +38,9 @@ function enlacesGenerales(data: Record<string, unknown>, base: string) {
         const link = new URL("/tesoreria/conciliacion", base);
         link.searchParams.set("cuenta", String(key));
         link.searchParams.set("mes", m.mes);
-        return { ...m, origen: link.href };
+        const siguientePaso = typeof m.estado === "string" && Object.hasOwn(pasosCobertura, m.estado)
+          ? pasosCobertura[m.estado] : undefined;
+        return { ...m, origen: link.href, ...(siguientePaso && { siguientePaso }) };
       }),
     };
   }
