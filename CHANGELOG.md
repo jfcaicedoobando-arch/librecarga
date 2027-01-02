@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+## [13.824.188] - 2027-01-02
+
+- **Embarques por MCP.** Consulta expedientes por fecha de alta, verifica cierres y dependencias de baja, compara BL y contenedores y revisa cargos de demora por contenedor. En LibreCarga, una retención legal registrada impide cerrar, cancelar, fusionar o dar de baja el expediente.
+- **Conciliación por embarque.** Rastrea cobros y pagos al extracto y revisa facturas y complementos contra LibrePaq con una delegación de lectura vigente. La comparación documental muestra los archivos y los identificadores del texto disponible por página.
+- **Fusión complementaria.** Un administrador puede atribuir las compras pagadas al embarque que conserva la operación. Cada costo aprobado sustituye un presupuesto identificado o se incorpora como adicional. Los reportes reflejan la atribución y conservan el tipo de cambio y el historial de la compra.
+
 ## [13.824.187] - 2027-01-01
 
 - **Tesorería · Reintegros conciliados.** La web y MCP identifican el reintegro cuando el vínculo vigente cubre todo el abono y la línea del estado de cuenta. Sale de «Sin pago asociado» y conserva el movimiento original. Una reversión, un importe pendiente o una aclaración lo devuelve a revisión.

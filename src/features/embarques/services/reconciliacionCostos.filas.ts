@@ -95,6 +95,7 @@ function aVinculo(
     monto: convertido ?? 0,
     monto_original: original,
     moneda: monedaFactura,
+    tipo_cambio_usd: pf.tipo_cambio_usd,
     excluida: convertido === null,
     motivo_exclusion:
       convertido === null

@@ -1,5 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { consolidarFusionDocumental, consultarConsolidacion, previsualizarFusionDocumental } from "../consolidacion";
+import {
+  consolidarFusionComplementaria, consolidarFusionDocumental, consultarConsolidacion,
+  previsualizarFusionComplementaria, previsualizarFusionDocumental, type VistaComplementaria,
+} from "../consolidacion";
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), fetchId: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mocks.rpc } }));
@@ -43,4 +46,52 @@ it("mantiene la lectura de fusiones previas y distingue un antecedente documenta
   mocks.rpc.mockResolvedValueOnce({ data: { origen, destino } }).mockResolvedValueOnce({ data: acuse });
   await expect(consultarConsolidacion(org, origen.id)).resolves.toMatchObject({ cancelado: true });
   await expect(consultarConsolidacion(org, destino.id)).resolves.toMatchObject({ cancelado: false, modalidad: "documental" });
+});
+
+const origenCosto = "50000000-1111-4111-8111-111111111111";
+const origenAjuste = "60000000-1111-4111-8111-111111111111";
+const destinoCosto = "70000000-1111-4111-8111-111111111111";
+const facturaId = "80000000-1111-4111-8111-111111111111";
+const mapa = [{ origen: origenCosto, destino: destinoCosto }, { origen: origenAjuste, destino: null }];
+const complementaria: VistaComplementaria = {
+  ...vista, modalidad: "complementaria",
+  costosOrigen: [
+    { id: origenCosto, concepto: "Flete", proveedor: "Agente", moneda: "USD", monto: 100,
+      factura: "X-14", facturaId, ajuste: false, asignaciones: 1 },
+    { id: origenAjuste, concepto: "Ajuste de flete", proveedor: "Agente", moneda: "USD", monto: 5,
+      factura: "X-14", facturaId, ajuste: true, asignaciones: 1 },
+  ],
+  costosDestino: [{ id: destinoCosto, concepto: "Flete previsto", proveedor: "Agente", moneda: "USD", monto: 100 }],
+  costos: mapa,
+};
+
+it("envía el mapa explícito y conserva la revisión exacta con los costos en el acuse", async () => {
+  const acuseComplementario = { origen, destino, modalidad: "complementaria", costos: [...mapa].reverse() };
+  mocks.fetchId.mockResolvedValue(destino.id);
+  mocks.rpc.mockResolvedValueOnce({ data: complementaria }).mockResolvedValueOnce({ data: acuseComplementario });
+  const previa = await previsualizarFusionComplementaria(org, origen.id, " imp222 ", mapa);
+  expect(mocks.fetchId).toHaveBeenCalledWith("IMP222", org);
+  expect(mocks.rpc).toHaveBeenCalledWith("previsualizar_consolidacion_complementaria", { ...par, p_costos: mapa });
+  expect(previa).toEqual(complementaria);
+  const motivo = "La factura del origen cuenta con su pago aplicado y coincide con el embarque.";
+  await expect(consolidarFusionComplementaria(org, complementaria, motivo)).resolves.toMatchObject({
+    modalidad: "complementaria", costos: [...mapa].reverse(),
+  });
+  expect(mocks.rpc).toHaveBeenLastCalledWith("consolidar_embarques_complementaria", {
+    ...par, p_costos: mapa, p_revision: "abc", p_motivo: motivo,
+  });
+});
+
+it("bloquea mapas duplicados y rechaza revisiones o acuses que cambian la asignación", async () => {
+  const otroMapa = [{ origen: origenCosto, destino: null }, { origen: origenAjuste, destino: null }];
+  mocks.fetchId.mockResolvedValue(destino.id);
+  mocks.rpc.mockResolvedValueOnce({ data: { ...complementaria, costos: otroMapa } })
+    .mockResolvedValueOnce({ data: { origen, destino, modalidad: "complementaria", costos: otroMapa } });
+  await expect(consolidarFusionComplementaria(org, { ...complementaria, costos: [mapa[0], mapa[0]] }, "motivo"))
+    .rejects.toThrow("Revisa cada compra");
+  expect(mocks.rpc).not.toHaveBeenCalled();
+  await expect(previsualizarFusionComplementaria(org, origen.id, "IMP222", mapa))
+    .rejects.toThrow("difiere de la selección");
+  await expect(consolidarFusionComplementaria(org, complementaria, "motivo"))
+    .rejects.toThrow("otra revisión");
 });

@@ -17,12 +17,17 @@ export function AvisoConsolidacion({ org, id, consulta, puedeFusionar = false }:
   </Alert>;
   if (!consulta.data) return consulta.isSuccess && puedeFusionar ? <FusionDocumentalButton key={id} org={org} id={id} /> : null;
   const { cancelado, relacionado, modalidad } = consulta.data;
-  const documental = modalidad === "documental";
+  const titulo = cancelado
+    ? modalidad ? `Antecedente de fusión ${modalidad}` : "Cancelado por duplicidad"
+    : "Expediente consolidado";
+  const descripcion = cancelado
+    ? "La operación se conserva en "
+    : modalidad ? `El antecedente de la fusión ${modalidad} es ` : "El expediente cancelado por duplicidad es ";
   return (
     <Alert variant="info">
-      <AlertTitle>{cancelado ? (documental ? "Antecedente de fusión documental" : "Cancelado por duplicidad") : "Expediente consolidado"}</AlertTitle>
+      <AlertTitle>{titulo}</AlertTitle>
       <AlertDescription>
-        {cancelado ? "La operación se conserva en " : documental ? "El antecedente documental es " : "El expediente cancelado por duplicidad es "}
+        {descripcion}
         <Link className="font-medium text-primary underline" to={"/embarques/" + relacionado.id}>{relacionado.folio}</Link>.
       </AlertDescription>
     </Alert>

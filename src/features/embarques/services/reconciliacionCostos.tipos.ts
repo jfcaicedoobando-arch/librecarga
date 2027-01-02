@@ -18,6 +18,7 @@ export interface FacturaVinculada {
   monto_original?: number;
   /** Moneda de la factura del proveedor. */
   moneda?: string | null;
+  tipo_cambio_usd?: number | string | null;
   /** true = no comparable (moneda distinta sin tipo de cambio); no suma. */
   excluida?: boolean;
   motivo_exclusion?: string | null;

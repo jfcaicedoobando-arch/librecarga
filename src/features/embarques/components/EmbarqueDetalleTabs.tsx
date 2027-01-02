@@ -71,7 +71,7 @@ function usePermisosDetalleTabs(canEdit: boolean, antecedente?: boolean) {
 }
 
 export function EmbarqueDetalleTabs({
-  embarque, embarqueId, activeTab, setActiveTab, estadoVisual, canEdit, antecedente, borradorNota, trackingGuard,
+  embarque, embarqueId, activeTab, setActiveTab, estadoVisual, canEdit, antecedente, destinoComplementario, borradorNota, trackingGuard,
 }: EmbarqueDetalleTabsProps) {
   const [pnlView, setPnlView] = useState<PnlView>("global");
   const { mostrarTabsFinancieras, canEditDocumentos, canEditCostos } = usePermisosDetalleTabs(canEdit, antecedente);
@@ -157,7 +157,7 @@ export function EmbarqueDetalleTabs({
         {mostrarTabsFinancieras && (
           <>
             <TabsContent value="conciliacion" className="space-y-6">
-              <TabConciliacion embarqueId={embarqueId} />
+              <TabConciliacion embarqueId={embarqueId} destinoComplementario={destinoComplementario} />
             </TabsContent>
 
             {/* P&L unificada (v13.66.15): toggle Global / Por contenedor. */}

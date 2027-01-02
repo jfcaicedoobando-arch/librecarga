@@ -15467,16 +15467,18 @@ CREATE FUNCTION public._totales_cierre_embarque(p_embarque uuid, p_org uuid) RET
     LANGUAGE sql STABLE
     SET search_path TO 'public'
     AS $$
-  WITH documentos(rubro, moneda, monto, fecha, tc_documento) AS (
-    SELECT 'cxc', f.moneda::text, f.total, f.fecha_emision, f.tipo_cambio
+  WITH documentos(rubro, moneda, monto, fecha, tc_documento, embarque_original) AS (
+    SELECT 'cxc', f.moneda::text, f.total, f.fecha_emision, f.tipo_cambio, f.embarque_id
     FROM public.facturas f WHERE f.embarque_id = p_embarque AND f.organization_id = p_org
       AND f.deleted_at IS NULL AND f.estado NOT IN ('Cancelada', 'Sustituida')
     UNION ALL
-    SELECT 'cxp', pf.moneda::text, pf.total, pf.fecha_emision, pf.tipo_cambio_usd
-    FROM public.proveedor_facturas pf WHERE pf.embarque_id = p_embarque AND pf.organization_id = p_org
+    SELECT 'cxp', pf.moneda::text, pf.total, pf.fecha_emision, pf.tipo_cambio_usd, pf.embarque_id
+    FROM public.proveedor_facturas pf WHERE pf.organization_id = p_org
       AND pf.deleted_at IS NULL AND pf.estado <> 'Cancelada'
+      AND (pf.embarque_id=p_embarque OR EXISTS(SELECT FROM mcp_privado.consolidacion_costos m
+        WHERE m.organization_id=p_org AND m.destino=p_embarque AND m.origen=pf.embarque_id AND m.proveedor_factura_id=pf.id))
     UNION ALL
-    SELECT 'seguros_prima', s.moneda::text, s.prima, NULL, NULL
+    SELECT 'seguros_prima', s.moneda::text, s.prima, NULL, NULL, s.embarque_id
     FROM public.seguros_embarque s WHERE s.embarque_id = p_embarque AND s.organization_id = p_org
       AND s.deleted_at IS NULL
   ), valuacion AS (
@@ -15484,7 +15486,7 @@ CREATE FUNCTION public._totales_cierre_embarque(p_embarque uuid, p_org uuid) RET
       CASE WHEN d.moneda IN ('MXN','USD','EUR') AND t.tc::text NOT IN ('NaN','Infinity','-Infinity')
            THEN round(d.monto * t.tc, 2) END AS mxn
     FROM documentos d
-    JOIN public.embarques e ON e.id = p_embarque AND e.organization_id = p_org
+    JOIN public.embarques e ON e.id = d.embarque_original AND e.organization_id = p_org
     CROSS JOIN LATERAL public.tc_para_documento(d.fecha, d.moneda, d.tc_documento,
       CASE WHEN d.moneda = 'EUR' THEN e.tipo_cambio_eur ELSE e.tipo_cambio_usd END) t
   ), desglose AS (
@@ -20116,6 +20118,29 @@ BEGIN
         'transiciones_permitidas', v_permitidas
       )::text;
 END;
+$$;
+CREATE FUNCTION public.atribucion_costos_conciliacion(p_embarque_id uuid) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+ SELECT jsonb_build_object(
+   'origen',o.id,'tcUsd',o.tipo_cambio_usd,'tcEur',o.tipo_cambio_eur,
+   'costosOrigen',jsonb_agg(m.costo_origen ORDER BY m.costo_origen),
+   'costosSustituidos',coalesce(jsonb_agg(m.costo_destino ORDER BY m.costo_destino)
+     FILTER (WHERE m.costo_destino IS NOT NULL),'[]'::jsonb))
+ FROM public.embarque_consolidaciones c
+ JOIN public.embarques d ON d.id=c.destino AND d.organization_id=c.organization_id AND d.deleted_at IS NULL
+ JOIN public.embarques o ON o.id=c.origen AND o.organization_id=c.organization_id AND o.deleted_at IS NULL
+ JOIN mcp_privado.consolidacion_costos m
+   ON m.organization_id=c.organization_id AND m.origen=c.origen AND m.destino=c.destino
+ WHERE c.complementaria AND c.destino=p_embarque_id
+   AND c.organization_id=public.org_scope() AND public.rls_tenant_scope_ok(c.organization_id)
+   AND public.has_any_role(auth.uid(),ARRAY['viewer']::public.app_role[])
+   AND EXISTS (
+     SELECT FROM public.organization_members miembro
+     WHERE miembro.user_id=auth.uid() AND miembro.organization_id=c.organization_id
+       AND miembro.role::text NOT IN ('cliente','agente_carga','broker'))
+ GROUP BY o.id
 $$;
 CREATE FUNCTION public.auditar_consistencia_cobranza() RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
@@ -26110,6 +26135,104 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+CREATE FUNCTION public.consolidar_embarques_complementaria(p_org uuid, p_origen uuid, p_destino uuid, p_costos jsonb, p_revision text, p_motivo text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+DECLARE
+  ids uuid[] := ARRAY[p_origen,p_destino];
+  vista jsonb;
+  acuse jsonb;
+  previo jsonb;
+  mapa jsonb;
+  compras uuid[];
+  actor_id uuid := auth.uid();
+  motivo text := btrim(p_motivo);
+  registrados integer;
+BEGIN
+  PERFORM public._consolidacion_documental_admin(p_org);
+  IF p_origen IS NULL OR p_destino IS NULL OR p_origen=p_destino
+     OR (p_revision ~ '^[0-9a-f]{64}$') IS NOT TRUE
+     OR (char_length(motivo) BETWEEN 25 AND 400) IS NOT TRUE THEN
+    RAISE EXCEPTION 'LC_FUSION_DATOS: adjunta el motivo y la revisión de los costos'
+      USING ERRCODE='22023';
+  END IF;
+  mapa := mcp_privado.normalizar_costos_complementarios(p_costos);
+  PERFORM public._h14_lock_grafo_baja_embarque(p_org,false);
+  PERFORM 1 FROM public.organization_members m WHERE m.user_id=actor_id AND m.organization_id=p_org FOR SHARE;
+  PERFORM 1 FROM public.organizations o WHERE o.id=p_org FOR SHARE;
+  PERFORM public._consolidacion_documental_admin(p_org);
+  PERFORM 1 FROM public.embarques e WHERE e.organization_id=p_org AND e.id=ANY(ids)
+    ORDER BY e.id FOR UPDATE NOWAIT;
+  IF (SELECT count(*) FROM public.embarques e WHERE e.organization_id=p_org
+      AND e.id=ANY(ids) AND e.deleted_at IS NULL)<>2 THEN
+    RAISE EXCEPTION 'LC_FUSION_ACCESO: expediente no disponible' USING ERRCODE='42501';
+  END IF;
+  SELECT c.antes->'revision_complementaria' INTO previo FROM public.embarque_consolidaciones c
+  WHERE c.organization_id=p_org AND c.origen=p_origen AND c.destino=p_destino AND c.complementaria;
+  IF FOUND THEN
+    IF previo->>'revision' IS DISTINCT FROM p_revision OR previo->'costos' IS DISTINCT FROM mapa THEN
+      RAISE EXCEPTION 'LC_FUSION_REVISION: este par ya tiene una decisión distinta' USING ERRCODE='40001';
+    END IF;
+    RETURN jsonb_build_object('origen',(previo->'origen')-'master','destino',(previo->'destino')-'master',
+      'modalidad','complementaria','costos',mapa);
+  END IF;
+  PERFORM 1 FROM public.documentos_embarque d WHERE d.organization_id=p_org AND d.embarque_id=ANY(ids)
+    ORDER BY d.id FOR SHARE NOWAIT;
+  PERFORM 1 FROM storage.objects s JOIN public.documentos_embarque d ON d.archivo=s.name
+    WHERE s.bucket_id='documentos' AND d.organization_id=p_org AND d.embarque_id=ANY(ids) AND d.deleted_at IS NULL
+    ORDER BY s.id FOR SHARE OF s NOWAIT;
+  compras := public._h14_cxp_baja_embarque(p_origen,p_org);
+  -- Los cambios de importe sin cambio de vínculo pueden tomar el mutex sólo
+  -- al final del UPDATE. Bloquear las filas antes de leer evita validar un
+  -- snapshot anterior a ese cambio, sin invadir recursos de Tesorería.
+  PERFORM 1 FROM public.conceptos_costo c WHERE c.organization_id=p_org AND c.embarque_id=ANY(ids)
+    AND c.deleted_at IS NULL ORDER BY c.id FOR SHARE NOWAIT;
+  PERFORM 1 FROM public.proveedor_facturas c WHERE c.organization_id=p_org AND c.id=ANY(compras)
+    ORDER BY c.id FOR SHARE NOWAIT;
+  PERFORM 1 FROM public.proveedor_facturas_conceptos c
+    WHERE c.organization_id=p_org AND c.proveedor_factura_id=ANY(compras) ORDER BY c.id FOR SHARE NOWAIT;
+  PERFORM 1 FROM public.pagos_proveedor c WHERE c.organization_id=p_org AND c.proveedor_factura_id=ANY(compras)
+    ORDER BY c.id FOR SHARE NOWAIT;
+  PERFORM 1 FROM public.proveedor_notas_credito c WHERE c.organization_id=p_org AND c.proveedor_factura_id=ANY(compras)
+    ORDER BY c.id FOR SHARE NOWAIT;
+  PERFORM 1 FROM public.facturas f WHERE f.organization_id=p_org AND f.embarque_id=ANY(ids)
+    ORDER BY f.id FOR SHARE NOWAIT;
+  PERFORM 1 FROM public.pagos_factura p JOIN public.facturas f ON f.id=p.factura_id AND f.organization_id=p_org
+    WHERE p.organization_id=p_org AND f.embarque_id=ANY(ids) ORDER BY p.id FOR SHARE OF p NOWAIT;
+  vista := mcp_privado.consolidacion_complementaria_vista(p_org,p_origen,p_destino,mapa);
+  IF vista->>'apto' IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'LC_FUSION_BLOQUEADA: vuelve a revisar compras, costos y expedientes' USING ERRCODE='23514';
+  END IF;
+  IF vista->>'revision' IS DISTINCT FROM p_revision THEN
+    RAISE EXCEPTION 'LC_FUSION_REVISION: los costos o expedientes cambiaron' USING ERRCODE='40001';
+  END IF;
+  IF vista#>>'{origen,master}' IS DISTINCT FROM vista#>>'{destino,master}'
+     AND (strpos(upper(motivo),upper(btrim(vista#>>'{origen,master}')))=0
+          OR strpos(upper(motivo),upper(btrim(vista#>>'{destino,master}')))=0) THEN
+    RAISE EXCEPTION 'LC_FUSION_DATOS: el motivo debe identificar ambos valores del Master' USING ERRCODE='22023';
+  END IF;
+  INSERT INTO public.embarque_consolidaciones(organization_id,origen,destino,actor,antes,motivo_documental,complementaria)
+  VALUES (p_org,p_origen,p_destino,actor_id,
+    (vista->'antes') || jsonb_build_object('revision_complementaria',vista-ARRAY['antes','comprasIds']),motivo,true);
+  INSERT INTO mcp_privado.consolidacion_costos(organization_id,origen,destino,costo_origen,costo_destino,proveedor_factura_id)
+  SELECT p_org,p_origen,p_destino,seleccion.origen,seleccion.destino,c.factura
+  FROM jsonb_to_recordset(mapa) AS seleccion(origen uuid,destino uuid)
+  JOIN mcp_privado.costos_origen_complementarios(p_org,p_origen) c ON c.costo=seleccion.origen;
+  GET DIAGNOSTICS registrados = ROW_COUNT;
+  IF registrados<>jsonb_array_length(mapa) THEN
+    RAISE EXCEPTION 'LC_FUSION_REVISION: no quedaron atribuidos todos los costos revisados' USING ERRCODE='40001';
+  END IF;
+  acuse := jsonb_build_object('origen',(vista->'origen')-'master','destino',(vista->'destino')-'master',
+    'modalidad','complementaria','costos',mapa);
+  INSERT INTO public.bitacora_actividad(organization_id,usuario_id,accion,modulo,entidad_id,entidad_nombre,detalles)
+  VALUES (p_org,actor_id,'consolidacion_complementaria_embarques','Embarques',p_origen,vista#>>'{origen,folio}',
+          acuse||jsonb_build_object('motivo',motivo,'revision',p_revision)),
+         (p_org,actor_id,'consolidacion_complementaria_embarques','Embarques',p_destino,vista#>>'{destino,folio}',
+          acuse||jsonb_build_object('motivo',motivo,'revision',p_revision));
+  RETURN acuse;
+END;
+$_$;
 CREATE FUNCTION public.consolidar_embarques_documental(p_org uuid, p_origen uuid, p_destino uuid, p_revision text, p_motivo text) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
@@ -34759,7 +34882,8 @@ CREATE FUNCTION public.embarque_consolidacion(p_org uuid, p_embarque uuid) RETUR
     AS $$
  SELECT jsonb_build_object('origen',jsonb_build_object('id',a.id,'folio',a.expediente),
                            'destino',jsonb_build_object('id',b.id,'folio',b.expediente))
-        || CASE WHEN v.solicitud IS NULL THEN '{"modalidad":"documental"}'::jsonb ELSE '{}'::jsonb END
+        || CASE WHEN v.complementaria THEN '{"modalidad":"complementaria"}'::jsonb
+                WHEN v.solicitud IS NULL THEN '{"modalidad":"documental"}'::jsonb ELSE '{}'::jsonb END
  FROM public.embarque_consolidaciones v
  JOIN public.embarques a ON a.id=v.origen AND a.organization_id=v.organization_id
  JOIN public.embarques b ON b.id=v.destino AND b.organization_id=v.organization_id
@@ -45052,9 +45176,9 @@ END credit132_convert_base;
            trim(coalesce(nullif(concepto,''),'(sin concepto)')) AS etiqueta,
            moneda::text AS moneda, coalesce(monto,0)::numeric AS monto,
            proveedor_id, coalesce(proveedor_nombre,'(sin proveedor)') AS proveedor_nombre,
-           CASE WHEN UPPER(moneda::text) = 'EUR' THEN NULLIF(_tc_eur,0) ELSE NULLIF(_tc_usd,0) END AS tc_doc
-    FROM public.conceptos_costo
-    WHERE embarque_id = _embarque_id AND deleted_at IS NULL
+           CASE WHEN moneda = 'EUR' THEN NULLIF(tc_eur_original,0) ELSE NULLIF(tc_usd_original,0) END AS tc_doc
+    FROM mcp_privado.costos_atribuidos
+    WHERE organization_id = _org AND (_embarque_id IN (embarque_id,embarque_original)) AND deleted_at IS NULL
   ),
   seg AS (
     SELECT 'seguro de carga'::text AS concepto, 'Seguro de carga'::text AS etiqueta, moneda::text AS moneda,
@@ -45094,26 +45218,34 @@ END credit132_convert_base;
            pf.embarque_id, pf.total, pf.subtotal::numeric AS base_gravable,
            pf.moneda::text AS moneda, pf.estado::text AS estado,
            (SELECT t.tc FROM public.tc_para_documento(pf.fecha_emision, pf.moneda::text,
-             pf.tipo_cambio_usd, CASE WHEN pf.moneda::text = 'EUR' THEN _tc_eur ELSE _tc_usd END) t) AS tc_doc
+             pf.tipo_cambio_usd, CASE WHEN fuente.id IS NULL
+               THEN CASE WHEN pf.moneda = 'EUR' THEN _tc_eur ELSE _tc_usd END
+               ELSE CASE WHEN pf.moneda = 'EUR' THEN fuente.tipo_cambio_eur ELSE fuente.tipo_cambio_usd END END) t) AS tc_doc
     FROM public.proveedor_facturas pf
+    LEFT JOIN public.embarques fuente ON fuente.id=pf.embarque_id AND fuente.organization_id=_org
+      AND EXISTS(SELECT FROM mcp_privado.consolidacion_costos m WHERE m.organization_id=_org
+        AND m.destino=_embarque_id AND m.origen=fuente.id AND m.proveedor_factura_id=pf.id)
     WHERE pf.deleted_at IS NULL AND pf.organization_id = _org
       AND pf.estado::text NOT IN ('Borrador','Cancelada')
       AND COALESCE(pf.estado_aprobacion::text, 'pendiente') <> 'rechazada'
       AND (pf.embarque_id = _embarque_id OR EXISTS (
         SELECT 1 FROM public.proveedor_facturas_conceptos pfc
-        JOIN public.conceptos_costo cc ON cc.id = pfc.concepto_costo_id
-        WHERE pfc.proveedor_factura_id = pf.id AND cc.embarque_id = _embarque_id
+        JOIN mcp_privado.costos_atribuidos cc ON cc.id=pfc.concepto_costo_id AND cc.organization_id=_org
+        WHERE pfc.proveedor_factura_id = pf.id AND _embarque_id IN (cc.embarque_id,cc.embarque_original)
+          AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pf.id)
           AND cc.deleted_at IS NULL AND cc.origen <> 'ajuste_factura_proveedor'))
   ),
   pf_asignaciones AS (
-    SELECT pfc.proveedor_factura_id AS factura_id, cc.embarque_id,
+    SELECT pfc.proveedor_factura_id AS factura_id,
+           CASE WHEN cc.embarque_original=_embarque_id THEN _embarque_id ELSE cc.embarque_id END AS embarque_id,
            lower(trim(coalesce(nullif(pfc.descripcion,''),cc.concepto,'(sin concepto)'))) AS concepto,
            trim(coalesce(nullif(pfc.descripcion,''),nullif(cc.concepto,''),'(sin concepto)')) AS etiqueta,
            pfc.monto * coalesce(nullif(pfc.cantidad,0),1) AS monto,
            coalesce(nullif(pfc.cantidad,0),1) AS cantidad_efectiva
     FROM public.proveedor_facturas_conceptos pfc
     JOIN pf_cand pf ON pf.id = pfc.proveedor_factura_id
-    JOIN public.conceptos_costo cc ON cc.id = pfc.concepto_costo_id
+    JOIN mcp_privado.costos_atribuidos cc ON cc.id=pfc.concepto_costo_id
+      AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pf.id)
     WHERE cc.deleted_at IS NULL AND cc.organization_id = _org
       AND cc.origen <> 'ajuste_factura_proveedor'
       AND pfc.monto > 0
@@ -45204,8 +45336,8 @@ END credit132_convert_base;
       WHERE pfc.concepto_costo_id = c.id AND pfc.monto > 0
         AND pfc.monto * coalesce(nullif(pfc.cantidad,0),1) > 0
     ) AS documentado
-    FROM public.conceptos_costo c
-    WHERE c.embarque_id = _embarque_id AND c.organization_id = _org
+    FROM mcp_privado.costos_atribuidos c
+    WHERE _embarque_id IN (c.embarque_id,c.embarque_original) AND c.organization_id = _org
       AND c.deleted_at IS NULL AND c.origen <> 'ajuste_factura_proveedor'
   ),
   estado_costos AS (
@@ -46054,6 +46186,15 @@ BEGIN
   RETURN public._isr_revisar_factura_emision(p_factura_id);
 END;
 $$;
+CREATE FUNCTION public.previsualizar_consolidacion_complementaria(p_org uuid, p_origen uuid, p_destino uuid, p_costos jsonb DEFAULT '[]'::jsonb) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+BEGIN
+  PERFORM public._consolidacion_documental_admin(p_org);
+  RETURN mcp_privado.consolidacion_complementaria_vista(p_org,p_origen,p_destino,p_costos)-ARRAY['antes','comprasIds'];
+END;
+$$;
 CREATE FUNCTION public.previsualizar_consolidacion_documental(p_org uuid, p_origen uuid, p_destino uuid) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
@@ -46219,13 +46360,19 @@ BEGIN
   costos AS (
     SELECT
       cc.embarque_id,
-      SUM(public.a_mxn(cc.monto, cc.moneda::text, b.tc_usd, b.tc_eur)) AS costo_mxn,
-      COUNT(*) FILTER (
-        WHERE public.a_mxn(cc.monto, cc.moneda::text, b.tc_usd, b.tc_eur) IS NULL
-      ) AS costo_sin_tc
-    FROM public.conceptos_costo cc
+      SUM(valuado.monto_mxn) AS costo_mxn,
+      COUNT(*) FILTER (WHERE valuado.monto_mxn IS NULL) AS costo_sin_tc
+    FROM mcp_privado.costos_atribuidos cc
     JOIN base b ON b.id = cc.embarque_id
-    WHERE cc.deleted_at IS NULL
+    CROSS JOIN LATERAL (
+      SELECT public.a_mxn(cc.monto,cc.moneda::text,
+        CASE WHEN cc.embarque_original=b.id THEN b.tc_usd ELSE
+          coalesce(nullif(cc.tc_usd_original,0),(SELECT d.usd_mxn FROM public.tc_dof_vigente(cc.fecha_original) d)) END,
+        CASE WHEN cc.embarque_original=b.id THEN b.tc_eur ELSE
+          coalesce(nullif(cc.tc_eur_original,0),(SELECT d.eur_mxn FROM public.tc_dof_vigente(cc.fecha_original) d)) END
+      ) monto_mxn
+    ) valuado
+    WHERE cc.deleted_at IS NULL AND cc.organization_id=v_org
     GROUP BY cc.embarque_id
   ),
   neto AS (
@@ -46297,9 +46444,12 @@ CREATE FUNCTION public.profit_por_embarque() RETURNS TABLE(embarque_id uuid, ven
       cc.embarque_id,
       SUM(CASE WHEN cc.moneda = 'USD' THEN cc.monto ELSE 0 END) AS costo_usd_raw,
       SUM(CASE WHEN cc.moneda = 'EUR' THEN cc.monto ELSE 0 END) AS costo_eur_raw,
-      SUM(CASE WHEN cc.moneda = 'MXN' THEN cc.monto ELSE 0 END) AS costo_mxn_raw
-    FROM conceptos_costo cc
-    JOIN embarques e0 ON e0.id = cc.embarque_id
+      SUM(CASE WHEN cc.moneda = 'MXN' THEN cc.monto ELSE 0 END) AS costo_mxn_raw,
+      SUM(CASE WHEN cc.moneda = 'USD' THEN cc.monto * COALESCE(cc.tc_usd_original,0) ELSE 0 END) AS costo_usd_mxn,
+      SUM(CASE WHEN cc.moneda = 'EUR' THEN cc.monto * COALESCE(cc.tc_eur_original,0) ELSE 0 END) AS costo_eur_mxn
+    FROM mcp_privado.costos_atribuidos cc
+    JOIN embarques e0 ON e0.id=cc.embarque_original AND e0.organization_id=cc.organization_id
+      AND cc.organization_id=public.org_scope()
     CROSS JOIN orgs
     WHERE cc.deleted_at IS NULL
       AND (orgs.is_super OR e0.organization_id = orgs.org)
@@ -46308,13 +46458,11 @@ CREATE FUNCTION public.profit_por_embarque() RETURNS TABLE(embarque_id uuid, ven
   SELECT
     e.id AS embarque_id,
     COALESCE(v.venta_usd_mxn, 0) + COALESCE(v.venta_eur_mxn, 0) + COALESCE(v.venta_mxn_raw, 0) AS venta_mxn,
-    COALESCE(c.costo_usd_raw, 0) * COALESCE(e.tipo_cambio_usd, 0)
-      + COALESCE(c.costo_eur_raw, 0) * COALESCE(e.tipo_cambio_eur, 0)
-      + COALESCE(c.costo_mxn_raw, 0) AS costo_mxn,
+    COALESCE(c.costo_usd_mxn,0) + COALESCE(c.costo_eur_mxn,0) + COALESCE(c.costo_mxn_raw,0) AS costo_mxn,
     COALESCE(v.venta_usd_mxn, 0) AS venta_mxn_from_usd,
-    COALESCE(c.costo_usd_raw, 0) * COALESCE(e.tipo_cambio_usd, 0) AS costo_mxn_from_usd,
+    COALESCE(c.costo_usd_mxn,0) AS costo_mxn_from_usd,
     COALESCE(v.venta_eur_mxn, 0) AS venta_mxn_from_eur,
-    COALESCE(c.costo_eur_raw, 0) * COALESCE(e.tipo_cambio_eur, 0) AS costo_mxn_from_eur,
+    COALESCE(c.costo_eur_mxn,0) AS costo_mxn_from_eur,
     COALESCE(v.venta_mxn_raw, 0) AS venta_mxn_native,
     COALESCE(c.costo_mxn_raw, 0) AS costo_mxn_native,
     COALESCE(v.venta_usd_raw, 0) AS venta_usd,
@@ -53421,6 +53569,50 @@ BEGIN
     (v_org, 'Gastos de venta',                    'Venta',                 30, true);
 END;
 $$;
+CREATE FUNCTION public.seguimiento_auditoria_embarque(p_embarque uuid, p_estado text DEFAULT NULL::text, p_motivo text DEFAULT NULL::text, p_revision uuid DEFAULT NULL::uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+ actor_id uuid:=auth.uid();
+ org_id uuid:=public.org_scope();
+ e public.embarques;
+ s mcp_privado.seguimiento_embarques;
+BEGIN
+ IF auth.role() IS DISTINCT FROM 'authenticated' OR actor_id IS NULL OR org_id IS NULL
+    OR public.rls_tenant_scope_ok(org_id) IS NOT TRUE
+    OR public.is_org_admin(actor_id,org_id) IS NOT TRUE THEN
+   RAISE EXCEPTION 'LC_AUDITORIA_ACCESO' USING ERRCODE='42501';
+ END IF;
+ IF p_estado IS NULL AND (p_motivo IS NOT NULL OR p_revision IS NOT NULL) THEN
+   RAISE EXCEPTION 'LC_AUDITORIA_DATOS' USING ERRCODE='22023';
+ END IF;
+ IF p_estado IS NULL THEN
+   SELECT * INTO e FROM public.embarques WHERE id=p_embarque AND organization_id=org_id AND deleted_at IS NULL;
+ ELSE
+   -- Serializa con las decisiones sobre la misma fila de embarque.
+   SELECT * INTO e FROM public.embarques WHERE id=p_embarque AND organization_id=org_id AND deleted_at IS NULL FOR UPDATE;
+ END IF;
+ IF NOT FOUND THEN RAISE EXCEPTION 'LC_AUDITORIA_ACCESO' USING ERRCODE='42501'; END IF;
+ SELECT * INTO s FROM mcp_privado.seguimiento_embarques
+ WHERE organization_id=org_id AND embarque_id=e.id ORDER BY revision DESC LIMIT 1;
+ IF p_estado IS NOT NULL THEN
+   IF p_estado NOT IN ('pendiente','revisado','retenido_legal')
+      OR coalesce(length(btrim(p_motivo)),0) NOT BETWEEN 5 AND 400 THEN
+     RAISE EXCEPTION 'LC_AUDITORIA_DATOS' USING ERRCODE='22023';
+   END IF;
+   IF p_revision IS DISTINCT FROM s.id THEN
+     RAISE EXCEPTION 'LC_AUDITORIA_VERSION' USING ERRCODE='40001';
+   END IF;
+   INSERT INTO mcp_privado.seguimiento_embarques(organization_id,embarque_id,revision,estado,motivo,actor)
+   VALUES(org_id,e.id,coalesce(s.revision,0)+1,p_estado,btrim(p_motivo),actor_id) RETURNING * INTO s;
+   INSERT INTO public.bitacora_actividad(organization_id,usuario_id,accion,modulo,entidad_id,entidad_nombre,detalles)
+   VALUES(org_id,actor_id,'seguimiento_auditoria','embarques',e.id,e.expediente,
+     jsonb_build_object('estado',s.estado,'revision',s.id));
+ END IF;
+ RETURN jsonb_build_object('estado',coalesce(s.estado,'pendiente'),'revision',s.id,
+   'motivo',s.motivo,'registrado',s.registrado);
+END $$;
 CREATE FUNCTION public.seguro_facturas_elegibles(p_embarque_id uuid, p_prima numeric, p_moneda text, p_seguro_id uuid DEFAULT NULL::uuid, p_limit integer DEFAULT 25, p_cursor_fecha date DEFAULT NULL::date, p_cursor_id uuid DEFAULT NULL::uuid) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public'
@@ -56374,8 +56566,9 @@ BEGIN
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','docs_completos','ok',v_ok,
     'detalle', jsonb_build_object('faltantes', v_docs_faltantes)));
-  SELECT COUNT(*) INTO v_costos_sin_factura FROM conceptos_costo cc
-   WHERE cc.embarque_id=p_embarque_id AND cc.deleted_at IS NULL
+  SELECT COUNT(*) INTO v_costos_sin_factura FROM mcp_privado.costos_atribuidos cc
+   WHERE p_embarque_id IN (cc.embarque_id,cc.embarque_original)
+     AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
      AND NOT EXISTS (
        SELECT 1 FROM proveedor_facturas_conceptos pfc
        JOIN proveedor_facturas pf2 ON pf2.id=pfc.proveedor_factura_id
@@ -56410,8 +56603,9 @@ BEGIN
     INTO v_prov_sin_evidencia, v_prov_nombres
     FROM (
       SELECT DISTINCT COALESCE(NULLIF(cc.proveedor_nombre,''), 'Proveedor sin nombre') AS nombre
-        FROM conceptos_costo cc
-       WHERE cc.embarque_id=p_embarque_id AND cc.deleted_at IS NULL
+        FROM mcp_privado.costos_atribuidos cc
+       WHERE p_embarque_id IN (cc.embarque_id,cc.embarque_original)
+         AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
          AND cc.proveedor_id IS NOT NULL
          AND NOT EXISTS (
            SELECT 1 FROM embarque_facturas_entrantes efe
@@ -56426,8 +56620,9 @@ BEGIN
       UNION
       SELECT 'Costos sin proveedor asignado' AS nombre
        WHERE EXISTS (
-         SELECT 1 FROM conceptos_costo cc2
-          WHERE cc2.embarque_id=p_embarque_id AND cc2.deleted_at IS NULL
+         SELECT 1 FROM mcp_privado.costos_atribuidos cc2
+          WHERE p_embarque_id IN (cc2.embarque_id,cc2.embarque_original)
+            AND cc2.organization_id=v_emb.organization_id AND cc2.deleted_at IS NULL
             AND cc2.proveedor_id IS NULL
             AND NOT EXISTS (
               SELECT 1 FROM proveedor_facturas_conceptos pfc2
@@ -56451,11 +56646,12 @@ BEGIN
       AND pf.deleted_at IS NULL AND pf.estado<>'Cancelada'
       AND (EXISTS (
         SELECT 1 FROM proveedor_facturas_conceptos pfc
-        JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
+        JOIN mcp_privado.costos_atribuidos cc ON cc.id=pfc.concepto_costo_id
         WHERE pfc.proveedor_factura_id=pf.id AND pfc.monto>0
           AND pfc.monto*COALESCE(NULLIF(pfc.cantidad,0),1)>0
           AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
-          AND cc.origen<>'ajuste_factura_proveedor' AND cc.embarque_id=p_embarque_id)
+          AND cc.origen<>'ajuste_factura_proveedor' AND p_embarque_id IN (cc.embarque_id,cc.embarque_original)
+          AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pf.id))
         OR (pf.embarque_id=p_embarque_id AND NOT EXISTS (
           SELECT 1 FROM proveedor_facturas_conceptos pfc
           JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
@@ -56468,9 +56664,10 @@ BEGIN
     FROM candidatas pf CROSS JOIN LATERAL (
       SELECT COALESCE(SUM(pc.monto * COALESCE(NULLIF(pc.cantidad,0),1)),0) AS asignado,
         COALESCE(SUM(pc.monto * COALESCE(NULLIF(pc.cantidad,0),1))
-          FILTER (WHERE cc.embarque_id=p_embarque_id),0) AS asignado_embarque
+          FILTER (WHERE p_embarque_id IN (cc.embarque_id,cc.embarque_original)),0) AS asignado_embarque
       FROM proveedor_facturas_conceptos pc
-      JOIN conceptos_costo cc ON cc.id=pc.concepto_costo_id
+      JOIN mcp_privado.costos_atribuidos cc ON cc.id=pc.concepto_costo_id
+        AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pf.id)
       WHERE pc.proveedor_factura_id=pf.id AND pc.monto>0
         AND pc.monto*COALESCE(NULLIF(pc.cantidad,0),1)>0
         AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
@@ -56883,6 +57080,38 @@ BEGIN
   RETURN v_row;
 END;
 $$;
+CREATE TABLE public.conceptos_costo (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    embarque_id uuid NOT NULL,
+    proveedor_id uuid,
+    proveedor_nombre text DEFAULT ''::text NOT NULL,
+    concepto text NOT NULL,
+    monto numeric DEFAULT 0 NOT NULL,
+    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
+    estado_liquidacion public.estado_liquidacion DEFAULT 'Pendiente'::public.estado_liquidacion NOT NULL,
+    fecha_pago date,
+    referencia_pago text,
+    fecha_vencimiento date,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    contenedor_id uuid,
+    tasa_iva_aplicada numeric(5,4) DEFAULT 0.16 NOT NULL,
+    origen text DEFAULT 'manual'::text NOT NULL,
+    updated_at timestamp with time zone DEFAULT now(),
+    client_request_id uuid,
+    cotizacion_costo_origen_id uuid,
+    autorizacion_estado text DEFAULT 'no_aplica'::text NOT NULL,
+    autorizada_por uuid,
+    autorizada_at timestamp with time zone,
+    motivo_rechazo text,
+    demora_calculo_superado boolean DEFAULT false NOT NULL,
+    CONSTRAINT conceptos_costo_autorizacion_estado_chk CHECK ((autorizacion_estado = ANY (ARRAY['no_aplica'::text, 'pendiente'::text, 'autorizada'::text, 'rechazada'::text]))),
+    CONSTRAINT conceptos_costo_monto_signo CHECK (((monto >= (0)::numeric) OR (origen = 'ajuste_factura_proveedor'::text))),
+    CONSTRAINT conceptos_costo_origen_check CHECK ((origen = ANY (ARRAY['manual'::text, 'demoras_auto'::text, 'cotizacion'::text, 'costeo_tarifa'::text, 'ajuste_factura_proveedor'::text]))),
+    CONSTRAINT conceptos_costo_tasa_iva_chk CHECK (((tasa_iva_aplicada >= (0)::numeric) AND (tasa_iva_aplicada <= (1)::numeric)))
+);
 CREATE TABLE public.aeropuertos (
     iata text NOT NULL,
     icao text,
@@ -57324,38 +57553,6 @@ CREATE TABLE public.comisiones_recuperaciones (
     revertida_at timestamp with time zone,
     revertida_por uuid,
     CONSTRAINT comisiones_recuperaciones_monto_mxn_check CHECK ((monto_mxn > (0)::numeric))
-);
-CREATE TABLE public.conceptos_costo (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    embarque_id uuid NOT NULL,
-    proveedor_id uuid,
-    proveedor_nombre text DEFAULT ''::text NOT NULL,
-    concepto text NOT NULL,
-    monto numeric DEFAULT 0 NOT NULL,
-    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
-    estado_liquidacion public.estado_liquidacion DEFAULT 'Pendiente'::public.estado_liquidacion NOT NULL,
-    fecha_pago date,
-    referencia_pago text,
-    fecha_vencimiento date,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
-    deleted_at timestamp with time zone,
-    deleted_by uuid,
-    contenedor_id uuid,
-    tasa_iva_aplicada numeric(5,4) DEFAULT 0.16 NOT NULL,
-    origen text DEFAULT 'manual'::text NOT NULL,
-    updated_at timestamp with time zone DEFAULT now(),
-    client_request_id uuid,
-    cotizacion_costo_origen_id uuid,
-    autorizacion_estado text DEFAULT 'no_aplica'::text NOT NULL,
-    autorizada_por uuid,
-    autorizada_at timestamp with time zone,
-    motivo_rechazo text,
-    demora_calculo_superado boolean DEFAULT false NOT NULL,
-    CONSTRAINT conceptos_costo_autorizacion_estado_chk CHECK ((autorizacion_estado = ANY (ARRAY['no_aplica'::text, 'pendiente'::text, 'autorizada'::text, 'rechazada'::text]))),
-    CONSTRAINT conceptos_costo_monto_signo CHECK (((monto >= (0)::numeric) OR (origen = 'ajuste_factura_proveedor'::text))),
-    CONSTRAINT conceptos_costo_origen_check CHECK ((origen = ANY (ARRAY['manual'::text, 'demoras_auto'::text, 'cotizacion'::text, 'costeo_tarifa'::text, 'ajuste_factura_proveedor'::text]))),
-    CONSTRAINT conceptos_costo_tasa_iva_chk CHECK (((tasa_iva_aplicada >= (0)::numeric) AND (tasa_iva_aplicada <= (1)::numeric)))
 );
 CREATE TABLE public.conceptos_factura (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -58304,7 +58501,9 @@ CREATE TABLE public.embarque_consolidaciones (
     creado timestamp with time zone DEFAULT now() NOT NULL,
     antes jsonb NOT NULL,
     motivo_documental text,
+    complementaria boolean DEFAULT false NOT NULL,
     CONSTRAINT embarque_consolidaciones_check CHECK ((origen <> destino)),
+    CONSTRAINT embarque_consolidaciones_complementaria_chk CHECK (((NOT complementaria) OR (solicitud IS NULL))),
     CONSTRAINT embarque_consolidaciones_modalidad_chk CHECK ((((solicitud IS NOT NULL) AND (motivo_documental IS NULL)) OR ((solicitud IS NULL) AND (motivo_documental IS NOT NULL) AND ((char_length(btrim(motivo_documental)) >= 25) AND (char_length(btrim(motivo_documental)) <= 400)))))
 );
 CREATE TABLE public.embarque_facturas_entrantes (
@@ -61026,6 +61225,7 @@ CREATE TRIGGER a00_h14_guard_escritura BEFORE INSERT OR DELETE OR UPDATE ON publ
 CREATE TRIGGER a00_h14_guard_escritura BEFORE INSERT OR DELETE OR UPDATE ON public.proveedor_facturas_conceptos FOR EACH ROW EXECUTE FUNCTION public._h14_guard_escritor_baja();
 CREATE TRIGGER a00_h14_guard_escritura BEFORE INSERT OR DELETE OR UPDATE ON public.proveedor_notas_credito FOR EACH ROW EXECUTE FUNCTION public._h14_guard_escritor_baja();
 CREATE TRIGGER a00_h14_guard_escritura BEFORE INSERT OR DELETE OR UPDATE ON public.seguros_embarque FOR EACH ROW EXECUTE FUNCTION public._h14_guard_escritor_baja();
+CREATE TRIGGER a01_proteger_embarque_retenido BEFORE DELETE OR UPDATE OF estado, deleted_at ON public.embarques FOR EACH ROW EXECUTE FUNCTION mcp_privado.proteger_embarque_retenido();
 CREATE TRIGGER a01_sustitucion_rep_guard BEFORE UPDATE ON public.pagos_factura FOR EACH ROW WHEN ((old.uuid_rep IS NOT NULL)) EXECUTE FUNCTION public._sustitucion_rep_guard();
 CREATE TRIGGER ag09_proteger_rep BEFORE DELETE OR UPDATE OF deleted_at, organization_id, factura_id, lote_id, monto, moneda, tipo_cambio, monto_aplicado_factura, fecha_pago, forma_pago, uuid_rep, estado_rep, facturapi_rep_id, facturapi_rep_claim_at, facturapi_rep_pendiente_id, rep_cancelado_en, refacturacion_id ON public.pagos_factura FOR EACH ROW EXECUTE FUNCTION public._ag09_proteger_rep();
 CREATE TRIGGER ag19_proteger_apunte BEFORE DELETE OR UPDATE OF deleted_at, abono, cargo, fecha, cuenta_bancaria_id, organization_id, estado_conciliacion, referencia, pago_factura_id, pago_factura_lote_id, pago_proveedor_id, pago_proveedor_lote_id, anticipo_proveedor_id, traspaso_id ON public.bbva_movimientos FOR EACH ROW EXECUTE FUNCTION public._ag19_proteger_apunte();
@@ -61106,6 +61306,16 @@ CREATE TRIGGER lp_snapshot_before_cancel BEFORE UPDATE OF deleted_at ON public.t
 CREATE TRIGGER lp_supplier_credit_end AFTER UPDATE OF estado ON public.proveedor_notas_credito FOR EACH ROW WHEN (((old.estado IS DISTINCT FROM new.estado) AND (new.estado = 'Cancelada'::public.estado_nota_credito_proveedor) AND (new.organization_id IS NOT NULL))) EXECUTE FUNCTION public.lp_capture_supplier_credit_end();
 CREATE TRIGGER notificar_cotizacion_enviada AFTER UPDATE OF estado ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public.trg_notificar_cotizacion_enviada();
 CREATE TRIGGER pagos_proveedor_requiere_aprobacion BEFORE INSERT ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public.tg_pagos_proveedor_requiere_aprobacion();
+CREATE TRIGGER proteger_atribucion_compra_complementaria BEFORE INSERT OR DELETE OR UPDATE ON public.proveedor_facturas_conceptos FOR EACH ROW EXECUTE FUNCTION mcp_privado.proteger_costos_complementarios();
+CREATE TRIGGER proteger_atribucion_costo_complementario BEFORE DELETE OR UPDATE ON public.conceptos_costo FOR EACH ROW EXECUTE FUNCTION mcp_privado.proteger_costos_complementarios();
+CREATE TRIGGER proteger_compra_complementaria BEFORE DELETE OR UPDATE ON public.proveedor_facturas FOR EACH ROW EXECUTE FUNCTION mcp_privado.proteger_costos_complementarios();
+CREATE TRIGGER proteger_entrante_compra_complementaria BEFORE INSERT OR UPDATE OF proveedor_factura_id, embarque_id ON public.embarque_facturas_entrantes FOR EACH ROW EXECUTE FUNCTION mcp_privado.proteger_costos_complementarios();
+CREATE TRIGGER proteger_fusion_retenida BEFORE INSERT OR UPDATE OF origen, destino, organization_id ON public.embarque_consolidaciones FOR EACH ROW EXECUTE FUNCTION mcp_privado.proteger_fusion_retenida();
+CREATE TRIGGER proteger_garantia_compra_complementaria BEFORE INSERT OR UPDATE OF proveedor_factura_id ON public.embarque_garantias_contenedor FOR EACH ROW EXECUTE FUNCTION mcp_privado.proteger_costos_complementarios();
+CREATE TRIGGER proteger_nc_compra_complementaria BEFORE INSERT OR DELETE OR UPDATE ON public.proveedor_notas_credito FOR EACH ROW EXECUTE FUNCTION mcp_privado.proteger_costos_complementarios();
+CREATE TRIGGER proteger_pago_compra_complementaria BEFORE INSERT OR DELETE OR UPDATE ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION mcp_privado.proteger_costos_complementarios();
+CREATE TRIGGER proteger_seguro_compra_complementaria BEFORE INSERT OR UPDATE OF proveedor_factura_id ON public.seguros_embarque FOR EACH ROW EXECUTE FUNCTION mcp_privado.proteger_costos_complementarios();
+CREATE TRIGGER proteger_tc_antecedente_complementario BEFORE UPDATE OF tipo_cambio_usd, tipo_cambio_eur, eta, etd, created_at, fecha_creacion ON public.embarques FOR EACH ROW WHEN (((((((old.tipo_cambio_usd IS DISTINCT FROM new.tipo_cambio_usd) OR (old.tipo_cambio_eur IS DISTINCT FROM new.tipo_cambio_eur)) OR (old.eta IS DISTINCT FROM new.eta)) OR (old.etd IS DISTINCT FROM new.etd)) OR (old.created_at IS DISTINCT FROM new.created_at)) OR (old.fecha_creacion IS DISTINCT FROM new.fecha_creacion))) EXECUTE FUNCTION mcp_privado.proteger_costos_complementarios();
 CREATE TRIGGER rep_agrupado_ag19 AFTER INSERT OR UPDATE ON public.ag19_facturas FOR EACH ROW EXECUTE FUNCTION public._rep_agrupado_proteger_cfdi();
 CREATE TRIGGER rep_agrupado_banco BEFORE DELETE OR UPDATE ON public.bbva_movimientos FOR EACH ROW EXECUTE FUNCTION public._rep_agrupado_proteger_banco();
 CREATE TRIGGER rep_agrupado_cliente BEFORE UPDATE OF organization_id, rfc, deleted_at ON public.clientes FOR EACH ROW EXECUTE FUNCTION public._rep_agrupado_proteger_banco();
@@ -64204,6 +64414,8 @@ GRANT ALL ON FUNCTION public.assert_proveedor_factura_viva_para_pago() TO authen
 GRANT ALL ON FUNCTION public.assert_proveedor_factura_viva_para_pago() TO service_role;
 REVOKE ALL ON FUNCTION public.assert_transicion_embarque(p_actual public.estado_embarque, p_nuevo public.estado_embarque, p_expediente text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.assert_transicion_embarque(p_actual public.estado_embarque, p_nuevo public.estado_embarque, p_expediente text) TO service_role;
+REVOKE ALL ON FUNCTION public.atribucion_costos_conciliacion(p_embarque_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.atribucion_costos_conciliacion(p_embarque_id uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.auditar_consistencia_cobranza() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.auditar_consistencia_cobranza() TO service_role;
 REVOKE ALL ON FUNCTION public.auditoria_capturar_snapshot(p_organization_id uuid) FROM PUBLIC;
@@ -64454,6 +64666,8 @@ GRANT ALL ON FUNCTION public.congelar_factura_al_emitir() TO service_role;
 REVOKE ALL ON FUNCTION public.congelar_proforma_al_aprobar() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.congelar_proforma_al_aprobar() TO authenticated;
 GRANT ALL ON FUNCTION public.congelar_proforma_al_aprobar() TO service_role;
+REVOKE ALL ON FUNCTION public.consolidar_embarques_complementaria(p_org uuid, p_origen uuid, p_destino uuid, p_costos jsonb, p_revision text, p_motivo text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.consolidar_embarques_complementaria(p_org uuid, p_origen uuid, p_destino uuid, p_costos jsonb, p_revision text, p_motivo text) TO authenticated;
 REVOKE ALL ON FUNCTION public.consolidar_embarques_documental(p_org uuid, p_origen uuid, p_destino uuid, p_revision text, p_motivo text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.consolidar_embarques_documental(p_org uuid, p_origen uuid, p_destino uuid, p_revision text, p_motivo text) TO authenticated;
 REVOKE ALL ON FUNCTION public.consolidar_proformas(p_embarque_id uuid, p_cliente_id uuid, p_cliente_nombre text, p_expediente text, p_bl_master text, p_operador text, p_dias_credito integer, p_organization_id uuid, p_proforma_ids uuid[], p_tasa_iva numeric, p_request_id uuid) FROM PUBLIC;
@@ -65413,6 +65627,8 @@ REVOKE ALL ON FUNCTION public.preparar_revision_fiscal_embarque(p_embarque_id uu
 GRANT ALL ON FUNCTION public.preparar_revision_fiscal_embarque(p_embarque_id uuid, p_cliente_id uuid, p_conceptos_venta jsonb, p_expected_updated_at timestamp with time zone) TO authenticated;
 REVOKE ALL ON FUNCTION public.prevalidar_emision_isr_factura(p_factura_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.prevalidar_emision_isr_factura(p_factura_id uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.previsualizar_consolidacion_complementaria(p_org uuid, p_origen uuid, p_destino uuid, p_costos jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.previsualizar_consolidacion_complementaria(p_org uuid, p_origen uuid, p_destino uuid, p_costos jsonb) TO authenticated;
 REVOKE ALL ON FUNCTION public.previsualizar_consolidacion_documental(p_org uuid, p_origen uuid, p_destino uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.previsualizar_consolidacion_documental(p_org uuid, p_origen uuid, p_destino uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.previsualizar_corte_cxc(p_org uuid, p_fecha date) FROM PUBLIC;
@@ -65713,6 +65929,8 @@ GRANT ALL ON FUNCTION public.seed_demo_organization_guarded(p_skip_ms bigint) TO
 REVOKE ALL ON FUNCTION public.seed_presupuesto_categorias(p_organization_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.seed_presupuesto_categorias(p_organization_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.seed_presupuesto_categorias(p_organization_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.seguimiento_auditoria_embarque(p_embarque uuid, p_estado text, p_motivo text, p_revision uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.seguimiento_auditoria_embarque(p_embarque uuid, p_estado text, p_motivo text, p_revision uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.seguro_facturas_elegibles(p_embarque_id uuid, p_prima numeric, p_moneda text, p_seguro_id uuid, p_limit integer, p_cursor_fecha date, p_cursor_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.seguro_facturas_elegibles(p_embarque_id uuid, p_prima numeric, p_moneda text, p_seguro_id uuid, p_limit integer, p_cursor_fecha date, p_cursor_id uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.seleccionar_lote_sat_semanal(p_max_orgs integer) FROM PUBLIC;
@@ -65955,6 +66173,9 @@ GRANT ALL ON FUNCTION public.venta_facturada_embarques(p_embarque_ids uuid[]) TO
 REVOKE ALL ON FUNCTION public.vincular_anticipo_embarque(p_id uuid, p_embarque_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.vincular_anticipo_embarque(p_id uuid, p_embarque_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.vincular_anticipo_embarque(p_id uuid, p_embarque_id uuid) TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.conceptos_costo TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.conceptos_costo TO authenticated;
+GRANT ALL ON TABLE public.conceptos_costo TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.aeropuertos TO authenticated;
 GRANT ALL ON TABLE public.aeropuertos TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.agente_users TO authenticated;
@@ -66008,9 +66229,6 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.comisiones_recalculo_pendiente
 GRANT ALL ON TABLE public.comisiones_recalculo_pendiente TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.comisiones_recuperaciones TO authenticated;
 GRANT ALL ON TABLE public.comisiones_recuperaciones TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.conceptos_costo TO anon;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.conceptos_costo TO authenticated;
-GRANT ALL ON TABLE public.conceptos_costo TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.conceptos_factura TO anon;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.conceptos_factura TO authenticated;
 GRANT ALL ON TABLE public.conceptos_factura TO service_role;

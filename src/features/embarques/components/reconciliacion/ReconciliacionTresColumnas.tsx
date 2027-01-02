@@ -28,12 +28,13 @@ import { generarCsvReconciliacion3C } from "@/features/embarques/services/reconc
 
 interface Props {
   embarqueId: string;
+  destinoComplementario?: boolean;
 }
 
-export function ReconciliacionTresColumnas({ embarqueId }: Props) {
+export function ReconciliacionTresColumnas({ embarqueId, destinoComplementario }: Props) {
   const [soloVarianza, setSoloVarianza] = useState(false);
   const umbrales = useUmbralesReconciliacion();
-  const { data, isLoading, error, refetch, isFetching } = useReconciliacion3Columnas(embarqueId, umbrales);
+  const { data, isLoading, error, refetch, isFetching } = useReconciliacion3Columnas(embarqueId, umbrales, destinoComplementario);
 
   const filas = useMemo<FilaReconciliacion3C[]>(() => {
     if (!data) return [];
@@ -51,7 +52,7 @@ export function ReconciliacionTresColumnas({ embarqueId }: Props) {
       },
       {
         id: "cotizado",
-        header: "Cotizado",
+        header: destinoComplementario ? "Presupuesto" : "Cotizado",
         accessorFn: (f) => f.cotizado,
         meta: { align: "right", className: "tabular-nums" },
         cell: ({ row }) => fmt(row.original.cotizado, row.original.moneda),
@@ -72,7 +73,7 @@ export function ReconciliacionTresColumnas({ embarqueId }: Props) {
       },
       {
         id: "delta_cot",
-        header: "Δ vs Cot.",
+        header: destinoComplementario ? "Δ vs Presupuesto" : "Δ vs Cot.",
         accessorFn: (f) => clavePctOrden(f, f.delta_cot_vs_real.pct),
         sortUndefined: "last",
         meta: { align: "right", className: "tabular-nums" },
@@ -96,8 +97,8 @@ export function ReconciliacionTresColumnas({ embarqueId }: Props) {
           </Badge>
         ),
       },
-    ]),
-    [],
+    ]).filter(columna => !destinoComplementario || (columna.id !== "refrescado" && columna.id !== "delta_refr")),
+    [destinoComplementario],
   );
 
   if (isLoading) {
@@ -115,7 +116,7 @@ export function ReconciliacionTresColumnas({ embarqueId }: Props) {
   }
   if (!data) return null;
 
-  if (!data.tiene_cotizacion) {
+  if (!data.tiene_cotizacion && !data.complementaria) {
     return (
       <p className="text-body text-muted-foreground">
         Este embarque no proviene de una cotización; no hay base "cotizado" para reconciliar.
@@ -126,7 +127,7 @@ export function ReconciliacionTresColumnas({ embarqueId }: Props) {
   const exportCsv = () => {
     downloadCsvWithFeedback({
       filename: `reconciliacion-${embarqueId}.csv`,
-      csv: generarCsvReconciliacion3C(filas),
+      csv: generarCsvReconciliacion3C(filas, data.complementaria),
       rowCount: filas.length,
       emptyWarning: { description: "No hay filas de reconciliación para exportar." },
     });
@@ -146,8 +147,9 @@ export function ReconciliacionTresColumnas({ embarqueId }: Props) {
             <Tooltip>
               <TooltipTrigger className="ml-2 rounded-sm text-body-sm text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">¿qué significan las columnas?</TooltipTrigger>
               <TooltipContent>
-                Cotizado: versión aceptada. Refrescado: al crear el embarque. Real: importes de facturas
-                de proveedor vigentes vinculadas.
+                {data.complementaria
+                  ? "Presupuesto atribuido e importes de las facturas de proveedor vigentes, en MXN."
+                  : "Cotizado: versión aceptada. Refrescado: al crear el embarque. Real: importes de facturas de proveedor vigentes vinculadas."}
               </TooltipContent>
             </Tooltip>
           </div>
@@ -163,7 +165,7 @@ export function ReconciliacionTresColumnas({ embarqueId }: Props) {
           emptyMessage="No hay filas con varianza."
         />
 
-        <ResumenReconciliacion resumen={data.resumen} versionAceptada={data.version_aceptada} />
+        <ResumenReconciliacion resumen={data.resumen} versionAceptada={data.version_aceptada} complementaria={data.complementaria} />
       </div>
     </TooltipProvider>
   );

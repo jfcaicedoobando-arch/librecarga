@@ -40,6 +40,7 @@ export interface FacturaCabeceraRow {
   estado_aprobacion: string | null;
   moneda: string | null;
   subtotal: number | string | null;
+  tipo_cambio_usd?: number | string | null;
   deleted_at: string | null;
 }
 
@@ -53,7 +54,7 @@ export async function fetchFacturasCabeceraEmbarque(
   const rows = await leerTodasLasPaginas("embarques.facturasCabeceraReconciliacion", (ini, fin) =>
     supabase
       .from("proveedor_facturas")
-      .select("id, proveedor_id, proveedor_nombre, folio_interno, folio_proveedor, fecha_emision, fecha_vencimiento, estado, estado_aprobacion, moneda, subtotal, deleted_at")
+      .select("id, proveedor_id, proveedor_nombre, folio_interno, folio_proveedor, fecha_emision, fecha_vencimiento, estado, estado_aprobacion, moneda, subtotal, tipo_cambio_usd, deleted_at")
       .eq("embarque_id", embarqueId)
       .is("deleted_at", null)
       .not("estado", "in", '("Borrador","Cancelada")')

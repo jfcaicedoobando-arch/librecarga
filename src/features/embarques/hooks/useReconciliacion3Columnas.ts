@@ -13,11 +13,13 @@ import { queryKeys } from "@/lib/query";
 export function useReconciliacion3Columnas(
   embarqueId: string | undefined,
   umbrales?: UmbralesVarianza,
+  complementaria = false,
 ) {
   const scope = useEmbarquePrivateScope();
+  const key = queryKeys.embarques.reconciliacion3Columnas(embarqueId, umbrales, scope.key);
   return useQuery<ResultadoReconciliacion3C>({
-    queryKey: queryKeys.embarques.reconciliacion3Columnas(embarqueId, umbrales, scope.key),
-    queryFn: () => obtenerReconciliacion3Columnas(embarqueId as string, umbrales),
+    queryKey: complementaria ? [...key, "complementaria"] : key,
+    queryFn: () => obtenerReconciliacion3Columnas(embarqueId as string, umbrales, complementaria),
     enabled: Boolean(embarqueId) && scope.staff,
     staleTime: 15_000,
   });

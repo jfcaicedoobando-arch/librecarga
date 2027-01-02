@@ -64,6 +64,7 @@ export function buildFilasCabeceraSinAsignar(
           monto: real,
           monto_original: real,
           moneda,
+          tipo_cambio_usd: pf.tipo_cambio_usd,
           excluida: false,
           motivo_exclusion: null,
           ...(s ? { pagado: s.pagado, notas_credito: s.notas_credito, saldo: s.saldo } : {}),

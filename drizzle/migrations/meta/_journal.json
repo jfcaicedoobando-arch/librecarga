@@ -2227,6 +2227,62 @@
       "when": 1798863444505,
       "tag": "0317_comprobacion_aplicacion_0316",
       "breakpoints": true
+    },
+    {
+      "idx": 318,
+      "version": "7",
+      "when": 1798863673134,
+      "tag": "0318_auditoria_embarques_mcp",
+      "breakpoints": true
+    },
+    {
+      "idx": 319,
+      "version": "7",
+      "when": 1798863673701,
+      "tag": "0319_mcp_documentos_embarques",
+      "breakpoints": true
+    },
+    {
+      "idx": 320,
+      "version": "7",
+      "when": 1798863674407,
+      "tag": "0320_mcp_auditoria_financiera_embarque",
+      "breakpoints": true
+    },
+    {
+      "idx": 321,
+      "version": "7",
+      "when": 1798863675033,
+      "tag": "0321_catalogo_auditoria_embarques",
+      "breakpoints": true
+    },
+    {
+      "idx": 322,
+      "version": "7",
+      "when": 1798863675637,
+      "tag": "0322_consolidacion_complementaria",
+      "breakpoints": true
+    },
+    {
+      "idx": 323,
+      "version": "7",
+      "when": 1798863676423,
+      "tag": "0323_estimacion_complementaria_reportes",
+      "breakpoints": true
+    },
+    {
+      "idx": 324,
+      "version": "7",
+      "when": 1798863679798,
+      "tag": "0324_mcp_previsualizacion_complementaria",
+      "breakpoints": true
+    },
+    {
+      "idx": 325,
+      "version": "7",
+      "when": 1798863683378,
+      "tag": "0325_atribucion_costos_conciliacion",
+      "breakpoints": true
     }
   ]
 }

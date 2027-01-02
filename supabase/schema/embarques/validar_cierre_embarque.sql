@@ -10,10 +10,12 @@
 -- fail-closed si queda otra factura vigente SIN emitir de la misma proforma
 -- (proforma partida por moneda); se reportan en detalle.facturados_sin_emitir.
 
-CREATE OR REPLACE FUNCTION public.validar_cierre_embarque(p_embarque_id uuid) RETURNS jsonb
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
-    AS $$
+CREATE OR REPLACE FUNCTION public.validar_cierre_embarque(p_embarque_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $$
 DECLARE
   v_emb embarques%ROWTYPE;
   v_checks jsonb := '[]'::jsonb; v_puede boolean := true; v_ok boolean;
@@ -85,8 +87,9 @@ BEGIN
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','docs_completos','ok',v_ok,
     'detalle', jsonb_build_object('faltantes', v_docs_faltantes)));
-  SELECT COUNT(*) INTO v_costos_sin_factura FROM conceptos_costo cc
-   WHERE cc.embarque_id=p_embarque_id AND cc.deleted_at IS NULL
+  SELECT COUNT(*) INTO v_costos_sin_factura FROM mcp_privado.costos_atribuidos cc
+   WHERE p_embarque_id IN (cc.embarque_id,cc.embarque_original)
+     AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
      AND NOT EXISTS (
        SELECT 1 FROM proveedor_facturas_conceptos pfc
        JOIN proveedor_facturas pf2 ON pf2.id=pfc.proveedor_factura_id
@@ -121,8 +124,9 @@ BEGIN
     INTO v_prov_sin_evidencia, v_prov_nombres
     FROM (
       SELECT DISTINCT COALESCE(NULLIF(cc.proveedor_nombre,''), 'Proveedor sin nombre') AS nombre
-        FROM conceptos_costo cc
-       WHERE cc.embarque_id=p_embarque_id AND cc.deleted_at IS NULL
+        FROM mcp_privado.costos_atribuidos cc
+       WHERE p_embarque_id IN (cc.embarque_id,cc.embarque_original)
+         AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
          AND cc.proveedor_id IS NOT NULL
          AND NOT EXISTS (
            SELECT 1 FROM embarque_facturas_entrantes efe
@@ -137,8 +141,9 @@ BEGIN
       UNION
       SELECT 'Costos sin proveedor asignado' AS nombre
        WHERE EXISTS (
-         SELECT 1 FROM conceptos_costo cc2
-          WHERE cc2.embarque_id=p_embarque_id AND cc2.deleted_at IS NULL
+         SELECT 1 FROM mcp_privado.costos_atribuidos cc2
+          WHERE p_embarque_id IN (cc2.embarque_id,cc2.embarque_original)
+            AND cc2.organization_id=v_emb.organization_id AND cc2.deleted_at IS NULL
             AND cc2.proveedor_id IS NULL
             AND NOT EXISTS (
               SELECT 1 FROM proveedor_facturas_conceptos pfc2
@@ -162,11 +167,12 @@ BEGIN
       AND pf.deleted_at IS NULL AND pf.estado<>'Cancelada'
       AND (EXISTS (
         SELECT 1 FROM proveedor_facturas_conceptos pfc
-        JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
+        JOIN mcp_privado.costos_atribuidos cc ON cc.id=pfc.concepto_costo_id
         WHERE pfc.proveedor_factura_id=pf.id AND pfc.monto>0
           AND pfc.monto*COALESCE(NULLIF(pfc.cantidad,0),1)>0
           AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
-          AND cc.origen<>'ajuste_factura_proveedor' AND cc.embarque_id=p_embarque_id)
+          AND cc.origen<>'ajuste_factura_proveedor' AND p_embarque_id IN (cc.embarque_id,cc.embarque_original)
+          AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pf.id))
         OR (pf.embarque_id=p_embarque_id AND NOT EXISTS (
           SELECT 1 FROM proveedor_facturas_conceptos pfc
           JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
@@ -179,9 +185,10 @@ BEGIN
     FROM candidatas pf CROSS JOIN LATERAL (
       SELECT COALESCE(SUM(pc.monto * COALESCE(NULLIF(pc.cantidad,0),1)),0) AS asignado,
         COALESCE(SUM(pc.monto * COALESCE(NULLIF(pc.cantidad,0),1))
-          FILTER (WHERE cc.embarque_id=p_embarque_id),0) AS asignado_embarque
+          FILTER (WHERE p_embarque_id IN (cc.embarque_id,cc.embarque_original)),0) AS asignado_embarque
       FROM proveedor_facturas_conceptos pc
-      JOIN conceptos_costo cc ON cc.id=pc.concepto_costo_id
+      JOIN mcp_privado.costos_atribuidos cc ON cc.id=pc.concepto_costo_id
+        AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pf.id)
       WHERE pc.proveedor_factura_id=pf.id AND pc.monto>0
         AND pc.monto*COALESCE(NULLIF(pc.cantidad,0),1)>0
         AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
