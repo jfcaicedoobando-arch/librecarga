@@ -25,15 +25,18 @@ it("verifies the frozen lockfile on cache hits and misses",()=> {
 
 it("resolves the shared setup and keeps the history required by each job", () => {
   const script = 'console.log(JSON.stringify(Bun.YAML.parse(await Bun.file(".github/workflows/ci.yml").text()).jobs))';
-  type Step = { name?: string; run?: string; with?: Record<string, unknown> };
-  const jobs: Record<string, { steps: Step[] }> = JSON.parse(execFileSync("bun", ["-e", script], { encoding: "utf8" }));
+  type Step = { name?: string; run?: string; if?: string; uses?: string; with?: Record<string, unknown> };
+  const jobs: Record<string, { steps: Step[]; needs?: unknown; if?: string }> = JSON.parse(execFileSync("bun", ["-e", script], { encoding: "utf8" }));
 
   const setup = jobs.quality.steps.slice(1, 4);
   expect(setup.map(step => step.name)).toEqual(["Node", "Bun", "Dependencies"]);
   const bridge = jobs.bridge.steps;
   expect(bridge[1].run).toContain("node scripts/ci/pull-image.mjs prepare");
-  expect(bridge[5].run).toContain("ci-images.ready");
-  const databaseSetup = [bridge[1], ...setup, bridge[5], {
+  const wait = bridge.findIndex(step => step.name === "Comprobar la descarga del intento actual");
+  expect(wait).toBeGreaterThan(1);
+  expect(bridge[wait].run).toContain("ci-images.ready");
+  expect(bridge.slice(5, wait).map(step => step.uses?.split("@")[0])).toEqual(["denoland/setup-deno", "oven-sh/setup-bun"]);
+  const databaseSetup = [bridge[1], ...setup, bridge[wait], {
     name: "Validar lote sin acceso a registros", id: "verified", run: "node scripts/ci/pull-image.mjs offline lc",
   }];
   for (const name of ["quality", "evidence", "tests", "pdf", "database", "edge", "lint"]) {
@@ -42,11 +45,20 @@ it("resolves the shared setup and keeps the history required by each job", () =>
     const install = 1 + expected.length;
     expect(steps.slice(1, install), name).toEqual(expected);
     expect(steps[install], name).toMatchObject({ name: "Install", run: "bash scripts/ci/install.sh" });
-    expect(steps[install], name).not.toHaveProperty("if");
+    expect(steps[install].if, name).toBe(name === "quality"
+      ? undefined : "github.job != 'evidence' || github.event_name == 'pull_request'");
   }
-  for (const name of ["changes", "tests", "evidence", "bridge-plan", "result"]) {
+  for (const name of ["changes", "bridge-plan", "result"]) {
     expect(jobs[name].steps[0].with?.["fetch-depth"], name).toBe("${{ github.event.commits[1] && '0' || '2' }}");
   }
+  for (const name of ["tests", "evidence"]) {
+    expect(jobs[name].steps[0].with?.["fetch-depth"], name).toBe(2);
+  }
+  for (const step of jobs.evidence.steps.slice(2, 5)) {
+    expect(step.if).toBe("github.job != 'evidence' || github.event_name == 'pull_request'");
+  }
+  expect(jobs.images).not.toHaveProperty("needs");
+  expect(jobs.images).not.toHaveProperty("if");
   for (const name of ["secrets", "database", "quality"]) {
     expect(jobs[name].steps[0].with?.["fetch-depth"], name).toBe(0);
   }

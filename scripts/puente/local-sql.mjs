@@ -2,7 +2,7 @@ import {verified} from "./evidence-case.mjs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { containerName, root, paq, docker } from "./local-docker.mjs";
 
@@ -31,10 +31,16 @@ if (process.argv.length === 2 && !process.env.PUENTE_CASES) {
     }
     return files.map(file => [key, repo, file]);
   });
-  for (const [key,repo,file] of suites) {
-    const container=containerName(key,"db");
-    docker(["cp",path.join(repo,"supabase/tests",file),container+":/tmp/"+file]);
-    const log=docker(["exec",container,"psql","-U",key==="lp"?"supabase_admin":"postgres","-d","postgres","-X","-v","ON_ERROR_STOP=1","-f","/tmp/"+file]);
+  for (const [key, repo, file] of suites) {
+    const input = readFileSync(path.join(repo, "supabase/tests", file));
+    const role = key === "lp" ? "supabase_admin" : "postgres";
+    let log;
+    try {
+      log = docker(["exec", "-i", containerName(key, "db"), "psql", "-U", role,
+        "-d", "postgres", "-X", "-v", "ON_ERROR_STOP=1", "-f", "-"], { input });
+    } catch (cause) {
+      throw new Error(`Error al ejecutar ${file}`, { cause });
+    }
     assert.equal(log.stdout.trim().split(/\r?\n/).at(-1), "ROLLBACK", file);
     if (!process.env.PUENTE_DIRECT_REPLAY_ID) {
       for(const match of log.stderr.matchAll(/PUENTE_OK (H\d{2})/g)) verified(match[1]);

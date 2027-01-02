@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 const ci=readFileSync(".github/workflows/ci.yml","utf8");
-const required={images:{result:"skipped"},"bridge-plan":{result:"success",outputs:{matrix:"[]"}},changes:{result:"success",outputs:{database:"false",edge:"false"}},evidence:{result:"success"},quality:{result:"success"},pdf:{result:"success"},lint:{result:"success"},tests:{result:"success"},secrets:{result:"success"},database:{result:"skipped"},edge:{result:"skipped"}};
+const required={images:{result:"success"},"bridge-plan":{result:"success",outputs:{matrix:"[]"}},changes:{result:"success",outputs:{database:"false",edge:"false"}},evidence:{result:"success"},quality:{result:"success"},pdf:{result:"success"},lint:{result:"success"},tests:{result:"success"},secrets:{result:"success"},database:{result:"skipped"},edge:{result:"skipped"}};
 const gate=(jobs:unknown)=>spawnSync(process.execPath,["scripts/ci/result.mjs"],{env:{...process.env,RESULTS:JSON.stringify(jobs)},encoding:"utf8"});
 describe("single CI workflow",()=> {
   it("retires every previous wrapper and local action",()=> {
@@ -128,25 +128,14 @@ describe("single CI workflow",()=> {
 });
 describe("final required check fails closed",()=> {
   it("accepts successful checks and explicitly irrelevant backend jobs",()=>expect(gate(required).status).toBe(0));
-  it.each(["changes","quality","evidence","pdf","lint","tests","secrets"])("rejects a failed, cancelled, missing or skipped %s",name=> {
+  it.each(["changes","quality","evidence","pdf","lint","tests","secrets","images"])("rejects a failed, cancelled, missing or skipped %s",name=> {
     for(const result of ["failure","cancelled","skipped",undefined]) expect(gate({...required,[name]:{result}}).status).not.toBe(0);
   });
   it.each(["database","edge"])("requires %s when selected",name=> {
-    const selected={...required,images:{result:name==="database"?"success":"skipped"},changes:{result:"success",outputs:{...required.changes.outputs,[name]:"true"}}};
+    const selected={...required,changes:{result:"success",outputs:{...required.changes.outputs,[name]:"true"}}};
     expect(gate(selected).status).not.toBe(0);
     expect(gate({...selected,[name]:{result:"success"}}).status).toBe(0);
     expect(gate({...selected,[name]:{result:"cancelled"}}).status).not.toBe(0);
-  });
-  it("requires verified images for either SQL or the bridge", () => {
-    const sql = {...required, changes:{result:"success",outputs:{database:"true",edge:"false"}},database:{result:"success"}};
-    const bridge = {...required, "bridge-plan":{result:"success",outputs:{matrix:'[{"slot":"stable"}]'}}};
-    for (const job of [sql, bridge]) {
-      expect(gate({...job,images:{result:"success"}}).status).toBe(0);
-      for (const result of ["failure","cancelled","skipped",undefined]) {
-        expect(gate({...job,images:{result}}).status).not.toBe(0);
-      }
-    }
-    expect(gate({...required,images:undefined}).status).not.toBe(0);
   });
   it("rejects missing or malformed area decisions",()=> {
     for(const value of ["",undefined,"False","unknown"]) expect(gate({...required,changes:{result:"success",outputs:{database:value,edge:"false"}}}).status).not.toBe(0);
