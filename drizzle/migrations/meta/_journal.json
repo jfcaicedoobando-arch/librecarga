@@ -2297,6 +2297,13 @@
       "when": 1798867196291,
       "tag": "0327_cierre_mensual_por_lote",
       "breakpoints": true
+    },
+    {
+      "idx": 328,
+      "version": "7",
+      "when": 1798872468677,
+      "tag": "0328_comprobacion_aplicacion_0327",
+      "breakpoints": true
     }
   ]
 }
