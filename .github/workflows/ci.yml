@@ -52,6 +52,8 @@ jobs:
           package-manager-cache: false
       - &bun
         name: Bun
+        # En evidence sólo el cálculo de cobertura de PR usa dependencias.
+        if: github.job != 'evidence' || github.event_name == 'pull_request'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version-file: .bun-version
@@ -93,6 +95,7 @@ jobs:
       - *bun
       - &dependencies
         name: Dependencies
+        if: github.job != 'evidence' || github.event_name == 'pull_request'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |-
@@ -143,12 +146,18 @@ jobs:
       coverage_seconds: ${{ steps.coverage.outputs.coverage_seconds }}
       coverage_state: ${{ steps.coverage.outcome }}
     steps:
-      - *checkout-diff
+      - &checkout-unit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          # Sólo la cobertura de PR necesita el segundo commit.
+          fetch-depth: 2
       - *node
       - *bun
       - *dependencies
       - &install
         name: Install
+        if: github.job != 'evidence' || github.event_name == 'pull_request'
         run: bash scripts/ci/install.sh
       - name: Descargar cobertura de pruebas unitarias
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -216,7 +225,7 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
-      - *checkout-diff
+      - *checkout-unit
       - *node
       - *bun
       - *dependencies
@@ -364,8 +373,6 @@ jobs:
         run: node scripts/ci/puente-plan.mjs
   images:
     name: Imágenes verificadas
-    needs: [changes, bridge-plan]
-    if: needs.changes.outputs.database == 'true' || needs.bridge-plan.outputs.matrix != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     outputs:
@@ -424,16 +431,16 @@ jobs:
         with:
           node-version-file: LibreCarga/.node-version
           package-manager-cache: false
-      - *wait-images
-      - name: Validar lote sin acceso a registros
-        id: verified
-        run: node control/scripts/ci/pull-image.mjs offline both
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: v2.9.8
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version: '1.4.3'
+      - *wait-images
+      - name: Validar lote sin acceso a registros
+        id: verified
+        run: node control/scripts/ci/pull-image.mjs offline both
       - working-directory: LibrePaq
         run: bun install --frozen-lockfile --ignore-scripts
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
