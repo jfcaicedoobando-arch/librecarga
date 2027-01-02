@@ -26,7 +26,8 @@ type Argumentos = {
 };
 type Contrato = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & {
-    Functions: Database["public"]["Functions"] & {
+    // El contrato local manda: la revisión admite null (primer registro) y el tipo generado no lo expresa.
+    Functions: Omit<Database["public"]["Functions"], "seguimiento_auditoria_embarque"> & {
       seguimiento_auditoria_embarque: { Args: Argumentos; Returns: Json };
     };
   };
