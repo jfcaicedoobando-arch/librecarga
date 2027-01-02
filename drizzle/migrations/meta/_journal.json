@@ -2311,6 +2311,13 @@
       "when": 1798894565376,
       "tag": "0329_conciliacion_bancaria_extracto",
       "breakpoints": true
+    },
+    {
+      "idx": 330,
+      "version": "7",
+      "when": 1798896164828,
+      "tag": "0330_comprobacion_aplicacion_0329",
+      "breakpoints": true
     }
   ]
 }

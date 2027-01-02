@@ -1155,11 +1155,13 @@ export type Database = {
           origen: string
           referencia: string
           saldo: number | null
+          _fx_concepto_bbva: string[] | null
           _fx_extremo: Json | null
           _fx_par: Json | null
           _mcp_detalle_linea_bancaria: Json | null
         }
         ComputedFields:
+          | "_fx_concepto_bbva"
           | "_fx_extremo"
           | "_fx_par"
           | "_mcp_detalle_linea_bancaria"
@@ -14331,6 +14333,14 @@ export type Database = {
         Args: { p_org: string }
         Returns: undefined
       }
+      _apuntes_extracto_aplicar: {
+        Args: { p_cuenta: string; p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      _apuntes_extracto_vista: {
+        Args: { p_cuenta: string; p_datos: Json; p_org: string }
+        Returns: Json
+      }
       _asegurar_movimiento_pago_proveedor: {
         Args: { p_pago_id: string }
         Returns: string
@@ -14694,15 +14704,61 @@ export type Database = {
         }
         Returns: Json
       }
+      _fx_apunte_existente: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_evidencias"]["Row"],
+            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
+          >
+          p_traspaso: string
+        }
+        Returns: Json
+      }
       _fx_bloquear: {
         Args: { p_abono: string; p_cargo: string; p_org: string }
         Returns: undefined
       }
+      _fx_concepto_bbva: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_evidencias"]["Row"],
+            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
+          >
+        }
+        Returns: string[]
+      }
+      _fx_contraparte_previa: { Args: { p_linea: string }; Returns: string }
       _fx_decidir: {
         Args: { p_accion: string; p_datos: Json; p_org: string }
         Returns: Json
       }
       _fx_detalle: { Args: { p_id: string; p_org: string }; Returns: Json }
+      _fx_evidencia_vigente: {
+        Args: { p_fin: string; p_inicio: string; p_org: string }
+        Returns: {
+          archivo: string
+          autor: string
+          concepto: string
+          creado: string
+          cuenta_id: string
+          fecha: string
+          huella: string
+          id: string
+          importe: number
+          moneda: string
+          ocurrencia: number
+          organization_id: string
+          origen: string
+          referencia: string
+          saldo: number | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "banco_evidencias"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       _fx_extremo: {
         Args: {
           e: Omit<
