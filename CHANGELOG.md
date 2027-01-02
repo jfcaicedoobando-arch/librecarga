@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.186] - 2027-01-01
+
+- **Tesorería · Reintegros conciliados.** La web y MCP identifican el reintegro cuando el vínculo vigente cubre todo el abono y la línea del estado de cuenta. Sale de «Sin pago asociado» y conserva el movimiento original. Una reversión, un importe pendiente o una aclaración lo devuelve a revisión.
+
 ## [13.824.185] - 2027-01-01
 
 - **Compras por MCP.** Permite registrar una compra nacional sin CFDI sobre un costo libre, aprobar la captura y aplicar el saldo disponible de un anticipo conciliado. Cada paso requiere permiso y confirmación propios. Se bloquean las coincidencias con el buzón y los cargos duplicados. El acuse incluye los saldos y el resultado del cierre ordinario.
