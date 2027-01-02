@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
+import { translateLcCode } from "@/lib/errors/lcCodes";
 import { queryKeys } from "@/lib/query";
 import {
   consolidarFusionDocumental,
@@ -15,6 +16,10 @@ import {
 } from "../services/consolidacion";
 
 function mensajeError(error: unknown) {
+  if (error && typeof error === "object" && "message" in error && typeof error.message === "string") {
+    const detalle = translateLcCode(error.message);
+    if (detalle) return detalle;
+  }
   const code = error && typeof error === "object" && "code" in error ? error.code : null;
   if (code === "40001" || code === "23514" || code === "55P03") return "La revisión cambió. Vuelve a comparar los expedientes.";
   if (code === "42501") return "Esta fusión requiere un administrador de la organización activa.";
@@ -138,7 +143,7 @@ export function FusionDocumentalButton({ org, id }: { org: string; id: string })
                   </>
                 )}
                 <Label htmlFor="fusion-motivo">Motivo y evidencia de la duplicidad</Label>
-                <p id="fusion-motivo-ayuda" className="text-sm text-muted-foreground">
+                <p id="fusion-motivo-ayuda" className="text-body-sm text-muted-foreground">
                   Incluye los dos números de Master si difieren. Usa entre 25 y 400 caracteres.
                 </p>
                 <Textarea id="fusion-motivo" aria-describedby="fusion-motivo-ayuda" rows={3} maxLength={400}
