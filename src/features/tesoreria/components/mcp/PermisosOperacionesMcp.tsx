@@ -6,6 +6,9 @@ import type { AccesoMcp } from "../../services/mcp";
 import { operacionesMcp, type OperacionMcp, type OpcionesOperaciones } from "../../services/operacionesMcp";
 
 const etiquetas = {
+  capturar_nacional: "Capturar compras nacionales sin CFDI sobre costos libres",
+  aprobar_inicial: "Aprobar por primera vez capturas nacionales sin CFDI",
+  aplicar_remanente: "Aplicar remanentes de anticipos conciliados a compras aprobadas",
   vincular: "Vincular costos del mismo embarque a compras pagadas",
   reaprobar: "Volver a aprobar compras pagadas con vínculo corregido",
   cerrar: "Cerrar embarques y dejar definitivas sus comisiones",

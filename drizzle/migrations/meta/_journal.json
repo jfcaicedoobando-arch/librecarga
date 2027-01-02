@@ -2171,6 +2171,13 @@
       "when": 1798849118037,
       "tag": "0309_comprobacion_aplicacion_0308",
       "breakpoints": true
+    },
+    {
+      "idx": 310,
+      "version": "7",
+      "when": 1798849289215,
+      "tag": "0310_mcp_compras_nacionales",
+      "breakpoints": true
     }
   ]
 }

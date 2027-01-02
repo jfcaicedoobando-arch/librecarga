@@ -106,3 +106,21 @@ it("rechaza selecciones ajenas a la revisión y comprueba el acuse de escritura"
   mock.rpc.mockResolvedValue({ data: actual });
   await expect(operacionesMcp(id, { actual, elegidos: ["cerrar"] })).rejects.toThrow("No se pudo comprobar");
 });
+
+it("concede la primera aprobación sin habilitar la captura, los pagos ni la reaprobación", async () => {
+  const permisos = ["aprobar_inicial"];
+  const lectura = { ...opciones, disponibles: [...disponibles, "capturar_nacional", "aprobar_inicial", "aplicar_remanente"] };
+  mock.rpc.mockResolvedValueOnce({ data: lectura }).mockResolvedValueOnce({ data: { ...lectura, permisos, revision } });
+  abrir();
+  fireEvent.click(boton());
+  fireEvent.click(await screen.findByLabelText(/Aprobar por primera vez/));
+  expect(screen.getByLabelText(/Capturar compras/)).not.toBeChecked();
+  expect(screen.getByLabelText(/Aplicar remanentes/)).not.toBeChecked();
+  expect(screen.getByLabelText(/Volver a aprobar/)).not.toBeChecked();
+  expect(guardar()).toBeDisabled();
+  fireEvent.click(screen.getByLabelText(/Confirmo que mi cliente/));
+  fireEvent.click(guardar());
+  expect(await screen.findByRole("status")).toHaveTextContent("Permisos guardados");
+  expect(mock.rpc).toHaveBeenLastCalledWith("configurar_operaciones_mcp",
+    { p_acceso: id, p_permisos: permisos, p_revision: null });
+});

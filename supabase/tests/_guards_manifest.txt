@@ -365,3 +365,5 @@ supabase/tests/librepaq_paridad_rep.sql
 supabase/tests/ag06_anticipo_mcp.sql
 supabase/tests/mcp_operaciones_embarque.sql
 supabase/tests/linaje_nc_historico.sql
+supabase/tests/mcp_captura_nacional.sql
+supabase/tests/mcp_compras_remanentes.sql

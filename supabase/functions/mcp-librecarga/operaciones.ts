@@ -1,4 +1,5 @@
 import { z } from "npm:zod@4.6.7";
+import { consultaCompras, opcionesCompras, permisosCompras, salidaCompras, verificarCompra } from "./comprasNacionales.ts";
 import type { Invoke } from "./handler.ts";
 import { codigo, cursor, fecha, folio, paginacion } from "./paginas.ts";
 import { escalares } from "./campos.ts";
@@ -7,7 +8,8 @@ import { ejecutarNc, esPasoNc, opcionesNc } from "./vinculosNc.ts";
 type Data = Record<string, unknown>;
 const id = z.uuid().toLowerCase();
 const temporal = z.iso.datetime({ offset: true });
-const accion = z.enum(["reaprobar", "cerrar", "vincular"]);
+const original = z.enum(["reaprobar", "cerrar", "vincular"]);
+const accion = z.enum([...original.options, ...permisosCompras]);
 const permiso = accion.or(z.literal("atribuir_nc"));
 type Permiso = z.infer<typeof permiso>;
 const permisos = z.object({ permisos: z.array(permiso) });
@@ -15,7 +17,7 @@ const revision = z.string().regex(/^[a-f0-9]{64}$/);
 const familia = z.literal("operativa");
 const preparacion = z.strictObject({
   clave: id.describe("Identificador nuevo del intento. Reutilizar sólo para recuperar la misma propuesta."),
-  embarque: id, accion, motivo: z.string().trim().min(20).max(400), factura: id.optional(), costo: id.optional(),
+  embarque: id, accion: original, motivo: z.string().trim().min(20).max(400), factura: id.optional(), costo: id.optional(),
 }).refine(p => (p.accion === "cerrar") === !p.factura && (p.accion === "vincular") === !!p.costo);
 const filtros = z.strictObject({
   familia, inicio: fecha.optional(), fin: fecha.optional(), estado: codigo.optional(), cursor: cursor.optional(),
@@ -24,6 +26,7 @@ const filtros = z.strictObject({
 const entrada = { id, revision };
 const instrucciones = "Requiere confirmación humana individual en el cliente. Si pierdes la respuesta consulta lc_estado con familia operativa e id. Nunca repitas la decisión.";
 const opciones = [
+  ...opcionesCompras,
   {
     name: "lc_preparar_operacion_embarque", paso: "preparar", schema: preparacion,
     description: "Prepara una sola operación sin modificar el embarque. Para reaprobar incluye factura. Para vincular incluye factura y costo. Para cerrar omite ambos. Muestra folios, efectos, bloqueos, advertencias y datos sin comprobar antes de solicitar autorización.",
@@ -64,12 +67,14 @@ function requerido(paso: Permiso | "revisar_nc"): Permiso {
 export async function catalogoOperaciones(canal: Invoke | undefined, digest: string) {
   if (!canal) return [];
   const activas = await comprobar(canal, digest);
-  const preparar = activas.some(p => p !== "atribuir_nc");
-  return opciones.filter(t => t.paso === "preparar" ? preparar : activas.includes(requerido(t.paso))).map(t => ({
+  return opciones.filter(t => {
+    if ("permiso" in t) return activas.includes(t.permiso);
+    return t.paso === "preparar" ? activas.some(p => original.safeParse(p).success) : activas.includes(requerido(t.paso));
+  }).map(t => ({
     name: t.name, description: t.description,
     inputSchema: z.toJSONSchema(t.schema, { target: "draft-7", io: "input" }),
-    annotations: { readOnlyHint: t.paso === "revisar_nc", destructiveHint: t.paso !== "preparar" && t.paso !== "revisar_nc",
-      idempotentHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: ["revisar_nc", "remanentes", "insumos_compra"].includes(t.paso),
+      destructiveHint: !["preparar", "revisar_nc", "remanentes", "insumos_compra"].includes(t.paso), idempotentHint: true, openWorldHint: false },
   }));
 }
 
@@ -99,13 +104,13 @@ function salida(r: Data, base: string) {
   const url = new URL("/embarques/" + v.embarque, base);
   url.searchParams.set("tab", "cierre");
   return {
-    ...v, ...escalares(r, ["empresa", "estadoEmbarque", "moneda", "total", "saldo", "aprobacion", "importe",
+    ...v, ...salidaCompras(v.accion, r), ...escalares(r, ["empresa", "estadoEmbarque", "moneda", "total", "saldo", "aprobacion", "importe",
       "bloqueaEdicion", "fijaComisiones", "subtotal", "partidas", "fechaPago", "pago", "movimiento", "vinculo", "perfil"]), saldos,
     url: url.href,
     ...(acuse ? {
-      antes: escalares(r, ["estadoEmbarque", "aprobacion", "vinculo"]),
+      antes: salidaCompras(v.accion, r).antes ?? escalares(r, ["estadoEmbarque", "aprobacion", "vinculo"]),
       ...escalares(r.acuse, ["estadoEmbarque", "aprobacion", "vinculo"]),
-      acuse: { ...acuse, ...escalares(r.acuse, [
+      acuse: { ...acuse, ...salidaCompras(v.accion, r.acuse), ...escalares(r.acuse, [
         "embarque", "expediente", "factura", "costo", "vinculo", "estado", "saldo", "fechaPago", "pagos",
         "movimientos", "pago", "movimiento", "registrada", "comisionesRecalculadas",
       ]) },
@@ -120,8 +125,9 @@ function solicitud(nombre: unknown, args: unknown) {
   if (herramienta) {
     const datos = herramienta.schema.safeParse(args);
     if (!datos.success) return null;
+    if ("permiso" in herramienta) return { paso: herramienta.paso, datos, requerida: herramienta.permiso };
     const paso = herramienta.paso;
-    const requerida = paso === "preparar" ? accion.parse("accion" in datos.data && datos.data.accion) : requerido(paso);
+    const requerida = paso === "preparar" ? original.parse("accion" in datos.data && datos.data.accion) : requerido(paso);
     return { paso, datos, requerida };
   }
   if (nombre !== "lc_estado" && nombre !== "lc_mis_solicitudes") return undefined;
@@ -129,6 +135,13 @@ function solicitud(nombre: unknown, args: unknown) {
   const lista = nombre === "lc_mis_solicitudes";
   const datos = (lista ? filtros : z.strictObject({ id, familia })).safeParse(args);
   return datos.success ? { paso: lista ? "listado" : "estado", datos, requerida: undefined } : null;
+}
+
+function respuesta(paso: string, r: Data, datos: Data, base: string) {
+  const compra = consultaCompras(paso, r, datos);
+  if (compra) return compra;
+  verificarCompra(paso, r, datos);
+  return paso === "listado" ? listado.parse(r) : salida(r, base);
 }
 
 export async function operar(nombre: unknown, args: unknown, acceso: Acceso) {
@@ -144,7 +157,7 @@ export async function operar(nombre: unknown, args: unknown, acceso: Acceso) {
   const r = await canal(digest, paso, datos.data);
   if (r.error || !r.data || r.data.error) return { error: r.error ?? r.data?.error ?? "MCP_DATOS" };
   try {
-    return { salida: lista ? listado.parse(r.data) : salida(r.data, base) };
+    return { salida: respuesta(paso, r.data, datos.data, base) };
   } catch {
     return { error: "MCP_DATOS" };
   }

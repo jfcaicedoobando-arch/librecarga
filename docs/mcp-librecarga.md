@@ -41,6 +41,31 @@ Para una nota timbrada o aplicada que ya descuenta la factura, abre **Facturaci�
 
 El vínculo se guarda una sola vez por nota. Conserva el descuento ya aplicado, los comprobantes, el cobro y los movimientos bancarios. No timbra, cierra embarques ni envía pólizas.
 
+## Compras nacionales sin CFDI y remanentes de anticipos
+
+En **Permisos de embarques**, el titular de una conexión de preparación activa cada facultad por separado. Se requieren el perfil completo vigente de administración o contabilidad de la organización y, en OAuth, el alcance `lc.operaciones`. La renovación no hereda facultades. El servidor comprueba el permiso al preparar y al decidir. La conexión con LibrePaq debe seguir en pausa operativa, sin suspensión. Ninguna herramienta cambia esa configuración.
+
+| Facultad | Consulta | Vista previa | Decisión y literal exacto |
+| --- | --- | --- | --- |
+| `capturar_nacional` | `lc_insumos_compra_no_fiscal` | `lc_preparar_captura_no_fiscal` | `lc_capturar_compra_no_fiscal` con `CAPTURAR COMPRA NO FISCAL` |
+| `aprobar_inicial` | Acuse de la captura | `lc_preparar_aprobacion_inicial` | `lc_aprobar_compra_inicial` con `APROBAR COMPRA INICIAL` |
+| `aplicar_remanente` | `lc_consultar_remanentes_anticipo` | `lc_preparar_remanente_anticipo` | `lc_aplicar_remanente_anticipo` con `APLICAR REMANENTE` |
+
+1. Consulta los insumos con el UUID del `embarque`. Para cada vista envía `embarque`, un UUID nuevo en `clave` y un `motivo` específico de 20 a 400 caracteres. Conserva la clave para recuperar esa misma propuesta. La herramienta fija la acción y el servidor identifica al actor y a la organización.
+2. Para capturar, añade los UUID de `proveedor`, `categoria` y `costo` libre. Envía `fecha` civil ISO, `moneda` USD o MXN, `tipoCambio` decimal en texto hasta cuatro decimales (1 para MXN), `cantidad` entera positiva, `unitario` en texto hasta dos decimales, `referencia` interna, `origen` y `soporte`. Para `inferencia`, el soporte es el BL Master o House exacto. Para `documento`, es el UUID de un adjunto recibido o validado del expediente con archivo verificable. El motivo explica la diferencia. Se conserva la cantidad real sobre un único costo por el total exacto. La compra queda pendiente, sin XML, UUID fiscal, impuestos, ajustes ni pago. Las compras fiscales conservan su flujo ordinario.
+3. Para la primera aprobación utiliza `factura` del acuse. Sólo se admite la captura intacta de este flujo, con su soporte vigente y las validaciones de Compras. Una compra ya pagada con vínculo corregido conserva su propia herramienta de reaprobación.
+4. Consulta remanentes con `embarque` y `proveedor`. Revisa aplicaciones previas, moneda, cuenta, conciliación y saldo disponible. Prepara con `factura`, `anticipo` e `importe` positivo en texto con hasta dos decimales. Deben coincidir organización, embarque, proveedor y moneda. La fecha de aplicación no antecede al cargo ni a la compra. El pago se cubre con saldo ya entregado. Se conservan fecha bancaria, paridad, aplicaciones, movimientos y saldo de la cuenta. El anticipo íntegro sigue su flujo anterior.
+5. Muestra la vista, los bloqueos, la vigencia y los efectos antes de cada decisión. Usa un cliente de confianza que pida confirmación humana para cada llamada sensible. La interacción humana se recoge en el cliente según el contrato de operaciones de embarque. El servidor valida `id`, `revision` y `autorizacion` exactos. La autorización de una acción no cubre la siguiente. La vista vence a los 30 minutos o antes si caduca la conexión. Un cambio de datos, rol o permiso exige revisar de nuevo.
+6. Si se pierde la respuesta, consulta `lc_estado` con `familia: "operativa"` e `id` desde la misma conexión. El acuse incluye el registro de compra o de aplicación, el pago y los saldos antes y después cuando procede. `cierre.automatico` distingue el cierre ordinario registrado de los bloqueos pendientes. Nunca se solicita cierre forzado. Al reintentar la decisión exacta se devuelve el mismo acuse.
+
+Si llega un PDF pendiente del mismo embarque y proveedor, se comprueban el folio y los importes del buzón antes de capturar y antes de aprobar. Una coincidencia de importe y moneda, ya sea declarada o detectada, activa `revisar_buzon` incluso sin XML ni folio. Cada importe se compara con la moneda de su propia fuente.
+
+Cuando otra evidencia, anticipo o movimiento coincide en cuenta, fecha, importe y referencia normalizada, la consulta avisa de un posible duplicado y la aplicación queda bloqueada hasta aclarar el origen. Si el duplicado aparece después de la vista previa, esa revisión pierde validez.
+
+### Verificación aislada de Compras
+
+En una base local efímera con el esquema al día, ejecutar los guards `mcp_captura_nacional.sql`, `mcp_compras_remanentes.sql` y `mcp_operaciones_embarque.sql`. Los casos usan registros sintéticos y revierten las transacciones. El caso de control aplica USD 435 y 69.60 sobre dos anticipos de 495 y 69.60. La compra previa conserva su presupuesto de USD 550, el ajuste de −115 y un reparto positivo de 435. Se comparan los vínculos antes y después. La variante con reparto positivo de 550 conserva el diagnóstico de sobreasignación. La prueba principal captura cinco unidades a USD 12, aprueba y aplica los USD 60 restantes en una sola operación o en dos por 20 y 40. Deben quedar dos cargos, saldos cero, venta y REP intactos y un cierre ordinario con margen completo. La prueba fuerza un fallo entre el pago y la aplicación para verificar reversión atómica. Las pruebas del catálogo y de los permisos están en `comprasNacionales_test.ts`, `operaciones_test.ts` y `PermisosOperacionesMcp.test.tsx`.
+
 ## Embarques y compras ya pagadas
 
 En Configuración → Asistentes de IA y MCP → Conexiones activas, abre **Permisos de embarques** en tu propia conexión de preparación. Vincular, volver a aprobar y cerrar empiezan desactivados y se eligen por separado. Contabilidad puede habilitar las dos primeras acciones. El cierre corresponde a administración. Los perfiles modulares quedan fuera. En OAuth solicita también `lc.operaciones`. Actualiza el catálogo tras cualquier cambio. Al renovar hay que volver a elegir los permisos.

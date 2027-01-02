@@ -1,5 +1,6 @@
 """No database: test assertion sensitivity and CLI refusal, not race execution."""
 import copy
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -14,6 +15,49 @@ spec=importlib.util.spec_from_file_location('cxp_concurrency',HERE/'concurrency.
 m=importlib.util.module_from_spec(spec)
 sys.modules[spec.name]=m
 spec.loader.exec_module(m)
+
+class DefinitionTests(unittest.TestCase):
+    def setUp(self):
+        functions = {
+            name: dict(expected, contract=True, can_grant=False, metadata='a' * 32)
+            for name, expected in m.EXPECTED_FUNCTIONS.items()
+        }
+        self.row = dict(database='postgres', user='postgres', local=True, functions=functions,
+                        private_schema_access=[])
+
+    def test_pins_match_0119_and_reviewed_0295_extraction(self):
+        root = HERE.parents[2] / 'drizzle/migrations'
+        original = (root / '0119_cxp_alcance_aprobacion_edicion.sql').read_text().split('AS $$', 1)[1].split('$$;', 1)[0]
+        source = (root / '0295_mcp_operaciones_embarque.sql').read_text()
+        wrapper = source.split('CREATE OR REPLACE FUNCTION public.aprobar_factura_proveedor(', 1)[1]
+        wrapper = wrapper.split('AS $$', 1)[1].split('$$;', 1)[0]
+        engine = original.replace('v_uid uuid := auth.uid();', 'v_uid uuid := p_actor;')
+        engine = engine.replace('v_org := public.org_scope();', 'v_org := p_empresa;')
+        for name, body in [('public', wrapper), ('private', engine)]:
+            self.assertEqual(hashlib.sha256(body.encode()).hexdigest(), m.EXPECTED_FUNCTIONS[name]['body'])
+
+    def test_reviewed_pair(self):
+        self.assertEqual(m.verify_fingerprint(self.row, 'postgres'), self.row['functions'])
+
+    def test_identity_and_private_schema_are_required(self):
+        for key, value in [('database','template1'), ('user','service_role'), ('local',False),
+                           ('private_schema_access',['authenticated']), ('functions',{})]:
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                m.verify_fingerprint({**self.row,key:value}, 'postgres')
+
+    def test_missing_or_altered_definition_is_refused(self):
+        for name, expected in m.EXPECTED_FUNCTIONS.items():
+            for key, value in [('body','0'*64), ('contract',False), ('metadata',''), ('config',None),
+                               ('definer',not expected['definer']), ('can_grant',True),
+                               ('grants',['PUBLIC']), ('effective',['anon']), ('effective',['service_role'])]:
+                row = copy.deepcopy(self.row)
+                row['functions'][name][key] = value
+                with self.subTest(name=name,key=key,value=value), self.assertRaises(RuntimeError):
+                    m.verify_fingerprint(row,'postgres')
+            row = copy.deepcopy(self.row)
+            del row['functions'][name]
+            with self.subTest(missing=name), self.assertRaises(RuntimeError):
+                m.verify_fingerprint(row,'postgres')
 
 class Assertions(unittest.TestCase):
     def setUp(self):

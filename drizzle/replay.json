@@ -2464,5 +2464,13 @@
       "0309_comprobacion_aplicacion_0308.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0310_mcp_compras_nacionales.sql",
+    "sha256": "23e61f35667af149d168af67d20ae1907d5736004f3e7d8321df03f34c15ff60",
+    "replays": [
+      "0310_mcp_compras_nacionales.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

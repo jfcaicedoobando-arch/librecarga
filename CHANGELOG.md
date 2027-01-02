@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.185] - 2027-01-01
+
+- **Compras por MCP.** Permite registrar una compra nacional sin CFDI sobre un costo libre, aprobar la captura y aplicar el saldo disponible de un anticipo conciliado. Cada paso requiere permiso y confirmación propios. Se bloquean las coincidencias con el buzón y los cargos duplicados. El acuse incluye los saldos y el resultado del cierre ordinario.
+
 ## [13.824.184] - 2027-01-01
 
 - **Tesorería · Cobros con REP agrupado.** Cuando un REP de facturas externas ya se aplicó, su abono sale de los pendientes de cobro y muestra el folio. La web y MCP distinguen los intentos en curso de los cobros aplicados. El vínculo con el extracto bancario se revisa por separado.
