@@ -2600,5 +2600,13 @@
       "0326_comprobacion_aplicacion_0318_0325.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0327_cierre_mensual_por_lote.sql",
+    "sha256": "6fd00a4996684294c032d79336c544b1afe71a494bbb90e96baf3921c978021b",
+    "replays": [
+      "0327_cierre_mensual_por_lote.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
