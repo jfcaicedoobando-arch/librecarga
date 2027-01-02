@@ -213,8 +213,8 @@ BEGIN
   antes := jsonb_build_object(
     'embarques',(SELECT jsonb_agg(to_jsonb(e) ORDER BY e.id) FROM public.embarques e WHERE e.id IN (origen,destino)),
     'documentos',(SELECT jsonb_agg(to_jsonb(d) ORDER BY d.id) FROM public.documentos_embarque d WHERE d.embarque_id IN (origen,destino)),
-    'costos',(SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) FROM public.conceptos_costo c WHERE c.embarque_id IN (origen,destino)),
-    'ventas',(SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) FROM public.conceptos_venta c WHERE c.embarque_id IN (origen,destino)),
+    'costos',(SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) FROM public.conceptos_costo c WHERE c.embarque_id IN (ensayo.origen,ensayo.destino)),
+    'ventas',(SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) FROM public.conceptos_venta c WHERE c.embarque_id IN (ensayo.origen,ensayo.destino)),
     'proformas',(SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM public.proformas p WHERE p.id IN (proforma_origen,proforma_destino)),
     'factura',(SELECT to_jsonb(f) FROM public.facturas f WHERE f.id=factura),
     'cobros',(SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM public.pagos_factura p WHERE p.factura_id=factura),
@@ -276,8 +276,8 @@ BEGIN
   despues := jsonb_build_object(
     'embarques',(SELECT jsonb_agg(to_jsonb(e) ORDER BY e.id) FROM public.embarques e WHERE e.id IN (origen,destino)),
     'documentos',(SELECT jsonb_agg(to_jsonb(d) ORDER BY d.id) FROM public.documentos_embarque d WHERE d.embarque_id IN (origen,destino)),
-    'costos',(SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) FROM public.conceptos_costo c WHERE c.embarque_id IN (origen,destino)),
-    'ventas',(SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) FROM public.conceptos_venta c WHERE c.embarque_id IN (origen,destino)),
+    'costos',(SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) FROM public.conceptos_costo c WHERE c.embarque_id IN (ensayo.origen,ensayo.destino)),
+    'ventas',(SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) FROM public.conceptos_venta c WHERE c.embarque_id IN (ensayo.origen,ensayo.destino)),
     'proformas',(SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM public.proformas p WHERE p.id IN (proforma_origen,proforma_destino)),
     'factura',(SELECT to_jsonb(f) FROM public.facturas f WHERE f.id=factura),
     'cobros',(SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM public.pagos_factura p WHERE p.factura_id=factura),
