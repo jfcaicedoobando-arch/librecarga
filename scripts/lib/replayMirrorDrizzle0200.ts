@@ -117,4 +117,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0314_consolidacion_documental_embarques.sql", "042a89643b3ee8d3f237a311a3f4df8e4ef17fd908a9ef4d7cd2dde39dd779b9"],
   ["0315_comprobacion_aplicacion_0314.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0316_reintegros_conciliados.sql", "0da2e83db230cc0d49ca41b3335a563d97c841df4db848061d5435aef89fe818"],
+  ["0317_comprobacion_aplicacion_0316.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
 ];
