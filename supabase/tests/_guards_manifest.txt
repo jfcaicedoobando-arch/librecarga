@@ -371,6 +371,7 @@ supabase/tests/linaje_nc_historico.sql
 supabase/tests/mcp_captura_nacional.sql
 supabase/tests/mcp_compras_remanentes.sql
 supabase/tests/mcp_auditoria_embarques.sql
+supabase/tests/mcp_cuota.sql
 supabase/tests/mcp_documentos_embarques.sql
 supabase/tests/consolidacion_complementaria.sql
 supabase/tests/consolidacion_complementaria_reportes.sql
