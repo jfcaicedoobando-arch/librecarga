@@ -71,3 +71,6 @@ REVOKE ALL ON FUNCTION public._rep_agrupado_estado(uuid,uuid,uuid),public._rep_a
 GRANT EXECUTE ON FUNCTION public.banco_reps_agrupados(uuid[]),public.banco_contar_pendientes_pago() TO authenticated;
 REVOKE ALL ON FUNCTION public._rep_agrupado_admite_extracto(public.bbva_movimientos,public.banco_evidencias)
  FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public._banco_reintegro_conciliado(public.bbva_movimientos),
+ public.banco_reintegros_conciliados(uuid[]) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.banco_reintegros_conciliados(uuid[]) TO authenticated;

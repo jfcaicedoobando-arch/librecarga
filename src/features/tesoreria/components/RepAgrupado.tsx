@@ -20,7 +20,7 @@ type Editor = ReturnType<typeof useRepAgrupado>;
 
 export function RepAgrupado({ movimiento: m, moneda }: { movimiento: MovimientoBBVA; moneda: string }) {
   const { role, canEmitirFactura } = usePermissions();
-  if (!canEmitirFactura) return null;
+  if (!canEmitirFactura || m.reintegroConciliado) return null;
   if (moneda !== "MXN" || m.origen !== "estado_cuenta" || m.abono <= 0 || m.cargo || m.deleted_at) return null;
   const sesion = captureAuthDataScope();
   if (!sesion.userId || sesion.organizationId !== m.organization_id || sesion.role !== role) return null;

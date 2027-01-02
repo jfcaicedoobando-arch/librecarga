@@ -70,11 +70,12 @@ it("AG05 comparte filas y centavos en los tres periodos, filtros y CSV sin volve
   expect(mocks.listar).toHaveBeenCalledTimes(3);
 });
 
-it("Quimcelt P241 se cuenta una sola vez entre los cuatro registros y deja sólo MXN 63,000 sin pago", async () => {
+it("Evergreen y Quimcelt P241 se cuentan una sola vez, dejando otro abono de MXN 63,000 sin pago", async () => {
   const pago = { fecha: "2026-12-07", cargo: 0, estado_conciliacion: "Pendiente" };
   mocks.listar.mockResolvedValueOnce([
-    ...registros("2026-12-01", 3, 0),
+    ...registros("2026-12-01", 2, 0),
     { ...pago, id: "quimcelt", concepto: "Quimcelt 848 y 957", abono: 63220, repAgrupado: { folio: "P241" } },
+    { ...pago, id: "evergreen", concepto: "Evergreen BBVA 9430", abono: 63000, reintegroConciliado: true },
     { ...pago, id: "otro", concepto: "Otro abono", abono: 63000 },
   ]);
   render(<QueryClientProvider client={new QueryClient()}>
@@ -85,8 +86,10 @@ it("Quimcelt P241 se cuenta una sola vez entre los cuatro registros y deja sólo
   expect(screen.getByRole("button", { name: "Abonos sin pago MXN 63,000.00" })).toBeVisible();
   expect(screen.getByTestId("csv")).toHaveTextContent("Otro abono");
   expect(screen.getByTestId("csv")).not.toHaveTextContent("Quimcelt");
+  expect(screen.getByTestId("csv")).not.toHaveTextContent("Evergreen");
   fireEvent.click(screen.getByRole("button", { name: "Registrados o vinculados 4" }));
   await screen.findByText("4 filas");
   expect(screen.getByTestId("csv")).toHaveTextContent("Cobrado · REP P241");
+  expect(screen.getByTestId("csv")).toHaveTextContent("Reintegro conciliado");
   expect(screen.getByTestId("csv")).not.toHaveTextContent("Otro abono");
 });

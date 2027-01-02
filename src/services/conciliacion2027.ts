@@ -37,6 +37,7 @@ type Contract = Omit<Database, "public"> & {
       banco_operar: { Args: { p_cuenta: string; p_accion: string; p_datos: Json }; Returns: Json };
       banco_contar_pendientes_pago: { Args: never; Returns: number };
       banco_reps_agrupados: { Args: { p_movimientos: string[] }; Returns: { movimiento: string; folio: string | null }[] };
+      banco_reintegros_conciliados: { Args: { p_movimientos: string[] }; Returns: { movimiento: string }[] };
       banco_vinculos_pdf_movimiento: {
         Args: { p_movimientos: string[] };
         Returns: { movimiento: string; estado: string; cuenta: string; mes: string | null; linea: string | null }[];

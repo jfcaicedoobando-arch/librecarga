@@ -10,25 +10,42 @@ import { repAgrupado } from "./repEnBanco.ts";
 
 const perfil = { preparar: false, modular: true, revisionLecturas: id, lecturas: ["lc_cuentas"] };
 
-Deno.test("Las lecturas modulares muestran el REP sin exponer el archivo ni inventar documentos internos", () => {
-  const fecha = "2026-12-07", importe = 63220;
-  const aplicado = { estado: "aplicado", folio: "P241" };
-  const partida = { movimiento: cuenta, importe, repAgrupado: { ...aplicado, xml: "privado" }, documentos: [] };
+function lecturasApunte(fecha: string, importe: number, uso: Record<string, unknown>) {
+  const partida = { movimiento: cuenta, importe, ...uso, documentos: [] };
   const evento = { id, ...partida, estado: "vigente", siguienteDocumentos: null };
-  const detalle = { source_id: id, totalHistorial: 1, paginaHistorial: 0, siguienteHistorial: null, historial: [evento] };
+  const detalle = { source_id: id, totalHistorial: 1, paginaHistorial: 0, siguienteHistorial: null,
+    reintegroConciliado: uso.reintegroConciliado, historial: [evento] };
   const corte = { corte: fecha, zonaHoraria: "America/Mexico_City" };
   const excepcion = excepciones.salida({
     ...corte, total: 1, siguienteCursor: null, filas: [],
     resumen: { completa: true, meses: [], conRemanente: 0, sinRemanente: 1, remanentes: { MXN: "0" }, detalle },
   }, base);
-  const saldos = { disponible: "0", remanente: "0", simulado: "63220", exceso: "63220" };
+  const saldos = { disponible: "0", remanente: "0", simulado: String(importe), exceso: String(importe) };
   const simulado = remesa.salida({
     ...corte, cuenta, revision: "1".repeat(64), viable: false, soloErp: false, numeroPartidas: 1, movimientos: [],
-    depositos: [{ ...saldos, linea: id, fecha, statementId: id, version: 1, moneda: "MXN", banco: "63220",
+    depositos: [{ ...saldos, linea: id, fecha, statementId: id, version: 1, moneda: "MXN", banco: String(importe),
       elegible: false, requiereAviso: false, estadoAviso: "no_requerido", aviso: null, incompleta: false,
       partidas: [{ ...partida, elegible: false, motivoElegibilidad: "sin_saldo", documentosTruncados: false }] }],
   }, base);
-  for (const r of [excepcion, simulado]) {
+  return [excepcion, simulado];
+}
+
+Deno.test("Evergreen · excepciones y simulación respetan el reintegro sin crear documentos", () => {
+  for (const r of lecturasApunte("2026-12-23", 63000, { reintegroConciliado: true, referencia: "privado" })) {
+    const json = JSON.stringify(r);
+    const salida = JSON.parse(json);
+    if (salida.resumen) assertEquals(salida.resumen.detalle.reintegroConciliado, true);
+    const partidas = salida.resumen?.detalle.historial ?? salida.depositos[0].partidas;
+    assertEquals(partidas.length, 1);
+    assertEquals(partidas[0].reintegroConciliado, true);
+    assertEquals(partidas[0].documentos, []);
+    assert(!json.includes("privado") && !json.includes("repAgrupado"));
+  }
+});
+
+Deno.test("Las lecturas modulares muestran el REP sin exponer el archivo ni inventar documentos internos", () => {
+  const aplicado = { estado: "aplicado", folio: "P241" };
+  for (const r of lecturasApunte("2026-12-07", 63220, { repAgrupado: { ...aplicado, xml: "privado" } })) {
     const json = JSON.stringify(r);
     assert(json.includes(JSON.stringify(aplicado)) && json.includes('"documentos":[]') && !json.includes("privado"));
   }

@@ -1,6 +1,6 @@
 import { z } from "npm:zod@4.6.7";
 import { escalares } from "./campos.ts";
-import { repAgrupado } from "./repEnBanco.ts";
+import { reintegroConciliado, usoApunte } from "./repEnBanco.ts";
 
 const avisos = {
   listo: null,
@@ -25,7 +25,9 @@ export const paridadPuente = z.object({
 const documentos = z.array(z.looseObject({ paridadPuente })).optional();
 export const facturas = z.looseObject({ documentos });
 export const detalle = z.looseObject({
-  renglones: z.array(z.looseObject({ historial: z.array(facturas.extend({ repAgrupado })).optional() })).optional(),
+  renglones: z.array(z.looseObject({
+    reintegroConciliado, historial: z.array(facturas.extend(usoApunte)).optional(),
+  })).optional(),
 });
 
 const tasas = z.object({

@@ -5,7 +5,8 @@
  */
 import { filasDeRegistros, registroOpcional } from "@/lib/domain/registros";
 import { supabase } from "@/integrations/supabase/client";
-import { conRepAgrupado } from "./repAuxiliar";
+import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
+import { conIndicadoresAuxiliar } from "./repAuxiliar";
 import type {
   EstadoCuentaBancario,
   MovimientoEstadoCuenta,
@@ -51,6 +52,7 @@ export async function fetchEstadoCuentaBancario(
   desde: string,
   hasta: string,
 ): Promise<EstadoCuentaBancario> {
+  const sesion = captureAuthDataScope();
   const { data, error } = await supabase.rpc("estado_cuenta_bancario", {
     p_cuenta_bancaria_id: cuentaBancariaId,
     p_desde: desde,
@@ -59,7 +61,7 @@ export async function fetchEstadoCuentaBancario(
   if (error) throw error;
   const raw = registroOpcional(data) ?? {};
   const estado = mapEstadoCuenta(raw, cuentaBancariaId, desde, hasta);
-  return { ...estado, movimientos: await conRepAgrupado(estado.movimientos) };
+  return { ...estado, movimientos: await conIndicadoresAuxiliar(estado.movimientos, sesion) };
 }
 
 function mapEstadoCuenta(

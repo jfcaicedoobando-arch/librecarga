@@ -9,7 +9,7 @@ import { DetallePagoSheet } from "./DetallePagoSheet";
 import { type ReactNode, useState } from "react";
 import { formatDate, formatFechaHoraTexto } from "@/lib/formatters";
 import { limpiarConceptoBancario } from "../domain/conceptoBancario";
-import { estadoAuxiliar } from "../domain/conciliacionPago";
+import { abonoProtegido, estadoAuxiliar } from "../domain/conciliacionPago";
 import { bajaVinculada, centavos, resto, type Bandeja, type Linea } from "../domain/evidencia";
 import { formatoImporteRevision as monto } from "../domain/import/importesRevision";
 import { useApuntesHistorialBancario } from "../hooks/useRevisionMes";
@@ -60,7 +60,7 @@ export function HistorialBancario({ linea, moneda, cuenta, movimientos }: {
   }).sort();
   const { data: apuntes } = useApuntesHistorialBancario(cuenta, fechas?.[0], fechas?.at(-1));
   if (!historial?.length) return <ResumenVinculoBancario linea={linea} moneda={moneda} />;
-  const vinculados = apuntes?.filter(m => (m.repAgrupado || refPagoDeMovimiento(m)) && historial.some(
+  const vinculados = apuntes?.filter(m => (abonoProtegido(m) || refPagoDeMovimiento(m)) && historial.some(
     r => activos.has(r.id) && !r.baja && r.movimiento === m.id,
   ));
   return (
@@ -74,7 +74,7 @@ export function HistorialBancario({ linea, moneda, cuenta, movimientos }: {
               <ConceptoCobro cobro={m.cobroVigente} concepto={distinto ? m.concepto : null}>
                 {distinto && <span className="min-w-0 [overflow-wrap:anywhere]">Auxiliar · {concepto}</span>}
               </ConceptoCobro>
-              {m.repAgrupado ? <span className="font-medium">{estadoAuxiliar(m)}</span>
+              {abonoProtegido(m) ? <span className="font-medium">{estadoAuxiliar(m)}</span>
                 : <BotonVerPago movimiento={m} onVerPago={verPago} />}
             </div>
           );

@@ -14,7 +14,7 @@ const base = {
 };
 
 describe("Estado de cuenta: cobertura histórica (86)", () => {
-  beforeEach(() => rpc.mockReset());
+  beforeEach(() => rpc.mockReset().mockResolvedValue({ data: [], error: null }));
 
   it("un movimiento inválido no se presenta como estado de cuenta vacío", async () => {
     rpc.mockResolvedValue({ data: { ...base, movimientos: {} }, error: null });
@@ -41,7 +41,7 @@ describe("Estado de cuenta: cobertura histórica (86)", () => {
   });
 
   it("explica el periodo efectivo al cruzar el arranque y conserva los importes cubiertos", async () => {
-    rpc.mockResolvedValueOnce({ data: base, error: null }).mockResolvedValueOnce({ data: [], error: null });
+    rpc.mockResolvedValueOnce({ data: base, error: null });
     const result = await fetchEstadoCuentaBancario("cuenta", "2026-10-01", "2026-10-05");
     expect(result).toMatchObject({ cobertura_historica: "parcial", desde: "2026-10-03", desde_solicitado: "2026-10-01", saldo_inicial: 1000, total_entradas: 50, total_salidas: 20, saldo_final: 1030 });
     const resumen = resumenEstadoCuenta(result);
@@ -59,22 +59,27 @@ describe("Estado de cuenta: cobertura histórica (86)", () => {
   });
 
   it("preserva importes desconocidos aun en una respuesta cubierta", async () => {
-    rpc.mockResolvedValueOnce({ data: { ...base, saldo_inicial: null, saldo_final: null }, error: null })
-      .mockResolvedValueOnce({ data: [], error: null });
+    rpc.mockResolvedValueOnce({ data: { ...base, saldo_inicial: null, saldo_final: null }, error: null });
     const result = await fetchEstadoCuentaBancario("cuenta", "2026-10-03", "2026-10-05");
     expect(result.saldo_inicial).toBeNull();
     expect(result.saldo_final).toBeNull();
   });
 
-  it("mantiene un solo apunte y su saldo corrido al presentar y exportar su REP agrupado", async () => {
+  it("mantiene un apunte por abono y su saldo corrido al presentar y exportar el REP y el reintegro", async () => {
     const id = "aa000000-0000-4000-8000-000000000001";
-    const movimientos = [{ id, fecha: "2026-12-07", abono: 63220, cargo: 0, saldo_corrido: 64220 }];
+    const evergreen = "aa000000-0000-4000-8000-000000000002";
+    const movimientos = [
+      { id, fecha: "2026-12-07", abono: 63220, cargo: 0, saldo_corrido: 64220 },
+      { id: evergreen, fecha: "2026-12-08", abono: 63000, cargo: 0, saldo_corrido: 127220 },
+    ];
     rpc.mockResolvedValueOnce({ data: { ...base, movimientos }, error: null })
-      .mockResolvedValueOnce({ data: [{ movimiento: id, folio: "P241" }], error: null });
+      .mockResolvedValueOnce({ data: [{ movimiento: id, folio: "P241" }], error: null })
+      .mockResolvedValueOnce({ data: [{ movimiento: evergreen }], error: null });
     const estado = await fetchEstadoCuentaBancario("cuenta", "2026-12-01", "2026-12-31");
     expect(estado.movimientos).toMatchObject(movimientos);
     expect(filasEstadoCuentaExport(estado.movimientos, "MXN")).toMatchObject([
       { estado: "Cobrado · REP P241", entrada: "MXN 63,220.00", saldo: "MXN 64,220.00" },
+      { estado: "Reintegro conciliado", entrada: "MXN 63,000.00", saldo: "MXN 127,220.00" },
     ]);
   });
 

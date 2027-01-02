@@ -21,6 +21,7 @@ import { RepAgrupado } from "./RepAgrupado";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { DetallePagoSheet } from "@/features/tesoreria/components/DetallePagoSheet";
 import { refPagoDeMovimiento } from "@/features/tesoreria/domain/pagoDetalle";
+import { abonoProtegido } from "../domain/conciliacionPago";
 import { limpiarConceptoBancario } from "@/features/tesoreria/domain/conceptoBancario";
 import { EstadoPanelConciliacion } from "@/features/tesoreria/components/PanelConciliacionEstados";
 import { usePermissions } from "@/hooks/shared/usePermissions";
@@ -42,7 +43,7 @@ function puedeEliminar(m: MovimientoBBVA, permiso: boolean) {
 }
 
 const ignorado = (m: MovimientoBBVA | null) => m?.estado_conciliacion === "Ignorado";
-const tieneSoporte = (m: MovimientoBBVA, vinculo?: VinculoPdfMovimiento) => m.repAgrupado || vinculo;
+const tieneSoporte = (m: MovimientoBBVA, vinculo?: VinculoPdfMovimiento) => abonoProtegido(m) || vinculo;
 
 export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, moneda = "MXN" }: Props) {
   const { canCapturarMovimientoBancario: puedeCapturar } = usePermissions();
@@ -70,8 +71,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
   const esCargo = Number(movimiento.cargo) > 0;
   const monto = esCargo ? Number(movimiento.cargo) : Number(movimiento.abono);
 
-  // 13.85.10 — Toasts viven en los hooks (`useConciliarPago`, `useIgnorarMovimiento`, `useDesconciliar`).
-  // Aquí sólo coordinamos cierre del panel y reset de inputs.
+  // Los hooks muestran los avisos. El panel sólo coordina el cierre y limpia los campos.
   const onConciliar = (tipo: "cxc" | "cxp", pagoId: string) => {
     conciliar.mutate(
       { movId: movimiento.id, tipo, pagoId },
@@ -88,7 +88,6 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
   };
 
   const onEliminar = () => {
-    if (!movimiento) return;
     eliminar.mutate(movimiento.id, {
       onSuccess: () => { setOpenEliminar(false); onClose(); },
     });

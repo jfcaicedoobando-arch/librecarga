@@ -1,20 +1,20 @@
 import { calendarMonthBoundsIso } from "@/lib/date/dateOnly";
 import { formatDate } from "@/lib/formatters";
-import type { MovimientoBBVA } from "./conciliacionTypes";
-import type { EstadoFiltroAuxiliar } from "./conciliacionPago";
+import type { IndicadoresAuxiliar, MovimientoBBVA } from "./conciliacionTypes";
+import { abonoProtegido, type EstadoFiltroAuxiliar } from "./conciliacionPago";
 
 export const alcances = ["mes", "inicio", "historico"] as const;
 export const naturalezasAuxiliar = ["ambos", "cargo", "abono"] as const;
 export type AlcanceAuxiliar = typeof alcances[number];
 export type NaturalezaAuxiliar = typeof naturalezasAuxiliar[number];
-type Fila = Pick<MovimientoBBVA, "cargo" | "abono" | "estado_conciliacion" | "repAgrupado">;
+type Fila = Pick<MovimientoBBVA, "cargo" | "abono" | "estado_conciliacion"> & IndicadoresAuxiliar;
 
 function estadoPago(m: Fila) {
-  return m.repAgrupado?.folio ? "Conciliado" : m.estado_conciliacion;
+  return m.reintegroConciliado || m.repAgrupado?.folio ? "Conciliado" : m.estado_conciliacion;
 }
 
 export function admiteAsociacion(m: Fila) {
-  return m.estado_conciliacion === "Pendiente" && !m.repAgrupado;
+  return m.estado_conciliacion === "Pendiente" && !abonoProtegido(m);
 }
 
 export function limitesAuxiliar(alcance: AlcanceAuxiliar, mes: string, apertura?: string | null) {

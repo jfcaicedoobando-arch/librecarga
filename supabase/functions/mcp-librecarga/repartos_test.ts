@@ -39,7 +39,11 @@ Deno.test("Las ampliaciones exigen una línea inequívoca, documento y versión 
 });
 
 async function consultar(name: string, args: object, data: Record<string, unknown>, oauth: boolean) {
-  const invoke: Invoke = (_, op) => Promise.resolve({ data: op === "contexto" ? { preparar: true } : data });
+  const invoke: Invoke = (_, op) => {
+    if (name === "lc_consultar_banco" || name === "lc_detalle_operativo")
+      assert(["contexto", "consultar", "conectado"].includes(op));
+    return Promise.resolve({ data: op === "contexto" ? { preparar: true } : data });
+  };
   const res = await mcp(request("tools/call", { name, arguments: args }), invoke, base, oauth ? {
     write: true, profileId: id, challenge: "Bearer", tools: t => t,
   } : undefined);
@@ -51,6 +55,37 @@ async function consultar(name: string, args: object, data: Record<string, unknow
 }
 
 for (const oauth of [false, true]) {
+  Deno.test("Evergreen · un reintegro conciliado sin cobro ni REP · OAuth " + oauth, async () => {
+    const dia = "2026-12-23", importe = 63000, movimiento = "33333333-3333-4333-8333-333333333333";
+    const fila = { id, fecha: dia, importe, aplicaciones: 1, vigentes: [movimiento], pendiente: "0.00",
+      estado: "completo", reintegroConciliado: true };
+    const evento = { movimiento, importe, estado: "vigente", reintegroConciliado: true, documentos: [] };
+    const descartado = { movimiento, importe, elegible: false, disponible: 0, reintegroConciliado: true, documentos: [] };
+    const banco = await consultar("lc_consultar_banco", { ...posibles, inicio: dia, fin: dia }, {
+      cuenta, moneda: "MXN", filas: [{ ...fila, referencia: oculto, repAgrupado: null }],
+      posibilidades: { ...linea, fecha: dia, aclaraciones: [{ ...descartado, ruta: oculto }] },
+    }, oauth);
+    const origen = base + "/tesoreria/conciliacion?cuenta=" + cuenta + "&mes=2026-12&linea=" + id;
+    assertEquals(banco.filas, [{ ...fila, origen }]);
+    assertEquals(banco.posibilidades.aclaraciones, [descartado]);
+    const detalle = await consultar("lc_detalle_operativo", linea, { ...documento, desde: dia,
+      renglones: [{ source_id: id, fecha: dia, naturaleza: "Reintegro", aplicado: importe, pendiente: 0,
+        reintegroConciliado: true, historial: [evento] }] }, oauth);
+    assertEquals(detalle.renglones[0].reintegroConciliado, true);
+    assertEquals(detalle.renglones[0].historial, [evento]);
+  });
+
+  Deno.test("Sólo la señal explícita de SQL identifica un reintegro · OAuth " + oauth, async () => {
+    const invalidos = [undefined, null, false, "true", { referencia: oculto }];
+    const historial = invalidos.map(reintegroConciliado => ({ movimiento: id, estado: "revertido", documentos: [], reintegroConciliado }));
+    const detalle = await consultar("lc_detalle_operativo", linea, { ...documento, desde: fecha,
+      renglones: [{ source_id: id, fecha, naturaleza: "Reintegro", reintegroConciliado: { ruta: oculto }, historial }] }, oauth);
+    const banco = await consultar("lc_consultar_banco", { cuenta, ...rango }, { cuenta,
+      filas: invalidos.map(reintegroConciliado => ({ id, fecha, importe: 63000, reintegroConciliado })) }, oauth);
+    for (const item of [...detalle.renglones, ...detalle.renglones[0].historial, ...banco.filas])
+      assert(!("reintegroConciliado" in item));
+  });
+
   Deno.test("Quimcelt · P241 aplicado sobre un solo abono y sin retramitar el cobro · OAuth " + oauth, async () => {
     const dia = "2026-12-07";
     const importe = 28420 + (47560 - 12760);

@@ -1151,6 +1151,9 @@ CREATE FUNCTION public._ag09_apunte(m public.bbva_movimientos, aplicado numeric)
      jsonb_build_object('tipoRegistro','rep_agrupado','repAgrupado',g.rep) ||
        CASE WHEN g.rep->>'estado'='aplicado' THEN '{"estadoConciliacion":"Conciliado"}'::jsonb
          ELSE '{"elegible":false,"motivoElegibilidad":"revisar_cobro"}'::jsonb END END
+ || CASE WHEN public._banco_reintegro_conciliado(m) THEN
+   '{"reintegroConciliado":true,"estadoConciliacion":"Conciliado","elegible":false,"motivoElegibilidad":"sin_saldo","disponible":0}'::jsonb
+   ELSE '{}'::jsonb END
  FROM clasificacion CROSS JOIN LATERAL (
    SELECT public._rep_agrupado_estado(m.organization_id,m.cuenta_bancaria_id,m.id) rep OFFSET 0
  ) g
@@ -4278,6 +4281,53 @@ BEGIN
    THEN RAISE EXCEPTION 'LC_PAGO_CORRECCION_BANCARIA' USING ERRCODE='42501'; END IF;
  RETURN NEW;
 END $$;
+CREATE FUNCTION public._banco_reintegro_conciliado(m public.bbva_movimientos) RETURNS boolean
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $_$
+ SELECT CASE WHEN m.estado_conciliacion='Pendiente' AND m.deleted_at IS NULL
+   AND m.abono>0 AND m.cargo=0 AND num_nonnulls(m.pago_factura_id,m.pago_factura_lote_id,
+     m.pago_proveedor_id,m.pago_proveedor_lote_id,m.anticipo_proveedor_id,m.traspaso_id)=0
+ THEN EXISTS (
+   SELECT FROM public.banco_aplicaciones a
+   WHERE a.movimiento_id=m.id AND a.reverso IS NULL
+     AND NOT EXISTS (SELECT FROM public.banco_aplicaciones z WHERE z.reverso=a.id)
+   -- Todas las aplicaciones cuentan para el total. Una aplicación mixta,
+   -- inválida o incompleta impide dar por resuelto el abono.
+   HAVING sum(a.importe)=m.abono AND bool_and(EXISTS (
+     SELECT FROM public.banco_evidencias e
+     JOIN public.cuentas_bancarias c ON c.id=e.cuenta_id AND c.organization_id=e.organization_id
+       AND c.activa AND c.deleted_at IS NULL AND c.moneda::text=e.moneda
+     CROSS JOIN LATERAL (
+       SELECT v.* FROM public.banco_revision v WHERE v.evidencia_id=e.id ORDER BY v.id DESC LIMIT 1
+     ) r
+     WHERE e.id=a.evidencia_id AND e.organization_id=m.organization_id AND e.cuenta_id=m.cuenta_bancaria_id
+       AND e.importe>0 AND e.fecha>=c.fecha_saldo_inicial AND m.fecha>=c.fecha_saldo_inicial
+       AND r.naturaleza='Reintegro' AND NOT r.aclaracion AND NOT r.historica AND r.contraparte IS NULL
+       AND (EXISTS (
+         SELECT FROM public.banco_estados d
+         JOIN public.banco_versiones v ON v.estado_id=d.id AND v.version=d.version AND v.estado='verified'
+         WHERE d.digest=e.origen AND d.organization_id=e.organization_id AND d.cuenta_id=e.cuenta_id
+           AND d.moneda=e.moneda AND d.motivo_retiro IS NULL AND e.fecha BETWEEN d.desde AND d.hasta
+       ) OR EXISTS (
+         SELECT FROM public.banco_originales o WHERE o.cuenta_id=e.cuenta_id AND o.digest=e.origen
+           AND o.archivo ~* '[.](xlsx|csv)$' AND NOT EXISTS (
+             SELECT FROM public.banco_estados d WHERE d.cuenta_id=o.cuenta_id AND d.digest=o.digest)
+       ))
+       AND EXISTS (
+         SELECT FROM public.banco_aplicaciones x
+         LEFT JOIN public.bbva_movimientos b ON b.id=x.movimiento_id AND b.organization_id=e.organization_id
+           AND b.cuenta_bancaria_id=e.cuenta_id AND b.deleted_at IS NULL AND b.abono>b.cargo
+         WHERE x.evidencia_id=e.id AND x.reverso IS NULL
+           AND NOT EXISTS (SELECT FROM public.banco_aplicaciones z WHERE z.reverso=x.id)
+         HAVING sum(x.importe)=e.importe AND bool_and(b.id IS NOT NULL)
+       )
+   ))
+ ) AND NOT EXISTS (
+   SELECT FROM public.rep_agrupados g WHERE g.organization_id=m.organization_id
+     AND g.cuenta=m.cuenta_bancaria_id AND g.movimiento=m.id
+ ) ELSE false END
+$_$;
 CREATE FUNCTION public._bbva_guard_movimiento_manual() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -12183,6 +12233,7 @@ BEGIN
       d.info->>'estado' AS estado,d.info->>'pendiente' AS pendiente,d.info->'cantidadAplicaciones' AS aplicaciones,
       coalesce((SELECT jsonb_agg(a->'movimiento') FROM jsonb_array_elements(d.info->'historial') a WHERE a->>'estado'='vigente'),'[]') AS vigentes,
       d.info->'historialTruncado' AS "historialTruncado",
+      d.info->'reintegroConciliado' AS "reintegroConciliado",
       CASE WHEN d.info->>'estado'='completo' AND d.info->>'cantidadAplicaciones'='1'
         THEN (SELECT a->'repAgrupado' FROM jsonb_array_elements(d.info->'historial') a
           WHERE a->>'estado'='vigente') END AS "repAgrupado",
@@ -12726,6 +12777,8 @@ CREATE FUNCTION public._mcp_linea_pagina(e public.banco_evidencias, h integer, d
    'candidatos',k.ids,'referenciaRepetida',k.repetida,'cantidadAplicaciones',a.cantidad,
    'cantidadReversas',a.reversas,'historial',a.historial,'historialTruncado',a.eventos>(h+1)*4,'totalHistorial',a.eventos,'paginaHistorial',h,
    'siguienteHistorial',CASE WHEN a.eventos>(h+1)*4 THEN h+1 END,'importeDecimal',e.importe::text)
+   || CASE WHEN a.reintegrada AND NOT a.inconsistente AND a.aplicado=e.importe
+     THEN '{"reintegroConciliado":true}'::jsonb ELSE '{}'::jsonb END
  FROM LATERAL (
    SELECT v.* FROM public.banco_revision v WHERE v.evidencia_id=e.id ORDER BY v.id DESC LIMIT 1
  ) r
@@ -12733,6 +12786,7 @@ CREATE FUNCTION public._mcp_linea_pagina(e public.banco_evidencias, h integer, d
  LEFT JOIN public.banco_evidencias otra ON otra.id=r.contraparte AND otra.organization_id=e.organization_id
  CROSS JOIN LATERAL (
    SELECT count(*) FILTER(WHERE vigente) cantidad, coalesce(sum(importe) FILTER(WHERE vigente),0) aplicado,
+     bool_and(reintegro) FILTER (WHERE vigente) reintegrada,
      count(*) FILTER(WHERE reverso IS NOT NULL) reversas,count(*) eventos,
      coalesce(bool_or(reverso IS NULL AND NOT revertida AND NOT movimiento_valido),false) inconsistente,
      coalesce(jsonb_agg(jsonb_build_object('id',id,'movimiento',movimiento,'importe',importe,'creado',creado,
@@ -12741,6 +12795,7 @@ CREATE FUNCTION public._mcp_linea_pagina(e public.banco_evidencias, h integer, d
        'documentos',documentos,'documentosTruncados',documentos_truncados,'siguienteDocumentos',CASE WHEN documentos_truncados THEN pagina_docs+1 END) || CASE WHEN vigente THEN
        jsonb_build_object('repAgrupado',public._rep_agrupado_estado(e.organization_id,e.cuenta_id,movimiento))
        ELSE '{}'::jsonb END
+     || CASE WHEN vigente AND reintegro THEN '{"reintegroConciliado":true}'::jsonb ELSE '{}'::jsonb END
      ORDER BY orden) FILTER(WHERE orden BETWEEN h*4+1 AND h*4+4),'[]') historial
    FROM (
      SELECT q.*,q.reverso IS NULL AND NOT q.revertida AND q.movimiento_valido AS vigente,
@@ -12749,7 +12804,7 @@ CREATE FUNCTION public._mcp_linea_pagina(e public.banco_evidencias, h integer, d
        SELECT x.id,x.importe,x.creado,x.reverso,
          (m.id IS NOT NULL AND m.deleted_at IS NULL AND sign(m.abono-m.cargo)=sign(e.importe)) movimiento_valido,
          EXISTS(SELECT FROM public.banco_aplicaciones z WHERE z.reverso=x.id) revertida,
-         m.id movimiento,m.pago_factura_id,m.pago_factura_lote_id,m.pago_proveedor_id,m.pago_proveedor_lote_id,
+         public._banco_reintegro_conciliado(m) reintegro,m.id movimiento,m.pago_factura_id,m.pago_factura_lote_id,m.pago_proveedor_id,m.pago_proveedor_lote_id,
          row_number() OVER(ORDER BY x.creado DESC,x.id DESC) orden
        FROM public.banco_aplicaciones x LEFT JOIN public.bbva_movimientos m ON m.id=x.movimiento_id
          AND m.organization_id=e.organization_id AND m.cuenta_bancaria_id=e.cuenta_id
@@ -14364,7 +14419,7 @@ CREATE FUNCTION public._rep_agrupado_admite_extracto(m public.bbva_movimientos, 
     LANGUAGE sql STABLE
     SET search_path TO ''
     AS $$
- SELECT NOT EXISTS (
+ SELECT NOT public._banco_reintegro_conciliado(m) AND NOT EXISTS (
    SELECT FROM public.rep_agrupados r WHERE r.organization_id=m.organization_id
      AND r.cuenta=m.cuenta_bancaria_id AND r.movimiento=m.id
      AND (r.rep IS NULL OR r.organization_id<>e.organization_id OR r.cuenta<>e.cuenta_id
@@ -21318,7 +21373,7 @@ CREATE FUNCTION public.banco_contar_pendientes_pago() RETURNS bigint
  SELECT count(*)
  FROM public.bbva_movimientos m
  WHERE m.organization_id=(SELECT public._rep_agrupado_org_lectura())
-   AND m.estado_conciliacion='Pendiente' AND m.deleted_at IS NULL
+   AND m.estado_conciliacion='Pendiente' AND m.deleted_at IS NULL AND NOT public._banco_reintegro_conciliado(m)
    AND NOT EXISTS (SELECT FROM public.rep_agrupados r
      WHERE r.organization_id=m.organization_id AND r.cuenta=m.cuenta_bancaria_id
        AND r.movimiento=m.id AND r.rep IS NOT NULL)
@@ -22507,6 +22562,20 @@ BEGIN
    OR (l->>'opening')::numeric+abonos-cargos IS DISTINCT FROM (l->>'closing')::numeric
  THEN RAISE EXCEPTION 'LC_PDF_LECTURA'; END IF;
 END $_$;
+CREATE FUNCTION public.banco_reintegros_conciliados(p_movimientos uuid[]) RETURNS TABLE(movimiento uuid)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE empresa uuid:=public._rep_agrupado_org_lectura();
+BEGIN
+ IF coalesce(cardinality(p_movimientos),0) NOT BETWEEN 1 AND 500
+   OR array_ndims(p_movimientos) IS DISTINCT FROM 1
+   OR EXISTS(SELECT FROM unnest(p_movimientos) x(id) WHERE x.id IS NULL)
+ THEN RAISE EXCEPTION 'LC_BANCO_RANGO' USING ERRCODE='22023'; END IF;
+ RETURN QUERY SELECT m.id FROM public.bbva_movimientos m
+ WHERE m.organization_id=empresa AND m.id=ANY(p_movimientos)
+   AND public._banco_reintegro_conciliado(m);
+END $$;
 CREATE FUNCTION public.banco_reps_agrupados(p_movimientos uuid[]) RETURNS TABLE(movimiento uuid, folio text)
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
@@ -63421,6 +63490,7 @@ GRANT ALL ON FUNCTION public._auditoria_hallazgo_hash(p_texto text) TO service_r
 REVOKE ALL ON FUNCTION public._banco_guard_edicion_directa() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._banco_guard_edicion_directa() TO authenticated;
 GRANT ALL ON FUNCTION public._banco_guard_edicion_directa() TO service_role;
+REVOKE ALL ON FUNCTION public._banco_reintegro_conciliado(m public.bbva_movimientos) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._bbva_guard_movimiento_manual() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._bbva_guard_movimiento_manual() TO authenticated;
 GRANT ALL ON FUNCTION public._bbva_guard_movimiento_manual() TO service_role;
@@ -64190,6 +64260,8 @@ REVOKE ALL ON FUNCTION public.banco_pdf_sellar(p_cuenta uuid, p_id uuid, p_actor
 GRANT ALL ON FUNCTION public.banco_pdf_sellar(p_cuenta uuid, p_id uuid, p_actor uuid, p_empresa uuid, p_soporte text, p_lectura jsonb, p_informe jsonb, p_modelo boolean) TO service_role;
 REVOKE ALL ON FUNCTION public.banco_pdf_solape() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.banco_pdf_validar(e public.banco_estados, c public.cuentas_bancarias, l jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.banco_reintegros_conciliados(p_movimientos uuid[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.banco_reintegros_conciliados(p_movimientos uuid[]) TO authenticated;
 REVOKE ALL ON FUNCTION public.banco_reps_agrupados(p_movimientos uuid[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.banco_reps_agrupados(p_movimientos uuid[]) TO authenticated;
 REVOKE ALL ON FUNCTION public.banco_revisar_lote(p_lote uuid, p_version text, p_motivo text) FROM PUBLIC;

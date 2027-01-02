@@ -1,5 +1,5 @@
 import { estadoAuxiliar as estadoOriginal } from "@/lib/domain/estadoAuxiliar";
-import type { ConRepAgrupado } from "./conciliacionTypes";
+import type { IndicadoresAuxiliar } from "./conciliacionTypes";
 
 /** Una ausencia de banco no implica conciliación pendiente para efectivo. */
 export function esPagoEfectivo(metodo: string | null): boolean {
@@ -20,8 +20,13 @@ export function estadoConciliacionPago(pago: {
   return "Pendiente";
 }
 
+export function abonoProtegido(m?: IndicadoresAuxiliar | null) {
+  return Boolean(m?.reintegroConciliado || m?.repAgrupado);
+}
+
 /** El vínculo con el extracto se informa por separado, incluso después del cobro. */
-export function estadoAuxiliar(m: Parameters<typeof estadoOriginal>[0] & ConRepAgrupado) {
+export function estadoAuxiliar(m: Parameters<typeof estadoOriginal>[0] & IndicadoresAuxiliar) {
+  if (m.reintegroConciliado) return "Reintegro conciliado";
   if (!m.repAgrupado) return estadoOriginal(m);
   return m.repAgrupado.folio ? "Cobrado · REP " + m.repAgrupado.folio : "REP agrupado por confirmar";
 }
