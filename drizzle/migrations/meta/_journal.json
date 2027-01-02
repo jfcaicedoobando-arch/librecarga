@@ -2318,6 +2318,20 @@
       "when": 1798896164828,
       "tag": "0330_comprobacion_aplicacion_0329",
       "breakpoints": true
+    },
+    {
+      "idx": 331,
+      "version": "7",
+      "when": 1798896437740,
+      "tag": "0331_mcp_alertas_y_lote",
+      "breakpoints": true
+    },
+    {
+      "idx": 332,
+      "version": "7",
+      "when": 1798896438740,
+      "tag": "0332_mcp_cuota_retry_after",
+      "breakpoints": true
     }
   ]
 }

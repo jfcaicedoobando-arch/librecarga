@@ -1,6 +1,7 @@
 import { catalogoOperaciones, operar } from "./operaciones.ts";
 import { consultar, descriptores, habilitadas, permiso } from "./lecturas.ts";
-import { safeError, failure, type DiagnosticoFiscal } from "./errores.ts";
+import { falloHerramienta, type ErrorHerramienta } from "./errores.ts";
+import { falloCuota } from "./cuota.ts";
 import { listTools, toolCall, withLinks } from "./tools.ts";
 import { salidaHerramienta } from "./privacy.ts";
 import { ejecutarDocumento } from "./repDocumentos.ts";
@@ -10,7 +11,8 @@ import { excedeCabecera, leerCuerpo } from "./cuerpo.ts";
 import type { OAuthAccess } from "./oauth.ts";
 
 type Data = Record<string, unknown>;
-type Result = { data: Data | null; error?: string; diagnosticoFiscal?: DiagnosticoFiscal };
+export type RespuestaHerramienta = ErrorHerramienta & { salida?: Data };
+type Result = ErrorHerramienta & { data: Data | null; error?: string };
 export type Invoke = (hash: string, action: string, args: Data) => Promise<Result>;
 const modern = "2026-07-28";
 const legacy = "2025-11-25";
@@ -183,9 +185,7 @@ async function documentoMcp(
 ) {
   if (!canal) return fail(-32602, "Acceso no disponible", 200);
   const r = await ejecutarDocumento(canal, invoke, digest, accion, args);
-  if (!r.data) return result({
-    isError: true, structuredContent: failure(r.error, base), content: [{ type: "text", text: safeError(r.error) }],
-  });
+  if (!r.data) return result(falloHerramienta(r, base));
   await invoke(digest, "conectado", {}).catch(() => undefined);
   // El XML sólo se entrega como recurso explícito. El recibo no contiene XML ni rutas.
   const content: Data[] = [{ type: "text", text: JSON.stringify(r.data) }];
@@ -205,11 +205,8 @@ function perfilMcp(params: Data, oauth: OAuthSession, result: Reply, fail: Fail)
   return result(contenido({ id: oauth.profileId }));
 }
 
-function contestar(r: { salida?: Data; error?: unknown }, base: string, result: Reply) {
-  if (!r.salida) return result({
-    isError: true, structuredContent: failure(r.error, base),
-    content: [{ type: "text", text: safeError(typeof r.error === "string" ? r.error : undefined) }],
-  });
+function contestar(r: RespuestaHerramienta, base: string, result: Reply) {
+  if (!r.salida) return result(falloHerramienta(r, base));
   return result(contenido(r.salida));
 }
 
@@ -239,15 +236,6 @@ async function dispatchLectura(params: Data, access: Access, result: Reply, fail
   return undefined;
 }
 
-function falloHerramienta(code: unknown, diagnostico: DiagnosticoFiscal | undefined, { base, oauth }: Access) {
-  return {
-    isError: true,
-    structuredContent: failure(code, base, diagnostico),
-    content: [{ type: "text", text: safeError(typeof code === "string" ? code : undefined) }],
-    ...(oauth && code === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } } : {}),
-  };
-}
-
 async function dispatchTool(params: Data, access: Access, result: Reply, fail: Fail) {
   const { write, digest, invoke, base, oauth, canal } = access;
   if (params.name === "lc_perfil" && oauth) return perfilMcp(params, oauth, result, fail);
@@ -264,7 +252,9 @@ async function dispatchTool(params: Data, access: Access, result: Reply, fail: F
     ? await ejecutarRep(canal, invoke, digest, call.paso, call.data)
     : await invoke(digest, call.action, call.data);
   const code = response.error ?? response.data?.error;
-  if (code || !response.data) return result(falloHerramienta(code, response.diagnosticoFiscal, access));
+  if (code || !response.data) return result(falloHerramienta({
+    error: code, diagnosticoFiscal: response.diagnosticoFiscal, ...falloCuota(response),
+  }, base, oauth?.challenge));
   await invoke(digest, "conectado", {}).catch(() => undefined);
   const output = withLinks(salidaHerramienta(params.name, response.data, !!oauth), base);
   return result(contenido(output));

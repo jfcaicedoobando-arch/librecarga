@@ -1,6 +1,7 @@
 import { z } from "npm:zod@4.6.7";
 import { baseRep, revisionDeVista } from "./rep.ts";
 import type { Invoke } from "./handler.ts";
+import { falloCuota } from "./cuota.ts";
 import { noCancelableSinTramite, originalCancelable, type VigenciaRep } from "../_shared/vigenciaRep.ts";
 
 const propia = { ...baseRep, solicitud: z.uuid().toLowerCase().describe("Solicitud propia de lc_preparar_sustitucion_rep. Consérvala para todo el trámite.") };
@@ -95,8 +96,12 @@ function orientar(e: Datos, { vigenciaSat: sat, pendiente, comparacion, cancelac
 
 // El estado y el expediente se vuelven a leer por el mismo acceso. Nunca se publica
 // la respuesta del proveedor, el perfil interno ni una ruta de almacenamiento.
-async function leer(invoke: Invoke, digest: string, claves: Claves, canal: CanalRep) {
+async function leer(invoke: Invoke, digest: string, claves: Claves, canal: CanalRep): Promise<
+  { data?: never; error: string; retry_after?: number } | { data: Datos; contexto: Contexto }
+> {
   const salida = await invoke(digest, "consultar", { ...claves, vista: "rep_estado" });
+  const cuota = falloCuota(salida);
+  if (cuota) return cuota;
   if (salida.error || !salida.data) return { error: salida.error ?? "MCP_REP_ORIGEN" };
   const ctx = contexto.safeParse(await canal.contexto(digest, claves.solicitud));
   if (!ctx.success) return { error: "MCP_REP_PERMISO" };
@@ -142,7 +147,7 @@ export async function ejecutarRep(canal: CanalRep, invoke: Invoke, digest: strin
     const claves = await identificar(canal, digest, paso, args);
     if (!claves) return fallo("MCP_REP_SOLICITUD");
     const antes = await leer(invoke, digest, claves, canal);
-    if (!antes.data) return fallo(antes.error);
+    if (!antes.data) return { ...fallo(antes.error), retry_after: antes.retry_after };
     const e = antes.data;
     const previa = resolverEtapa(paso, args, e);
     if (previa) return previa;

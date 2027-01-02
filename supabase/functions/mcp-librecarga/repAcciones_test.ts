@@ -16,7 +16,7 @@ const cancelar = { ...args, revision, sustituto: nuevo, autorizacion: "CANCELAR 
 const vigente = { original, fuente: "SAT" as const, estado: "Vigente" as const, cancelabilidad: "No cancelable" as const,
   estatusCancelacion: "En proceso", consultadoEl: "2026-12-29T21:08:04Z" };
 
-function cliente({ write = true, oauth = false, scope = true } = {}) {
+function cliente({ write = true, oauth = false, scope = true, limitarEn = 0 } = {}) {
   const estado = { original, pago: id, documento: cuenta, repActual: original, estadoRep: "Timbrado",
     fase: "sin_intento", solicitud: id, recibido: 116, moneda: "USD", conciliado: true, movimiento: cuenta,
     abono: 116, acuseArchivado: false, xmlArchivado: false, estadoPropuesta: "pendiente", vence: "2030-01-01",
@@ -24,6 +24,7 @@ function cliente({ write = true, oauth = false, scope = true } = {}) {
     respaldo_nuevo: "/privado" };
   const auth = { ...contexto };
   const operaciones: OperacionRep[] = [];
+  let consultas = 0;
   const canal: CanalRep = {
     contexto: async (hash, solicitud, buscar) => {
       assertEquals(hash.length, oauth ? 0 : 64);
@@ -43,6 +44,7 @@ function cliente({ write = true, oauth = false, scope = true } = {}) {
     if (action === "contexto") return { data: { preparar: write } };
     if (action === "conectado") return { data: {} };
     assertEquals([action, d.vista], ["consultar", "rep_estado"]);
+    if (++consultas === limitarEn) return { data: { error: "MCP_LIMITE", retry_after: 21 } };
     return { data: estado };
   };
   const invocar = conRep(rpc, async () => null);
@@ -173,4 +175,14 @@ Deno.test("pérdida de respuesta o SAT no verificable nunca invita a repetir", a
   c.estado.fase = "emitiendo";
   c.estado.estadoPropuesta = "utilizada";
   assertEquals((await c.llamar(alta, emitir)).fase, "emitiendo");
+});
+
+Deno.test("sustitución REP publica la espera antes de operar y conserva el seguimiento después de emitir", async () => {
+  const antes = cliente({ limitarEn: 1 });
+  assertEquals(await antes.llamar(alta, emitir), { error: "MCP_LIMITE", retryable: true, nextAction: "wait", retry_after: 21 });
+  assertEquals(antes.operaciones.length, 0);
+  const despues = cliente({ limitarEn: 2 });
+  const r = await despues.llamar(alta, emitir);
+  assertEquals([r.error, r.retryable, r.nextAction], ["MCP_REP_SEGUIMIENTO", false, ver]);
+  assertEquals(despues.operaciones.length, 1);
 });

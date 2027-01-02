@@ -1,5 +1,6 @@
 import { z } from "npm:zod@4.6.7";
 import type { Invoke } from "./handler.ts";
+import { falloCuota } from "./cuota.ts";
 import { codigo, folio, importe, moneda } from "./paginas.ts";
 
 const id = z.uuid().toLowerCase();
@@ -67,9 +68,11 @@ export async function ejecutarNc(canal: Invoke, digest: string, paso: Paso, args
   const incierto = { error: paso === "atribuir_nc" ? "MCP_NC_SEGUIMIENTO" : "MCP_DATOS" };
   try {
     const r = await canal(digest, paso, args);
+    const cuota = falloCuota(r);
+    if (cuota) return cuota;
     const error = r.error ?? r.data?.error;
     if (error) {
-      const conocidos = ["MCP_ACCESO", "MCP_VERSION", "MCP_DATOS", "MCP_BLOQUEO", "MCP_LIMITE"];
+      const conocidos = ["MCP_ACCESO", "MCP_VERSION", "MCP_DATOS", "MCP_BLOQUEO"];
       return typeof error === "string" && conocidos.includes(error) ? { error } : incierto;
     }
     return { salida: salidaNc(r.data, base, args, paso) };

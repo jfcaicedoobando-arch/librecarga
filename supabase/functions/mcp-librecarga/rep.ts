@@ -7,6 +7,7 @@ import { consultarVigenciaRep } from "../_shared/vigenciaRep.ts";
 import { vigenciaParaVista } from "./vigenciaParaVista.ts";
 import { paridadPuente } from "./paridad.ts";
 import type { Invoke } from "./handler.ts";
+import { falloCuota } from "./cuota.ts";
 
 // Algunas empresas históricas usan identificadores PostgreSQL sin bits de versión RFC.
 // Sólo provienen de la RPC privada. Las entradas MCP siguen exigiendo UUID de cuenta y REP.
@@ -139,7 +140,8 @@ function canjeCompleto(r: z.infer<typeof estado>) {
 }
 
 async function seguimiento(resp: Awaited<ReturnType<Invoke>>, datos: Datos, descargar: Descargar) {
-  if (resp.error || resp.data?.error) return fallo(resp.error ?? String(resp.data?.error));
+  const error = errorOrigen(resp);
+  if (error) return error;
   const r = estado.parse(resp.data);
   if (r.original.toLowerCase() !== datos.original || (datos.solicitud && datos.solicitud !== r.solicitud)) return fallo();
   const acuse = await comprobarAcuse(resp.data?.orgAcuse, r, descargar).catch(() => null);
@@ -158,7 +160,9 @@ function validarRevision(vista: Awaited<ReturnType<typeof resumen>>["vista"], da
 }
 
 function errorOrigen(resp: Awaited<ReturnType<Invoke>>) {
-  if (resp.error || resp.data?.error) return fallo(resp.error ?? String(resp.data?.error));
+  if (resp.error || resp.data?.error) {
+    return { ...fallo(resp.error ?? String(resp.data?.error)), ...falloCuota(resp) };
+  }
 }
 
 async function proponerRep(invoke: Invoke, hash: string, datos: Datos, descargar: Descargar,

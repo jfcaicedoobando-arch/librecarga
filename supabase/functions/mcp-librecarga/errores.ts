@@ -1,5 +1,6 @@
 import { mensajeFiscalRep } from "../_shared/fuenteFiscalRep.ts";
 import { ConflictoFechasRep, diagnosticoRep } from "../_shared/diagnosticoRep.ts";
+import { falloCuota } from "./cuota.ts";
 import { enlacesRep } from "./rep.ts";
 import { z } from "npm:zod@4.6.7";
 
@@ -49,7 +50,12 @@ function mensajeConocido(code: string) {
   return erroresNc.get(code) ?? erroresFx.get(code);
 }
 
-export function safeError(code = "") {
+function mensajeCuota(segundos?: number) {
+  const espera = segundos === undefined ? "un minuto" : segundos === 1 ? "1 segundo" : `${segundos} segundos`;
+  return `Se alcanzó el límite. Espera ${espera}.`;
+}
+
+export function safeError(code = "", retryAfter?: number) {
   const mensaje = mensajeConocido(code);
   if (mensaje) return mensaje;
   switch (code) {
@@ -70,7 +76,7 @@ export function safeError(code = "") {
     case "MCP_CLAVE":
       return "La clave corresponde a otro intento. Recupera la propuesta original.";
     case "MCP_LIMITE":
-      return "Se alcanzó el límite. Espera un minuto.";
+      return mensajeCuota(retryAfter);
     case "MCP_VERSION":
       return "El estado cambió de versión. Consulta la cobertura y reinicia la revisión.";
     case "MCP_PROYECCION":
@@ -88,6 +94,8 @@ export interface DiagnosticoFiscal {
   pago: string;
 }
 
+export type ErrorHerramienta = { error?: unknown; diagnosticoFiscal?: DiagnosticoFiscal; retry_after?: number };
+
 function detalleRep(code: string, base: string, datos?: DiagnosticoFiscal) {
   if (!code.startsWith("MCP_REP_")) return {};
   const diagnostico = diagnosticoRep(code.slice(4), datos?.conflicto);
@@ -98,7 +106,7 @@ function detalleRep(code: string, base: string, datos?: DiagnosticoFiscal) {
   return { diagnostico };
 }
 
-export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal) {
+export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal, retryAfter?: number) {
   const known = [
     ...erroresFx.keys(), ...erroresRep.keys(), ...erroresNc.keys(),
     "MCP_REP_TASA", "MCP_REP_FECHA", "MCP_REP_XML", "MCP_REP_PARCIALIDAD",
@@ -127,6 +135,7 @@ export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal) 
     error,
     ...detalleRep(error, base, datos),
     ...((erroresRep.has(error) || erroresNc.has(error)) && { mensaje: safeError(error) }),
+    ...(error === "MCP_LIMITE" && retryAfter !== undefined && { retry_after: retryAfter }),
     retryable: error === "MCP_LIMITE",
     nextAction: error === "MCP_AGRUPADO_PENDIENTE" ? "lc_consultar_rep_agrupado" :
       erroresNc.has(error) ? "lc_revisar_vinculos_nc" :
@@ -138,5 +147,16 @@ export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal) 
           : error === "MCP_RANGO"
             ? "narrow"
             : "review_in_erp",
+  };
+}
+
+export function falloHerramienta(r: ErrorHerramienta, base: string, challenge?: string) {
+  const { error, diagnosticoFiscal } = r;
+  const retryAfter = falloCuota(r)?.retry_after;
+  return {
+    isError: true,
+    structuredContent: failure(error, base, diagnosticoFiscal, retryAfter),
+    content: [{ type: "text", text: safeError(typeof error === "string" ? error : undefined, retryAfter) }],
+    ...(challenge !== undefined && error === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [challenge] } } : {}),
   };
 }

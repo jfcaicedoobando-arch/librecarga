@@ -160,26 +160,32 @@ BEGIN
   -- Attribute the invoice residual by its active cost links, as in P&L.
   -- Payments/credits remain invoice-level facts; this is a calculated share,
   -- never a new claim that a specific payment settled a specific shipment.
-  WITH candidatas AS (
-    SELECT pf.*
-    FROM proveedor_facturas pf
-    WHERE pf.organization_id=v_emb.organization_id
-      AND pf.deleted_at IS NULL AND pf.estado<>'Cancelada'
-      AND (EXISTS (
+  -- Resolver las facturas vinculadas partiendo de los costos del embarque.
+  -- Las facturas directas sólo aportan sin asignaciones activas, como antes.
+  WITH ids_candidatas AS (
+    SELECT pfc.proveedor_factura_id AS id
+    FROM mcp_privado.costos_atribuidos cc
+    JOIN proveedor_facturas_conceptos pfc ON pfc.concepto_costo_id=cc.id
+    WHERE cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
+      AND cc.origen<>'ajuste_factura_proveedor'
+      AND p_embarque_id IN (cc.embarque_id,cc.embarque_original)
+      AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pfc.proveedor_factura_id)
+      AND pfc.monto>0 AND pfc.monto*COALESCE(NULLIF(pfc.cantidad,0),1)>0
+    UNION
+    SELECT pf.id FROM proveedor_facturas pf
+    WHERE pf.embarque_id=p_embarque_id AND pf.organization_id=v_emb.organization_id
+      AND NOT EXISTS (
         SELECT 1 FROM proveedor_facturas_conceptos pfc
-        JOIN mcp_privado.costos_atribuidos cc ON cc.id=pfc.concepto_costo_id
+        JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
         WHERE pfc.proveedor_factura_id=pf.id AND pfc.monto>0
           AND pfc.monto*COALESCE(NULLIF(pfc.cantidad,0),1)>0
           AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
-          AND cc.origen<>'ajuste_factura_proveedor' AND p_embarque_id IN (cc.embarque_id,cc.embarque_original)
-          AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pf.id))
-        OR (pf.embarque_id=p_embarque_id AND NOT EXISTS (
-          SELECT 1 FROM proveedor_facturas_conceptos pfc
-          JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
-          WHERE pfc.proveedor_factura_id=pf.id AND pfc.monto>0
-          AND pfc.monto*COALESCE(NULLIF(pfc.cantidad,0),1)>0
-            AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
-            AND cc.origen<>'ajuste_factura_proveedor')))
+          AND cc.origen<>'ajuste_factura_proveedor')
+  ), candidatas AS (
+    SELECT pf.*
+    FROM ids_candidatas i JOIN proveedor_facturas pf ON pf.id=i.id
+    WHERE pf.organization_id=v_emb.organization_id
+      AND pf.deleted_at IS NULL AND pf.estado<>'Cancelada'
   ), asignadas AS (
     SELECT pf.*, a.asignado, a.asignado_embarque
     FROM candidatas pf CROSS JOIN LATERAL (

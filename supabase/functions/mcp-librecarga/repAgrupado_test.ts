@@ -51,7 +51,7 @@ function escenario({ oauth = false, write = true, scope = true, limite = false }
   const invoke: Invoke = (_hash, accion, datos) => {
     llamadas.push(accion + JSON.stringify(datos));
     if (accion === "contexto") return Promise.resolve({ data: { preparar: write } });
-    if (accion === "consultar" && limite) return Promise.resolve({ data: null, error: "MCP_LIMITE" });
+    if (accion === "consultar" && limite) return Promise.resolve({ data: { error: "MCP_LIMITE", retry_after: 19 } });
     return Promise.resolve({ data: { cuentas: [] } });
   };
   const llamar = async (name?: string, args?: object, headers = {}) => {
@@ -207,7 +207,9 @@ Deno.test("REP agrupado · sólo se amplía el cuerpo para XML con permiso. Se m
   assertEquals((await c.llamar(ver, { movimiento, xmls })).code, 413);
   assertEquals(c.pasos, []);
   const limitado = escenario({ limite: true });
-  assertEquals((await limitado.llamar(ver, { movimiento, xmls })).error, "MCP_LIMITE");
+  assertEquals(await limitado.llamar(ver, { movimiento, xmls }), {
+    error: "MCP_LIMITE", retryable: true, nextAction: "wait", retry_after: 19,
+  });
   assertEquals(limitado.pasos, []);
 });
 

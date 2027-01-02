@@ -196,6 +196,8 @@ También puedes terminar en la web. Selecciona los XML en el mismo diálogo, usa
 
 Los listados bancarios omiten referencias libres para las claves y OAuth. Los errores de negocio incluyen `error`, `retryable` y `nextAction`. Si se desconoce el resultado de una preparación, recupera la solicitud con la credencial original y la misma clave de intento. Una renovación permite consultar las operaciones vigentes según el permiso actual, sin transferir las propuestas de otra credencial.
 
+La cuota general permite 60 solicitudes en 60 segundos y se comparte entre las conexiones de una misma persona en cada organización. `MCP_LIMITE` incluye `retry_after` en segundos cuando el servidor conoce el tiempo de espera. Espera ese plazo antes de volver a consultar. Para decisiones de escritura, sigue las indicaciones de la herramienta y consulta el acuse si el resultado es incierto.
+
 ### Corrección de un cobro en lote
 
 1. Usa `lc_revisar_lote_cobros` con `cuenta` y `fecha` (AAAA-MM-DD). Cada `url` abre el lote en Estado de cuenta y conserva el mes bancario, sin iniciar cambios. Repite la consulta con el identificador `lote` para obtener el detalle y su enlace. Lee el importe del auxiliar, las bajas, sus reemplazos y el detalle de los REP. Un lote equilibrado no requiere corrección.
