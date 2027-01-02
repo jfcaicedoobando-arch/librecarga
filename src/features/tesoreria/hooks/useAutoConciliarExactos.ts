@@ -11,6 +11,7 @@ import { encontrarCandidatosExactos, seleccionarMatchUnico } from "@/features/te
 import type { MovimientoBBVA } from "@/features/tesoreria/services";
 import type { Candidato } from "../domain/conciliacionTypes";
 import { referenciaUtil } from "../domain/evidenciaConciliacion";
+import { admiteAsociacion } from "../domain/alcanceConciliacion";
 
 interface ConciliarPagoInput {
   movId: string;
@@ -54,7 +55,7 @@ export function useAutoConciliarExactos(
     let revision = 0;
 
     try {
-      const pendientes = movs.filter((m) => m.estado_conciliacion === "Pendiente");
+      const pendientes = movs.filter(admiteAsociacion);
 
       // Dos movimientos indistinguibles compiten por el mismo pago. Nunca
       // asignar por orden de aparición ni repetir la lectura por cada fila.

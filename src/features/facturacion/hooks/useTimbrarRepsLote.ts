@@ -33,7 +33,7 @@ export function useTimbrarRepsLote() {
         notifyWarning(undefined, {
           title: titulo,
           method: "REP_TIMBRADO_LOTE_PARCIAL", context: { fallos: res.fallos },
-          description: `Los pagos con error siguen en la bandeja "REP pendientes" para reintentar. Primer error: ${res.fallos[0].mensaje}`,
+          description: `Consulta el estado de los pagos en la bandeja «REP pendientes». Primer error: ${res.fallos[0].mensaje}`,
         });
       } else {
         notifySuccess(undefined, { title: titulo });

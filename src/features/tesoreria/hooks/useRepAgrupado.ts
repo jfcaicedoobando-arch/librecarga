@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { tesoreria } from "../queryKeys";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { leerXmlRep, validarArchivosRep } from "../domain/xmlRepAgrupado";
 import { ErrorRepAgrupado, horaPagoRep, solicitarRep, type AbonoRep, type ResultadoRep, type SolicitudRep } from "../services/repAgrupado";
@@ -6,6 +8,7 @@ import { ErrorRepAgrupado, horaPagoRep, solicitarRep, type AbonoRep, type Result
 type Paso = SolicitudRep["paso"];
 
 export function useRepAgrupado(movimiento: AbonoRep, manual: boolean) {
+  const cliente = useQueryClient();
   const [sesion] = useState(captureAuthDataScope);
   const [abierto, setAbierto] = useState(false);
   const [ocupado, setOcupado] = useState<Paso | null>(null);
@@ -43,6 +46,10 @@ export function useRepAgrupado(movimiento: AbonoRep, manual: boolean) {
 
   function cerrar() {
     if (enCurso.current) return;
+    // Refrescar al salir conserva la confirmación aun si la fila sale del filtro de pendientes.
+    if (vigente() && (error || (resultado && !["disponible", "previsualizado"].includes(resultado.estado)))) {
+      void cliente.invalidateQueries({ queryKey: tesoreria.all });
+    }
     limpiar();
     setHoraPago("");
     setAbierto(false);

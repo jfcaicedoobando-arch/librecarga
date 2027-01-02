@@ -74,6 +74,8 @@ export function FacturaPagosMobileCard({
           serieRep={row.serie_rep ?? null}
           folioRep={row.folio_rep ?? null}
           cancellationStatus={row.rep_cancellation_status ?? null}
+          facturapiRepId={row.facturapi_rep_id}
+          facturapiRepClaimAt={row.facturapi_rep_claim_at}
           canEdit={canEdit}
           onPreview={onPreviewRep}
           soloLectura={soloLectura}

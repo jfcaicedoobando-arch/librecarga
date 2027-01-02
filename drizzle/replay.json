@@ -2450,10 +2450,26 @@
     "scope": "isolated-ci"
   },
   {
-    "file": "0308_mcp_compras_nacionales.sql",
+    "file": "0308_auxiliar_rep_agrupado.sql",
+    "sha256": "0b882032daac88f277685ebd54fde0e6e3200b5ea8109c6c2914a7d62787a757",
+    "replays": [
+      "0308_auxiliar_rep_agrupado.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0309_comprobacion_aplicacion_0308.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0309_comprobacion_aplicacion_0308.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0310_mcp_compras_nacionales.sql",
     "sha256": "23e61f35667af149d168af67d20ae1907d5736004f3e7d8321df03f34c15ff60",
     "replays": [
-      "0308_mcp_compras_nacionales.sql"
+      "0310_mcp_compras_nacionales.sql"
     ],
     "scope": "isolated-ci"
   }

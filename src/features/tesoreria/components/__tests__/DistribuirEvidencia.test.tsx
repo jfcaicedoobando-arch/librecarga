@@ -24,6 +24,18 @@ const boton = (name: RegExp) => screen.getByRole("button", { name });
 const click = (name: RegExp) => fireEvent.click(boton(name));
 const buscar = (value: string) => fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
 
+it.each([true, false])("identifica el REP en el auxiliar y sólo admite cruzarlo si está aplicado (%s)", aplicado => {
+  const l = { ...linea, importe: 63220 };
+  const repAgrupado = aplicado ? { estado: "aplicado", folio: "P241" } as const : { estado: "reservado", folio: null } as const;
+  const apunte = { ...pago("P241", -63220), tipoRegistro: "rep_agrupado", repAgrupado, elegible: aplicado };
+  const datos = { filas: [l], moneda: "MXN", cierre: null, movimientos: [apunte] };
+  render(<DistribuirEvidencia linea={l} datos={datos} enviar={vi.fn()} detalle="Soporte" irANota={vi.fn()}
+    revisarCobro={vi.fn()} aclaracion={false} captura={<button>Crear cobro</button>} />);
+  expect(screen.getByText(aplicado ? "Cobrado · REP P241" : "REP agrupado por confirmar")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Crear cobro|ERP anterior/ })).toBeNull();
+  expect(!!screen.queryByRole("spinbutton")).toBe(aplicado);
+});
+
 it("oculta otras fechas al entrar y mantiene los importes al contraer la lista", () => {
   const enviar = montar(Array.from({ length: 22 }, (_, i) => pago("DOC-" + i, i + 1, primera)));
   expect(screen.getByText("0 de 22 apuntes")).toBeVisible();

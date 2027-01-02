@@ -51,6 +51,44 @@ async function consultar(name: string, args: object, data: Record<string, unknow
 }
 
 for (const oauth of [false, true]) {
+  Deno.test("Quimcelt · P241 aplicado sobre un solo abono y sin retramitar el cobro · OAuth " + oauth, async () => {
+    const dia = "2026-12-07";
+    const importe = 28420 + (47560 - 12760);
+    const cobrado = { estado: "aplicado", folio: "P241" };
+    const repAgrupado = { ...cobrado, proveedor: oculto, xml: oculto, rfc: oculto };
+    const fila = { id, fecha: dia, importe, vinculado: importe, aplicaciones: 1, vigentes: [cuenta],
+      pendiente: "0.00", estado: "completo", repAgrupado };
+    const banco = await consultar("lc_consultar_banco", { cuenta, inicio: dia, fin: dia },
+      { cuenta, meses: [], filas: [fila, { id: cuenta, fecha: dia, importe: 63000, repAgrupado: null }] }, oauth);
+    const [abono, otro] = banco.filas;
+    assertEquals([abono.repAgrupado, abono.importe, abono.aplicaciones, abono.vigentes, abono.pendiente],
+      [cobrado, 63220, 1, [cuenta], "0.00"]);
+    assert(!("repAgrupado" in otro));
+    const historial = [{ movimiento: cuenta, estado: "vigente", importe, repAgrupado, documentos: [] }];
+    const detalle = await consultar("lc_detalle_operativo", linea, { ...documento, desde: dia,
+      renglones: [{ source_id: id, fecha: dia, historial }] }, oauth);
+    assertEquals(detalle.renglones[0].historial, [{ ...historial[0], repAgrupado: cobrado }]);
+  });
+
+  Deno.test("El uso fiscal y la disponibilidad para vincular el PDF son independientes · OAuth " + oauth, async () => {
+    const final = { estado: "aplicado", folio: "P241" };
+    const individual = { movimiento: id, repAgrupado: { ...final, xml: oculto }, elegible: true, tipoRegistro: "rep_agrupado" };
+    const aclaraciones = ["reservado", "emitido"].map(estado =>
+      ({ elegible: false, repAgrupado: { estado, folio: null, proveedor: oculto } }));
+    const info = { ...documento, meses: [], desde: fecha, posibilidades: { ...linea, fecha,
+      individuales: [individual], aclaraciones }, filas: [{ id, fecha, pendiente: "63220.00",
+      coincidencias: [{ id, repAgrupado: individual.repAgrupado }] }] };
+    const b = await consultar("lc_consultar_banco", { ...posibles, ...rango }, info, oauth);
+    const d = await consultar("lc_detalle_operativo", posibles, { ...documento, desde: fecha, posibilidades: info.posibilidades }, oauth);
+    assertEquals(b.posibilidades, d.posibilidades);
+    assertEquals(b.posibilidades.individuales, [{ ...individual, repAgrupado: final }]);
+    assertEquals(b.posibilidades.aclaraciones.map((x: typeof individual) => [x.elegible, x.repAgrupado.estado]),
+      [[false, "reservado"], [false, "emitido"]]);
+    assertEquals(b.filas[0].coincidencias, [{ id, repAgrupado: final }]);
+    assertEquals(b.filas[0].pendiente, "63220.00");
+    assert(!("repAgrupado" in b.filas[0]));
+  });
+
   Deno.test("Tasas del puente en cola, REP y cobro sin exponer respaldos · OAuth " + oauth, async () => {
     const p = { estado: "listo", discrepancia: false, moneda: "USD", fechaPago: fecha,
       tcCobro: 17.1092, tcRep: 17.1092, origenCobro: "rep_sustituto", origenRep: "rep_sustituto" };

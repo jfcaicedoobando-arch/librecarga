@@ -37,6 +37,8 @@ export interface PagoRow {
   serie_rep?: string | null;
   folio_rep?: number | string | null;
   uuid_rep?: string | null;
+  facturapi_rep_id?: string | null;
+  facturapi_rep_claim_at?: string | null;
   rep_cancelado_en?: string | null;
   rep_cancellation_status?: string | null;
   sustitucion?: "abierta" | "sin_verificar" | "sin_permiso";
@@ -134,6 +136,7 @@ function columnas(props: Omit<Props, "pagos">): ColumnDef<PagoRow, unknown>[] {
             monto={Number(p.monto)} moneda={p.moneda}
             estadoRep={p.estado_rep ?? null} serieRep={p.serie_rep ?? null}
             folioRep={p.folio_rep ?? null} cancellationStatus={p.rep_cancellation_status ?? null}
+            facturapiRepId={p.facturapi_rep_id} facturapiRepClaimAt={p.facturapi_rep_claim_at}
             canEdit={canEdit} onPreview={onPreviewRep} soloLectura={soloLectura}
           />
         );

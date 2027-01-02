@@ -15227,6 +15227,23 @@ export type Database = {
         Args: { conexion: string; empresa: string; usuario: string }
         Returns: string
       }
+      _rep_agrupado_admite_extracto: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_evidencias"]["Row"],
+            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
+          >
+          m: Omit<
+            Database["public"]["Tables"]["bbva_movimientos"]["Row"],
+            Database["public"]["Tables"]["bbva_movimientos"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      _rep_agrupado_estado: {
+        Args: { cuenta_: string; movimiento_: string; org_: string }
+        Returns: Json
+      }
       _rep_agrupado_habilitado: {
         Args: {
           a: Omit<
@@ -15235,6 +15252,10 @@ export type Database = {
           >
         }
         Returns: boolean
+      }
+      _rep_agrupado_org_lectura: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       _rep_agrupado_originales: {
         Args: {
@@ -15918,6 +15939,10 @@ export type Database = {
           tabla: string
         }[]
       }
+      banco_contar_pendientes_pago: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       banco_corregir_cobro: {
         Args: {
           p_cuenta: string
@@ -16036,6 +16061,13 @@ export type Database = {
           l: Json
         }
         Returns: undefined
+      }
+      banco_reps_agrupados: {
+        Args: { p_movimientos: string[] }
+        Returns: {
+          folio: string
+          movimiento: string
+        }[]
       }
       banco_revisar_lote: {
         Args: { p_lote: string; p_motivo: string; p_version: string }

@@ -36,10 +36,12 @@ function EditorRep({ movimiento }: { movimiento: MovimientoBBVA }) {
   return (
     <div className="space-y-1">
       <Button type="button" variant="outline" size="sm" className="h-auto min-h-11 w-full whitespace-normal" onClick={() => void ejecutar("consultar")}>
-        <Files className="mr-2 h-4 w-4" aria-hidden /> REP de facturas externas
+        <Files className="mr-2 h-4 w-4" aria-hidden /> {movimiento.repAgrupado ? "Consultar REP de facturas externas" : "REP de facturas externas"}
       </Button>
       <p className="text-body-sm text-muted-foreground">
-        Prepara un REP para facturas del ERP anterior. Si ya lo autorizaste, al abrir se puede completar su aplicación.
+        {movimiento.repAgrupado
+          ? "Consulta el resultado del abono original. Si la emisión sigue en curso, se intentará recuperar el mismo REP."
+          : "Prepara un REP para facturas del ERP anterior. Si ya lo autorizaste, al abrir se puede completar su aplicación."}
       </p>
       <FormDialogShell
         open={abierto} onOpenChange={o => { if (!o) cerrar(); }} busy={Boolean(ocupado)}

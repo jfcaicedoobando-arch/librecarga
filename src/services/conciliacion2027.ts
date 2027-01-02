@@ -35,6 +35,8 @@ type Contract = Omit<Database, "public"> & {
       banco_expediente_cobro: { Args: { p_linea: string; p_accion: string; p_datos: Json }; Returns: Json };
       banco_corregir_lote: { Args: { p_linea: string; p_movimiento: string; p_datos: Json }; Returns: Json };
       banco_operar: { Args: { p_cuenta: string; p_accion: string; p_datos: Json }; Returns: Json };
+      banco_contar_pendientes_pago: { Args: never; Returns: number };
+      banco_reps_agrupados: { Args: { p_movimientos: string[] }; Returns: { movimiento: string; folio: string | null }[] };
       banco_vinculos_pdf_movimiento: {
         Args: { p_movimientos: string[] };
         Returns: { movimiento: string; estado: string; cuenta: string; mes: string | null; linea: string | null }[];

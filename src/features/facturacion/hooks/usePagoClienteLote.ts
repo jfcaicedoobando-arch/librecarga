@@ -70,7 +70,7 @@ export function usePagoClienteLote(clienteId?: string, open = true) {
         notifyWarning(undefined, {
           title: `${base} — ${resumenRepLote(rep)}`,
           method: "COBRO_REP_LOTE_PARCIAL", context: { fallos: rep.fallos },
-          description: `Los pagos con error quedaron en la bandeja "REP pendientes" para reintentar. Primer error: ${rep.fallos[0].mensaje}`,
+          description: `Consulta el estado de los pagos en la bandeja «REP pendientes». Primer error: ${rep.fallos[0].mensaje}`,
         });
         return;
       }

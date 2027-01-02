@@ -34,6 +34,7 @@ export interface FilaRepPendiente {
   monto: number;
   moneda: string;
   estado_rep: string;
+  requiereVerificacion: boolean;
 }
 
 export async function fetchFacturasPorTimbrar(orgId: string): Promise<FilaPorTimbrar[]> {
@@ -83,7 +84,7 @@ export async function fetchPagosRepPendientes(
 ): Promise<{ rows: FilaRepPendiente[]; count: number }> {
   let query = supabase
     .from("pagos_factura")
-    .select("id, factura_id, fecha_pago, monto, moneda, estado_rep, facturas!inner(numero, cliente_nombre)", { count: "exact" })
+    .select("id, factura_id, fecha_pago, monto, moneda, estado_rep, facturapi_rep_id, facturas!inner(numero, cliente_nombre)", { count: "exact" })
     .eq("organization_id", orgId)
     .in("estado_rep", ["Pendiente", "Error"])
     .is("deleted_at", null)
@@ -112,6 +113,7 @@ export async function fetchPagosRepPendientes(
     monto: r.monto,
     moneda: r.moneda,
     estado_rep: r.estado_rep,
+    requiereVerificacion: r.facturapi_rep_id?.startsWith("PENDING:") === true,
   }));
   return { rows, count };
 }
