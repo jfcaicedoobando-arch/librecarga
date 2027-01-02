@@ -11,6 +11,7 @@ import { SolicitudesMcp } from "../../components/mcp/SolicitudesMcp";
 import { EncabezadoConciliacion } from "./EncabezadoConciliacion";
 import { useCuentasBancarias, useConciliarPago, useSaldosCuentas } from "@/features/tesoreria/hooks";
 import { useAutoConciliarExactos } from "@/features/tesoreria/hooks/useAutoConciliarExactos";
+import { admiteAsociacion } from "../../domain/alcanceConciliacion";
 import { AsociacionPagos, CargosDirectosLista, ResumenConciliacionCards } from "@/features/tesoreria/components/ResumenConciliacionCards";
 import { PanelConciliacionMovimiento } from "@/features/tesoreria/components/PanelConciliacionMovimiento";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -86,7 +87,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta, 
   const directos = movs.filter(m => vinculos?.get(m.id)?.directo);
   const { isAutoConciliando, handleConciliarExactos } = useAutoConciliarExactos(movs, conciliarPago.mutateAsync, vinculos);
 
-  const pendientesCount = movs.filter((m) => m.estado_conciliacion === "Pendiente").length - directos.length;
+  const pendientesCount = movs.filter(admiteAsociacion).length - directos.length;
 
   return (
     <PageContainer finance width="wide">

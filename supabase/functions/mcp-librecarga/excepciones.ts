@@ -1,6 +1,7 @@
 import { z } from "npm:zod@4.6.7";
 import type { Lector } from "./lecturas.ts";
 import { cantidad, codigo, cursor, fecha, importe, linkBanco, mes, moneda, paginacion } from "./paginas.ts";
+import { repAgrupado } from "./repEnBanco.ts";
 
 const id = z.uuid();
 const pagina = cantidad.max(9999);
@@ -16,7 +17,7 @@ const entrada = z.strictObject({
 const detalle = z.object({
   source_id: id, totalHistorial: cantidad, paginaHistorial: pagina, siguienteHistorial: cantidad.nullable(),
   historial: z.array(z.object({
-    id, movimiento: id.nullable(), estado: codigo, importe: z.number(), siguienteDocumentos: cantidad.nullable(),
+    id, movimiento: id.nullable(), estado: codigo, importe: z.number(), siguienteDocumentos: cantidad.nullable(), repAgrupado,
     documentos: z.array(z.object({ pago: id, documento: id, clase: z.enum(["cobro","pago"]), moneda, importe: z.number() })),
   })),
 });

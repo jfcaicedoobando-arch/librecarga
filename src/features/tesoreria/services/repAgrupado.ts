@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { MovimientoBBVA } from "../domain/conciliacionTypes";
 import { centavos } from "../domain/evidencia";
 
-export type AbonoRep = Pick<MovimientoBBVA, "id" | "organization_id" | "fecha" | "abono">;
+export type AbonoRep = Pick<MovimientoBBVA, "id" | "organization_id" | "fecha" | "abono" | "repAgrupado">;
 export type SolicitudRep =
   | { paso: "consultar" }
   | { paso: "previsualizar"; xmls: string[]; horaPago?: string }
@@ -74,7 +74,14 @@ export class ErrorRepAgrupado extends Error {
   }
 }
 
+function comprobarSolicitud(m: AbonoRep, solicitud: SolicitudRep, r: ResultadoRep) {
+  if (r.estado === "disponible" && (m.repAgrupado || solicitud.paso !== "consultar")) throw new ErrorRepAgrupado("PENDIENTE");
+  if (r.estado === "previsualizado" && (solicitud.paso !== "previsualizar" || r.horaPago !== solicitud.horaPago ||
+    r.resumen.facturas.length + r.resumen.notas.length !== solicitud.xmls.length)) throw new ErrorRepAgrupado("PENDIENTE");
+}
+
 export async function solicitarRep(m: AbonoRep, solicitud: SolicitudRep) {
+  if (m.repAgrupado && solicitud.paso !== "consultar") throw new ErrorRepAgrupado("PENDIENTE");
   const { data, error } = await supabase.functions.invoke<unknown>("rep-agrupado", {
     body: { movimiento: m.id, ...solicitud },
     headers: { "x-organization-id": m.organization_id },
@@ -90,8 +97,6 @@ export async function solicitarRep(m: AbonoRep, solicitud: SolicitudRep) {
   const r = resultado.data;
   if (!coincide(m, r) || ("resumen" in r && (!coincide(m, r.resumen) || !cuadra(r.resumen))))
     throw new ErrorRepAgrupado("CAMBIO");
-  if (r.estado === "previsualizado" && (solicitud.paso !== "previsualizar" || r.horaPago !== solicitud.horaPago ||
-    r.resumen.facturas.length + r.resumen.notas.length !== solicitud.xmls.length)) throw new ErrorRepAgrupado("PENDIENTE");
-  if (r.estado === "disponible" && solicitud.paso !== "consultar") throw new ErrorRepAgrupado("PENDIENTE");
+  comprobarSolicitud(m, solicitud, r);
   return r;
 }

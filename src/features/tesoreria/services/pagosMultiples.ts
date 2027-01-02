@@ -1,6 +1,7 @@
 import { roundMoney, sumarMontos } from "@/lib/financial/financialUtils";
 import type { Candidato, MovimientoBBVA } from "../domain/conciliacionTypes";
 import { referenciaUtil } from "../domain/evidenciaConciliacion";
+import { admiteAsociacion } from "../domain/alcanceConciliacion";
 import { rangoFechasIso, TOLERANCIA_DIAS } from "../domain/tolerancia";
 import { monedaDeCuenta } from "./sugerirCandidatos";
 import { candidatosCxc, candidatosCxp } from "./sugerirCandidatos.consultas";
@@ -8,7 +9,7 @@ import { candidatosCxc, candidatosCxp } from "./sugerirCandidatos.consultas";
 type Resultado = { aviso: string; pagos?: Candidato[] };
 
 function datosValidos(mov: MovimientoBBVA, cargo: number, abono: number) {
-  return mov.cuenta_bancaria_id && mov.organization_id && mov.estado_conciliacion === "Pendiente" &&
+  return mov.cuenta_bancaria_id && mov.organization_id && admiteAsociacion(mov) &&
     Number.isFinite(cargo) && Number.isFinite(abono) &&
     ((cargo > 0 && abono === 0) || (abono > 0 && cargo === 0));
 }

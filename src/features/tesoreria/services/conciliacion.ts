@@ -9,6 +9,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { MovimientoBBVA } from "../domain/conciliacionTypes";
 import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
+import { correspondeAuxiliar } from "../domain/alcanceConciliacion";
+import { conRepAgrupado } from "./repAuxiliar";
 
 export type { MovimientoBBVA } from "../domain/conciliacionTypes";
 
@@ -57,7 +59,7 @@ const BBVA_MOVIMIENTO_COLUMNS =
   "id, organization_id, cuenta_bancaria_id, fecha, concepto, referencia, cargo, abono, saldo, hash_dedupe, estado_conciliacion, pago_factura_id, pago_factura_lote_id, pago_proveedor_id, pago_proveedor_lote_id, anticipo_proveedor_id, traspaso_id, motivo_ignorar, conciliado_por, conciliado_at, importado_por, importado_en, origen, deleted_at, deleted_by";
 
 export async function listarMovimientos(f: FiltrosMovimientos): Promise<MovimientoBBVA[]> {
-  return leerTodasLasPaginas("tesoreria.listarMovimientos", (desde, hasta) => {
+  const filas = await leerTodasLasPaginas("tesoreria.listarMovimientos", (desde, hasta) => {
     let q = supabase
       .from("bbva_movimientos")
       .select(BBVA_MOVIMIENTO_COLUMNS)
@@ -66,11 +68,12 @@ export async function listarMovimientos(f: FiltrosMovimientos): Promise<Movimien
       .order("fecha", { ascending: false })
       .order("id", { ascending: true })
       .range(desde, hasta);
-    if (f.estado && f.estado !== "todos") q = q.eq("estado_conciliacion", f.estado);
     if (f.desde) q = q.gte("fecha", f.desde);
     if (f.hasta) q = q.lte("fecha", f.hasta);
     return q;
   });
+  const movimientos = await conRepAgrupado(filas);
+  return movimientos.filter(m => correspondeAuxiliar(m, f.estado ?? "todos", "ambos"));
 }
 
 export { sugerirCandidatos, sugerirCandidatosDetalle } from "./sugerirCandidatos";

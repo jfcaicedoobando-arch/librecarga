@@ -20,14 +20,14 @@ function registros(fecha: string, registrados: number, pendientes: number) {
   }));
 }
 
-function Vista() {
-  const v = useAlcanceAuxiliar("cuenta", "2026-08", "2026-08-01");
+function Vista({ moneda = "USD", mes = "2026-08" }: { moneda?: string; mes?: string }) {
+  const v = useAlcanceAuxiliar("cuenta", mes, "2026-08-01");
   return <>
-    <AlcanceAuxiliar vista={v} moneda="USD" mes="2026-08" apertura="2026-08-01" />
-    <ResumenConciliacionCards resumen={v.resumen.data} moneda="USD" seleccion={v}
+    <AlcanceAuxiliar vista={v} moneda={moneda} mes={mes} apertura="2026-08-01" />
+    <ResumenConciliacionCards resumen={v.resumen.data} moneda={moneda} seleccion={v}
       isLoading={v.resumen.isLoading} isError={v.resumen.isError} retrying={false} onRetry={vi.fn()} />
     <output>{v.filas.data?.length} filas</output>
-    <pre data-testid="csv">{auxiliarCsv(v.filas.data ?? [], "USD", v.alcance)}</pre>
+    <pre data-testid="csv">{auxiliarCsv(v.filas.data ?? [], moneda, v.alcance)}</pre>
   </>;
 }
 
@@ -68,4 +68,25 @@ it("AG05 comparte filas y centavos en los tres periodos, filtros y CSV sin volve
   pulsar(/Exportar selección/);
   expect(mocks.fallo).toHaveBeenCalledWith(undefined, expect.objectContaining({ method: "AUXILIAR_CSV" }));
   expect(mocks.listar).toHaveBeenCalledTimes(3);
+});
+
+it("Quimcelt P241 se cuenta una sola vez entre los cuatro registros y deja sólo MXN 63,000 sin pago", async () => {
+  const pago = { fecha: "2026-12-07", cargo: 0, estado_conciliacion: "Pendiente" };
+  mocks.listar.mockResolvedValueOnce([
+    ...registros("2026-12-01", 3, 0),
+    { ...pago, id: "quimcelt", concepto: "Quimcelt 848 y 957", abono: 63220, repAgrupado: { folio: "P241" } },
+    { ...pago, id: "otro", concepto: "Otro abono", abono: 63000 },
+  ]);
+  render(<QueryClientProvider client={new QueryClient()}>
+    <NuqsTestingAdapter hasMemory><Vista moneda="MXN" mes="2026-12" /></NuqsTestingAdapter>
+  </QueryClientProvider>);
+  await screen.findByRole("button", { name: "Movimientos 5" });
+  expect(screen.getByRole("button", { name: "Sin pago asociado 1" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Abonos sin pago MXN 63,000.00" })).toBeVisible();
+  expect(screen.getByTestId("csv")).toHaveTextContent("Otro abono");
+  expect(screen.getByTestId("csv")).not.toHaveTextContent("Quimcelt");
+  fireEvent.click(screen.getByRole("button", { name: "Registrados o vinculados 4" }));
+  await screen.findByText("4 filas");
+  expect(screen.getByTestId("csv")).toHaveTextContent("Cobrado · REP P241");
+  expect(screen.getByTestId("csv")).not.toHaveTextContent("Otro abono");
 });

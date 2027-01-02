@@ -1,7 +1,12 @@
 /** Tipos compartidos del sugeridor de conciliación bancaria. */
 import type { Moneda, Tables } from "@/types/db";
 
-export type MovimientoBBVA = Tables<"bbva_movimientos">;
+/** La reserva protege el abono desde antes de confirmarse la aplicación del REP. */
+export interface ConRepAgrupado {
+  repAgrupado?: { folio: string | null };
+}
+
+export type MovimientoBBVA = Tables<"bbva_movimientos"> & ConRepAgrupado;
 
 export interface Candidato {
   tipo: "cxc" | "cxp";

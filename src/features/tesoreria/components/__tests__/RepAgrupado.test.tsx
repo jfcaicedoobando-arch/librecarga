@@ -2,9 +2,15 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MovimientoBBVA } from "../../domain/conciliacionTypes";
 import { PanelConciliacionMovimiento } from "../PanelConciliacionMovimiento";
+import { solicitarRep } from "../../services/repAgrupado";
+import { EstadoVinculoMovimiento } from "../EstadoVinculoMovimiento";
 
 const mock = vi.hoisted(() => ({
-  invoke: vi.fn(), mutar: vi.fn(), role: "contador", vigente: true, org: "",
+  invoke: vi.fn(), mutar: vi.fn(), role: "contador", vigente: true, org: "", sugerir: vi.fn(), refrescar: vi.fn(),
+}));
+vi.mock("@tanstack/react-query", async importOriginal => ({
+  ...await importOriginal<typeof import("@tanstack/react-query")>(),
+  useQueryClient: () => ({ invalidateQueries: mock.refrescar }),
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: mock.invoke } } }));
 vi.mock("@/hooks/shared/usePermissions", () => ({
@@ -22,7 +28,7 @@ vi.mock("@/features/tesoreria/hooks", () => {
   const mutacion = () => ({ mutate: mock.mutar });
   return {
     useConciliarPago: mutacion, useIgnorarMovimiento: mutacion, useDesconciliar: mutacion,
-    useEliminarMovimientoManual: mutacion, useSugerirCandidatos: () => ({}),
+    useEliminarMovimientoManual: mutacion, useSugerirCandidatos: mock.sugerir,
   };
 });
 
@@ -89,6 +95,8 @@ async function previsualizar() {
 
 beforeEach(() => {
   mock.invoke.mockReset();
+  mock.sugerir.mockReset().mockReturnValue({});
+  mock.refrescar.mockClear();
   mock.role = "contador";
   mock.org = m.organization_id;
   mock.vigente = true;
@@ -227,6 +235,44 @@ it("recupera el REP del mismo movimiento al volver a abrirlo sin pedir archivos"
   await screen.findByText("REP emitido y abono aplicado");
   expect(cuerpos()).toEqual([consulta, consulta]);
   expect(screen.queryByLabelText(selector)).toBeNull();
+});
+
+it("Quimcelt muestra el cobro y la conciliación del PDF por separado y sólo permite consultar P241", async () => {
+  const movimiento = { ...m, repAgrupado: { folio: "P241" } };
+  const vinculo = { estado: "vinculado" } as const;
+  const ui = render(<PanelConciliacionMovimiento movimiento={movimiento} vinculo={vinculo} onClose={vi.fn()} />);
+  expect(screen.getByText("Cobrado · REP P241")).toBeVisible();
+  expect(screen.getByText("Vinculado al PDF")).toBeVisible();
+  expect(screen.queryByText("Sin pago asociado")).toBeNull();
+  expect(mock.sugerir).toHaveBeenCalledWith(null);
+  responder({ ...aplicado, folio: "P241" });
+  pulsar("Consultar REP de facturas externas");
+  await screen.findByText("REP emitido y abono aplicado");
+  expect(screen.queryByLabelText(selector)).toBeNull();
+  expect(screen.queryByRole("button", { name: timbrar })).toBeNull();
+  fireEvent.click(screen.getByText("Cerrar", { selector: "button" }));
+  expect(mock.refrescar).toHaveBeenCalledWith({ queryKey: ["tesoreria"] });
+  expect(cuerpos()).toEqual([consulta]);
+  ui.rerender(<EstadoVinculoMovimiento movimiento={movimiento} vinculo={vinculo} />);
+  expect(screen.getByText("Cobrado · REP P241")).toBeVisible();
+  expect(screen.getByText("Vinculado al PDF")).toBeVisible();
+  ui.rerender(<EstadoVinculoMovimiento movimiento={movimiento} />);
+  expect(screen.getByText("Cobrado · REP P241")).toBeVisible();
+  expect(screen.queryByText("Vinculado al PDF")).toBeNull();
+});
+
+it("una reserva no se trata como cobro y una respuesta contradictoria no habilita un nuevo REP", async () => {
+  const movimiento = { ...m, repAgrupado: { folio: null } };
+  render(panel(movimiento));
+  expect(screen.getByText("REP agrupado por confirmar")).toBeVisible();
+  expect(mock.sugerir).toHaveBeenCalledWith(null);
+  responder(disponible);
+  pulsar("Consultar REP de facturas externas");
+  await screen.findByRole("alert");
+  expect(screen.queryByLabelText(selector)).toBeNull();
+  expect(boton("Consultar y recuperar")).toBeEnabled();
+  await expect(solicitarRep(movimiento, { paso: "previsualizar", xmls })).rejects.toMatchObject({ codigo: "PENDIENTE" });
+  expect(cuerpos()).toEqual([consulta]);
 });
 
 it("descarta el consentimiento si se cambian los XML y al cambiar el movimiento", async () => {

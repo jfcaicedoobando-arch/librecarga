@@ -42,6 +42,7 @@ function puedeEliminar(m: MovimientoBBVA, permiso: boolean) {
 }
 
 const ignorado = (m: MovimientoBBVA | null) => m?.estado_conciliacion === "Ignorado";
+const tieneSoporte = (m: MovimientoBBVA, vinculo?: VinculoPdfMovimiento) => m.repAgrupado || vinculo;
 
 export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, moneda = "MXN" }: Props) {
   const { canCapturarMovimientoBancario: puedeCapturar } = usePermissions();
@@ -127,7 +128,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
         </KpiCard>
 
         <RepAgrupado movimiento={movimiento} moneda={moneda} />
-        {vinculo && <EstadoVinculoMovimiento pagos movimiento={movimiento} vinculo={vinculo} cerrar={onClose} />}
+        {tieneSoporte(movimiento, vinculo) && <EstadoVinculoMovimiento pagos movimiento={movimiento} vinculo={vinculo} cerrar={onClose} />}
         {cargoDirecto && <PanelCargoDirecto abierto={mostrarCandidatos} revisar={alternar} />}
         {mostrarCandidatos && (
           <EstadoPanelConciliacion cargoDirecto={cargoDirecto} eliminar={eliminarManual} movimiento={movimiento} refPago={refPago}

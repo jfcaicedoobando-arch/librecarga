@@ -5,6 +5,7 @@
  */
 import { filasDeRegistros, registroOpcional } from "@/lib/domain/registros";
 import { supabase } from "@/integrations/supabase/client";
+import { conRepAgrupado } from "./repAuxiliar";
 import type {
   EstadoCuentaBancario,
   MovimientoEstadoCuenta,
@@ -57,7 +58,8 @@ export async function fetchEstadoCuentaBancario(
   });
   if (error) throw error;
   const raw = registroOpcional(data) ?? {};
-  return mapEstadoCuenta(raw, cuentaBancariaId, desde, hasta);
+  const estado = mapEstadoCuenta(raw, cuentaBancariaId, desde, hasta);
+  return { ...estado, movimientos: await conRepAgrupado(estado.movimientos) };
 }
 
 function mapEstadoCuenta(

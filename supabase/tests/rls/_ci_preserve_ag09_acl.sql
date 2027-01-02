@@ -66,3 +66,8 @@ REVOKE ALL ON FUNCTION public.rep_agrupado(uuid,uuid,uuid,uuid,text,jsonb) FROM 
 GRANT EXECUTE ON FUNCTION public.rep_agrupado(uuid,uuid,uuid,uuid,text,jsonb) TO service_role;
 REVOKE ALL ON FUNCTION public._rep_agrupado_proteger_cfdi() FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION public._rep_agrupado_proteger_banco() FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public._rep_agrupado_estado(uuid,uuid,uuid),public._rep_agrupado_org_lectura(),
+ public.banco_reps_agrupados(uuid[]),public.banco_contar_pendientes_pago() FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.banco_reps_agrupados(uuid[]),public.banco_contar_pendientes_pago() TO authenticated;
+REVOKE ALL ON FUNCTION public._rep_agrupado_admite_extracto(public.bbva_movimientos,public.banco_evidencias)
+ FROM PUBLIC,anon,authenticated,service_role;

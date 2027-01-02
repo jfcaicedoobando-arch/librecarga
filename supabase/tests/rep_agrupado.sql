@@ -12,8 +12,15 @@ DECLARE
  dia date:=public.fecha_negocio_mx()-3; emitida date:=dia-10; x record; archivo text;
  xmls jsonb:='[]'; detalle text:=''; timbre text; vista jsonb; datos jsonb; respuesta jsonb; final_ jsonb;
  resumen_ jsonb; revision_ text:=encode(sha256(convert_to(mov::text,'UTF8')),'hex');
- antes jsonb; envios bigint; sesion text; partida jsonb;
+ antes jsonb; envios bigint; sesion text; partida jsonb; apunte jsonb; banco jsonb;
+ otra_org uuid:=gen_random_uuid(); otro_lector uuid:=gen_random_uuid();
 BEGIN
+ IF has_function_privilege('authenticated','public._rep_agrupado_estado(uuid,uuid,uuid)','EXECUTE')
+   OR has_function_privilege('authenticated','public._rep_agrupado_org_lectura()','EXECUTE')
+   OR has_function_privilege('authenticated','public._rep_agrupado_admite_extracto(public.bbva_movimientos,public.banco_evidencias)','EXECUTE')
+   OR has_function_privilege('anon','public.banco_reps_agrupados(uuid[])','EXECUTE')
+   OR has_function_privilege('service_role','public.banco_contar_pendientes_pago()','EXECUTE')
+ THEN RAISE EXCEPTION 'Permiso incorrecto del lector del auxiliar'; END IF;
  IF has_function_privilege('authenticated','public.rep_agrupado(uuid,uuid,uuid,uuid,text,jsonb)','EXECUTE')
    OR has_function_privilege('anon','public.rep_agrupado_mcp(text,text)','EXECUTE')
    OR has_function_privilege('authenticated','public.rep_agrupado_mcp(text,text)','EXECUTE')
@@ -48,6 +55,12 @@ BEGIN
  sesion:=jsonb_build_object('sub',usuario,'role','authenticated')::text;
  PERFORM set_config('request.jwt.claims',sesion,true);
  SET LOCAL ROLE authenticated;
+ IF public.banco_contar_pendientes_pago()<>2 OR EXISTS(SELECT FROM public.banco_reps_agrupados(ARRAY[mov,otro]))
+ THEN RAISE EXCEPTION 'El auxiliar sin REP cambió'; END IF;
+ BEGIN
+   PERFORM public.banco_reps_agrupados(array_fill(mov,ARRAY[501]));
+   RAISE EXCEPTION 'Aceptó lote excesivo';
+ EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
  acceso_:=(public.mcp_erp(org_,'crear','{"preparar":true}')->>'id')::uuid;
  lectura:=(public.mcp_erp(org_,'crear','{"preparar":false}')->>'id')::uuid;
  PERFORM public.mcp_permiso_rep(org_,acceso_,true);
@@ -168,6 +181,15 @@ BEGIN
  RESET ROLE;
  IF (SELECT sum(saldo) FROM public.rep_agrupado_documentos WHERE movimiento=mov) IS DISTINCT FROM 63220
  THEN RAISE EXCEPTION 'Liquidó sin timbre'; END IF;
+ SELECT public._ag09_apunte(m,0) INTO STRICT apunte FROM public.bbva_movimientos m WHERE m.id=mov;
+ IF apunte#>>'{repAgrupado,estado}' IS DISTINCT FROM 'reservado' OR apunte->>'elegible' IS DISTINCT FROM 'false'
+ THEN RAISE EXCEPTION 'Ofreció reutilizar la reserva'; END IF;
+ PERFORM set_config('request.jwt.claims',sesion,true);
+ SET LOCAL ROLE authenticated;
+ IF public.banco_contar_pendientes_pago()<>2 OR NOT EXISTS(
+   SELECT FROM public.banco_reps_agrupados(ARRAY[mov,otro]) WHERE movimiento=mov AND folio IS NULL)
+ THEN RAISE EXCEPTION 'Una reserva no acredita el pago'; END IF;
+ RESET ROLE;
  BEGIN
    UPDATE public.bbva_movimientos SET estado_conciliacion='Ignorado' WHERE id=mov;
    RAISE EXCEPTION 'Permitió ignorar el depósito';
@@ -209,6 +231,12 @@ BEGIN
  final_:=jsonb_build_object('revision',revision_,'proveedor','qa-'||mov);
  respuesta:=public.rep_agrupado(org_,usuario,NULL,mov,'registrar',final_);
  IF respuesta->>'estado' IS DISTINCT FROM 'emitido' THEN RAISE EXCEPTION 'No conservó la identidad del PAC'; END IF;
+ RESET ROLE;
+ SELECT public._ag09_apunte(m,0) INTO STRICT apunte FROM public.bbva_movimientos m WHERE m.id=mov;
+ IF apunte->'repAgrupado' IS DISTINCT FROM '{"estado":"emitido","folio":null}'::jsonb
+   OR apunte->>'elegible' IS DISTINCT FROM 'false'
+ THEN RAISE EXCEPTION 'El resultado del PAC todavía requiere verificación'; END IF;
+ SET LOCAL ROLE service_role;
  FOR x IN SELECT * FROM jsonb_to_recordset(resumen_->'facturas') d(uuid uuid,aplicado numeric,base numeric,iva numeric) LOOP
    detalle:=detalle||format($xml$<p:DoctoRelacionado IdDocumento="%s" MonedaDR="MXN" NumParcialidad="1"
     ImpSaldoAnt="%s" ImpPagado="%s" ImpSaldoInsoluto="0" ObjetoImpDR="02">
@@ -217,7 +245,7 @@ BEGIN
      x.uuid,x.aplicado,x.aplicado,x.base,x.iva);
  END LOOP;
  timbre:=format($xml$<c:Comprobante xmlns:c="http://www.sat.gob.mx/cfd/4" Version="4.0" TipoDeComprobante="P"
-    Serie="P" Folio="213" Total="0" Moneda="XXX" Sello="demo"><c:Emisor Rfc="AAA010101AAA"/>
+    Serie="P" Folio="241" Total="0" Moneda="XXX" Sello="demo"><c:Emisor Rfc="AAA010101AAA"/>
     <c:Receptor Rfc="BBB010101BBB" UsoCFDI="CP01"/><c:Complemento>
     <p:Pagos xmlns:p="http://www.sat.gob.mx/Pagos20" Version="2.0"><p:Totales MontoTotalPagos="63220"
       TotalTrasladosBaseIVA16="54500" TotalTrasladosImpuestoIVA16="8720"/>
@@ -227,7 +255,7 @@ BEGIN
     <t:TimbreFiscalDigital xmlns:t="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1"
      UUID="%s" SelloSAT="ejemplo" SelloCFD="demo" FechaTimbrado="%sT12:00:01"/></c:Complemento></c:Comprobante>$xml$,
      dia,detalle,pago,dia+1);
- final_:=final_||jsonb_build_object('rep',pago,'folio','P213','xml',timbre,'verificado',clock_timestamp());
+ final_:=final_||jsonb_build_object('rep',pago,'folio','P241','xml',timbre,'verificado',clock_timestamp());
  BEGIN
    PERFORM public.rep_agrupado(org_,usuario,NULL,mov,'finalizar',jsonb_set(final_,'{xml}',to_jsonb(replace(timbre,ingreso1::text,ingreso2::text))));
    RAISE EXCEPTION 'Liquidó dos veces la misma factura';
@@ -251,6 +279,24 @@ BEGIN
    OR EXISTS(SELECT FROM public.banco_aplicaciones WHERE movimiento_id=mov)
    OR (SELECT count(*) FROM public.lp_outbox WHERE org=org_)<>envios
  THEN RAISE EXCEPTION 'Diferencias en saldos, efectos secundarios o pérdida del soporte'; END IF;
+ -- Quimcelt simulado. Conservar el segundo abono del mismo importe como pendiente.
+ PERFORM set_config('request.jwt.claims',sesion,true);
+ SET LOCAL ROLE authenticated;
+ IF public.banco_contar_pendientes_pago()<>1 OR
+   (SELECT jsonb_agg(to_jsonb(r)) FROM public.banco_reps_agrupados(ARRAY[otro,mov,mov]) r)
+     IS DISTINCT FROM jsonb_build_array(jsonb_build_object('movimiento',mov,'folio','P241'))
+ THEN RAISE EXCEPTION 'La web no separó el REP aplicado del otro abono'; END IF;
+ RESET ROLE;
+ INSERT INTO public.organizations(id,nombre) VALUES(otra_org,'Otra organización');
+ INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES(otro_lector,otro_lector||'@example.test','{"skip_auto_org":true}');
+ INSERT INTO public.organization_members(organization_id,user_id,role) VALUES(otra_org,otro_lector,'contador');
+ INSERT INTO public.user_roles(user_id,role) VALUES(otro_lector,'contador') ON CONFLICT DO NOTHING;
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',otro_lector,'role','authenticated')::text,true);
+ SET LOCAL ROLE authenticated;
+ IF public.banco_contar_pendientes_pago()<>0 OR EXISTS(SELECT FROM public.banco_reps_agrupados(ARRAY[mov]))
+ THEN RAISE EXCEPTION 'Se leyó el auxiliar ajeno'; END IF;
+ RESET ROLE;
+ PERFORM set_config('request.jwt.claims',sesion,true);
  -- La conciliación bancaria es independiente de la aplicación fiscal.
  INSERT INTO public.banco_originales(cuenta_id,digest,contenido,archivo,autor) VALUES(cuenta_,'qa-agrupado','ABC','qa.pdf',usuario);
  INSERT INTO public.banco_estados(id,organization_id,cuenta_id,digest,moneda,desde,hasta,destino,rfc,enlace,version,entregada)
@@ -266,9 +312,17 @@ BEGIN
  INSERT INTO public.banco_versiones(estado_id,version,origen,estado,lectura,autor,acuse)
    VALUES(estado_,1,'manual','verified',jsonb_build_object('lines',jsonb_build_array(jsonb_build_object(
      'id',linea,'date',dia,'amount',63220))),usuario,now());
+ SELECT public._ag09_apunte(m,0) INTO STRICT apunte FROM public.bbva_movimientos m WHERE m.id=mov;
+ IF apunte->'repAgrupado' IS DISTINCT FROM '{"estado":"aplicado","folio":"P241"}'::jsonb
+   OR apunte->>'estadoConciliacion' IS DISTINCT FROM 'Conciliado' OR apunte->>'elegible' IS DISTINCT FROM 'true'
+   OR apunte->>'cobros' IS DISTINCT FROM '0'
+ THEN RAISE EXCEPTION 'Confundió el cobro externo con la aplicación al extracto'; END IF;
  SELECT jsonb_build_object('linea',linea,'movimiento',m.id,'importe',m.abono,'motivo','Cotejo de prueba',
      'version',m.xmin::text,'versionLinea',public.banco_version_linea(e),'versionSaldo',public.banco_version_saldo(m,0))
    INTO partida FROM public.bbva_movimientos m JOIN public.banco_evidencias e ON e.id=linea WHERE m.id=mov;
+ IF public._ag09_partidas(org_,cuenta_,jsonb_build_array(partida))#>>'{0,elegible}' IS DISTINCT FROM 'true'
+   OR public._ag09_partidas(org_,cuenta_,jsonb_build_array(partida||'{"importe":100}'::jsonb))#>>'{0,elegible}' IS DISTINCT FROM 'false'
+ THEN RAISE EXCEPTION 'El REP requiere el vínculo completo al PDF'; END IF;
  PERFORM set_config('request.jwt.claims',sesion,true);
  SET LOCAL ROLE authenticated;
  PERFORM public.banco_operar(cuenta_,'confirmar',jsonb_build_object('solicitud',solicitud,'modo','remesa',
@@ -278,5 +332,18 @@ BEGIN
  THEN RAISE EXCEPTION 'No permitió la conciliación normal posterior'; END IF;
  IF public.rep_agrupado(org_,usuario,NULL,mov,'contexto','{}') IS DISTINCT FROM respuesta
  THEN RAISE EXCEPTION 'No recuperó el comprobante después de conciliar'; END IF;
+ banco:=public._mcp_consulta(org_,jsonb_build_object('cuenta',cuenta_,'inicio',dia,'fin',dia));
+ IF banco#>>'{filas,0,estado}' IS DISTINCT FROM 'completo'
+   OR (banco#>>'{filas,0,pendiente}')::numeric IS DISTINCT FROM 0
+   OR banco#>'{filas,0,vigentes}' IS DISTINCT FROM jsonb_build_array(mov)
+   OR banco#>'{filas,0,repAgrupado}' IS DISTINCT FROM apunte->'repAgrupado'
+   OR (SELECT public._mcp_linea_pagina(e,0,0,NULL)#>'{historial,0,repAgrupado}' FROM public.banco_evidencias e
+      WHERE e.id=linea) IS DISTINCT FROM apunte->'repAgrupado'
+   OR (SELECT public._rep_agrupado_admite_extracto(m,e) FROM public.bbva_movimientos m
+       JOIN public.banco_evidencias e ON e.id=linea WHERE m.id=mov)
+   OR (SELECT count(*) FROM public.bbva_movimientos WHERE organization_id=org_)<>2
+   OR EXISTS(SELECT FROM public.pagos_factura WHERE organization_id=org_)
+   OR (SELECT count(*) FROM public.lp_outbox WHERE org=org_)<>envios
+ THEN RAISE EXCEPTION 'Diferencia entre web, MCP y el vínculo único del extracto'; END IF;
 END $test$;
 ROLLBACK;

@@ -7,7 +7,15 @@ export const alcances = ["mes", "inicio", "historico"] as const;
 export const naturalezasAuxiliar = ["ambos", "cargo", "abono"] as const;
 export type AlcanceAuxiliar = typeof alcances[number];
 export type NaturalezaAuxiliar = typeof naturalezasAuxiliar[number];
-type Fila = Pick<MovimientoBBVA, "cargo" | "abono" | "estado_conciliacion">;
+type Fila = Pick<MovimientoBBVA, "cargo" | "abono" | "estado_conciliacion" | "repAgrupado">;
+
+function estadoPago(m: Fila) {
+  return m.repAgrupado?.folio ? "Conciliado" : m.estado_conciliacion;
+}
+
+export function admiteAsociacion(m: Fila) {
+  return m.estado_conciliacion === "Pendiente" && !m.repAgrupado;
+}
 
 export function limitesAuxiliar(alcance: AlcanceAuxiliar, mes: string, apertura?: string | null) {
   const rango = calendarMonthBoundsIso(mes);
@@ -23,7 +31,7 @@ export function fechasAuxiliar(rango: { desde?: string; hasta?: string }) {
 }
 
 export function correspondeAuxiliar(m: Fila, estado: EstadoFiltroAuxiliar, naturaleza: NaturalezaAuxiliar) {
-  if (estado !== "todos" && estado !== m.estado_conciliacion) return false;
+  if (estado !== "todos" && estado !== estadoPago(m)) return false;
   return estado !== "Pendiente" || naturaleza === "ambos" || Number(m[naturaleza]) > 0;
 }
 
@@ -31,9 +39,10 @@ export function correspondeAuxiliar(m: Fila, estado: EstadoFiltroAuxiliar, natur
 export function contarAuxiliar(filas: readonly Fila[]) {
   let pendientes = 0, conciliados = 0, ignorados = 0, cargos = 0, abonos = 0;
   for (const m of filas) {
-    if (m.estado_conciliacion === "Conciliado") conciliados++;
-    if (m.estado_conciliacion === "Ignorado") ignorados++;
-    if (m.estado_conciliacion !== "Pendiente") continue;
+    const estado = estadoPago(m);
+    if (estado === "Conciliado") conciliados++;
+    if (estado === "Ignorado") ignorados++;
+    if (estado !== "Pendiente") continue;
     pendientes++;
     if (Number(m.cargo) > 0) cargos += Math.round(Number(m.cargo) * 100);
     if (Number(m.abono) > 0) abonos += Math.round(Number(m.abono) * 100);

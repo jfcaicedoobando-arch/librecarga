@@ -15,6 +15,17 @@ beforeEach(() => {
   mock.setTableResult("cuentas_bancarias", { data: { moneda: "MXN" }, error: null });
 });
 describe("auto-conciliación real con sugeridor filtrado", () => {
+  it("excluye los abonos de un REP agrupado aplicado o reservado antes de buscar candidatos", async () => {
+    const abono = { ...mov, cargo: 0, abono: 63220 };
+    const conciliar = vi.fn();
+    const { result } = renderHook(() => useAutoConciliarExactos([
+      { ...abono, repAgrupado: { folio: "P241" } },
+      { ...abono, id: "reserva", repAgrupado: { folio: null } },
+    ], conciliar));
+    await act(() => result.current.handleConciliarExactos());
+    expect(mock.tableCalls).toEqual([]);
+    expect(conciliar).not.toHaveBeenCalled();
+  });
   it("un ajuste exacto único no produce mutación", async () => {
     mock.setTableResult("pagos_proveedor", { data: [ajuste], error: null });
     const conciliar = vi.fn();

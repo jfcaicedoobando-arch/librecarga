@@ -6,7 +6,7 @@ import type { VinculoPdfMovimiento } from "./useVinculosPdfPorMovimiento";
 export function useRevisionPago(movimiento: MovimientoBBVA | null, vinculo?: VinculoPdfMovimiento) {
   const [revisarPago, mostrarPago] = useState<string | null>(null);
   const cargoDirecto = !!vinculo?.directo;
-  const mostrarCandidatos = !cargoDirecto || movimiento?.id === revisarPago;
+  const mostrarCandidatos = !movimiento?.repAgrupado && (!cargoDirecto || movimiento?.id === revisarPago);
   const solicitar = mostrarCandidatos && !movimiento?.traspaso_id && movimiento?.estado_conciliacion === "Pendiente";
   const consulta = useSugerirCandidatos(solicitar ? movimiento : null);
   const alternar = () => mostrarPago(mostrarCandidatos ? null : movimiento?.id ?? null);

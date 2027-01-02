@@ -11,7 +11,8 @@ const movimiento = { id: "apunte", fecha, concepto: "Transferencia", cargo: 20,
 const href = "/tesoreria/conciliacion?cuenta=cuenta&mes=2026-08&linea=linea";
 vi.mock("../../hooks/useVinculosPdfPorMovimiento", () => ({ useVinculosPdfPorMovimiento: leer }));
 vi.mock("../../hooks/useRevisionMes", () => ({ useApuntesHistorialBancario: () => ({
-  data: [movimiento, { ...movimiento, id: "ajeno", pago_proveedor_id: "no-corresponde" }],
+  data: [movimiento, { ...movimiento, id: "ajeno", pago_proveedor_id: "no-corresponde" },
+    { id: "quimcelt", abono: 63220, concepto: "848 y 957", repAgrupado: { folio: "P241" } }],
 }) }));
 vi.mock("../../hooks/usePagoDetalle", () => ({ usePagoDetalle: () => ({ data: {
   tipo: "pago", pago: { tipo: "pago", fecha, moneda: "MXN", monto: 20, cuenta_bancaria_id: "cuenta" },
@@ -52,6 +53,19 @@ it.each([
   expect(screen.getByRole("link", { name: "Ver en el auxiliar" })).toHaveAttribute(
     "href", "/tesoreria/estado-cuenta?cuenta=cuenta&mes=2026-08",
   );
+});
+
+it("identifica el REP agrupado del vínculo bancario sin pedir otro pago ni cambiar la nota anterior", () => {
+  const vinculo = { id: "v", movimiento: "quimcelt", importe: 63220, motivo: "SPEI" };
+  render(<MemoryRouter><HistorialBancario cuenta="cuenta" movimientos={[]} moneda="MXN" linea={{
+    id: "linea", fecha, referencia: "SPEI", concepto: "Depósito", importe: 63220, archivo: "banco.pdf",
+    saldo: null, ocurrencia: 1, revision: null, vinculos: [vinculo], historial: [{
+      ...vinculo, fecha, referencia: "SPEI", autor: "u", creado: fecha, reverso: null, cobros: [],
+    }],
+  }} /></MemoryRouter>);
+  expect(screen.getByText("Vínculo bancario confirmado en LibreCarga")).toBeVisible();
+  expect(screen.getByText("Cobrado · REP P241")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Ver pago" })).toBeNull();
 });
 
 it("permite abrir desde la evidencia sólo el pago del vínculo activo", () => {
