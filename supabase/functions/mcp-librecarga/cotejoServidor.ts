@@ -10,7 +10,8 @@ type Metodo = "lp_control_periodo" | "lp_estado_recepcion" | "lp_conciliacion_li
 type Args = Record<string,unknown>;
 type Leer = (nombre: Metodo, args: Args) => Promise<unknown>;
 const alcance = z.object({
-  acceso: z.uuid(), org: z.uuid(), company: z.string().min(1), cutoff: fecha, revision: cantidad,
+  // Las organizaciones históricas de PostgreSQL pueden carecer de versión y variante RFC.
+  acceso: z.uuid(), org: z.guid(), company: z.string().min(1), cutoff: fecha, revision: cantidad,
 });
 type Alcance = z.infer<typeof alcance>;
 const delegacion = alcance.pick({ acceso:true, org:true, company:true }).extend({
