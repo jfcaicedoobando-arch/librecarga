@@ -2496,13 +2496,5 @@
       "0313_comprobacion_aplicacion_0312.sql"
     ],
     "scope": "isolated-ci"
-  },
-  {
-    "file": "0314_reintegros_conciliados.sql",
-    "sha256": "0da2e83db230cc0d49ca41b3335a563d97c841df4db848061d5435aef89fe818",
-    "replays": [
-      "0314_reintegros_conciliados.sql"
-    ],
-    "scope": "isolated-ci"
   }
 ]
