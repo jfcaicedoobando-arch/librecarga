@@ -7347,9 +7347,10 @@ export type Database = {
           antes: NonNullable<Json>
           creado: string
           destino: string
+          motivo_documental: string | null
           organization_id: string
           origen: string
-          solicitud: string
+          solicitud: string | null
         }
         ComputedFields: never
         Insert: {
@@ -7357,18 +7358,20 @@ export type Database = {
           antes: NonNullable<Json>
           creado?: string
           destino: string
+          motivo_documental?: string | null
           organization_id: string
           origen: string
-          solicitud: string
+          solicitud?: string | null
         }
         Update: {
           actor?: string
           antes?: NonNullable<Json>
           creado?: string
           destino?: string
+          motivo_documental?: string | null
           organization_id?: string
           origen?: string
-          solicitud?: string
+          solicitud?: string | null
         }
         Relationships: [
           {
@@ -14486,6 +14489,14 @@ export type Database = {
         Args: { p_embarque_id: string; p_forzar: boolean }
         Returns: Json
       }
+      _consolidacion_documental_admin: {
+        Args: { p_org: string }
+        Returns: undefined
+      }
+      _consolidacion_documental_vista: {
+        Args: { p_destino: string; p_org: string; p_origen: string }
+        Returns: Json
+      }
       _convertir_proformas_insertar_conceptos: {
         Args: {
           p_es_consolidada: boolean
@@ -16549,6 +16560,16 @@ export type Database = {
           p_factura: string
           p_motivo: string
           p_nota: string
+          p_revision: string
+        }
+        Returns: Json
+      }
+      consolidar_embarques_documental: {
+        Args: {
+          p_destino: string
+          p_motivo: string
+          p_org: string
+          p_origen: string
           p_revision: string
         }
         Returns: Json
@@ -19222,6 +19243,10 @@ export type Database = {
       }
       prevalidar_emision_isr_factura: {
         Args: { p_factura_id: string }
+        Returns: Json
+      }
+      previsualizar_consolidacion_documental: {
+        Args: { p_destino: string; p_org: string; p_origen: string }
         Returns: Json
       }
       previsualizar_corte_cxc: {

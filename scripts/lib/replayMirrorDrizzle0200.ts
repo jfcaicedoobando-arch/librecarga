@@ -115,4 +115,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0312_cierre_mensual_indexado.sql", "6e0974927839d3844ff64e7cb4bb0c2e980f8baab61677a7cf14ea3a1cbd149b"],
   ["0313_comprobacion_aplicacion_0312.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0314_consolidacion_documental_embarques.sql", "042a89643b3ee8d3f237a311a3f4df8e4ef17fd908a9ef4d7cd2dde39dd779b9"],
+  ["0315_comprobacion_aplicacion_0314.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
 ];
