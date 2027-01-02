@@ -1,6 +1,6 @@
 import { catalogoOperaciones, operar } from "./operaciones.ts";
 import { consultar, descriptores, habilitadas, permiso } from "./lecturas.ts";
-import { safeError, failure, type DiagnosticoFiscal } from "./errores.ts";
+import { falloHerramienta, type ErrorHerramienta } from "./errores.ts";
 import { falloCuota } from "./cuota.ts";
 import { listTools, toolCall, withLinks } from "./tools.ts";
 import { salidaHerramienta } from "./privacy.ts";
@@ -11,7 +11,6 @@ import { excedeCabecera, leerCuerpo } from "./cuerpo.ts";
 import type { OAuthAccess } from "./oauth.ts";
 
 type Data = Record<string, unknown>;
-type ErrorHerramienta = { error?: unknown; diagnosticoFiscal?: DiagnosticoFiscal; retry_after?: number };
 export type RespuestaHerramienta = ErrorHerramienta & { salida?: Data };
 type Result = ErrorHerramienta & { data: Data | null; error?: string };
 export type Invoke = (hash: string, action: string, args: Data) => Promise<Result>;
@@ -237,17 +236,6 @@ async function dispatchLectura(params: Data, access: Access, result: Reply, fail
   return undefined;
 }
 
-function falloHerramienta(r: ErrorHerramienta, base: string, oauth?: OAuthSession) {
-  const { error, diagnosticoFiscal } = r;
-  const retryAfter = falloCuota(r)?.retry_after;
-  return {
-    isError: true,
-    structuredContent: failure(error, base, diagnosticoFiscal, retryAfter),
-    content: [{ type: "text", text: safeError(typeof error === "string" ? error : undefined, retryAfter) }],
-    ...(oauth && error === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } } : {}),
-  };
-}
-
 async function dispatchTool(params: Data, access: Access, result: Reply, fail: Fail) {
   const { write, digest, invoke, base, oauth, canal } = access;
   if (params.name === "lc_perfil" && oauth) return perfilMcp(params, oauth, result, fail);
@@ -266,7 +254,7 @@ async function dispatchTool(params: Data, access: Access, result: Reply, fail: F
   const code = response.error ?? response.data?.error;
   if (code || !response.data) return result(falloHerramienta({
     error: code, diagnosticoFiscal: response.diagnosticoFiscal, ...falloCuota(response),
-  }, base, oauth));
+  }, base, oauth?.challenge));
   await invoke(digest, "conectado", {}).catch(() => undefined);
   const output = withLinks(salidaHerramienta(params.name, response.data, !!oauth), base);
   return result(contenido(output));

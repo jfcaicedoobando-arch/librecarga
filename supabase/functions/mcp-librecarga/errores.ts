@@ -1,5 +1,6 @@
 import { mensajeFiscalRep } from "../_shared/fuenteFiscalRep.ts";
 import { ConflictoFechasRep, diagnosticoRep } from "../_shared/diagnosticoRep.ts";
+import { falloCuota } from "./cuota.ts";
 import { enlacesRep } from "./rep.ts";
 import { z } from "npm:zod@4.6.7";
 
@@ -49,6 +50,11 @@ function mensajeConocido(code: string) {
   return erroresNc.get(code) ?? erroresFx.get(code);
 }
 
+function mensajeCuota(segundos?: number) {
+  const espera = segundos === undefined ? "un minuto" : segundos === 1 ? "1 segundo" : `${segundos} segundos`;
+  return `Se alcanzó el límite. Espera ${espera}.`;
+}
+
 export function safeError(code = "", retryAfter?: number) {
   const mensaje = mensajeConocido(code);
   if (mensaje) return mensaje;
@@ -70,8 +76,7 @@ export function safeError(code = "", retryAfter?: number) {
     case "MCP_CLAVE":
       return "La clave corresponde a otro intento. Recupera la propuesta original.";
     case "MCP_LIMITE":
-      return retryAfter === undefined ? "Se alcanzó el límite. Espera un minuto." :
-        `Se alcanzó el límite. Espera ${retryAfter === 1 ? "1 segundo" : `${retryAfter} segundos`}.`;
+      return mensajeCuota(retryAfter);
     case "MCP_VERSION":
       return "El estado cambió de versión. Consulta la cobertura y reinicia la revisión.";
     case "MCP_PROYECCION":
@@ -88,6 +93,8 @@ export interface DiagnosticoFiscal {
   documento: string;
   pago: string;
 }
+
+export type ErrorHerramienta = { error?: unknown; diagnosticoFiscal?: DiagnosticoFiscal; retry_after?: number };
 
 function detalleRep(code: string, base: string, datos?: DiagnosticoFiscal) {
   if (!code.startsWith("MCP_REP_")) return {};
@@ -140,5 +147,16 @@ export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal, 
           : error === "MCP_RANGO"
             ? "narrow"
             : "review_in_erp",
+  };
+}
+
+export function falloHerramienta(r: ErrorHerramienta, base: string, challenge?: string) {
+  const { error, diagnosticoFiscal } = r;
+  const retryAfter = falloCuota(r)?.retry_after;
+  return {
+    isError: true,
+    structuredContent: failure(error, base, diagnosticoFiscal, retryAfter),
+    content: [{ type: "text", text: safeError(typeof error === "string" ? error : undefined, retryAfter) }],
+    ...(challenge !== undefined && error === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [challenge] } } : {}),
   };
 }
