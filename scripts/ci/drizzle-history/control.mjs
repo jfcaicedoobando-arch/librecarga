@@ -323,6 +323,8 @@ export const HISTORY = [
   { file: '0327_cierre_mensual_por_lote.sql', sha256: '6fd00a4996684294c032d79336c544b1afe71a494bbb90e96baf3921c978021b', eligibleName: '20270102051956_replay_cierre_mensual_por_lote.sql' },
   { file: '0328_comprobacion_aplicacion_0327.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20270102064748_replay_comprobacion_aplicacion_0327.sql' },
   { file: '0329_conciliacion_bancaria_extracto.sql', sha256: '813f6673d1b9aa59d07722cb006a617292b1e178e419a47e35ce43ca022363d5', eligibleName: '20270102125605_replay_conciliacion_bancaria_extracto.sql' },
+  { file: '0330_mcp_alertas_y_lote.sql', sha256: 'ee650578c37fe8676b5093f14c30a6fbf9e4db9369c40d5cc6a82cd6ac6cde9a', eligibleName: '20270102132019_replay_mcp_alertas_y_lote.sql' },
+  { file: '0331_mcp_cuota_retry_after.sql', sha256: 'e47ee32fbe432d40d3099e77c09674eb3d85baa8f9098464dc16332d96b9dbb4', eligibleName: '20270102132020_replay_mcp_cuota_retry_after.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

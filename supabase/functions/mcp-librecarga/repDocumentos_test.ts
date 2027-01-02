@@ -15,12 +15,14 @@ const lote = { documentos, referencia: id, confirmar: true };
 const xml = "<privado>méxico</privado>";
 const resultados = documentos.map((d, i) => ({ uuid: d.uuid.toUpperCase(), estado: i ? "existente" : "archivado" }));
 
-function escenario(modificar: Partial<ArchivosRep> = {}, permisos = [true, true]) {
+function escenario(modificar: Partial<ArchivosRep> = {}, permisos = [true, true], limitarEn?: number) {
   const lecturas: unknown[] = [], envios: unknown[] = [];
+  let consultas = 0;
   const invoke: Invoke = async (_hash, action) => {
     if (action === "contexto") return { data: { preparar: true } };
     if (action === "conectado") return { data: {} };
     assert.equal(action, "consultar");
+    if (++consultas === limitarEn) return { data: { error: "MCP_LIMITE", retry_after: 23 } };
     return { data: { cuentas: [{ id: cuenta }, { id }] } };
   };
   const canal: CanalRep = {
@@ -95,6 +97,17 @@ Deno.test("XML REP · cambio de permiso, cuenta ajena o archivo incompleto impid
   const ajeno = escenario();
   assert((await ajeno.ejecutar(descargar, { ...entrada, cuenta: crypto.randomUUID() })).isError);
   assert.equal(ajeno.lecturas.length, 0);
+});
+
+Deno.test("XML REP · un límite en cualquiera de las verificaciones informa la espera y detiene el envío", async () => {
+  for (const verificacion of [1, 2]) {
+    const c = escenario({}, [true, true], verificacion);
+    const r = await c.ejecutar(enviar, lote);
+    assert.equal(r.isError, true);
+    assert.deepEqual(r.structuredContent, { error: "MCP_LIMITE", retryable: true, nextAction: "wait", retry_after: 23 });
+    assert.equal(c.lecturas.length, verificacion === 1 ? 0 : documentos.length);
+    assert.equal(c.envios.length, 0);
+  }
 });
 
 Deno.test("XML REP · acuse incompleto, repetido, desordenado, con datos extra o perdido es incierto", async () => {

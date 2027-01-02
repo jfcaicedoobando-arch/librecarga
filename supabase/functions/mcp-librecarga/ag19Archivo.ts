@@ -1,4 +1,5 @@
 import type { Invoke } from "./handler.ts";
+import { falloCuota } from "./cuota.ts";
 import { fiscalRfc, type Link, request, requireResult, type SupabaseClient } from "../_shared/librepaqCliente.ts";
 import {
   type Archivo, comprobarOriginal, contextoArchivo, localizar, seleccionArchivo,
@@ -62,14 +63,16 @@ export function conExpediente(invoke: Invoke, archivo: Archivo): Invoke {
     if (!s.success) return { data: null, error: "MCP_DATOS" };
     const leer = async () => {
       const r = await invoke(digest, "ag19_archivo_contexto", s.data);
-      return r.error ? null : contextoArchivo.safeParse(r.data).data;
+      return { contexto: r.error ? null : contextoArchivo.safeParse(r.data).data, cuota: falloCuota(r) };
     };
     try {
-      const ctx = await leer();
+      const { contexto: ctx, cuota } = await leer();
+      if (cuota) return { data: null, ...cuota };
       if (!ctx) return { data: null, error: "MCP_ACCESO" };
       const doc = await archivo.canjear(ctx, s.data);
       const previo = await archivo.buscar(ctx, s.data, doc);
-      const actual = await leer();
+      // La referencia ya se canjeó. Conservar la salida no reintentable de esta revalidación.
+      const { contexto: actual } = await leer();
       if (!actual || actual.org !== ctx.org || actual.actor !== ctx.actor || actual.rfcCliente !== ctx.rfcCliente) {
         return { data: null, error: "MCP_ACCESO" };
       }

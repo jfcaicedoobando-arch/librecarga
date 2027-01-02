@@ -2311,6 +2311,20 @@
       "when": 1798894565376,
       "tag": "0329_conciliacion_bancaria_extracto",
       "breakpoints": true
+    },
+    {
+      "idx": 330,
+      "version": "7",
+      "when": 1798896019058,
+      "tag": "0330_mcp_alertas_y_lote",
+      "breakpoints": true
+    },
+    {
+      "idx": 331,
+      "version": "7",
+      "when": 1798896020058,
+      "tag": "0331_mcp_cuota_retry_after",
+      "breakpoints": true
     }
   ]
 }

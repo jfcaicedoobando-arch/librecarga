@@ -2,6 +2,7 @@ import { z } from "npm:zod@4.6.7";
 import { Buffer } from "node:buffer";
 import type { Invoke } from "./handler.ts";
 import { habilitadoRep, type CanalRep } from "./repAcciones.ts";
+import { falloCuota } from "./cuota.ts";
 
 const uuid = z.guid().toUpperCase().refine(id => id !== "00000000-0000-0000-0000-000000000000");
 const seleccion = z.strictObject({ cuenta: z.uuid().toLowerCase(), uuid });
@@ -37,6 +38,8 @@ export interface ArchivosRep {
 async function autorizar(canal: CanalRep, invoke: Invoke, digest: string, docs: Seleccion[]) {
   if (!canal.archivos || !await habilitadoRep(canal, digest)) return null;
   const res = await invoke(digest, "consultar", {});
+  const cuota = falloCuota(res);
+  if (cuota) return cuota;
   const permitidas = cuentas.safeParse(res.data);
   if (res.error || !permitidas.success || !docs.every(d => permitidas.data.cuentas.some(c => c.id === d.cuenta))) return null;
   return z.guid().parse(await canal.archivos.organizacion(docs[0].cuenta));
@@ -72,10 +75,13 @@ export async function ejecutarDocumento(canal: CanalRep, invoke: Invoke, digest:
     const lista = envio?.documentos ?? [seleccion.parse(args)];
     const org = await autorizar(canal, invoke, digest, lista);
     if (!org || !canal.archivos) return { data: null, error };
+    if (typeof org !== "string") return { data: null, ...org };
     error = "MCP_REP_XML";
     const documentos = await reunir(canal.archivos, org, lista);
     error = "MCP_REP_PERMISO";
-    if (org !== await autorizar(canal, invoke, digest, lista)) return { data: null, error };
+    const vigente = await autorizar(canal, invoke, digest, lista);
+    if (vigente && typeof vigente !== "string") return { data: null, ...vigente };
+    if (org !== vigente) return { data: null, error };
     if (!envio) return await adjuntar(documentos[0]);
     error = "MCP_REP_BOVEDA";
     const body = { org, referencia: envio.referencia, documentos };

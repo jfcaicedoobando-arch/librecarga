@@ -3,6 +3,7 @@ import { z } from "npm:zod@4.6.7";
 import { ErrorAgrupado, horaPago } from "../_shared/repAgrupado/contrato.ts";
 import type { Invoke } from "./handler.ts";
 import type { CanalRep } from "./repAcciones.ts";
+import { falloCuota } from "./cuota.ts";
 
 const movimiento = z.uuid().toLowerCase().describe("ID del abono histórico MXN en Tesorería.");
 const revision = z.string().regex(/^[a-f0-9]{64}$/).describe("Revisión exacta del resumen autorizado.");
@@ -105,7 +106,10 @@ export async function agruparRep(canal: CanalRep | undefined, invoke: Invoke, di
     // Consumir la cuota de la conexión sin reenviar XML a la consulta general de MCP.
     const cuota = await invoke(digest, "consultar", {});
     const bloqueo = cuota.error ?? cuota.data?.error;
-    if (bloqueo || !cuota.data) return bloqueo === "MCP_LIMITE" ? fallo("MCP_LIMITE") : permiso;
+    if (bloqueo || !cuota.data) {
+      const limitado = falloCuota(cuota);
+      return limitado ? { data: null, ...limitado } : permiso;
+    }
     const actor = identidad.safeParse(await canal.agrupado.contexto(digest));
     if (!actor.success) return permiso;
     const bruto = await canal.agrupado.ejecutar(actor.data, { ...datos, paso });

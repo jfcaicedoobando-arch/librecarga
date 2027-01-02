@@ -75,3 +75,19 @@ test("El acceso se verifica antes del canje y antes del alta. MCP sólo devuelve
   assert.equal((await changed("", action, s)).error, "MCP_ACCESO");
   assert.equal(altas, 1);
 });
+
+test("El límite antes de canjear publica la espera y la revalidación conserva la salida de autorización", async () => {
+  const data = { error: "MCP_LIMITE", retry_after: 25 };
+  for (const limitarEn of [1, 2]) {
+    let accesos = 0, canjes = 0;
+    const archivo: Archivo = {
+      canjear: async () => { canjes++; return validar(await original()); },
+      buscar: async () => null,
+      guardar: async () => { throw new Error("No debe intentarse archivar"); },
+    };
+    const archivar = conExpediente(async () => ({ data: ++accesos === limitarEn ? data : ctx }), archivo);
+    const respuesta = await archivar("hash", action, s);
+    assert.deepEqual(respuesta, limitarEn === 1 ? { data: null, ...data } : { data: null, error: "MCP_ACCESO" });
+    assert.equal(canjes, limitarEn - 1);
+  }
+});

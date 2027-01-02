@@ -668,6 +668,18 @@ END credit132_convert_base;
   -- Audit 124/130: allocations and fiscal lines are two representations of
   -- the same expense. Allocations define membership; the header is a fallback
   -- only when there are no active, non-budget-adjustment allocations.
+  pf_ids AS (
+    SELECT pf.id FROM public.proveedor_facturas pf
+    WHERE pf.embarque_id=_embarque_id AND pf.organization_id=_org
+    UNION
+    SELECT pfc.proveedor_factura_id
+    FROM mcp_privado.costos_atribuidos cc
+    JOIN public.proveedor_facturas_conceptos pfc ON pfc.concepto_costo_id=cc.id
+    WHERE cc.organization_id=_org AND cc.deleted_at IS NULL
+      AND cc.origen<>'ajuste_factura_proveedor'
+      AND _embarque_id IN (cc.embarque_id,cc.embarque_original)
+      AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pfc.proveedor_factura_id)
+  ),
   pf_cand AS (
     SELECT pf.id, pf.proveedor_id, coalesce(pf.proveedor_nombre,'(sin proveedor)') AS proveedor_nombre,
            pf.embarque_id, pf.total, pf.subtotal::numeric AS base_gravable,
@@ -676,19 +688,13 @@ END credit132_convert_base;
              pf.tipo_cambio_usd, CASE WHEN fuente.id IS NULL
                THEN CASE WHEN pf.moneda = 'EUR' THEN _tc_eur ELSE _tc_usd END
                ELSE CASE WHEN pf.moneda = 'EUR' THEN fuente.tipo_cambio_eur ELSE fuente.tipo_cambio_usd END END) t) AS tc_doc
-    FROM public.proveedor_facturas pf
+    FROM pf_ids i JOIN public.proveedor_facturas pf ON pf.id=i.id
     LEFT JOIN public.embarques fuente ON fuente.id=pf.embarque_id AND fuente.organization_id=_org
       AND EXISTS(SELECT FROM mcp_privado.consolidacion_costos m WHERE m.organization_id=_org
         AND m.destino=_embarque_id AND m.origen=fuente.id AND m.proveedor_factura_id=pf.id)
     WHERE pf.deleted_at IS NULL AND pf.organization_id = _org
       AND pf.estado::text NOT IN ('Borrador','Cancelada')
       AND COALESCE(pf.estado_aprobacion::text, 'pendiente') <> 'rechazada'
-      AND (pf.embarque_id = _embarque_id OR EXISTS (
-        SELECT 1 FROM public.proveedor_facturas_conceptos pfc
-        JOIN mcp_privado.costos_atribuidos cc ON cc.id=pfc.concepto_costo_id AND cc.organization_id=_org
-        WHERE pfc.proveedor_factura_id = pf.id AND _embarque_id IN (cc.embarque_id,cc.embarque_original)
-          AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pf.id)
-          AND cc.deleted_at IS NULL AND cc.origen <> 'ajuste_factura_proveedor'))
   ),
   pf_asignaciones AS (
     SELECT pfc.proveedor_factura_id AS factura_id,

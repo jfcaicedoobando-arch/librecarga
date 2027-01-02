@@ -49,7 +49,7 @@ function mensajeConocido(code: string) {
   return erroresNc.get(code) ?? erroresFx.get(code);
 }
 
-export function safeError(code = "") {
+export function safeError(code = "", retryAfter?: number) {
   const mensaje = mensajeConocido(code);
   if (mensaje) return mensaje;
   switch (code) {
@@ -70,7 +70,8 @@ export function safeError(code = "") {
     case "MCP_CLAVE":
       return "La clave corresponde a otro intento. Recupera la propuesta original.";
     case "MCP_LIMITE":
-      return "Se alcanzó el límite. Espera un minuto.";
+      return retryAfter === undefined ? "Se alcanzó el límite. Espera un minuto." :
+        `Se alcanzó el límite. Espera ${retryAfter === 1 ? "1 segundo" : `${retryAfter} segundos`}.`;
     case "MCP_VERSION":
       return "El estado cambió de versión. Consulta la cobertura y reinicia la revisión.";
     case "MCP_PROYECCION":
@@ -98,7 +99,7 @@ function detalleRep(code: string, base: string, datos?: DiagnosticoFiscal) {
   return { diagnostico };
 }
 
-export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal) {
+export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal, retryAfter?: number) {
   const known = [
     ...erroresFx.keys(), ...erroresRep.keys(), ...erroresNc.keys(),
     "MCP_REP_TASA", "MCP_REP_FECHA", "MCP_REP_XML", "MCP_REP_PARCIALIDAD",
@@ -127,6 +128,7 @@ export function failure(code: unknown, base: string, datos?: DiagnosticoFiscal) 
     error,
     ...detalleRep(error, base, datos),
     ...((erroresRep.has(error) || erroresNc.has(error)) && { mensaje: safeError(error) }),
+    ...(error === "MCP_LIMITE" && retryAfter !== undefined && { retry_after: retryAfter }),
     retryable: error === "MCP_LIMITE",
     nextAction: error === "MCP_AGRUPADO_PENDIENTE" ? "lc_consultar_rep_agrupado" :
       erroresNc.has(error) ? "lc_revisar_vinculos_nc" :

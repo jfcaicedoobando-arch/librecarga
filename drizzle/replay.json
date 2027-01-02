@@ -2624,5 +2624,21 @@
       "0329_conciliacion_bancaria_extracto.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0330_mcp_alertas_y_lote.sql",
+    "sha256": "ee650578c37fe8676b5093f14c30a6fbf9e4db9369c40d5cc6a82cd6ac6cde9a",
+    "replays": [
+      "0330_mcp_alertas_y_lote.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0331_mcp_cuota_retry_after.sql",
+    "sha256": "e47ee32fbe432d40d3099e77c09674eb3d85baa8f9098464dc16332d96b9dbb4",
+    "replays": [
+      "0331_mcp_cuota_retry_after.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

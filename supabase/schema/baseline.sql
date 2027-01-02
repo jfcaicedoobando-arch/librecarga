@@ -43770,7 +43770,9 @@ BEGIN
     OR jsonb_strip_nulls(p_datos) IS DISTINCT FROM p_datos
  THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
  SELECT public.check_ratelimit('mcp:'||a.org||':'||a.persona,60,60) INTO cuota;
- IF cuota->>'ok' IS DISTINCT FROM 'true' THEN RETURN '{"error":"MCP_LIMITE"}'; END IF;
+ IF cuota->>'ok' IS DISTINCT FROM 'true' THEN
+   RETURN jsonb_build_object('error','MCP_LIMITE','retry_after',cuota->'retry_after');
+ END IF;
  IF p_accion='insumos_compra' AND 'capturar_nacional'=ANY(habilitadas) THEN
    RETURN mcp_privado.insumos_compra(a,p_datos);
  END IF;
@@ -43945,14 +43947,18 @@ BEGIN
    IF jsonb_typeof(p_datos) IS DISTINCT FROM 'object' OR octet_length(p_datos::text)>
       (CASE WHEN p_accion='ag19_preparar' THEN 11542528 ELSE 8192 END) THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
    SELECT public.check_ratelimit('mcp:'||a.org||':'||a.persona,60,60) INTO cuota;
-   IF cuota->>'ok' IS DISTINCT FROM 'true' THEN RETURN '{"error":"MCP_LIMITE"}'; END IF;
+   IF cuota->>'ok' IS DISTINCT FROM 'true' THEN
+     RETURN jsonb_build_object('error','MCP_LIMITE','retry_after',cuota->'retry_after');
+   END IF;
    RETURN public._ag19_mcp(a,p_accion,p_datos);
  END IF;
  IF p_datos IS NULL OR jsonb_typeof(p_datos)<>'object' OR octet_length(p_datos::text)>
   (CASE WHEN p_accion='preparar' AND a.preparar AND p_datos->>'accion'='proponer_rep'
           AND p_datos#>'{fiscal,version}'='2'::jsonb THEN 32768 ELSE 4096 END) THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
  SELECT public.check_ratelimit('mcp:'||a.org||':'||a.persona,60,60) INTO cuota;
- IF cuota->>'ok' IS DISTINCT FROM 'true' THEN RETURN '{"error":"MCP_LIMITE"}'; END IF;
+ IF cuota->>'ok' IS DISTINCT FROM 'true' THEN
+   RETURN jsonb_build_object('error','MCP_LIMITE','retry_after',cuota->'retry_after');
+ END IF;
  IF p_accion='lectura' THEN
    RETURN mcp_privado.leer(a,p_datos);
  END IF;
@@ -46004,6 +46010,18 @@ END credit132_convert_base;
   -- Audit 124/130: allocations and fiscal lines are two representations of
   -- the same expense. Allocations define membership; the header is a fallback
   -- only when there are no active, non-budget-adjustment allocations.
+  pf_ids AS (
+    SELECT pf.id FROM public.proveedor_facturas pf
+    WHERE pf.embarque_id=_embarque_id AND pf.organization_id=_org
+    UNION
+    SELECT pfc.proveedor_factura_id
+    FROM mcp_privado.costos_atribuidos cc
+    JOIN public.proveedor_facturas_conceptos pfc ON pfc.concepto_costo_id=cc.id
+    WHERE cc.organization_id=_org AND cc.deleted_at IS NULL
+      AND cc.origen<>'ajuste_factura_proveedor'
+      AND _embarque_id IN (cc.embarque_id,cc.embarque_original)
+      AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pfc.proveedor_factura_id)
+  ),
   pf_cand AS (
     SELECT pf.id, pf.proveedor_id, coalesce(pf.proveedor_nombre,'(sin proveedor)') AS proveedor_nombre,
            pf.embarque_id, pf.total, pf.subtotal::numeric AS base_gravable,
@@ -46012,19 +46030,13 @@ END credit132_convert_base;
              pf.tipo_cambio_usd, CASE WHEN fuente.id IS NULL
                THEN CASE WHEN pf.moneda = 'EUR' THEN _tc_eur ELSE _tc_usd END
                ELSE CASE WHEN pf.moneda = 'EUR' THEN fuente.tipo_cambio_eur ELSE fuente.tipo_cambio_usd END END) t) AS tc_doc
-    FROM public.proveedor_facturas pf
+    FROM pf_ids i JOIN public.proveedor_facturas pf ON pf.id=i.id
     LEFT JOIN public.embarques fuente ON fuente.id=pf.embarque_id AND fuente.organization_id=_org
       AND EXISTS(SELECT FROM mcp_privado.consolidacion_costos m WHERE m.organization_id=_org
         AND m.destino=_embarque_id AND m.origen=fuente.id AND m.proveedor_factura_id=pf.id)
     WHERE pf.deleted_at IS NULL AND pf.organization_id = _org
       AND pf.estado::text NOT IN ('Borrador','Cancelada')
       AND COALESCE(pf.estado_aprobacion::text, 'pendiente') <> 'rechazada'
-      AND (pf.embarque_id = _embarque_id OR EXISTS (
-        SELECT 1 FROM public.proveedor_facturas_conceptos pfc
-        JOIN mcp_privado.costos_atribuidos cc ON cc.id=pfc.concepto_costo_id AND cc.organization_id=_org
-        WHERE pfc.proveedor_factura_id = pf.id AND _embarque_id IN (cc.embarque_id,cc.embarque_original)
-          AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pf.id)
-          AND cc.deleted_at IS NULL AND cc.origen <> 'ajuste_factura_proveedor'))
   ),
   pf_asignaciones AS (
     SELECT pfc.proveedor_factura_id AS factura_id,
@@ -57430,26 +57442,32 @@ BEGIN
   -- Attribute the invoice residual by its active cost links, as in P&L.
   -- Payments/credits remain invoice-level facts; this is a calculated share,
   -- never a new claim that a specific payment settled a specific shipment.
-  WITH candidatas AS (
-    SELECT pf.*
-    FROM proveedor_facturas pf
-    WHERE pf.organization_id=v_emb.organization_id
-      AND pf.deleted_at IS NULL AND pf.estado<>'Cancelada'
-      AND (EXISTS (
+  -- Resolver las facturas vinculadas partiendo de los costos del embarque.
+  -- Las facturas directas sólo aportan sin asignaciones activas, como antes.
+  WITH ids_candidatas AS (
+    SELECT pfc.proveedor_factura_id AS id
+    FROM mcp_privado.costos_atribuidos cc
+    JOIN proveedor_facturas_conceptos pfc ON pfc.concepto_costo_id=cc.id
+    WHERE cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
+      AND cc.origen<>'ajuste_factura_proveedor'
+      AND p_embarque_id IN (cc.embarque_id,cc.embarque_original)
+      AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pfc.proveedor_factura_id)
+      AND pfc.monto>0 AND pfc.monto*COALESCE(NULLIF(pfc.cantidad,0),1)>0
+    UNION
+    SELECT pf.id FROM proveedor_facturas pf
+    WHERE pf.embarque_id=p_embarque_id AND pf.organization_id=v_emb.organization_id
+      AND NOT EXISTS (
         SELECT 1 FROM proveedor_facturas_conceptos pfc
-        JOIN mcp_privado.costos_atribuidos cc ON cc.id=pfc.concepto_costo_id
+        JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
         WHERE pfc.proveedor_factura_id=pf.id AND pfc.monto>0
           AND pfc.monto*COALESCE(NULLIF(pfc.cantidad,0),1)>0
           AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
-          AND cc.origen<>'ajuste_factura_proveedor' AND p_embarque_id IN (cc.embarque_id,cc.embarque_original)
-          AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pf.id))
-        OR (pf.embarque_id=p_embarque_id AND NOT EXISTS (
-          SELECT 1 FROM proveedor_facturas_conceptos pfc
-          JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
-          WHERE pfc.proveedor_factura_id=pf.id AND pfc.monto>0
-          AND pfc.monto*COALESCE(NULLIF(pfc.cantidad,0),1)>0
-            AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
-            AND cc.origen<>'ajuste_factura_proveedor')))
+          AND cc.origen<>'ajuste_factura_proveedor')
+  ), candidatas AS (
+    SELECT pf.*
+    FROM ids_candidatas i JOIN proveedor_facturas pf ON pf.id=i.id
+    WHERE pf.organization_id=v_emb.organization_id
+      AND pf.deleted_at IS NULL AND pf.estado<>'Cancelada'
   ), asignadas AS (
     SELECT pf.*, a.asignado, a.asignado_embarque
     FROM candidatas pf CROSS JOIN LATERAL (
@@ -57573,6 +57591,7 @@ BEGIN
                                             'Vencida','Cancelada','Sustituida'))))
     INTO v_venta_pendientes, v_venta_en_proforma, v_venta_sin_emitir
     FROM cv c;
+
   v_ok := (v_venta_pendientes=0 AND v_venta_en_proforma=0 AND v_venta_sin_emitir=0);
   v_puede := v_puede AND v_ok;
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
@@ -57685,6 +57704,7 @@ BEGIN
     'regla','comisiones_definitivas','ok',v_ok,
     'detalle', jsonb_build_object('no_definitivas', v_com_count,
       'sin_comision', v_sin_comision)));
+
   BEGIN
     v_pnl := public.pnl_financiero_embarque(p_embarque_id);
     v_utilidad_mxn := COALESCE((v_pnl->>'utilidad_mxn')::numeric, 0);

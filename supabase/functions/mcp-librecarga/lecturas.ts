@@ -11,7 +11,8 @@ import { lecturasAuditoria } from "./auditoriaEmbarques.ts";
 import { lecturasFusion } from "./auditoriaDocumentos.ts";
 import { auditarFiscalEmbarque, conciliarEmbarque } from "./auditoriaFinanciera.ts";
 import { z } from "npm:zod@4.6.7";
-import type { Invoke } from "./handler.ts";
+import type { Invoke, RespuestaHerramienta } from "./handler.ts";
+import { falloCuota } from "./cuota.ts";
 
 type Data = Record<string, unknown>;
 export type Permiso = { modular: boolean; nombres: readonly string[]; revision?: string };
@@ -65,9 +66,9 @@ export async function consultar(
   lector: Lector, filtros: Data, { lecturas: p, invoke, digest, base }: {
     lecturas: Permiso; invoke: Invoke; digest: string; base: string;
   },
-) {
+): Promise<RespuestaHerramienta> {
   const r = await invoke(digest, "lectura", { nombre: lector.name, filtros, revision: p.revision });
-  if (r.error || !r.data || r.data.error) return { error: r.error ?? r.data?.error ?? "MCP_DATOS" };
+  if (r.error || !r.data || r.data.error) return falloCuota(r) ?? { error: r.error ?? r.data?.error ?? "MCP_DATOS" };
   // Una autorización o selección de empresa puede cambiar durante el cálculo.
   // Volver a pedir el contexto antes de entregar el resultado evita reutilizarlo.
   await invoke(digest, "conectado", {}).catch(() => undefined);

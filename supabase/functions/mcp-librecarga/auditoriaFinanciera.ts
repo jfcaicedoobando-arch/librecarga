@@ -2,6 +2,7 @@ import { z } from "npm:zod@4.6.7";
 import { clienteCotejo } from "./cotejoServidor.ts";
 import type { Invoke } from "./handler.ts";
 import type { Lector } from "./lecturas.ts";
+import { falloCuota } from "./cuota.ts";
 import { cantidad, cursor, fecha, folio, importe, linkBanco, linkCobro, moneda, paginacion } from "./paginas.ts";
 
 type Datos = Record<string, unknown>;
@@ -238,6 +239,7 @@ export function conAuditoriaFinanciera(invoke: Invoke): Invoke {
     const boveda = await cotejarFiscal({ ...limpios, interno });
     if (boveda.consulta !== "sin_delegacion") {
       const vigente = await invoke(digest, action, args);
+      if (falloCuota(vigente)) return vigente;
       if (vigente.error || JSON.stringify(vigente.data) !== JSON.stringify(r.data)) {
         return { data: null, error: "MCP_VERSION" };
       }

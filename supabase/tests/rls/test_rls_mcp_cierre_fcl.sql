@@ -10,7 +10,9 @@ DECLARE
   directa uuid:=gen_random_uuid(); inactivo uuid:=gen_random_uuid(); sin_descarga uuid:=gen_random_uuid();
   listo uuid:=gen_random_uuid(); antiguo uuid:=gen_random_uuid(); dudoso uuid:=gen_random_uuid();
   lcl uuid:=gen_random_uuid(); aereo uuid:=gen_random_uuid(); otro uuid:=gen_random_uuid();
+  cerrado uuid:=gen_random_uuid(); desconocido uuid:=gen_random_uuid(); doc_pendiente uuid:=gen_random_uuid();
   a public.mcp_accesos; r jsonb; v jsonb; x uuid; filtro jsonb;
+  seleccion jsonb; detalle jsonb;
   cerrada timestamptz:=now()-interval '4 days'; abierta timestamptz:=now()-interval '3 days';
 BEGIN
   SELECT * INTO STRICT fx FROM pg_temp.seed_org_pair('MCP-CIERRE-FCL');
@@ -35,7 +37,7 @@ BEGIN
    (dudoso,fx.org_a,cli,'ELFCL0105','Marítimo','Importación','Por liquidar',NULL,'Carga General',abierta,cerrada,true),
    (listo,fx.org_a,cli,'ELFCL0106','Marítimo','Importación','Por liquidar','FCL','Carga General',NULL,NULL,true),
    (otro,fx.org_b,cli,'ELFCL0107','Aéreo','Importación','EIR',NULL,'Carga General',NULL,NULL,true),
-   (gen_random_uuid(),fx.org_a,cli,'ELFCL0108','Marítimo','Importación','Cerrado','FCL','Carga General',cerrada,NULL,true),
+   (cerrado,fx.org_a,cli,'ELFCL0108','Marítimo','Importación','Cerrado','FCL','Carga General',cerrada,NULL,true),
    (gen_random_uuid(),fx.org_a,cli,'ELFCL0109','Marítimo','Importación','Cancelado','FCL','Carga General',NULL,NULL,true);
   UPDATE public.embarques SET operador='mcp-cierre-fcl-a@test.local' WHERE id=fcl;
   UPDATE public.embarques SET operador='inactivo-mcp@test.local' WHERE id=listo;
@@ -60,6 +62,8 @@ BEGIN
       (fx.org_a,listo,'Bill of Lading (BL House)','No aplica',NULL),
       (fx.org_a,listo,'Otros','Recibido','privado.pdf'),
       (fx.org_a,listo,'Factura comercial','Validado','privado.pdf');
+  INSERT INTO public.documentos_embarque(id,organization_id,embarque_id,nombre,estado)
+    VALUES(doc_pendiente,fx.org_a,fcl,'Factura comercial','Pendiente');
   INSERT INTO public.facturas(id,organization_id,embarque_id,cliente_id,numero,fecha_vencimiento,
     moneda,subtotal,iva,total,estado,metodo_pago)
     VALUES (venta,fx.org_a,fcl,cli,'LAB-FCL1',current_date+10,'MXN',100,0,100,'Pagada','PUE'),
@@ -131,7 +135,48 @@ BEGIN
   PERFORM pg_temp.assert((r->>'total'='1' AND r#>>'{resumen,activos}'='1' AND r#>>'{filas,0,id}'=listo::text
     AND r#>'{filas,0,bloqueos}'='[]'::jsonb AND r#>'{filas,0,motivos}'='[]'::jsonb) IS TRUE,
     'Los dos filtros incluyen un cierre sin otras alertas asignado a un usuario inactivo. Resultado '||r::text);
+
+  seleccion:=jsonb_build_array(fcl,lcl,aereo,antiguo,dudoso,listo,cerrado,otro,desconocido)
+    || (SELECT jsonb_agg(id ORDER BY expediente) FROM public.embarques
+        WHERE organization_id=fx.org_a AND expediente IN ('ELFCL2001','ELFCL2002','ELFCL2102'))
+    || jsonb_build_array(upper(fcl::text),otro);
+  r:=mcp_privado.alertas(a,jsonb_build_object('embarques',seleccion));
+  PERFORM pg_temp.assert((r->>'total'='9' AND r#>>'{resumen,activos}'='8'
+    AND r->>'siguienteCursor' IS NULL
+    AND r->'noDisponibles'=jsonb_build_array(otro,desconocido,
+      (SELECT id FROM public.embarques WHERE organization_id=fx.org_a AND expediente='ELFCL2102'))
+    AND r->'filas' @> jsonb_build_array(jsonb_build_object(
+      'id',cerrado,'estado','Cerrado','bloqueos',NULL,'motivos','[]'::jsonb))) IS TRUE,
+    'Filas visibles únicas, incluidos los cerrados, con respuesta parcial indistinguible');
+  SELECT f INTO STRICT detalle FROM jsonb_array_elements(r->'filas') f WHERE f->>'id'=fcl::text;
+  v:=mcp_privado.alertas(a,jsonb_build_object('embarque',fcl));
+  PERFORM pg_temp.assert((detalle=v#>'{filas,0}' AND detalle->'documentos'=jsonb_build_array(doc_pendiente)) IS TRUE,
+    'El lote conserva las señales y el detalle FCL y documental de la consulta puntual');
+  r:=mcp_privado.alertas(a,jsonb_build_object('embarques',seleccion,'soloSinBloqueosCierre',true));
+  PERFORM pg_temp.assert((r->>'total'='1' AND r#>>'{filas,0,id}'=listo::text
+    AND r->'noDisponibles' ? cerrado::text AND r->'noDisponibles' ? dudoso::text) IS TRUE,
+    'El filtro exige comprobar el cierre también en un lote');
+  FOREACH filtro IN ARRAY ARRAY[
+    '{"embarques":[]}'::jsonb, jsonb_build_object('embarques',jsonb_build_array(fcl,'malo')),
+    jsonb_build_object('embarques',jsonb_build_array(fcl,NULL)),
+    jsonb_build_object('embarques',seleccion,'embarque',fcl),
+    jsonb_build_object('embarques',seleccion,'cursor','no-aplica'),
+    jsonb_build_object('embarques',(SELECT jsonb_agg(fcl) FROM generate_series(1,51)))
+  ] LOOP
+    BEGIN
+      PERFORM mcp_privado.alertas(a,filtro);
+      RAISE EXCEPTION 'El lote inválido debe rechazarse';
+    EXCEPTION WHEN raise_exception THEN
+      IF SQLERRM<>'MCP_DATOS' THEN RAISE; END IF;
+    END;
+  END LOOP;
+
+  filtro:='{"sinResponsableActivo":true}';
   a.perfil:='{"rol":"coordinador_logistico"}';
+  r:=mcp_privado.alertas(a,jsonb_build_object('embarques',seleccion));
+  PERFORM pg_temp.assert((r->>'total'='1' AND r#>>'{filas,0,id}'=fcl::text
+    AND r->'noDisponibles' ? otro::text AND r->'noDisponibles' ? cerrado::text
+    AND r->'noDisponibles' ? listo::text) IS TRUE,'Mantener el alcance por persona además del alcance por empresa');
   BEGIN
     PERFORM mcp_privado.alertas(a,filtro);
     RAISE EXCEPTION 'Un operador sin acceso al equipo no puede filtrar sin responsable';

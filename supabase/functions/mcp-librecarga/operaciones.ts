@@ -1,6 +1,7 @@
 import { z } from "npm:zod@4.6.7";
 import { consultaCompras, opcionesCompras, permisosCompras, salidaCompras, verificarCompra } from "./comprasNacionales.ts";
-import type { Invoke } from "./handler.ts";
+import type { Invoke, RespuestaHerramienta } from "./handler.ts";
+import { falloCuota } from "./cuota.ts";
 import { codigo, cursor, fecha, folio, paginacion } from "./paginas.ts";
 import { escalares } from "./campos.ts";
 import { ejecutarNc, esPasoNc, opcionesNc } from "./vinculosNc.ts";
@@ -144,7 +145,7 @@ function respuesta(paso: string, r: Data, datos: Data, base: string) {
   return paso === "listado" ? listado.parse(r) : salida(r, base);
 }
 
-export async function operar(nombre: unknown, args: unknown, acceso: Acceso) {
+export async function operar(nombre: unknown, args: unknown, acceso: Acceso): Promise<RespuestaHerramienta | null | undefined> {
   const pedido = solicitud(nombre, args);
   if (!pedido) return pedido;
   const { operaciones: canal, digest, base, lecturas } = acceso;
@@ -155,7 +156,7 @@ export async function operar(nombre: unknown, args: unknown, acceso: Acceso) {
   if (requerida && !(await comprobar(canal, digest)).includes(requerida)) return null;
   if (esPasoNc(paso)) return ejecutarNc(canal, digest, paso, datos.data, base);
   const r = await canal(digest, paso, datos.data);
-  if (r.error || !r.data || r.data.error) return { error: r.error ?? r.data?.error ?? "MCP_DATOS" };
+  if (r.error || !r.data || r.data.error) return falloCuota(r) ?? { error: r.error ?? r.data?.error ?? "MCP_DATOS" };
   try {
     return { salida: respuesta(paso, r.data, datos.data, base) };
   } catch {
