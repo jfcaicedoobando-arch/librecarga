@@ -39380,20 +39380,27 @@ BEGIN
   RETURN output;
 END $$;
 CREATE FUNCTION public.lp_applications(p_org uuid, k text, source_id uuid, is_lot boolean) RETURNS jsonb
-    LANGUAGE sql STABLE
+    LANGUAGE plpgsql STABLE
     SET search_path TO ''
+    SET plan_cache_mode TO 'force_generic_plan'
     AS $$
+BEGIN
+ RETURN (
  WITH applications AS (
   SELECT p.id AS pid,f.id AS d,f.uuid_fiscal AS u,p.monto AS a,p.monto_aplicado_factura AS ap,f.moneda::text AS c,
          public.lp_rate(f.moneda::text,f.tipo_cambio,f.fecha_emision) AS fx,p.fecha_pago AS day,p.created_at AS entered
   FROM public.pagos_factura p JOIN public.facturas f ON f.id=p.factura_id AND f.organization_id=p.organization_id
-  WHERE p.organization_id=p_org AND k='receipt' AND (CASE WHEN is_lot THEN p.lote_id ELSE p.id END)=source_id
+  WHERE p.organization_id=p_org AND k='receipt' AND (
+     (is_lot AND p.lote_id=source_id) OR (is_lot IS NOT TRUE AND p.id=source_id)
+   )
     AND p.deleted_at IS NULL AND NOT public.pago_rep_anulado(p.estado_rep)
   UNION ALL
   SELECT p.id,f.id,f.uuid_fiscal,p.monto,p.monto_en_moneda_factura,f.moneda::text,
          public.lp_rate(f.moneda::text,f.tipo_cambio_usd,f.fecha_emision),p.fecha_pago,p.created_at
   FROM public.pagos_proveedor p JOIN public.proveedor_facturas f ON f.id=p.proveedor_factura_id AND f.organization_id=p.organization_id
-  WHERE p.organization_id=p_org AND k IN ('payment','adjustment') AND (CASE WHEN is_lot THEN p.lote_id ELSE p.id END)=source_id AND p.deleted_at IS NULL
+  WHERE p.organization_id=p_org AND k IN ('payment','adjustment') AND (
+     (is_lot AND p.lote_id=source_id) OR (is_lot IS NOT TRUE AND p.id=source_id)
+   ) AND p.deleted_at IS NULL
  ), balances AS MATERIALIZED (
   -- lp_open_at es el saldo al final del día. Deshacer sólo las aplicaciones
   -- posteriores de esa misma fecha, incluyendo las de otros lotes.
@@ -39418,7 +39425,9 @@ CREATE FUNCTION public.lp_applications(p_org uuid, k text, source_id uuid, is_lo
  SELECT coalesce(jsonb_agg(jsonb_build_object('id',d,'uuid',u,'amount',a,'applied',ap,'currency',c,'rate',fx) ||
    CASE WHEN c IN ('USD','EUR') AND k IN ('receipt','payment') AND applied_mxn IS DISTINCT FROM round(ap*fx,2)
      THEN jsonb_build_object('appliedMxn',applied_mxn) ELSE '{}'::jsonb END ORDER BY d,pid),'[]'::jsonb)
- FROM valued;
+ FROM valued
+ );
+END;
 $$;
 CREATE FUNCTION public.lp_audit() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
@@ -39444,7 +39453,7 @@ CREATE FUNCTION public.lp_balances(p_org uuid, p_period date) RETURNS jsonb
      (s.details->>'_base')::numeric AS base
    FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind IN ('sale','purchase','sale_credit','purchase_credit')
      AND s.day<=p_period AND s.state<>'excluded' AND coalesce((s.details->>'_sandbox')::boolean,false)=false
- ), debt AS (
+ ), debt AS MATERIALIZED (
    SELECT kind,public.lp_open_at(p_org,kind,id,p_period) AS bal,rate FROM docs WHERE kind IN ('sale','purchase')
  ), activity AS (
    SELECT d.kind,d.id,d.amount,d.rate,d.base, (CASE WHEN d.day>=c.first_day THEN 1 ELSE 0 END
@@ -40225,35 +40234,53 @@ BEGIN
  );
 END $_$;
 CREATE FUNCTION public.lp_customs_category(label text) RETURNS text
-    LANGUAGE sql IMMUTABLE STRICT
+    LANGUAGE plpgsql IMMUTABLE STRICT
     SET search_path TO ''
     AS $_$
-  SELECT substring(label FROM '^(CUS-(?:DTA|IGI|IVA))(?: ·|$)');
+BEGIN
+  RETURN substring(label FROM '^(CUS-(?:DTA|IGI|IVA))(?: ·|$)');
+END;
 $_$;
 CREATE FUNCTION public.lp_day(t timestamp with time zone) RETURNS date
-    LANGUAGE sql IMMUTABLE STRICT
+    LANGUAGE plpgsql IMMUTABLE STRICT
     SET search_path TO ''
     AS $$
-  SELECT (t AT TIME ZONE 'America/Mexico_City')::date;
+BEGIN
+  RETURN (t AT TIME ZONE 'America/Mexico_City')::date;
+END;
 $$;
 CREATE FUNCTION public.lp_document_split(p_org uuid, k text, doc uuid, face numeric) RETURNS jsonb
-    LANGUAGE sql STABLE
+    LANGUAGE plpgsql STABLE
     SET search_path TO ''
+    SET plan_cache_mode TO 'force_generic_plan'
     AS $$
+BEGIN
+ RETURN (
   SELECT coalesce(jsonb_agg(part ORDER BY i),'[]'::jsonb)
   FROM jsonb_array_elements(public.lp_document_split_gross(p_org,k,doc,face)) WITH ORDINALITY a(part,i)
-  WHERE (part->>'amount')::numeric IS DISTINCT FROM 0;
+  WHERE (part->>'amount')::numeric IS DISTINCT FROM 0
+ );
+END;
 $$;
 CREATE FUNCTION public.lp_document_split_gross(p_org uuid, k text, doc uuid, face numeric) RETURNS jsonb
-    LANGUAGE sql STABLE
+    LANGUAGE plpgsql STABLE
     SET search_path TO ''
+    SET plan_cache_mode TO 'force_generic_plan'
     AS $$
+BEGIN
+ RETURN (
  WITH parent AS (
-   SELECT f.id,f.embarque_id,f.subtotal FROM public.facturas f WHERE f.organization_id=p_org AND
-     ((k='sale' AND f.id=doc) OR (k='sale_credit' AND EXISTS(SELECT 1 FROM public.factura_notas_credito n WHERE n.organization_id=p_org AND n.id=doc AND n.factura_id=f.id)))
+   SELECT f.id,f.embarque_id,f.subtotal FROM public.facturas f
+   WHERE f.organization_id=p_org AND k IN ('sale','sale_credit')
+     AND f.id=CASE WHEN k='sale' THEN doc ELSE (
+       SELECT n.factura_id FROM public.factura_notas_credito n WHERE n.organization_id=p_org AND n.id=doc
+     ) END
    UNION ALL
-   SELECT f.id,f.embarque_id,f.subtotal FROM public.proveedor_facturas f WHERE f.organization_id=p_org AND
-     ((k='purchase' AND f.id=doc) OR (k='purchase_credit' AND EXISTS(SELECT 1 FROM public.proveedor_notas_credito n WHERE n.organization_id=p_org AND n.id=doc AND n.proveedor_factura_id=f.id)))
+   SELECT f.id,f.embarque_id,f.subtotal FROM public.proveedor_facturas f
+   WHERE f.organization_id=p_org AND k IN ('purchase','purchase_credit')
+     AND f.id=CASE WHEN k='purchase' THEN doc ELSE (
+       SELECT n.proveedor_factura_id FROM public.proveedor_notas_credito n WHERE n.organization_id=p_org AND n.id=doc
+     ) END
  ), links AS (
    SELECT coalesce(cf.embarque_id,p.embarque_id) AS ship,cf.total AS w,public.lp_customs_category(cf.descripcion) AS category FROM parent p JOIN public.conceptos_factura cf
      ON cf.factura_id=p.id AND cf.organization_id=p_org WHERE k IN ('sale','sale_credit') AND cf.deleted_at IS NULL AND cf.total>0
@@ -40289,7 +40316,9 @@ CREATE FUNCTION public.lp_document_split_gross(p_org uuid, k text, doc uuid, fac
  SELECT coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('shipmentId',e.id,'reference',coalesce(e.expediente,e.id::text),
     'mode',e.modo,'category',r.category,'thirdParty',CASE WHEN r.category IS NOT NULL THEN true END,
     'amount',round(face*r.upto/r.total,2)-round(face*(r.upto-r.w)/r.total,2))) ORDER BY e.id,r.category NULLS FIRST),'[]'::jsonb)
- FROM running r JOIN public.embarques e ON e.id=r.ship AND e.organization_id=p_org;
+ FROM running r JOIN public.embarques e ON e.id=r.ship AND e.organization_id=p_org
+ );
+END;
 $$;
 CREATE FUNCTION public.lp_enqueue(p_org uuid, p_kind text, p_source text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
@@ -41197,11 +41226,13 @@ BEGIN
   RETURN plan-'_selected';
 END $$;
 CREATE FUNCTION public.lp_rate(currency text, documented numeric, fiscal_day date) RETURNS numeric
-    LANGUAGE sql STABLE
+    LANGUAGE plpgsql STABLE
     SET search_path TO ''
     AS $$
-  SELECT CASE WHEN currency='MXN' THEN 1 WHEN currency IN ('USD','EUR') THEN
+BEGIN
+ RETURN CASE WHEN currency='MXN' THEN 1 WHEN currency IN ('USD','EUR') THEN
     coalesce(CASE WHEN documented>1 THEN documented END,public.tc_dof_moneda(fiscal_day,currency)) END;
+END;
 $$;
 CREATE FUNCTION public.lp_recover_link() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
@@ -41438,19 +41469,33 @@ BEGIN
     SELECT count(*),round(sum(v.total),2) INTO group_size,group_total
       FROM public.conceptos_venta v WHERE v.organization_id=p_org AND v.proforma_id=c.proforma_id
         AND v.moneda=c.moneda AND v.deleted_at IS NULL AND v.total>0;
-    WITH lines AS (
+    -- UNION cuenta una sola vez una factura vinculada por varios caminos.
+    -- La validación de cada línea, incluso en consolidadas, sigue en lines.
+    WITH candidatas AS MATERIALIZED (
+      SELECT x.id FROM public.facturas x
+        WHERE x.organization_id=p_org AND x.proforma_id IN (c.proforma_id,pr.consolidada_en)
+      UNION SELECT pr.factura_id
+      UNION SELECT pr.factura_secundaria_id
+      UNION SELECT x.factura_id FROM public.conceptos_factura x
+        WHERE x.organization_id=p_org AND x.proforma_id_origen=c.proforma_id AND x.deleted_at IS NULL
+    ), lines AS (
       SELECT f.fecha_emision,cf.total,cf.embarque_id,cf.moneda,f.uuid_estatus_sat,
         CASE WHEN jsonb_typeof(cf.origen_fiscal->'lineas')='array' THEN cf.origen_fiscal->'lineas' END AS lineage,
         (cf.proforma_id_origen=c.proforma_id OR (cf.proforma_id_origen IS NULL AND
           (f.proforma_id=c.proforma_id OR f.id IN (pr.factura_id,pr.factura_secundaria_id)))) AS related,
         cf.origen_fiscal->'lineas' @> jsonb_build_array(jsonb_build_object(
           'concepto_venta_id',p_id,'proforma_id',c.proforma_id)) AS specific
-      FROM public.facturas f LEFT JOIN public.conceptos_factura cf
+      FROM candidatas a
+      CROSS JOIN LATERAL (
+        SELECT x.id,x.proforma_id,x.fecha_emision,x.uuid_estatus_sat
+        FROM public.facturas x
+        WHERE x.id=a.id AND x.organization_id=p_org AND x.moneda=c.moneda AND x.deleted_at IS NULL
+          AND x.estado IN ('Emitida','Pagada','Vencida','Parcialmente pagada')
+          AND x.ambiente IS DISTINCT FROM 'sandbox'
+        OFFSET 0 -- Mantener la búsqueda por id sin recorrer la tabla por concepto.
+      ) f LEFT JOIN public.conceptos_factura cf
         ON cf.organization_id=p_org AND cf.factura_id=f.id AND cf.deleted_at IS NULL
-      WHERE f.organization_id=p_org AND f.moneda=c.moneda AND f.deleted_at IS NULL
-        AND f.estado IN ('Emitida','Pagada','Vencida','Parcialmente pagada')
-        AND f.ambiente IS DISTINCT FROM 'sandbox'
-        AND (f.proforma_id=c.proforma_id OR f.id IN (pr.factura_id,pr.factura_secundaria_id)
+      WHERE (f.proforma_id=c.proforma_id OR f.id IN (pr.factura_id,pr.factura_secundaria_id)
           OR cf.proforma_id_origen=c.proforma_id OR f.proforma_id=pr.consolidada_en)
     )
     SELECT round(sum(total) FILTER (WHERE specific AND jsonb_array_length(lineage)=1),2),
@@ -41480,7 +41525,8 @@ BEGIN
     issue:='Falta el vínculo entre la partida histórica y su factura definitiva';
   END IF;
   RETURN NEXT;
-END $$;
+END;
+$$;
 CREATE FUNCTION public.lp_schedule_bank_pulse() RETURNS void
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -41606,7 +41652,26 @@ BEGIN
   IF p_org IS NULL OR p_cutoff IS NULL OR p_source IS NULL OR p_kind IS NULL THEN RAISE EXCEPTION 'Faltan origen y corte' USING ERRCODE='22023'; END IF;
   v_variant:=CASE WHEN position(':' IN p_source)>0 THEN split_part(p_source,':',1) ELSE '' END;
   v_id:=(CASE WHEN v_variant='' THEN p_source ELSE substr(p_source,length(v_variant)+2) END)::uuid;
-  SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind=p_kind AND s.id=v_id AND s.variant=v_variant;
+  CASE p_kind
+    WHEN 'sale' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='sale' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'purchase' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='purchase' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'sale_credit' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='sale_credit' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'purchase_credit' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='purchase_credit' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'rep' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='rep' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'payment' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='payment' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'receipt' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='receipt' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'adjustment' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='adjustment' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'accrual_income' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='accrual_income' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'accrual_cost' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='accrual_cost' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'advance' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='advance' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'advance_refund' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='advance_refund' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'advance_apply' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='advance_apply' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'transfer' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='transfer' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'commission' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='commission' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'commission_payment' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='commission_payment' AND s.id=v_id AND s.variant=v_variant;
+    WHEN 'insurance' THEN SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind='insurance' AND s.id=v_id AND s.variant=v_variant;
+    ELSE SELECT s.* INTO rowdata FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind=p_kind AND s.id=v_id AND s.variant=v_variant;
+  END CASE;
   IF NOT FOUND THEN
     RETURN jsonb_build_object('date',public.fecha_negocio_mx(),'currency','MXN','rate',1,'reference',p_source,'amount',0,'state','cancelled');
   END IF;
@@ -41721,7 +41786,7 @@ BEGIN
     OR result ? 'openAmount' OR p_source LIKE 'opening:%' OR p_source LIKE 'bank:%' THEN RETURN result; END IF;
   IF p_kind IN ('receipt','payment') AND result->>'currency' IN ('USD','EUR')
      AND NOT EXISTS (
-       SELECT FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind=p_kind
+       SELECT FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind=p_kind AND s.kind IN ('receipt','payment') AND s.variant IN ('','lot')
          AND s.id=(CASE WHEN variant_key='lot' THEN substr(p_source,5) ELSE p_source END)::uuid
          AND s.variant=variant_key AND s.doc_rate>1 AND s.doc_rate<'Infinity'::numeric
      ) THEN
@@ -41843,6 +41908,10 @@ BEGIN
       AND ((payload->>'date')::date<a.fecha_saldo_inicial OR a.fecha_saldo_inicial IS NULL)
   ) THEN RETURN payload||jsonb_build_object('issue','El movimiento es anterior al saldo inicial del banco'); END IF;
   IF p_kind NOT IN ('sale','purchase','sale_credit','purchase_credit') THEN RETURN payload; END IF;
+  IF (
+    (p_kind IN ('purchase','purchase_credit') AND payload->>'foreign'='true' AND payload->>'uuid' IS NULL)
+    OR payload->'allocations' @> '[{"thirdParty":true}]'::jsonb
+  ) IS NOT TRUE THEN RETURN payload; END IF;
   SELECT (s.details->>'_base')::numeric INTO base FROM public.lp_financial_sources s
     WHERE s.organization_id=p_org AND s.kind=p_kind AND s.id=p_source::uuid;
   IF p_kind IN ('purchase','purchase_credit') AND payload->>'foreign'='true' AND payload->>'uuid' IS NULL
@@ -41863,16 +41932,19 @@ BEGIN
   RETURN payload;
 END $$;
 CREATE FUNCTION public.lp_source_digest(p_data jsonb) RETURNS bytea
-    LANGUAGE sql STABLE SECURITY DEFINER
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-  SELECT sha256(convert_to(jsonb_build_array(p_data,(
+BEGIN
+  RETURN (SELECT sha256(convert_to(jsonb_build_array(p_data,(
     SELECT jsonb_agg(jsonb_build_array(o.id,o.updated_at) ORDER BY o.id)
       FROM storage.objects o WHERE o.bucket_id='facturas' AND o.name IN (
         SELECT split_part(regexp_replace(v,'^https?://[^/]+/storage/v1/object/(sign|public|authenticated)/facturas/','', 'i'),'?',1)
           FROM unnest(ARRAY[p_data->>'_xml',p_data->>'_invoice_xml',p_data->>'_pdf']) v
       )
   ))::text,'UTF8'))
+  );
+END;
 $$;
 CREATE FUNCTION public.lp_source_with_pdf(p_org uuid, p_kind text, p_source text, p_cutoff date) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
@@ -58687,12 +58759,19 @@ UNION ALL
    FROM ((public.conceptos_venta t
      JOIN public.embarques e ON (((e.id = t.embarque_id) AND (e.organization_id = t.organization_id))))
      CROSS JOIN LATERAL ( SELECT (EXISTS ( SELECT
-                   FROM public.facturas f
-                  WHERE ((f.organization_id = t.organization_id) AND (f.moneda = t.moneda) AND (f.deleted_at IS NULL) AND (f.estado = ANY (ARRAY['Emitida'::public.estado_factura, 'Pagada'::public.estado_factura, 'Vencida'::public.estado_factura, 'Parcialmente pagada'::public.estado_factura])) AND (f.ambiente IS DISTINCT FROM 'sandbox'::public.ambiente_facturapi) AND (t.proforma_id IS NOT NULL) AND ((f.proforma_id = t.proforma_id) OR (EXISTS ( SELECT
+                   FROM (( SELECT x.id
+                           FROM public.facturas x
+                          WHERE ((x.organization_id = t.organization_id) AND (x.proforma_id = t.proforma_id))
+                        UNION ALL
+                         SELECT unnest(ARRAY[pr.factura_id, pr.factura_secundaria_id]) AS unnest
                            FROM public.proformas pr
-                          WHERE ((pr.id = t.proforma_id) AND (pr.organization_id = t.organization_id) AND ((f.id = pr.factura_id) OR (f.id = pr.factura_secundaria_id))))) OR (EXISTS ( SELECT
+                          WHERE ((pr.organization_id = t.organization_id) AND (pr.id = t.proforma_id))
+                        UNION ALL
+                         SELECT cf.factura_id
                            FROM public.conceptos_factura cf
-                          WHERE ((cf.organization_id = t.organization_id) AND (cf.factura_id = f.id) AND (cf.proforma_id_origen = t.proforma_id) AND (cf.deleted_at IS NULL)))))))) AS covered) billed)
+                          WHERE ((cf.organization_id = t.organization_id) AND (cf.proforma_id_origen = t.proforma_id) AND (cf.deleted_at IS NULL))) links
+                     JOIN public.facturas f ON ((f.id = links.id)))
+                  WHERE ((t.proforma_id IS NOT NULL) AND (f.organization_id = t.organization_id) AND (f.moneda = t.moneda) AND (f.deleted_at IS NULL) AND (f.estado = ANY (ARRAY['Emitida'::public.estado_factura, 'Pagada'::public.estado_factura, 'Vencida'::public.estado_factura, 'Parcialmente pagada'::public.estado_factura])) AND (f.ambiente IS DISTINCT FROM 'sandbox'::public.ambiente_facturapi)))) AS covered) billed)
 UNION ALL
  SELECT t.organization_id,
     'accrual_cost'::text AS kind,
@@ -60434,6 +60513,7 @@ CREATE INDEX invoice_expediente_factura ON public.invoice_expediente USING btree
 CREATE UNIQUE INDEX lp_admin_alerts_open ON public.lp_admin_alerts USING btree (org, code) WHERE (resolved_at IS NULL);
 CREATE INDEX lp_admin_log_org ON public.lp_admin_log USING btree (org, created_at DESC);
 CREATE INDEX lp_available ON public.lp_outbox USING btree (org, next_attempt, version) WHERE (status = ANY (ARRAY['queued'::text, 'retry'::text, 'sending'::text]));
+CREATE INDEX lp_cf_proforma_origen_viva ON public.conceptos_factura USING btree (proforma_id_origen, organization_id, factura_id) WHERE ((deleted_at IS NULL) AND (proforma_id_origen IS NOT NULL));
 CREATE INDEX lp_exception_event_history ON public.lp_history USING btree (org, event_id, id DESC) WHERE (event_id IS NOT NULL);
 CREATE INDEX lp_exception_event_steps ON public.lp_exception_steps USING btree (org, event_id, history_id DESC);
 CREATE INDEX lp_history_org ON public.lp_history USING btree (org, id DESC);
