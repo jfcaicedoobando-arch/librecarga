@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import type { Linea } from "../../domain/evidencia";
 import { ConciliarApuntesExtracto } from "../ConciliarApuntesExtracto";
 
@@ -11,6 +11,8 @@ const mock = vi.hoisted(() => ({
 vi.mock("@/lib/auth/authOperationScope", () => ({ captureAuthDataScope: () => mock.sesion }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc } }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: mock.notify }));
+
+beforeEach(() => { mock.rpc.mockReset(); });
 
 it("previsualiza la compensación de MXN 0.01 y conserva el apunte existente al decidir", async () => {
   const cuenta = crypto.randomUUID();
@@ -49,4 +51,47 @@ it("previsualiza la compensación de MXN 0.01 y conserva el apunte existente al 
     p_datos: { ...pedido, revision: version, revisionConfirmada: true },
   });
   expect(mock.rpc).toHaveBeenCalledTimes(2);
+});
+
+it("selecciona el cargo de la devolución y consulta el resultado si se pierde el acuse", async () => {
+  const cuenta = crypto.randomUUID();
+  const abono: Linea = { id: crypto.randomUUID(), fecha: "2026-12-29", statementId: crypto.randomUUID(), version: 3,
+    referencia: "2740479.0173.01", concepto: "DEV. TRANS. INT. EMITIDA 2716026.01", importe: 329.84,
+    archivo: "estado.pdf", saldo: null, ocurrencia: 1, revision: null, vinculos: [] };
+  const cargo = { ...abono, id: crypto.randomUUID(), fecha: "2026-12-28", referencia: "2716026.0177.01",
+    concepto: "ORDEN DE PAGO EXTRANJERO", importe: -329.84 };
+  const mismoImporteOtroExtracto = { ...cargo, id: crypto.randomUUID(), statementId: crypto.randomUUID(), referencia: "OTRO PDF" };
+  const motivo = "Devolución íntegra de una salida previa en el mismo extracto.";
+  const version = "a".repeat(64);
+  const partidas = [cargo, abono].map(p => ({
+    linea: p.id, fecha: p.fecha, naturaleza: p.importe < 0 ? "Otro" : "Reintegro",
+    importe: p.importe, pendiente: 329.84, referencia: p.referencia, movimiento: null, aplicacion: null,
+  }));
+  const previa = { accion: "apuntes_extracto", cuenta, version, estado: "disponible", fecha: abono.fecha,
+    moneda: "USD", motivo, saldo: 1000, saldoFinal: 1000, neto: 0, partidas };
+  mock.rpc.mockResolvedValueOnce({ data: previa })
+    .mockRejectedValueOnce(new Error("Respuesta interrumpida"))
+    .mockResolvedValueOnce({ data: { ...previa, estado: "completo", version: "b".repeat(64),
+      partidas: partidas.map(p => ({ ...p, pendiente: 0, movimiento: crypto.randomUUID(), aplicacion: crypto.randomUUID() })) } });
+
+  render(<QueryClientProvider client={new QueryClient()}>
+    <ConciliarApuntesExtracto cuenta={cuenta} linea={abono} naturaleza="Reintegro" motivo={motivo}
+      datos={{ moneda: "USD", cierre: null, filas: [abono, cargo, mismoImporteOtroExtracto], movimientos: [] }} />
+  </QueryClientProvider>);
+  fireEvent.keyDown(screen.getByLabelText("Cargo original de esta devolución"), { key: "ArrowDown" });
+  const opcion = await screen.findByRole("option", { name: /2716026\.0177\.01/ });
+  expect(screen.queryByRole("option", { name: /OTRO PDF/ })).toBeNull();
+  fireEvent.keyDown(opcion, { key: "Enter" });
+  fireEvent.click(screen.getByRole("button", { name: "Revisar apunte y vínculo" }));
+  expect(await screen.findByText("Neto de las dos líneas · USD 0.00")).toBeVisible();
+  expect(mock.rpc).toHaveBeenLastCalledWith("banco_operar", expect.objectContaining({
+    p_accion: "previsualizar_apuntes_extracto", p_datos: expect.objectContaining({ linea: abono.id, contraparte: cargo.id }),
+  }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /Verifiqué las referencias/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar apunte y vínculo" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Comprobar estado de la conciliación" }));
+  expect(await screen.findByText("Vinculado al extracto · pendiente cero")).toBeVisible();
+  expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual([
+    "previsualizar_apuntes_extracto", "conciliar_apuntes_extracto", "previsualizar_apuntes_extracto",
+  ]);
 });

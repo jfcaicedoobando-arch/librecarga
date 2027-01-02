@@ -1,15 +1,13 @@
 import { useId, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
-import { notifySuccess } from "@/lib/ui/appFeedback";
-import { cargosDevolucion, naturalezaApunte, type PedidoApuntes, type VistaApuntes } from "../domain/apuntesExtracto";
+import { cargosDevolucion, naturalezaApunte, type PedidoApuntes } from "../domain/apuntesExtracto";
 import type { Bandeja, Linea } from "../domain/evidencia";
-import { tesoreria } from "../queryKeys";
-import { conciliarApuntes, ErrorBanco, previsualizarApuntes } from "../services/evidencia";
+import { useConciliarApuntesExtracto } from "../hooks/useConciliarApuntesExtracto";
+import { ErrorBanco } from "../services/evidencia";
 import { puedeRevisarTraspaso } from "../services/traspasoHistorico";
 import { ResumenApuntesExtracto } from "./ResumenApuntesExtracto";
 
@@ -34,21 +32,11 @@ export function ConciliarApuntesExtracto({ cuenta, linea, datos, naturaleza, mot
 function DecisionApuntes({ cuenta, pedido, cargos }: {
   cuenta: string; pedido: PedidoApuntes; cargos: Linea[];
 }) {
-  const sesion = captureAuthDataScope();
-  const cache = useQueryClient();
   const [cargo, elegir] = useState("");
   const [revisado, revisar] = useState(false);
   const opcion = cargos.find(p => p.id === cargo);
   const seleccion = { ...pedido, ...(opcion && { contraparte: opcion.id }) };
-  const consultar = useMutation({ mutationFn: previsualizarApuntes.bind(null, cuenta) });
-  const decidir = useMutation({
-    mutationFn: (vista: VistaApuntes) => conciliarApuntes(vista, seleccion),
-    onSuccess: async () => {
-      if (!sesion.isCurrent()) return;
-      notifySuccess(undefined, { title: "Apuntes vinculados al extracto." });
-      await cache.invalidateQueries({ queryKey: tesoreria.all });
-    },
-  });
+  const { consultar, decidir } = useConciliarApuntesExtracto(cuenta, seleccion);
   const vista = consultar.data;
   const tema = decidir.error ?? consultar.error;
   const ocupado = consultar.isPending || decidir.isPending;

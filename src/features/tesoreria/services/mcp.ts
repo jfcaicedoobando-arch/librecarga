@@ -4,6 +4,7 @@ import {
   acuseConsolidacionValido, coincideConsolidacion, consolidacionMcp, datosAcuseConsolidacion, type confirmarConsolidacion,
 } from "../domain/consolidacionMcp";
 import { datosLote } from "./revisionLote";
+import { documentosMcp, esquemaAcuseMcp } from "./mcpAcuse";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,20 +40,6 @@ const bandeja = z.object({
     factura: id.nullish(), linea: id.nullish(), fecha: z.string(), estado: z.string(), creada: z.string(), cuenta: id, alias: z.string(),
   })),
 });
-const documentos = z.array(z.object({
-  tipo: z.literal("pago").optional(), interno: z.string().nullish(), expediente: z.string().nullish(),
-  proveedor: id.nullish(), nombreProveedor: z.string().nullish(),
-  factura: id, pago: id, folio: z.string().nullish(), folioRep: z.union([z.number(), z.string()]).nullish(),
-  estadoRep: z.string().nullish(), monto: z.number(),
-})).optional();
-const acuse = z.object({
-  solicitud: id, fecha: z.string(), estado: z.enum(["registrada", "rechazada", "devuelta"]), motivo: z.string(),
-  autor: id, responsable: id, version: z.string(), pago: id.nullish(), movimiento: id.nullish(),
-  anterior: z.number().optional(), actual: z.number().optional(),
-  revision: z.number().nullish(), vinculo: id.nullish(),
-  vinculos: z.array(z.object({ id, linea: id, movimiento: id, importe: z.number(), documentos, documentosTruncados: z.boolean().optional(),
-    pendiente: z.number().optional() })).optional(),
-});
 const avisoMcp = {
   requiereAviso: z.boolean().optional(), avisoId: id.nullish(), versionAviso: z.number().int().positive().nullish(),
   estadoAviso: z.enum(["vigente", "faltante", "desactualizado", "no_requerido"]).optional(),
@@ -66,7 +53,7 @@ const partidaMcp = z.object({
   referenciaBanco: z.string().nullish(), referenciaMovimiento: z.string().nullish(), conceptoMovimiento: z.string().nullish(),
   estadoReferencia: z.enum(["incompleta", "coincide"]).optional(),
   referenciaCoincide: z.boolean().nullish(), cliente: id.nullish(), documentosTruncados: z.boolean().optional(),
-  documentos,
+  documentos: documentosMcp,
 });
 export type PartidaMcp = z.infer<typeof partidaMcp>;
 const detalle = z.object({
@@ -84,7 +71,7 @@ const detalle = z.object({
     ...avisoMcp,
     partidas: z.array(partidaMcp).optional(),
   })]),
-  acuse: acuse.extend(datosAcuseConsolidacion.shape).or(acuse).nullable(),
+  acuse: esquemaAcuseMcp.extend(datosAcuseConsolidacion.shape).or(esquemaAcuseMcp).nullable(),
   puente: z.object({ estado: z.string(), pausa: z.boolean(), entrega: z.string().nullable(), poliza: z.string().nullable() }),
 });
 export type DetalleMcp = z.infer<typeof detalle>;
