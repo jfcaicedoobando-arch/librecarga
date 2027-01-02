@@ -19,6 +19,7 @@ import type { useBorradorNotaEmbarque } from "@/features/embarques/hooks/useBorr
 export type EmbarqueProp = EmbarqueRow;
 
 export interface EmbarqueDetalleTabsProps {
+  antecedente?: boolean;
   embarque: EmbarqueProp;
   embarqueId: string;
   activeTab: string;

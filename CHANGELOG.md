@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.186] - 2027-01-01
+
+- **Embarques.** Los administradores pueden fusionar dos expedientes cerrados de la misma operación con documentos coincidentes. El duplicado queda disponible como antecedente y los reportes cuentan un solo embarque.
+
 ## [13.824.185] - 2027-01-01
 
 - **Compras por MCP.** Permite registrar una compra nacional sin CFDI sobre un costo libre, aprobar la captura y aplicar el saldo disponible de un anticipo conciliado. Cada paso requiere permiso y confirmación propios. Se bloquean las coincidencias con el buzón y los cargos duplicados. El acuse incluye los saldos y el resultado del cierre ordinario.
