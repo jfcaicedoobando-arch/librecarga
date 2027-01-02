@@ -24,6 +24,7 @@ import { CorregirLoteCobro } from "./CorregirLoteCobro";
 import { DistribuirEvidencia } from "./DistribuirEvidencia";
 import { CobroAg19 } from "./ag19/CobroAg19";
 import type { CuentaPdf } from "../domain/estadoPdf";
+import { ConciliarApuntesExtracto } from "./ConciliarApuntesExtracto";
 
 const PagoHistorico = lazy(() => import("./PagoHistorico"));
 const etiquetaClasificacion = (aclaracion: boolean) => aclaracion ? "Guardar aclaración" : "Guardar clasificación";
@@ -146,6 +147,8 @@ export function RevisarEvidencia({ cuenta, datosCuenta, datos, linea: l, ocupado
             <div className="mt-3">{formulario}</div>
           </details>
         ) : formulario}
+        {distribuir && capturable && !divisas && !aclaracion &&
+          <ConciliarApuntesExtracto cuenta={cuenta} linea={l} datos={datos} naturaleza={naturaleza} motivo={detalle} />}
         {l.vinculos.map((v) => {
           const registro = l.historial?.find(r => r.id === v.id);
           const referencia = registro?.referencia || l.referencia || l.concepto;

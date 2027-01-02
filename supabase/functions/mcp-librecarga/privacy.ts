@@ -4,6 +4,7 @@ import { salidaTraspaso } from "./traspaso.ts";
 import { salidaConsolidacion } from "./consolidacion.ts";
 import { detalle, envios, facturas } from "./paridad.ts";
 import { conAgrupado, conReintegro } from "./repEnBanco.ts";
+import { salidaApuntes } from "./individuales.ts";
 type Data = Record<string, unknown>;
 
 const proposalFields = [
@@ -73,6 +74,10 @@ function opciones(value: unknown) {
 }
 
 function lecturaEspecial(name: unknown, data: Data) {
+  if (name === "lc_preparar_apuntes_extracto" ||
+    (name === "lc_estado" && select(data.resumen, ["accion"]).accion === "apuntes_extracto")) {
+    return salidaApuntes(data);
+  }
   if (name === "lc_preparar_clasificacion" || name === "lc_preparar_vinculos_individuales" ||
     (name === "lc_estado" && ["clasificar", "vinculos_individuales"].includes(String(select(data.resumen, ["accion"]).accion)))) {
     return propuestaSegura(data);

@@ -14,9 +14,9 @@ interface Acciones {
   volver: () => void;
 }
 
-function Motivo({ revertir, autorizar, editar, cancelar }: {
+function Motivo({ revertir, recuperado, autorizar, editar, cancelar }: {
   cancelar: () => void;
-  revertir?: boolean; autorizar: (motivo: string) => void; editar: Acciones["editar"];
+  revertir?: boolean; recuperado?: boolean; autorizar: (motivo: string) => void; editar: Acciones["editar"];
 }) {
   const id = useId();
   const [motivo, escribir] = useState("");
@@ -30,11 +30,11 @@ function Motivo({ revertir, autorizar, editar, cancelar }: {
           onChange={e => { escribir(e.target.value); revisar(false); editar?.(true); }} />
         <p className="text-body-sm text-muted-foreground" id={id + "-ayuda"}>Describe el motivo con 20 a 400 caracteres.</p>
       </div>
-      <Confirmacion revertir={revertir} marcado={revisado} marcar={revisar} />
+      <Confirmacion revertir={revertir} recuperado={recuperado} marcado={revisado} marcar={revisar} />
       <div className="flex flex-wrap gap-3">
         <Button type="button" className="h-auto whitespace-normal" variant={revertir ? "destructive" : "default"}
           disabled={!revisado || !valido} onClick={() => autorizar(motivo.trim())}>
-          {revertir ? "Confirmar reversión conjunta" : "Registrar y vincular"}
+          {revertir ? "Confirmar reversión conjunta" : recuperado ? "Completar vínculos" : "Registrar y vincular"}
         </Button>
         <Button type="button" variant="outline" onClick={cancelar}>
           {revertir ? "Conservar traspaso" : "Volver sin registrar"}
@@ -44,16 +44,21 @@ function Motivo({ revertir, autorizar, editar, cancelar }: {
   );
 }
 
-function Confirmacion({ marcado, marcar, revertir }: {
-  marcado: boolean; marcar: (v: boolean) => void; revertir?: boolean;
+function Confirmacion({ marcado, marcar, revertir, recuperado }: {
+  marcado: boolean; marcar: (v: boolean) => void; revertir?: boolean; recuperado?: boolean;
 }) {
   const id = useId();
+  const registro = recuperado
+    ? "Verifiqué el traspaso, las dos cuentas y los vínculos que faltan."
+    : "Verifiqué ambas cuentas, la referencia y los importes. La transferencia ya ocurrió y falta registrarla.";
+  const reversion = recuperado
+    ? "Verifiqué qué vínculos se retirarán y que se conservarán los apuntes del traspaso."
+    : "Verifiqué el efecto en ambos saldos y quiero revertir el registro completo con sus dos vínculos.";
   return (
     <div className="flex items-start gap-2">
       <Checkbox id={id} checked={marcado} onCheckedChange={v => marcar(v === true)} />
       <Label htmlFor={id} className="font-normal leading-snug">
-        {revertir ? "Verifiqué el efecto en ambos saldos y quiero revertir el registro completo con sus dos vínculos."
-          : "Verifiqué ambas cuentas, la referencia y los importes. La transferencia ya ocurrió y falta registrarla."}
+        {revertir ? reversion : registro}
       </Label>
     </div>
   );
@@ -73,7 +78,7 @@ function DecisionPropuesta({ propuesta, decidir }: Pick<Acciones, "decidir"> & {
         </div>
       ) : (
         <>
-          <Confirmacion marcado={autorizada} marcar={autorizar} />
+          <Confirmacion recuperado={propuesta.resumen.recuperado} marcado={autorizada} marcar={autorizar} />
           <div className="flex flex-wrap gap-2">
             <Button type="button" disabled={!autorizada} onClick={() => decidir({ accion: "aprobar", propuesta })}>Autorizar traspaso histórico</Button>
             <Button type="button" variant="outline" onClick={() => { autorizar(false); rechazar(true); }}>Rechazar propuesta</Button>
@@ -94,11 +99,13 @@ export function DecisionTraspasoHistorico({ vista, propuesta, decidir, editar, v
   const negativo = vista.origen.proyectado < 0 || vista.destino.proyectado < 0;
   return (
     <>
-      <ResumenTraspasoHistorico par={vista} efecto="Tras registrar" />
-      <p>El banco ya hizo el traspaso. Este registro vincula ambos movimientos sin enviar dinero.</p>
+      <ResumenTraspasoHistorico par={vista} efecto={vista.recuperado ? "Tras vincular" : "Tras registrar"} />
+      {vista.recuperado
+        ? <p>Se conservará el traspaso {vista.folio} y se vincularán los apuntes que falten.</p>
+        : <p>El banco ya hizo el traspaso. Este registro vincula ambos movimientos sin enviar dinero.</p>}
       {vista.aviso && !(negativo && vista.aviso === avisoSaldo) && <p role="status" className="text-warning">{vista.aviso}</p>}
       {propuesta ? <DecisionPropuesta propuesta={propuesta} decidir={decidir} /> : (
-        <Motivo editar={editar} cancelar={volver} autorizar={motivo => decidir({ accion: "registrar", vista, clave, motivo })} />
+        <Motivo recuperado={vista.recuperado} editar={editar} cancelar={volver} autorizar={motivo => decidir({ accion: "registrar", vista, clave, motivo })} />
       )}
     </>
   );
@@ -111,13 +118,17 @@ export function RegistroTraspasoHistorico({ detalle, decidir, editar, volver, ce
   const vigente = detalle.estado === "registrado";
   return (
     <>
-      <p role="status" className="font-semibold">{detalle.folio} · {vigente ? "Traspaso registrado" : "Traspaso revertido"}</p>
+      <p role="status" className="font-semibold">{detalle.folio} · {detalle.recuperado
+        ? vigente ? "Vínculos del traspaso completados" : "Vínculos de esta operación revertidos"
+        : vigente ? "Traspaso registrado" : "Traspaso revertido"}</p>
       <ResumenTraspasoHistorico par={detalle} efecto={revirtiendo ? "Tras revertir" : undefined} />
       {detalle.aviso && <p role="status" className="text-warning">{detalle.aviso}</p>}
       {revirtiendo && vigente && !cerrado && !detalle.aviso ? (
         <>
-          <p>Se retirarán los dos apuntes del auxiliar y se liberarán ambos vínculos. Los estados de cuenta se conservan. La transferencia bancaria seguirá vigente.</p>
-          <Motivo revertir editar={editar} cancelar={() => { revisar(false); volver(); }}
+          <p>{detalle.recuperado
+            ? "Se retirarán los vínculos agregados en esta conciliación. El traspaso, sus apuntes y los vínculos anteriores se conservan."
+            : "Se retirarán los dos apuntes del auxiliar y se liberarán ambos vínculos. Los estados de cuenta se conservan. La transferencia bancaria seguirá vigente."}</p>
+          <Motivo revertir recuperado={detalle.recuperado} editar={editar} cancelar={() => { revisar(false); volver(); }}
             autorizar={motivo => decidir({ accion: "revertir", detalle, motivo })} />
         </>
       ) : (

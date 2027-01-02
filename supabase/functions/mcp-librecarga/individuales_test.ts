@@ -6,15 +6,18 @@ import { listTools, toolCall } from "./tools.ts";
 
 const clasificar = "lc_preparar_clasificacion";
 const vincular = "lc_preparar_vinculos_individuales";
+const apuntes = "lc_preparar_apuntes_extracto";
 const comunes = { clave: id, cuenta, statementId: id, version: 3, motivo: "Declaración del socio" };
 const clasificacion = { ...comunes, linea: id, naturaleza: "Préstamo", soporte: "Orden bancaria" };
 const par = { linea: id, movimiento: cuenta };
 const parejas = { ...comunes, partidas: [par, { linea: cuenta, movimiento: id }] };
+const devolucion = { ...comunes, linea: id, naturaleza: "Reintegro", contraparte: cuenta };
 
 Deno.test("Clasificar o emparejar sólo prepara para la revisión de la persona en el ERP", async () => {
   for (const [name, args, accion] of [
     [clasificar, clasificacion, "clasificar"],
     [vincular, parejas, "vinculos_individuales"],
+    [apuntes, devolucion, "apuntes_extracto"],
   ] as const) {
     assert(!listTools(false).some(t => t.name === name));
     assertEquals(toolCall(name, args, false), null);
@@ -35,6 +38,25 @@ Deno.test("Clasificar o emparejar sólo prepara para la revisión de la persona 
       { motivo: "   " }, { version: 0 }, { importe: 500000 }]) {
       assertEquals((await (await call({ ...args, ...campo })).json()).error.code, -32602);
     }
+  }
+});
+
+Deno.test("los apuntes sólo aceptan evidencia verificada y no exponen referencias o conceptos", () => {
+  assertEquals(toolCall(apuntes, { ...devolucion, contraparte: id }, true), null);
+  assertEquals(toolCall(apuntes, { ...devolucion, naturaleza: "Otro" }, true), null);
+  assertEquals(toolCall(apuntes, { ...devolucion, concepto: "reservado" }, true), null);
+  const resumen = { accion: "apuntes_extracto", motivo: "reservado", neto: 0,
+    partidas: [{ linea: id, importe: 329.84, naturaleza: "Reintegro", concepto: "reservado", referencia: "reservado", pendiente: 329.84 }] };
+  const acuse = { vinculos: [{ id, linea: id, movimiento: cuenta, importe: 329.84, pendiente: 0, detalle: "reservado" }] };
+  for (const oauth of [false, true]) for (const herramienta of [apuntes, "lc_estado"]) {
+    const dato = salidaHerramienta(herramienta, { id, resumen, acuse }, oauth);
+    assert(!JSON.stringify(dato).includes("reservado"));
+    assertEquals(dato.resumen, {
+      accion: "apuntes_extracto", neto: 0, partidas: [
+        { linea: id, importe: 329.84, naturaleza: "Reintegro", pendiente: 329.84 },
+      ],
+    });
+    assertEquals(dato.acuse, { vinculos: [{ id, linea: id, movimiento: cuenta, importe: 329.84, pendiente: 0 }] });
   }
 });
 

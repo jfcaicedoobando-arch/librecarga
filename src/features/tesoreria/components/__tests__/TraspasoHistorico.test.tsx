@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Linea } from "../../domain/evidencia";
-import { comprobarPareja, type VistaFx } from "../../domain/traspasoHistorico";
+import { comprobarPareja, type SeleccionFx, type VistaFx } from "../../domain/traspasoHistorico";
 import { consultarFx, decidirFx, revisarFx } from "../../services/traspasoHistorico";
 import { TraspasoHistorico } from "../TraspasoHistorico";
 import { ResumenTraspasoHistorico } from "../ResumenTraspasoHistorico";
@@ -42,11 +42,12 @@ const accion = (a: string, p: object) => ["fx_traspaso", { p_accion: a, p_datos:
 const destinos = { cuenta: op.cuenta, linea: linea.id, contraparte: destino.linea };
 const responder = (data: unknown) => mock.rpc.mockResolvedValueOnce({ data });
 const boton = (name: RegExp) => screen.getByRole("button", { name });
-const abrir = (fx = false, cerrado = false, volverAMovimientos = vi.fn()) => {
-  const ruta = "/tesoreria/conciliacion?cuenta=" + op.cuenta + "&mes=2026-08&linea=" + linea.id + (fx ? "&fx=" + propuesta.id : "");
+const abrir = (fx = false, cerrado = false, volverAMovimientos = vi.fn(), seleccion: SeleccionFx = op) => {
+  const ruta = "/tesoreria/conciliacion?cuenta=" + seleccion.cuenta + "&mes=" + seleccion.linea.fecha.slice(0, 7) +
+    "&linea=" + seleccion.linea.id + (fx ? "&fx=" + propuesta.id : "");
   const cliente = new QueryClient();
   render(<MemoryRouter initialEntries={[ruta]}><QueryClientProvider client={cliente}>
-    <TraspasoHistorico {...op} cerrado={cerrado} editar={mock.editar} volverAMovimientos={volverAMovimientos}
+    <TraspasoHistorico {...seleccion} cerrado={cerrado} editar={mock.editar} volverAMovimientos={volverAMovimientos}
       soporte={<p>Soporte de prueba</p>}>
       {divisas => divisas ? "Sólo relación" : "Otros pagos"}
     </TraspasoHistorico>
@@ -126,6 +127,63 @@ it("compara los dos saldos, exige revisión y conserva la referencia completa al
   expect(await screen.findByText(/TR-0001 · Traspaso registrado/)).toBeVisible();
   expect(mock.rpc).toHaveBeenNthCalledWith(3, ...accion("registrar", { ...destinos, clave: expect.any(String), motivo, revision: vista.version }));
   expect(mock.notify).toHaveBeenCalledOnce();
+  expect(screen.getAllByText(/Pendiente de vincular .*0.00/)).toHaveLength(2);
+});
+
+it.each([
+  { fecha: "2026-12-15", ref: "2539283.0177.01", folio: "0070616024", usd: 18617.88, mxn: 353024.84, tc: 18.96160250, abono: "353,024.84" },
+  { fecha: "2026-12-24", ref: "2695623.0177.01", folio: "0052386026", usd: 9305.03, mxn: 176320, tc: 18.94889108, abono: "176,320.00" },
+])("reconcilia el par del $fecha del PDF al centavo con una sola decisión", async ({ fecha, ref, folio, usd, mxn, tc, abono }) => {
+  const l = { ...linea, id: destino.linea, statementId: destino.statementId, version: destino.version,
+    fecha, importe: -usd, referencia: ref, concepto: "TRASPASO ENTRE CUENTAS / " + ref + " FOLIO: " + folio + " " + mxn + "MXP" };
+  const par: VistaFx = {
+    ...vista, cuenta: destino.cuenta, linea: l.id, fecha, referencia: ref, contraparte: origen.linea, tipoCambio: tc,
+    origen: { ...destino, importe: usd, saldo: usd, proyectado: 0, pendiente: usd },
+    destino: { ...origen, importe: mxn, saldo: 0, proyectado: mxn, pendiente: mxn },
+  };
+  const registro = {
+    ...par, estado: "registrado", folio: "TR-42", traspaso: id(),
+    origen: { ...par.origen, movimiento: id(), pendiente: 0 },
+    destino: { ...par.destino, movimiento: id(), pendiente: 0 },
+  };
+  responder(pares(par));
+  responder(par);
+  responder(registro);
+  abrir(false, false, vi.fn(), { cuenta: par.cuenta, linea: l, moneda: "USD" });
+  fireEvent.click(await screen.findByRole("button", { name: "Revisar traspaso" }));
+  const entradaMotivo = await screen.findByLabelText("Motivo del registro");
+  expect(screen.getByText(tc + " MXN por USD")).toBeVisible();
+  expect(screen.getAllByText("MXN " + abono)).toHaveLength(2);
+  fireEvent.change(entradaMotivo, { target: { value: motivo } });
+  fireEvent.click(screen.getByLabelText(/Verifiqué ambas/));
+  fireEvent.click(boton(/Registrar y vincular/));
+  fireEvent.click(boton(/Registrar y vincular/));
+  expect(await screen.findByText(/TR-42 · Traspaso registrado/)).toBeVisible();
+  expect(screen.getAllByText(/Pendiente de vincular .*0.00/)).toHaveLength(2);
+  expect(mock.rpc.mock.calls.filter(([, args]) => args.p_accion === "registrar")).toHaveLength(1);
+});
+
+it("completa un traspaso USD a USD con el folio existente y sin cambiar los saldos", async () => {
+  const l = { ...linea, id: destino.linea, statementId: destino.statementId, version: destino.version,
+    importe: -4865, concepto: "SPID ENVIADO BBASE", revision: { naturaleza: "Traspaso", soporte: "Orden bancaria",
+      aclaracion: false, detalle: "Coincide con el folio receptor", contraparte: origen.linea } };
+  const par: VistaFx = {
+    ...vista, cuenta: destino.cuenta, linea: l.id, contraparte: origen.linea, tipoCambio: 1,
+    recuperado: true, traspaso: id(), folio: "TR-existente",
+    origen: { ...destino, importe: 4865, saldo: 1000, proyectado: 1000, movimiento: id(), pendiente: 0 },
+    destino: { ...origen, moneda: "USD", importe: 4865, saldo: 5000, proyectado: 5000, movimiento: id(), pendiente: 4865 },
+  };
+  responder(pares(par));
+  responder(par);
+  responder({ ...par, estado: "registrado", destino: { ...par.destino, pendiente: 0 } });
+  abrir(false, false, vi.fn(), { cuenta: par.cuenta, linea: l, moneda: "USD" });
+  fireEvent.click(await screen.findByRole("button", { name: "Revisar vínculos faltantes" }));
+  expect(await screen.findByText(/Se conservará el traspaso TR-existente/)).toBeVisible();
+  expect(screen.getByText("Ambas cuentas en USD")).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Motivo del registro"), { target: { value: motivo } });
+  fireEvent.click(screen.getByLabelText(/Verifiqué el traspaso/));
+  fireEvent.click(boton(/Completar vínculos/));
+  expect(await screen.findByText(/TR-existente · Vínculos del traspaso completados/)).toBeVisible();
   expect(screen.getAllByText(/Pendiente de vincular .*0.00/)).toHaveLength(2);
 });
 

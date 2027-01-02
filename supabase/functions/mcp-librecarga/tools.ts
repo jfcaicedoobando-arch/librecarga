@@ -111,7 +111,7 @@ const tools = [
   {
     name: "lc_cobertura_bancaria",
     description:
-      "Distingue estados bancarios faltantes, recibidos, en revisión, verificados y retirados por cuenta y mes. Incluye versión, totales y acuse documental. Fechas inclusivas; acota la cuenta o el periodo si se excede el límite.",
+      "Distingue estados bancarios faltantes, recibidos, en revisión, verificados y retirados por cuenta y mes. Incluye versión, totales, acuse documental y el siguiente paso en LibreCarga cuando la cobertura falta o está incompleta. Fechas inclusivas.",
     schema: z.strictObject({ cuenta: cuenta.optional(), inicio: z.iso.date(), fin: z.iso.date() }),
     action: "consultar",
     view: "cobertura",

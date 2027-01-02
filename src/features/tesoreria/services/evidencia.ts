@@ -1,9 +1,10 @@
 import { vincularReparto } from "./expedienteCobro";
 import { z } from "zod";
-import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
+import { captureAuthDataScope, captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { clienteConciliacion } from "@/services/conciliacion2027";
 import { toDbJson } from "@/lib/supabase/cast";
 import { bandeja, contrapartes, type AccionBanco } from "../domain/evidencia";
+import { acuseApuntes, coincideAcuseApuntes, vistaApuntes, type PedidoApuntes, type VistaApuntes } from "../domain/apuntesExtracto";
 
 const erroresBanco: Record<string, string> = {
   LC_BANCO_AVISO: "Completa el expediente del depósito con el desglose de los cobros y el aviso vigente.",
@@ -20,6 +21,10 @@ const erroresBanco: Record<string, string> = {
   LC_BANCO_TC: "El tipo de cambio debe convertir los USD al importe exacto en MXN. Comprueba la orden bancaria.",
   LC_BANCO_HISTORICA: "Revisa las fechas de la línea y el apunte. La operación histórica se coteja en LibrePaq.",
   LC_BANCO_PERMISO: "Revisa tu empresa activa y los permisos de Tesorería.",
+  MCP_AMBIGUA: "Hay varios apuntes posibles. Revisa el auxiliar y vincula sólo el apunte que corresponda.",
+  MCP_IGNORADO: "Hay un apunte ignorado. Revisa su motivo en el auxiliar.",
+  MCP_VERSION: "Cambió la versión del extracto. Vuelve a revisar la operación.",
+  MCP_REVISAR: "Revisa las líneas, los importes y los apuntes existentes antes de confirmar.",
   LC_PERIODO_CERRADO: "El periodo está cerrado. Consulta al despacho antes de corregirlo.",
   LC_PDF_DUPLICADO: "Ya hay un PDF para este periodo. Revisa el original antes de cargar otro archivo.",
 };
@@ -86,6 +91,29 @@ export async function revisar(cuenta: string, mes: string) {
 }
 export async function consultarContrapartes(cuenta: string, linea: string) {
   return contrapartes.parse(await operar(cuenta, "contrapartes", { linea }));
+}
+
+export async function previsualizarApuntes(cuenta: string, pedido: PedidoApuntes) {
+  const sesion = captureAuthDataScope();
+  sesion.assertCurrent();
+  const vista = vistaApuntes.parse(await operar(cuenta, "previsualizar_apuntes_extracto", pedido));
+  sesion.assertCurrent();
+  const principal = vista.partidas.find(p => p.linea === pedido.linea);
+  const otra = vista.partidas.find(p => p.linea !== pedido.linea);
+  if (vista.cuenta !== cuenta || !principal || principal.naturaleza !== pedido.naturaleza ||
+      otra?.linea !== pedido.contraparte) throw new ErrorBanco(erroresBanco.MCP_REVISAR);
+  return vista;
+}
+
+export async function conciliarApuntes(vista: VistaApuntes, pedido: PedidoApuntes) {
+  const sesion = captureAuthDataScope();
+  sesion.assertCurrent();
+  const acuse = acuseApuntes.parse(await operar(vista.cuenta, "conciliar_apuntes_extracto", {
+    ...pedido, revision: vista.version, revisionConfirmada: true,
+  }));
+  sesion.assertCurrent();
+  if (!coincideAcuseApuntes(vista, acuse)) throw new ErrorBanco(erroresBanco.MCP_REVISAR);
+  return acuse;
 }
 export async function guardar(cuenta: string, accion: AccionBanco, datos: object) {
   const solicitud = { solicitud: crypto.randomUUID(), ...datos };

@@ -1,4 +1,5 @@
 import { z } from "npm:zod@4.6.7";
+import { escalares, select } from "./campos.ts";
 
 const id = z.uuid().transform(v => v.toLowerCase());
 const evidencia = {
@@ -35,4 +36,30 @@ export const herramientasIndividuales = [
     schema: z.strictObject({ ...evidencia, partidas }),
     action: "preparar", proposalAction: "vinculos_individuales",
   },
+  {
+    name: "lc_preparar_apuntes_extracto",
+    description: "Prepara la conciliación de un movimiento bancario sin factura desde un extracto verificado. Permite un reintegro con el cargo original. LibreCarga muestra el apunte que recuperará o registrará y una persona decide en la web.",
+    schema: z.strictObject({
+      ...evidencia, linea: id,
+      naturaleza: z.enum(["Otro", "Reintegro"]),
+      contraparte: id.optional().describe("Línea del cargo original en el mismo extracto cuando se propone la devolución junto con la salida."),
+    }).refine(p => !p.contraparte || (p.naturaleza === "Reintegro" && p.contraparte !== p.linea)),
+    action: "preparar", proposalAction: "apuntes_extracto",
+  },
 ] as const;
+
+export function salidaApuntes(data: Record<string, unknown>) {
+  const out = escalares(data, ["id", "cuenta", "fecha", "vence", "version", "estado"]);
+  const resumen = escalares(data.resumen, ["accion", "estado", "cuenta", "fecha", "moneda", "linea",
+    "contraparte", "statementId", "versionDocumento", "version", "naturaleza", "soporte", "importe", "saldo", "saldoFinal", "neto"]);
+  const { partidas } = select(data.resumen, ["partidas"]);
+  const { vinculos } = select(data.acuse, ["vinculos"]);
+  if (Array.isArray(partidas)) resumen.partidas = partidas.map(p =>
+    escalares(p, ["linea", "fecha", "importe", "naturaleza", "movimiento", "aplicacion", "pendiente"]));
+  const acuse = escalares(data.acuse, ["solicitud", "fecha", "version", "estado", "neto", "saldo"]);
+  if (Array.isArray(vinculos)) acuse.vinculos = vinculos.map(v =>
+    escalares(v, ["id", "aplicacion", "linea", "movimiento", "importe", "pendiente"]));
+  if ("resumen" in data) out.resumen = data.resumen === null ? null : resumen;
+  if ("acuse" in data) out.acuse = data.acuse === null ? null : acuse;
+  return out;
+}

@@ -89,7 +89,10 @@ Deno.test("MCP presenta cobertura y cruces por versión sin aceptar ámbito sumi
     assertEquals(action, "consultar");
     if (args.vista === "cobertura") {
       assertEquals(args, { inicio: "2026-01-01", fin: "2026-01-31", vista: "cobertura" });
-      return Promise.resolve({ data: { meses: [{ cuenta, mes: "2026-01", estado: "sin_evidencia" }] } });
+      return Promise.resolve({ data: { meses: [
+        { cuenta, mes: "2026-01", estado: "sin_evidencia" },
+        { cuenta, mes: "2026-01", estado: "en_revision" },
+      ] } });
     }
     assertEquals(args, {
       cuenta,
@@ -104,6 +107,8 @@ Deno.test("MCP presenta cobertura y cruces por versión sin aceptar ámbito sumi
   const range = { inicio: "2026-01-01", fin: "2026-01-31" };
   const summary = (await (await call("lc_cobertura_bancaria", range)).json()).result.structuredContent;
   assertEquals(summary.meses[0].origen, base + "/tesoreria/conciliacion?cuenta=" + cuenta + "&mes=2026-01");
+  assertEquals(summary.meses[0].siguientePaso, "Incorpora el estado de cuenta del periodo en LibreCarga.");
+  assert(summary.meses[1].siguientePaso.includes("excepción con justificación"));
   const detail = { cuenta, statementId: id, version: 3 };
   assertEquals(
     (await (await call("lc_detalle_operativo", detail)).json()).result.structuredContent.origen,

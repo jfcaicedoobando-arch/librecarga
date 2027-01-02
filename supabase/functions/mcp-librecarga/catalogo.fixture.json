@@ -38,6 +38,7 @@
     "lc_preparar_vinculos",
     "lc_preparar_clasificacion",
     "lc_preparar_vinculos_individuales",
+    "lc_preparar_apuntes_extracto",
     "lc_archivar_xml_boveda",
     "lc_preparar_deposito_historico",
     "lc_preparar_sustitucion_rep"
