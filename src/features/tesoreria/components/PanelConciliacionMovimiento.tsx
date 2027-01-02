@@ -43,6 +43,7 @@ function puedeEliminar(m: MovimientoBBVA, permiso: boolean) {
 }
 
 const ignorado = (m: MovimientoBBVA | null) => m?.estado_conciliacion === "Ignorado";
+const tieneSoporte = (m: MovimientoBBVA, vinculo?: VinculoPdfMovimiento) => abonoProtegido(m) || vinculo;
 
 export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, moneda = "MXN" }: Props) {
   const { canCapturarMovimientoBancario: puedeCapturar } = usePermissions();
@@ -70,8 +71,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
   const esCargo = Number(movimiento.cargo) > 0;
   const monto = esCargo ? Number(movimiento.cargo) : Number(movimiento.abono);
 
-  // 13.85.10 — Toasts viven en los hooks (`useConciliarPago`, `useIgnorarMovimiento`, `useDesconciliar`).
-  // Aquí sólo coordinamos cierre del panel y reset de inputs.
+  // Los hooks muestran los avisos. El panel sólo coordina el cierre y limpia los campos.
   const onConciliar = (tipo: "cxc" | "cxp", pagoId: string) => {
     conciliar.mutate(
       { movId: movimiento.id, tipo, pagoId },
@@ -127,7 +127,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
         </KpiCard>
 
         <RepAgrupado movimiento={movimiento} moneda={moneda} />
-        {(abonoProtegido(movimiento) || vinculo) && <EstadoVinculoMovimiento pagos movimiento={movimiento} vinculo={vinculo} cerrar={onClose} />}
+        {tieneSoporte(movimiento, vinculo) && <EstadoVinculoMovimiento pagos movimiento={movimiento} vinculo={vinculo} cerrar={onClose} />}
         {cargoDirecto && <PanelCargoDirecto abierto={mostrarCandidatos} revisar={alternar} />}
         {mostrarCandidatos && (
           <EstadoPanelConciliacion cargoDirecto={cargoDirecto} eliminar={eliminarManual} movimiento={movimiento} refPago={refPago}
