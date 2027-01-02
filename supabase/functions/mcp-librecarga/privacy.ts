@@ -3,7 +3,7 @@ import { escalares, lecturaProveedor, select } from "./campos.ts";
 import { salidaTraspaso } from "./traspaso.ts";
 import { salidaConsolidacion } from "./consolidacion.ts";
 import { detalle, envios, facturas } from "./paridad.ts";
-import { repAgrupado } from "./repEnBanco.ts";
+import { conAgrupado, conReintegro } from "./repEnBanco.ts";
 type Data = Record<string, unknown>;
 
 const proposalFields = [
@@ -41,11 +41,6 @@ const proposalFields = [
   "requiereAviso", "avisoId", "estadoAviso", "versionAviso",
 ];
 
-function conAgrupado(value: unknown, item: Data) {
-  const rep = repAgrupado.parse(select(value, ["repAgrupado"]).repAgrupado);
-  return rep ? { ...item, repAgrupado: rep } : item;
-}
-
 // Sólo los campos escalares del contrato pueden cruzar el límite. Filtrar
 // también el desglose y los apuntes descartados, tanto con clave como OAuth.
 function partidaSegura(value: unknown) {
@@ -63,14 +58,15 @@ function partidaSegura(value: unknown) {
 }
 
 function opciones(value: unknown) {
+  const apunte = (v: unknown) => conReintegro(v, partidaSegura(v));
   const out = escalares(value, ["linea", "statementId", "version", "fecha", "pendiente", "incompleta", "consultaProveedor"]);
   const { individuales, grupos, aclaraciones } = select(value, ["individuales", "grupos", "aclaraciones"]);
-  if (Array.isArray(individuales)) out.individuales = individuales.map(partidaSegura);
-  if (Array.isArray(aclaraciones)) out.aclaraciones = aclaraciones.map(partidaSegura);
+  if (Array.isArray(individuales)) out.individuales = individuales.map(apunte);
+  if (Array.isArray(aclaraciones)) out.aclaraciones = aclaraciones.map(apunte);
   if (Array.isArray(grupos)) out.grupos = grupos.map(g => {
     const group = escalares(g, ["requiereAviso", "avisoId", "estadoAviso", "versionAviso", "soloErp"]);
     const { partidas } = select(g, ["partidas"]);
-    if (Array.isArray(partidas)) group.partidas = partidas.map(partidaSegura);
+    if (Array.isArray(partidas)) group.partidas = partidas.map(apunte);
     return group;
   });
   return out;
@@ -149,7 +145,7 @@ export function oauthToolOutput(name: unknown, data: Data): Data {
               if (Array.isArray(line.coincidencias)) {
                 line.coincidencias = line.coincidencias.map(match => conAgrupado(match, select(match, ["id", "rep"])));
               }
-              return conAgrupado(row, line);
+              return conReintegro(row, conAgrupado(row, line));
             })
           : [],
       };

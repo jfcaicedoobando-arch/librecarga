@@ -7,12 +7,12 @@
  */
 
 import type { CobroVigente } from "./cobroVigente";
-import type { ConRepAgrupado } from "./conciliacionTypes";
+import type { IndicadoresAuxiliar } from "./conciliacionTypes";
 
 export type TipoMovimientoEstadoCuenta = "todos" | "entradas" | "salidas";
 export type CoberturaHistoricaEstadoCuenta = "completa" | "parcial" | "sin_cobertura";
 
-export interface MovimientoEstadoCuenta extends ConRepAgrupado {
+export interface MovimientoEstadoCuenta extends IndicadoresAuxiliar {
   cobroVigente?: CobroVigente;
   id: string;
   fecha: string;

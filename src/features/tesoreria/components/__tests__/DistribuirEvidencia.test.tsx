@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import type { Apunte, Linea } from "../../domain/evidencia";
+import { bandeja, type Apunte, type Linea } from "../../domain/evidencia";
 import { DistribuirEvidencia } from "../DistribuirEvidencia";
 
 const fecha = "2026-08-26";
@@ -34,6 +34,17 @@ it.each([true, false])("identifica el REP en el auxiliar y sólo admite cruzarlo
   expect(screen.getByText(aplicado ? "Cobrado · REP P241" : "REP agrupado por confirmar")).toBeVisible();
   expect(screen.queryByRole("button", { name: /Crear cobro|ERP anterior/ })).toBeNull();
   expect(!!screen.queryByRole("spinbutton")).toBe(aplicado);
+});
+
+it("un reintegro ya vinculado queda fuera del reparto y evita capturar otro cobro", () => {
+  const l = { ...linea, importe: 63000 };
+  const apunte = { ...pago("Evergreen", -63000, fecha, 63000), reintegroConciliado: true };
+  const datos = bandeja.parse({ filas: [l], moneda: "MXN", cierre: null, movimientos: [apunte] });
+  render(<DistribuirEvidencia linea={l} datos={datos} enviar={vi.fn()} detalle="Soporte" irANota={vi.fn()}
+    revisarCobro={vi.fn()} aclaracion={false} captura={<button>Crear cobro</button>} />);
+  expect(screen.getByText("Reintegro conciliado")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Crear cobro|ERP anterior/ })).toBeNull();
+  expect(screen.queryByRole("spinbutton")).toBeNull();
 });
 
 it("oculta otras fechas al entrar y mantiene los importes al contraer la lista", () => {

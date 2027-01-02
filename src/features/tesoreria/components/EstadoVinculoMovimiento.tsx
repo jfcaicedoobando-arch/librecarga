@@ -1,14 +1,14 @@
 import { Link } from "react-router";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
+import { abonoProtegido, estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
 import { useVinculosPdfPorMovimiento } from "../hooks/useVinculosPdfPorMovimiento";
 import type { MovimientoConciliado } from "../domain/pagoDetalle";
 import type { VinculoPdfMovimiento } from "@/features/tesoreria/hooks/useVinculosPdfPorMovimiento";
 
 function estadoDelApunte(m: Parameters<typeof estadoAuxiliar>[0], pagos?: boolean) {
   const estado = estadoAuxiliar(m);
-  if (m.repAgrupado) return {
-    estado: m.repAgrupado.folio ? "Registrado" : "Pendiente",
+  if (abonoProtegido(m)) return {
+    estado: m.reintegroConciliado || m.repAgrupado?.folio ? "Registrado" : "Pendiente",
     etiqueta: estado,
     mostrar: true,
   };

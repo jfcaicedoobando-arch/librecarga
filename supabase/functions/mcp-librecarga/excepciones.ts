@@ -1,7 +1,7 @@
 import { z } from "npm:zod@4.6.7";
 import type { Lector } from "./lecturas.ts";
 import { cantidad, codigo, cursor, fecha, importe, linkBanco, mes, moneda, paginacion } from "./paginas.ts";
-import { repAgrupado } from "./repEnBanco.ts";
+import { reintegroConciliado, usoApunte, usoReintegro } from "./repEnBanco.ts";
 
 const id = z.uuid();
 const pagina = cantidad.max(9999);
@@ -15,9 +15,9 @@ const entrada = z.strictObject({
   : [p.lote, p.statementId, p.version, p.aplicacion, p.paginaHistorial, p.paginaDocumentos].every(x => x === undefined));
 
 const detalle = z.object({
-  source_id: id, totalHistorial: cantidad, paginaHistorial: pagina, siguienteHistorial: cantidad.nullable(),
+  source_id: id, totalHistorial: cantidad, paginaHistorial: pagina, siguienteHistorial: cantidad.nullable(), reintegroConciliado,
   historial: z.array(z.object({
-    id, movimiento: id.nullable(), estado: codigo, importe: z.number(), siguienteDocumentos: cantidad.nullable(), repAgrupado,
+    id, movimiento: id.nullable(), estado: codigo, importe: z.number(), siguienteDocumentos: cantidad.nullable(), ...usoApunte,
     documentos: z.array(z.object({ pago: id, documento: id, clase: z.enum(["cobro","pago"]), moneda, importe: z.number() })),
   })),
 });
@@ -50,7 +50,7 @@ const pasos = {
 
 export const excepciones: Lector = {
   name: "lc_excepciones_mes",
-  description: "Cobertura bancaria y remanentes por moneda. Cada línea se cuenta una vez. El saldo pendiente por sí solo no indica error. Para historial usa cuenta, linea, statementId y version de la fila. Sigue siguienteHistorial y siguienteDocumentos con su aplicacion.",
+  description: "Cobertura bancaria y remanentes por moneda. Cada línea se cuenta una vez. El saldo pendiente por sí solo no indica error. Para historial usa cuenta, linea, statementId y version de la fila. Sigue siguienteHistorial y siguienteDocumentos con su aplicacion. " + usoReintegro,
   schema: entrada,
   salida(r, base) {
     const x = respuesta.parse(r);

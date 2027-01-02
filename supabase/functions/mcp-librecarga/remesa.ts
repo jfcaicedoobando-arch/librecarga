@@ -1,7 +1,7 @@
 import { z } from "npm:zod@4.6.7";
 import type { Lector } from "./lecturas.ts";
 import { cantidad, fecha, folio, importe, linkBanco, linkCobro, moneda } from "./paginas.ts";
-import { repAgrupado } from "./repEnBanco.ts";
+import { usoApunte, usoReintegro } from "./repEnBanco.ts";
 
 const id = z.uuid().transform(x => x.toLowerCase());
 const suma = z.number().positive().lt(1e12).multipleOf(0.01);
@@ -16,7 +16,7 @@ const entrada = z.strictObject({
 });
 const documento = z.object({ factura: id, pago: id, folio, monto: z.number(), estadoRep: z.string().nullable() });
 const partida = z.object({
-  movimiento: id, importe: suma, elegible: z.boolean(), documentos: z.array(documento), repAgrupado,
+  movimiento: id, importe: suma, elegible: z.boolean(), documentos: z.array(documento), ...usoApunte,
   motivoElegibilidad: z.enum(["disponible","sin_saldo","ignorado","revisar_cobro"]),
   documentosTruncados: z.boolean(),
 });
@@ -34,7 +34,7 @@ const respuesta = z.object({
 
 export const remesa: Lector = {
   name: "lc_simular_remesa",
-  description: "Simula depósitos verificados contra apuntes elegidos por ID e importe. Sin partidas, muestra candidatos sin elegir por ti. Valida avisos y capacidad conjunta. No crea vínculos ni solicitudes. Revisa cada remesa completa en el ERP, sin fraccionarla.",
+  description: "Simula depósitos verificados contra apuntes elegidos por ID e importe. Sin partidas, muestra candidatos sin elegir por ti. Valida avisos y capacidad conjunta. No crea vínculos ni solicitudes. Revisa cada remesa completa en el ERP, sin fraccionarla. " + usoReintegro,
   schema: entrada,
   salida(r, base) {
     const x = respuesta.parse(r);

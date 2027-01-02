@@ -237,6 +237,26 @@ it("recupera el REP del mismo movimiento al volver a abrirlo sin pedir archivos"
   expect(screen.queryByLabelText(selector)).toBeNull();
 });
 
+it("Evergreen 63,000 conserva el PDF y oculta la asociación y el REP sólo al confirmarse el reintegro", async () => {
+  const abono = { ...m, abono: 63000, concepto: "Evergreen BBVA 9430" };
+  const vinculo = { estado: "vinculado" } as const;
+  const ui = render(<PanelConciliacionMovimiento movimiento={abono} vinculo={vinculo} onClose={vi.fn()} />);
+  expect(screen.getByText("Sin pago asociado")).toBeVisible();
+  expect(mock.sugerir).toHaveBeenCalledWith(abono);
+  const conciliado = { ...abono, reintegroConciliado: true };
+  ui.rerender(<PanelConciliacionMovimiento movimiento={conciliado} vinculo={vinculo} onClose={vi.fn()} />);
+  expect(screen.getByText("Reintegro conciliado")).toBeVisible();
+  expect(screen.getByText("Vinculado al PDF")).toBeVisible();
+  expect(screen.queryByText("Sin pago asociado")).toBeNull();
+  expect(screen.queryByRole("button", { name: /REP|Ignorar|Eliminar/ })).toBeNull();
+  expect(mock.sugerir).toHaveBeenLastCalledWith(null);
+  ui.rerender(panel(conciliado));
+  expect(screen.getByText("Reintegro conciliado")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /REP/ })).toBeNull();
+  await expect(solicitarRep(conciliado, { paso: "consultar" })).rejects.toMatchObject({ codigo: "CAMBIO" });
+  expect(mock.invoke).not.toHaveBeenCalled();
+});
+
 it("Quimcelt muestra el cobro y la conciliación del PDF por separado y sólo permite consultar P241", async () => {
   const movimiento = { ...m, repAgrupado: { folio: "P241" } };
   const vinculo = { estado: "vinculado" } as const;

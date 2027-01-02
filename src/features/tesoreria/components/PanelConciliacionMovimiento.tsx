@@ -21,6 +21,7 @@ import { RepAgrupado } from "./RepAgrupado";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { DetallePagoSheet } from "@/features/tesoreria/components/DetallePagoSheet";
 import { refPagoDeMovimiento } from "@/features/tesoreria/domain/pagoDetalle";
+import { abonoProtegido } from "../domain/conciliacionPago";
 import { limpiarConceptoBancario } from "@/features/tesoreria/domain/conceptoBancario";
 import { EstadoPanelConciliacion } from "@/features/tesoreria/components/PanelConciliacionEstados";
 import { usePermissions } from "@/hooks/shared/usePermissions";
@@ -42,7 +43,6 @@ function puedeEliminar(m: MovimientoBBVA, permiso: boolean) {
 }
 
 const ignorado = (m: MovimientoBBVA | null) => m?.estado_conciliacion === "Ignorado";
-const tieneSoporte = (m: MovimientoBBVA, vinculo?: VinculoPdfMovimiento) => m.repAgrupado || vinculo;
 
 export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, moneda = "MXN" }: Props) {
   const { canCapturarMovimientoBancario: puedeCapturar } = usePermissions();
@@ -88,7 +88,6 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
   };
 
   const onEliminar = () => {
-    if (!movimiento) return;
     eliminar.mutate(movimiento.id, {
       onSuccess: () => { setOpenEliminar(false); onClose(); },
     });
@@ -128,7 +127,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, vinculo, mone
         </KpiCard>
 
         <RepAgrupado movimiento={movimiento} moneda={moneda} />
-        {tieneSoporte(movimiento, vinculo) && <EstadoVinculoMovimiento pagos movimiento={movimiento} vinculo={vinculo} cerrar={onClose} />}
+        {(abonoProtegido(movimiento) || vinculo) && <EstadoVinculoMovimiento pagos movimiento={movimiento} vinculo={vinculo} cerrar={onClose} />}
         {cargoDirecto && <PanelCargoDirecto abierto={mostrarCandidatos} revisar={alternar} />}
         {mostrarCandidatos && (
           <EstadoPanelConciliacion cargoDirecto={cargoDirecto} eliminar={eliminarManual} movimiento={movimiento} refPago={refPago}

@@ -1,5 +1,5 @@
 import { diferente, identificadores, sinReferencia } from "../domain/identificarApunte";
-import { estadoAuxiliar } from "../domain/conciliacionPago";
+import { abonoProtegido, estadoAuxiliar } from "../domain/conciliacionPago";
 import { useState } from "react";
 import { Link, useInRouterContext } from "react-router";
 import { usePermissions } from "@/hooks/shared/usePermissions";
@@ -97,7 +97,7 @@ function EtiquetaApunte({ m, moneda, id }: { m: Apunte; moneda: string; id?: str
   return (
     <Label id={`apunte-${m.id}`} htmlFor={`dist-${m.id}`} className="block font-normal [overflow-wrap:anywhere]">
       <span className="font-medium">{m.concepto || m.referencia}</span>
-      {m.repAgrupado && <span className="block">{estadoAuxiliar(m)}</span>}
+      {abonoProtegido(m) && <span className="block">{estadoAuxiliar(m)}</span>}
       {id && <span className="block tabular-nums">{id}</span>}
       <span className="block tabular-nums text-muted-foreground">
         {formatDate(m.fecha)} · Disponible {formatoImporteRevision(libre(m) / 100, moneda)}

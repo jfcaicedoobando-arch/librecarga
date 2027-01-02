@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { MovimientoBBVA } from "../domain/conciliacionTypes";
 import { centavos } from "../domain/evidencia";
 
-export type AbonoRep = Pick<MovimientoBBVA, "id" | "organization_id" | "fecha" | "abono" | "repAgrupado">;
+export type AbonoRep = Pick<MovimientoBBVA, "id" | "organization_id" | "fecha" | "abono" | "repAgrupado" | "reintegroConciliado">;
 export type SolicitudRep =
   | { paso: "consultar" }
   | { paso: "previsualizar"; xmls: string[]; horaPago?: string }
@@ -81,6 +81,7 @@ function comprobarSolicitud(m: AbonoRep, solicitud: SolicitudRep, r: ResultadoRe
 }
 
 export async function solicitarRep(m: AbonoRep, solicitud: SolicitudRep) {
+  if (m.reintegroConciliado) throw new ErrorRepAgrupado("CAMBIO");
   if (m.repAgrupado && solicitud.paso !== "consultar") throw new ErrorRepAgrupado("PENDIENTE");
   const { data, error } = await supabase.functions.invoke<unknown>("rep-agrupado", {
     body: { movimiento: m.id, ...solicitud },

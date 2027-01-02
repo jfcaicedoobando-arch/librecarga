@@ -69,6 +69,7 @@ export const bandeja = z.object({
       estadoConciliacion: z.enum(["Pendiente", "Ignorado", "Conciliado"]).nullish(),
       motivoIgnorar: z.string().nullish(), tipoRegistro: z.string().nullish(),
       repAgrupado: z.object({ estado: z.enum(["reservado", "emitido", "aplicado"]), folio: z.string().nullable() }).optional(),
+      reintegroConciliado: z.boolean().optional(),
       elegible: z.boolean().optional(), motivoElegibilidad: z.string().nullish(),
       disponible: z.number().optional(), ajusteElegible: z.boolean().optional(),
       cobros: z.number().int().nonnegative().optional(),
@@ -110,7 +111,7 @@ export type Apunte = Bandeja["movimientos"][number];
 export const centavos = (n: number) => Math.round(Math.abs(n) * 100);
 export const resto = (l: Linea) => centavos(l.importe) - l.vinculos.reduce((a, v) => a + centavos(v.importe), 0);
 export const libre = (m: Apunte) => centavos(m.importe) - centavos(m.aplicado);
-export const elegible = (m: Apunte) => m.elegible !== false && m.estadoConciliacion !== "Ignorado";
+export const elegible = (m: Apunte) => !m.reintegroConciliado && m.elegible !== false && m.estadoConciliacion !== "Ignorado";
 export const fechaHistorica = (d: Pick<Bandeja, "corte">, fecha: string) => !!d.corte && fecha < d.corte;
 // La baja del apunte no revierte la aplicación. Conservar el importe reservado hasta
 // la reversión humana. Un vínculo ya revertido sólo forma parte del historial.

@@ -49,6 +49,23 @@ beforeEach(() => {
 });
 
 describe("vínculos al PDF por movimiento", () => {
+  it.each(["clasificar", "confirmar", "revertir"] as const)("refresca el auxiliar y el conteo al %s un reintegro", async tipo => {
+    const { cuenta, mes } = fila;
+    const client = new QueryClient();
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const claves = [tesoreria.movimientos(cuenta), tesoreria.movimientosPendientes("org"),
+      tesoreria.estadoCuenta(cuenta, "2026-08-01", "2026-08-31"), tesoreria.vinculosPdfAll];
+    for (const clave of claves) client.setQueryData(clave, []);
+    mocks.rpc.mockImplementation(async (_, args) => args.p_accion === "revisar"
+      ? { data: { moneda: "MXN", cierre: null, filas: [], movimientos: [] } }
+      : { data: { ok: true } });
+    const { result } = renderHook(() => useRevisionMes(cuenta, mes), { wrapper });
+    await waitFor(() => expect(result.current.q.isSuccess).toBe(true));
+    await act(async () => { await result.current.accion.mutateAsync({ tipo, datos: { linea: fila.linea } }); });
+    for (const clave of claves) expect(client.getQueryState(clave)?.isInvalidated).toBe(true);
+    expect(mocks.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["revisar", tipo, "revisar"]);
+  });
+
   it("al aprobar una propuesta vuelve a leer el mes sin repetir la decisión ni perder su consulta", async () => {
     const { cuenta, mes } = fila;
     const onError = vi.fn();

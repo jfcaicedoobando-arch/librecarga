@@ -96,6 +96,8 @@ Si el soporte identifica un anticipo, usa `lc_preparar_aplicacion_anticipo_prove
 
 ## Revisar una remesa desde la versión 1.2
 
+**Reintegros conciliados.** Si `lc_consultar_banco` o `lc_detalle_operativo` devuelve `reintegroConciliado: true`, el abono ya tiene un vínculo completo y vigente con el extracto. En la web aparece como «Reintegro conciliado». Conserva el movimiento existente sin crear otro cobro ni generar un REP. En `lc_excepciones_mes`, consulta el detalle de la línea y su historial vigente. Una reversión, un vínculo parcial o una aclaración requieren revisar de nuevo el abono.
+
 1. Identifica la cuenta, el periodo y la versión con `lc_cobertura_bancaria`. Usa `lc_resumen_bancario` para obtener el identificador `source_id` de la línea. Si cambió la versión, reinicia la lectura.
 2. Para investigar un abono usa `lc_detalle_operativo` con `cuenta`, `statementId`, `version`, `linea` y `posibilidades: true`. En `lc_consultar_banco` puedes añadir los mismos parámetros a la consulta por cuenta y fechas. Omitir la ampliación conserva la consulta habitual. La paginación del estado es independiente de las opciones de la línea.
 3. Distingue las coincidencias exactas de `individuales`, `grupos` y `aclaraciones`. Compara los identificadores de cliente, pago, factura y movimiento aunque el importe se repita. Comprueba el ordenante si difiere la referencia. Un registro ignorado queda para revisión. Si `incompleta` es verdadero o falta el desglose, acota en el auxiliar antes de decidir. Se buscan hasta 12 candidatos por cliente, 16 384 combinaciones en total y cinco grupos. Nunca deduzcas que falta registrar un cobro a partir de una lista vacía.

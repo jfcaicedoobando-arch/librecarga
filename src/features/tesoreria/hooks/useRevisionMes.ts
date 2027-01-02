@@ -81,19 +81,11 @@ export function useRevisionMes(cuenta: string, mes: string, lineaInicial?: strin
       sesion.assertCurrent();
       return guardar(cuenta, tipo, datos);
     },
-    onSettled: async (_, fallo, { tipo }) => {
+    onSettled: async () => {
       if (!sesion.isCurrent()) return;
       marcar([]);
-      if (tipo === "traspasar" || tipo === "separar") {
-        await cliente.invalidateQueries({ queryKey: tesoreria.all });
-      } else {
-        await Promise.all([
-          q.refetch(),
-          ...(!fallo && (tipo === "confirmar" || tipo === "revertir")
-            ? [cliente.invalidateQueries({ queryKey: tesoreria.vinculosPdfAll })]
-            : []),
-        ]);
-      }
+      // Clasificar o revertir un vínculo puede cambiar el auxiliar, el historial y el contador.
+      await cliente.invalidateQueries({ queryKey: tesoreria.all });
     },
   });
   const error =
