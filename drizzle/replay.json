@@ -2480,5 +2480,13 @@
       "0311_comprobacion_aplicacion_0310.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0312_cierre_mensual_indexado.sql",
+    "sha256": "6e0974927839d3844ff64e7cb4bb0c2e980f8baab61677a7cf14ea3a1cbd149b",
+    "replays": [
+      "0312_cierre_mensual_indexado.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

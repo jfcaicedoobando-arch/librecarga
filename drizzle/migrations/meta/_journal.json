@@ -2185,6 +2185,13 @@
       "when": 1798854785029,
       "tag": "0311_comprobacion_aplicacion_0310",
       "breakpoints": true
+    },
+    {
+      "idx": 312,
+      "version": "7",
+      "when": 1798854987005,
+      "tag": "0312_cierre_mensual_indexado",
+      "breakpoints": true
     }
   ]
 }

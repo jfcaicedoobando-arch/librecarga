@@ -59,6 +59,41 @@ BEGIN
   data:=lp_source(org,'accrual_income',charge::text,cutoff);
   PERFORM pg_temp.lp_check(data @> '{"state":"active","amount":60,"coveredAmount":40,"originalAmount":100}'
     AND data->>'support'=charge::text AND (data#>>'{allocations,0,amount}')::numeric=60,'parcialidad de ingreso');
+  -- Un mismo ingreso puede llegar por la factura, la proforma y la línea.
+  -- Se conserva la validación por renglón sin multiplicar lo facturado.
+  DECLARE
+    p uuid:=gen_random_uuid(); v uuid:=gen_random_uuid(); f uuid:=gen_random_uuid();
+  BEGIN
+    INSERT INTO proformas(id,organization_id,embarque_id,numero,cliente_id,cliente_nombre,expediente)
+      VALUES(p,org,ship,'PF-MOCK-02',client,'Cliente sintético','DEMO-2026-748901');
+    INSERT INTO conceptos_venta(id,organization_id,embarque_id,descripcion,cantidad,precio_unitario,total,
+        moneda,estado_facturacion,proforma_id,created_at)
+      VALUES(v,org,ship,'Maniobras',1,100,100,'MXN','en_proforma',p,cutoff);
+    INSERT INTO facturas(id,organization_id,cliente_id,cliente_nombre,numero,embarque_id,fecha_emision,
+        fecha_vencimiento,moneda,subtotal,iva,total,estado,metodo_pago)
+      VALUES(f,org,client,'Cliente sintético','LP-F-03',ship,cutoff+20,cutoff+50,'MXN',40,0,40,'Borrador','PPD');
+    INSERT INTO conceptos_factura(factura_id,organization_id,embarque_id,descripcion,cantidad,precio_unitario,total,moneda)
+      VALUES(f,org,ship,'Maniobras',1,40,40,'MXN');
+    UPDATE proformas SET factura_secundaria_id=f WHERE id=p;
+    PERFORM pg_temp.lp_check((SELECT covered=0 FROM lp_sale_coverage(org,v))
+      AND (SELECT state='active' FROM lp_financial_sources WHERE organization_id=org AND kind='accrual_income' AND id=v),
+      'el vínculo secundario no acredita un borrador');
+    UPDATE facturas SET estado='Emitida',uuid_fiscal=gen_random_uuid()::text WHERE id=f;
+    PERFORM pg_temp.lp_check((SELECT covered=40 AND issue IS NULL FROM lp_sale_coverage(org,v))
+      AND (SELECT state='cancelled' FROM lp_financial_sources WHERE organization_id=org AND kind='accrual_income' AND id=v),
+      'la factura secundaria emitida acredita el ingreso aunque falte el origen de línea');
+    UPDATE proformas SET estado_cliente='aceptada',factura_id=f,factura_secundaria_id=NULL WHERE id=p;
+    PERFORM pg_temp.lp_check((SELECT covered=40 AND issue IS NULL FROM lp_sale_coverage(org,v)),
+      'se reconoce la factura principal de la proforma');
+    UPDATE proformas SET factura_id=NULL WHERE id=p;
+    PERFORM pg_temp.lp_check((SELECT covered=0 FROM lp_sale_coverage(org,v))
+      AND (SELECT state='active' FROM lp_financial_sources WHERE organization_id=org AND kind='accrual_income' AND id=v),
+      'un concepto del mismo embarque no sustituye el vínculo eliminado');
+    UPDATE proformas SET factura_secundaria_id=sale WHERE id=pr;
+    PERFORM pg_temp.lp_check((SELECT covered=40 AND issue IS NULL FROM lp_sale_coverage(org,charge)),
+      'la misma factura por línea y por proforma se cuenta una sola vez');
+  END;
+
   data:=lp_source(org,'accrual_income',other_charge::text,cutoff);
   PERFORM pg_temp.lp_check(data->>'state'='pending' AND data ? 'issue','descripción coincidente no acredita vínculo');
   INSERT INTO conceptos_venta(organization_id,embarque_id,descripcion,cantidad,precio_unitario,total,moneda,estado_facturacion,proforma_id)
