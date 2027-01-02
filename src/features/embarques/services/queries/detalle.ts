@@ -45,13 +45,14 @@ export interface EmbarqueFullData {
 export const EMBARQUE_ID_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Resuelve los enlaces históricos por folio conservando el caso ambiguo. */
-export async function fetchEmbarqueIdPorExpediente(expediente: string): Promise<string | null> {
-  const { data, error } = await supabase
+export async function fetchEmbarqueIdPorExpediente(expediente: string, organizationId?: string): Promise<string | null> {
+  const query = supabase
     .from("embarques")
     .select("id")
     .eq("expediente", expediente)
-    .is("deleted_at", null)
-    .limit(2);
+    .is("deleted_at", null);
+  if (organizationId) query.eq("organization_id", organizationId);
+  const { data, error } = await query.limit(2);
   if (error) throw error;
   const vivos = data ?? [];
   if (vivos.length > 1) throw new ReglaNegocioError(LC_CODE_MESSAGES.LC_EXPEDIENTE_AMBIGUO);

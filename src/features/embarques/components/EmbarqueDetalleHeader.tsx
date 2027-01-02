@@ -29,6 +29,7 @@ interface Props {
   estadoVisual: string;
   siguienteEstado: string | null;
   canEdit: boolean;
+  antecedente?: boolean;
   trackingPending: boolean;
   tieneLinkActivo: boolean;
   onCompartirTracking: () => void;
@@ -39,7 +40,7 @@ interface Props {
   confirmarSalida?: (accion: () => void) => void;
 }
 export function EmbarqueDetalleHeader({
-  embarque, embarqueId, estadoVisual, siguienteEstado, canEdit,
+  embarque, embarqueId, estadoVisual, siguienteEstado, canEdit, antecedente,
   trackingPending, tieneLinkActivo, onCompartirTracking, onRevocarTracking,
   onAbrirEliminar, onAbrirDuplicar,
   onNavigateTab, confirmarSalida,
@@ -131,7 +132,7 @@ export function EmbarqueDetalleHeader({
               avanzandoEstado: avanzarEstado.isPending,
               trackingPending,
               tieneLinkActivo,
-              puedeReabrir,
+              puedeReabrir: puedeReabrir && !antecedente,
               reabriendoEstado: reabrirEmbarque.isPending,
               docsFaltantes,
               bloqueadoPorDocs,

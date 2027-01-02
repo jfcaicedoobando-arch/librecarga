@@ -24,6 +24,7 @@ import { useRegisterBreadcrumbLabel } from "@/lib/contexts/BreadcrumbContext";
 import { DemorasPorAutorizar } from '../components/demoras/DemorasPorAutorizar';
 import { AprobacionMargenBorrador } from '../components/AprobacionMargenBorrador';
 import { AvisoConsolidacion } from '../components/AvisoConsolidacion';
+import { useConsolidacionEmbarque } from '../hooks/useConsolidacionEmbarque';
 import { useEtiquetasMargen } from '../hooks/useEtiquetasMargen';
 import { EtiquetaMargenBajo } from '../components/EtiquetaMargenBajo';
 import { useBorradorNotaEmbarque } from '../hooks/useBorradorNotaEmbarque';
@@ -45,6 +46,16 @@ const TABS_LEGACY: Record<string, (typeof TABS_VALIDOS)[number]> = {
   "proforma": "facturacion",
 };
 
+function puedeFusionarDocumental(estado: string, role: string | null) {
+  return estado === "Cerrado" && (role === "admin" || role === "admin_org");
+}
+
+function useDetalleConsolidacion(embarque: { id: string; organization_id: string } | null | undefined, canEdit: boolean) {
+  const consolidacion = useConsolidacionEmbarque(embarque?.organization_id ?? "", embarque?.id ?? "");
+  const antecedente = consolidacion.data?.modalidad === "documental" && consolidacion.data.cancelado;
+  return { consolidacion, antecedente, puedeEditarExpediente: canEdit && !antecedente };
+}
+
 /**
  * v13.309.24 · Ítem 3.5 auditoría 3: se movió la data-fetching y el cómputo de
  * `financials`/`docHandlers` a `useEmbarqueDetalleTabsData` (dentro de Tabs).
@@ -54,11 +65,12 @@ const TABS_LEGACY: Record<string, (typeof TABS_VALIDOS)[number]> = {
  */
 export default function EmbarqueDetalle() {
   const { id } = useParams();
-  const { canEdit } = usePermissions();
+  const { canEdit, role } = usePermissions();
   const { state } = useLocation();
   const { activeTab, setActiveTab } = useTabsParam(TABS_VALIDOS, "resumen", "tab", TABS_LEGACY, state);
 
   const { embarque, isLoading, error, refetch } = useEmbarqueResumen(id);
+  const { consolidacion, antecedente, puedeEditarExpediente } = useDetalleConsolidacion(embarque, canEdit);
   const expediente = embarque?.expediente;
   const [idBorradorTracking, setIdBorradorTracking] = useState<string | null>(null);
   const trackingModificado = idBorradorTracking === id;
@@ -112,7 +124,8 @@ export default function EmbarqueDetalle() {
               embarqueId={embarque.id}
               estadoVisual={estadoVisual}
               siguienteEstado={siguienteEstado}
-              canEdit={canEdit}
+              canEdit={puedeEditarExpediente}
+              antecedente={antecedente}
               trackingPending={trackingPending}
               tieneLinkActivo={tieneLinkActivo}
               onCompartirTracking={handleCompartirTracking}
@@ -123,7 +136,8 @@ export default function EmbarqueDetalle() {
               confirmarSalida={confirmarSalida}
             />
 
-            <AvisoConsolidacion org={embarque.organization_id} id={embarque.id} />
+            <AvisoConsolidacion org={embarque.organization_id} id={embarque.id} consulta={consolidacion}
+              puedeFusionar={puedeFusionarDocumental(embarque.estado, role)} />
             <AprobacionMargenBorrador id={embarque.id} estado={embarque.estado} canEdit={canEdit} />
             <DemorasPorAutorizar embarqueId={embarque.id} />
             <EtiquetaMargenBajo data={etiquetas.data?.[embarque.id]} detalle />
@@ -143,7 +157,8 @@ export default function EmbarqueDetalle() {
               setActiveTab={cambiarTab}
               trackingGuard={{ onDirtyChange: onTrackingDirtyChange, confirmarDescarte: confirmarDescarteTracking }}
               estadoVisual={estadoVisual}
-              canEdit={canEdit}
+              canEdit={puedeEditarExpediente}
+              antecedente={antecedente}
               borradorNota={borradorNota}
             />
           </>
