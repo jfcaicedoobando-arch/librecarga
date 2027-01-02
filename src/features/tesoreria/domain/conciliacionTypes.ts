@@ -8,7 +8,10 @@ export interface IndicadoresAuxiliar {
   reintegroConciliado?: boolean;
 }
 
-export type MovimientoBBVA = Tables<"bbva_movimientos"> & IndicadoresAuxiliar;
+// `_banco_reintegro_conciliado` es un campo calculado privado de la base (sin permiso para los
+// roles de API), así que nunca llega en las lecturas del auxiliar: se excluye del tipo de dominio.
+export type MovimientoBBVA = Omit<Tables<"bbva_movimientos">, "_banco_reintegro_conciliado"> &
+  IndicadoresAuxiliar;
 
 export interface Candidato {
   tipo: "cxc" | "cxp";
