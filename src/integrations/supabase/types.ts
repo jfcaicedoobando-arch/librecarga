@@ -1539,8 +1539,9 @@ export type Database = {
           referencia: string
           saldo: number | null
           traspaso_id: string | null
+          _banco_reintegro_conciliado: boolean | null
         }
-        ComputedFields: never
+        ComputedFields: "_banco_reintegro_conciliado"
         Insert: {
           abono?: number
           anticipo_proveedor_id?: string | null
@@ -14411,6 +14412,15 @@ export type Database = {
         Returns: Json
       }
       _auditoria_hallazgo_hash: { Args: { p_texto: string }; Returns: string }
+      _banco_reintegro_conciliado: {
+        Args: {
+          m: Omit<
+            Database["public"]["Tables"]["bbva_movimientos"]["Row"],
+            Database["public"]["Tables"]["bbva_movimientos"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       _broker_actual: {
         Args: { p_broker_id: string }
         Returns: {
@@ -16072,6 +16082,12 @@ export type Database = {
           l: Json
         }
         Returns: undefined
+      }
+      banco_reintegros_conciliados: {
+        Args: { p_movimientos: string[] }
+        Returns: {
+          movimiento: string
+        }[]
       }
       banco_reps_agrupados: {
         Args: { p_movimientos: string[] }
