@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.187] - 2027-01-01
+
+- **Tesorería · Reintegros conciliados.** La web y MCP identifican el reintegro cuando el vínculo vigente cubre todo el abono y la línea del estado de cuenta. Sale de «Sin pago asociado» y conserva el movimiento original. Una reversión, un importe pendiente o una aclaración lo devuelve a revisión.
+
 ## [13.824.186] - 2027-01-01
 
 - **Embarques.** Los administradores pueden fusionar dos expedientes cerrados de la misma operación con documentos coincidentes. El duplicado queda disponible como antecedente y los reportes cuentan un solo embarque.
