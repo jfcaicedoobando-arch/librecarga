@@ -2283,6 +2283,13 @@
       "when": 1798863683378,
       "tag": "0325_atribucion_costos_conciliacion",
       "breakpoints": true
+    },
+    {
+      "idx": 326,
+      "version": "7",
+      "when": 1798866842558,
+      "tag": "0326_comprobacion_aplicacion_0318_0325",
+      "breakpoints": true
     }
   ]
 }

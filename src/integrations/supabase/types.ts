@@ -7346,6 +7346,7 @@ export type Database = {
         Row: {
           actor: string
           antes: NonNullable<Json>
+          complementaria: boolean
           creado: string
           destino: string
           motivo_documental: string | null
@@ -7357,6 +7358,7 @@ export type Database = {
         Insert: {
           actor: string
           antes: NonNullable<Json>
+          complementaria?: boolean
           creado?: string
           destino: string
           motivo_documental?: string | null
@@ -7367,6 +7369,7 @@ export type Database = {
         Update: {
           actor?: string
           antes?: NonNullable<Json>
+          complementaria?: boolean
           creado?: string
           destino?: string
           motivo_documental?: string | null
@@ -15882,6 +15885,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      atribucion_costos_conciliacion: {
+        Args: { p_embarque_id: string }
+        Returns: Json
+      }
       auditar_consistencia_cobranza: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -16576,6 +16583,17 @@ export type Database = {
           p_factura: string
           p_motivo: string
           p_nota: string
+          p_revision: string
+        }
+        Returns: Json
+      }
+      consolidar_embarques_complementaria: {
+        Args: {
+          p_costos: Json
+          p_destino: string
+          p_motivo: string
+          p_org: string
+          p_origen: string
           p_revision: string
         }
         Returns: Json
@@ -19261,6 +19279,15 @@ export type Database = {
         Args: { p_factura_id: string }
         Returns: Json
       }
+      previsualizar_consolidacion_complementaria: {
+        Args: {
+          p_costos?: Json
+          p_destino: string
+          p_org: string
+          p_origen: string
+        }
+        Returns: Json
+      }
       previsualizar_consolidacion_documental: {
         Args: { p_destino: string; p_org: string; p_origen: string }
         Returns: Json
@@ -19951,6 +19978,15 @@ export type Database = {
       seed_presupuesto_categorias: {
         Args: { p_organization_id: string }
         Returns: undefined
+      }
+      seguimiento_auditoria_embarque: {
+        Args: {
+          p_embarque: string
+          p_estado?: string
+          p_motivo?: string
+          p_revision?: string
+        }
+        Returns: Json
       }
       seguro_facturas_elegibles: {
         Args: {
