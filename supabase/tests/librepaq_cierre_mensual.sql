@@ -18,6 +18,16 @@ BEGIN
     OR NOT has_function_privilege('service_role','public.lp_closing_summary(uuid,date)','execute')
     OR NOT has_function_privilege('service_role','public.lp_closing_detail(uuid,date,integer,text)','execute')
     THEN RAISE EXCEPTION 'Permisos de diagnóstico incorrectos'; END IF;
+  IF (SELECT count(*) FROM pg_catalog.pg_proc p
+    WHERE p.pronamespace='mcp_privado'::regnamespace
+      AND (p.proname IN ('lp_repartos','lp_aplicaciones','lp_saldos','lp_costo_cubierto')
+       OR (p.proname LIKE 'lp_source%' AND p.pronargs=6))
+      AND NOT p.prosecdef AND p.provolatile IN ('i','s') AND p.proowner='postgres'::regrole
+      AND p.proconfig @> ARRAY['search_path=""']
+      AND NOT has_function_privilege('anon',p.oid,'execute')
+      AND NOT has_function_privilege('authenticated',p.oid,'execute')
+      AND NOT has_function_privilege('service_role',p.oid,'execute'))<>12
+    THEN RAISE EXCEPTION 'Los lectores internos del lote deben ser privados'; END IF;
   INSERT INTO public.organizations(id,nombre) VALUES(tenant,'Cierre mensual'),(other,'Cierre aislado');
   INSERT INTO public.cuentas_bancarias(id,organization_id,alias,banco,moneda,saldo_inicial,fecha_saldo_inicial)
     VALUES(bank,tenant,'Banco A','BBVA','MXN',230.04,'2025-12-20'),
@@ -120,6 +130,34 @@ BEGIN
     OR NOT public.lp_closing_detail(tenant,jan,0,'costs') @> '{"count":2,"rows":[{"kind":"purchase_credit","value":-10}]}'
     OR NOT public.lp_closing_summary(tenant,feb) @> '{"expected":{"cxc":116,"revenue":0,"costs":0,"cxp":104.40}}'
     THEN RAISE EXCEPTION 'Flujo mensual, terceros, saldo o trazabilidad incorrectos % %',answer,detail; END IF;
+  -- La posición, no el folio ni el importe, distingue repartos del mismo documento.
+  IF (SELECT count(*) FROM mcp_privado.lp_repartos(tenant,'sale',
+      ARRAY[sale_id,sale_id,sale_id],ARRAY[116,0,0.01]) r
+      WHERE r.bruto=public.lp_document_split_gross(tenant,'sale',sale_id,(ARRAY[116,0,0.01])[r.posicion])
+        AND r.neto=public.lp_document_split(tenant,'sale',sale_id,(ARRAY[116,0,0.01])[r.posicion])
+        AND (r.posicion<>2 OR (r.neto='[]' AND jsonb_array_length(r.bruto)=2)))<>3
+    THEN RAISE EXCEPTION 'El lote mezcló importes o eliminó una partida del reparto bruto'; END IF;
+  IF (SELECT count(*) FROM mcp_privado.lp_saldos(tenant,'purchase',
+      ARRAY[purchase_id,purchase_id,purchase_id],ARRAY[cutoff_day-1,cutoff_day,jan]) s
+      WHERE s.saldo=CASE s.fecha WHEN cutoff_day-1 THEN 0 WHEN cutoff_day THEN 116 ELSE 104.40 END)<>3
+    OR public.lp_open_at(other,'purchase',purchase_id,jan) IS DISTINCT FROM 0
+    OR public.lp_document_split(other,'purchase_credit',credit_id,10) IS DISTINCT FROM '[]'::jsonb
+    THEN RAISE EXCEPTION 'Se cruzaron organizaciones o fechas de aplicación de la nota'; END IF;
+  IF EXISTS (
+    SELECT FROM public.lp_financial_sources s WHERE s.organization_id=tenant AND s.variant=''
+      AND s.kind IN ('sale','purchase','purchase_credit')
+      AND mcp_privado.lp_source_before_cost_coverage(tenant,s.kind,s.id::text,cutoff_day,s,
+        public.lp_document_split(tenant,s.kind,s.id,s.amount))
+        IS DISTINCT FROM public.lp_source_before_cost_coverage(tenant,s.kind,s.id::text,cutoff_day)
+  ) THEN RAISE EXCEPTION 'El procesamiento del lote difiere de la lectura individual'; END IF;
+  BEGIN
+    PERFORM mcp_privado.lp_source_base(other,s.kind,s.id::text,cutoff_day,s,NULL)
+      FROM public.lp_financial_sources s WHERE s.organization_id=tenant AND s.kind='sale' AND s.id=sale_id;
+    RAISE EXCEPTION 'Se admitió una fila ajena en el cierre';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM<>'El origen no corresponde a la clave del cierre' THEN RAISE; END IF;
+  END;
+
   FOREACH metric IN ARRAY ARRAY['banks','cxc','cxp','revenue','costs'] LOOP
     detail:=public.lp_closing_detail(tenant,jan,0,metric);
     SELECT sum((v->>'value')::numeric) INTO total FROM jsonb_array_elements(detail->'rows') v;
@@ -163,5 +201,12 @@ BEGIN
   IF NOT result @> '{"count":4,"rows":[{"issue":"missing_rate"},{"issue":"cancelled"},
         {"issue":"duplicate","reference":"Primera"},{"issue":"duplicate","reference":"Segunda"}]}'
     THEN RAISE EXCEPTION 'Omite el diagnóstico de paridad, baja o duplicado %',result; END IF;
+  -- La unión de los documentos de la cola con las fuentes conserva la multiplicidad.
+  INSERT INTO public.lp_test_closing VALUES
+    (tenant,'sale',duplicate_id,'',day0,'MXN',1,1,'Clave repetida 1','active','{"_base":1}'),
+    (tenant,'sale',duplicate_id,'',day0,'MXN',2,1,'Clave repetida 2','active','{"_base":2}');
+  IF (SELECT count(*) FROM public.lp_closing_coverage(tenant,day0+1,day0)
+        WHERE kind='sale' AND source=duplicate_id::text AND issue='duplicate')<>2
+    THEN RAISE EXCEPTION 'Se ocultó o multiplicó un origen duplicado'; END IF;
 END $legacy$;
 ROLLBACK;
