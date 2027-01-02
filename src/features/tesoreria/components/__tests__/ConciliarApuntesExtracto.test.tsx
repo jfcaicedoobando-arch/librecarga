@@ -5,14 +5,14 @@ import type { Linea } from "../../domain/evidencia";
 import { ConciliarApuntesExtracto } from "../ConciliarApuntesExtracto";
 
 const mock = vi.hoisted(() => ({
-  rpc: vi.fn(), notify: vi.fn(),
+  rpc: vi.fn(), notify: vi.fn(), aviso: vi.fn(),
   sesion: { role: "contador", assertCurrent: vi.fn(), isCurrent: vi.fn(() => true) },
 }));
 vi.mock("@/lib/auth/authOperationScope", () => ({ captureAuthDataScope: () => mock.sesion }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc } }));
-vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: mock.notify }));
+vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: mock.notify, notifyError: mock.aviso }));
 
-beforeEach(() => { mock.rpc.mockReset(); });
+beforeEach(() => { mock.rpc.mockReset(); mock.aviso.mockClear(); });
 
 it("previsualiza la compensación de MXN 0.01 y conserva el apunte existente al decidir", async () => {
   const cuenta = crypto.randomUUID();
@@ -69,7 +69,8 @@ it("selecciona el cargo de la devolución y consulta el resultado si se pierde e
   }));
   const previa = { accion: "apuntes_extracto", cuenta, version, estado: "disponible", fecha: abono.fecha,
     moneda: "USD", motivo, saldo: 1000, saldoFinal: 1000, neto: 0, partidas };
-  mock.rpc.mockResolvedValueOnce({ data: previa })
+  mock.rpc.mockRejectedValueOnce(new Error("Consulta interrumpida"))
+    .mockResolvedValueOnce({ data: previa })
     .mockRejectedValueOnce(new Error("Respuesta interrumpida"))
     .mockResolvedValueOnce({ data: { ...previa, estado: "completo", version: "b".repeat(64),
       partidas: partidas.map(p => ({ ...p, pendiente: 0, movimiento: crypto.randomUUID(), aplicacion: crypto.randomUUID() })) } });
@@ -83,6 +84,9 @@ it("selecciona el cargo de la devolución y consulta el resultado si se pierde e
   expect(screen.queryByRole("option", { name: /OTRO PDF/ })).toBeNull();
   fireEvent.keyDown(opcion, { key: "Enter" });
   fireEvent.click(screen.getByRole("button", { name: "Revisar apunte y vínculo" }));
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(mock.aviso).toHaveBeenLastCalledWith(undefined, expect.objectContaining({ title: "No se pudo revisar el apunte" }));
+  fireEvent.click(screen.getByRole("button", { name: "Revisar apunte y vínculo" }));
   expect(await screen.findByText("Neto de las dos líneas · USD 0.00")).toBeVisible();
   expect(mock.rpc).toHaveBeenLastCalledWith("banco_operar", expect.objectContaining({
     p_accion: "previsualizar_apuntes_extracto", p_datos: expect.objectContaining({ linea: abono.id, contraparte: cargo.id }),
@@ -90,8 +94,10 @@ it("selecciona el cargo de la devolución y consulta el resultado si se pierde e
   fireEvent.click(screen.getByRole("checkbox", { name: /Verifiqué las referencias/ }));
   fireEvent.click(screen.getByRole("button", { name: "Confirmar apunte y vínculo" }));
   fireEvent.click(await screen.findByRole("button", { name: "Comprobar estado de la conciliación" }));
+  expect(mock.aviso).toHaveBeenLastCalledWith(undefined, expect.objectContaining({ title: "Comprueba el estado de la conciliación" }));
   expect(await screen.findByText("Vinculado al extracto · pendiente cero")).toBeVisible();
   expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual([
-    "previsualizar_apuntes_extracto", "conciliar_apuntes_extracto", "previsualizar_apuntes_extracto",
+    "previsualizar_apuntes_extracto", "previsualizar_apuntes_extracto",
+    "conciliar_apuntes_extracto", "previsualizar_apuntes_extracto",
   ]);
 });
