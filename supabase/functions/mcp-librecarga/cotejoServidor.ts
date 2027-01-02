@@ -5,8 +5,8 @@ import { cotejo, cuentaDestino, enLibro, recibido, corteRemoto } from "./cotejo.
 import { cantidad, fecha } from "./paginas.ts";
 
 // La delegación pertenece a un acceso concreto. Una renovación no hereda la clave.
-// El servidor sólo admite estas tres lecturas. Nunca se reenvía el Bearer de LibreCarga.
-type Metodo = "lp_control_periodo" | "lp_estado_recepcion" | "lp_conciliacion_libro";
+// El servidor sólo admite lecturas del catálogo tipado. Nunca se reenvía el Bearer de LibreCarga.
+type Metodo = "lp_control_periodo" | "lp_estado_recepcion" | "lp_conciliacion_libro" | "lp_consultar_cfdi";
 type Args = Record<string,unknown>;
 type Leer = (nombre: Metodo, args: Args) => Promise<unknown>;
 const alcance = z.object({
@@ -17,7 +17,7 @@ type Alcance = z.infer<typeof alcance>;
 const delegacion = alcance.pick({ acceso:true, org:true, company:true }).extend({
   token: z.string().regex(/^lp_mcp_[a-f0-9]{64}$/),
 });
-function cliente(a: Alcance): Leer {
+export function clienteCotejo(a: Alcance): Leer {
   const base = Deno.env.get("LIBREPAQ_URL") ?? "";
   if (!/^(?:https:\/\/[a-z0-9]+\.supabase\.co|http:\/\/127\.0\.0\.1:\d+)\/functions\/v1\/librecarga\/?$/.test(base)) {
     throw Error("MCP_ACCESO");
@@ -119,7 +119,7 @@ async function saldos(db: SupabaseClient, a: Alcance, period: string) {
 async function destino(db: SupabaseClient, data: Args) {
   const a = alcance.parse(data.interno);
   const p = cotejo.schema.parse(data.consulta);
-  const leer = cliente(a);
+  const leer = clienteCotejo(a);
   const [year,month] = String(p.mes ?? p.inicio ?? p.fecha).split("-").map(Number);
   const args = { year,month,bankId:p.cuenta, book:p.libro==="reconstruido" ? "reconstructed" : "traditional",bookId:p.idLibro };
   const revisar = async () => {

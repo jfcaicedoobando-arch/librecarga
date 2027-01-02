@@ -20,6 +20,7 @@ export type EmbarqueProp = EmbarqueRow;
 
 export interface EmbarqueDetalleTabsProps {
   antecedente?: boolean;
+  destinoComplementario?: boolean;
   embarque: EmbarqueProp;
   embarqueId: string;
   activeTab: string;

@@ -17,6 +17,13 @@ const etiquetas: Record<string, string> = {
   lc_cotejo_contable: "Cotejo con LibrePaq",
   lc_alertas_embarques: "Alertas de embarques",
   lc_margen_embarque: "Margen real por embarque",
+  lc_auditar_embarques: "Auditoría de embarques y diagnóstico de baja",
+  lc_auditar_demoras: "Evidencia de demoras por contenedor",
+  lc_buscar_duplicados_embarques: "Búsqueda de embarques duplicados",
+  lc_revisar_documentos_embarque: "Comparación de documentos de embarque",
+  lc_previsualizar_fusion: "Vista previa de fusión documental",
+  lc_conciliar_embarque: "Conciliación bancaria por embarque",
+  lc_auditar_fiscal_embarque: "Revisión fiscal por embarque con LibrePaq",
   lc_seguimiento_comercial: "Seguimiento comercial y Pricing",
 };
 

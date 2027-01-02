@@ -38,7 +38,6 @@ DECLARE
   _cov_bad boolean; _cov_negative boolean; _cov_full boolean;
   _cov_state text;
   _cov_data jsonb := '[]';
-
 BEGIN
   SELECT COALESCE(tipo_cambio_usd,0), COALESCE(tipo_cambio_eur,0), organization_id
     INTO _tc_usd, _tc_eur, _org
@@ -53,7 +52,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Sin acceso al embarque %', _embarque_id USING ERRCODE='42501';
   END IF;
-
   -- Keep invoice membership and gross attribution; NC lines use exact lineage. Every
   -- numeric operation introduced by the income path is guarded per document;
   -- an unknown NC never silently becomes a valid zero discount.
@@ -114,10 +112,6 @@ BEGIN
       _active_nc := _active_nc + 1; _nc_count := _nc_count + 1;
       _nc_conceptos := _note.imputacion;
       _nc_moneda := _note.moneda::text; _nc_tc := _note.tipo_cambio;
--- Local block for an EXISTING PL/pgSQL reader. This is not a new function/RPC.
--- Input: _nc_conceptos jsonb. Output: _nc_base numeric (NULL = unknown).
--- The NC draft persists its discount in precio_unitario; never discount twice.
--- Non-economic metadata (taxes, description, lineage) does not set this base.
 <<credit132_parse_base>>
 DECLARE
   _line jsonb;
@@ -160,11 +154,6 @@ EXCEPTION
   WHEN invalid_text_representation OR numeric_value_out_of_range THEN
     _nc_base := NULL;
 END credit132_parse_base;
--- Local block for an EXISTING PL/pgSQL reader. This is not a new function/RPC.
--- Inputs: _nc_base numeric, _nc_moneda text, _nc_tc numeric,
---         _factura_moneda text, _factura_tc numeric.
--- Output: _nc_base_factura numeric. NULL must propagate into incompleteness.
--- The existing helper returns 0 for invalid TC: validate BEFORE calling it.
 <<credit132_convert_base>>
 BEGIN
   _nc_base_factura := NULL;
@@ -192,7 +181,6 @@ EXCEPTION
   WHEN numeric_value_out_of_range THEN
     _nc_base_factura := NULL;
 END credit132_convert_base;
-
       _credit_mxn := NULL;
       _note_credit := 0; _note_credit_mxn := 0; _note_detail := '[]';
       _note_total_doc := _nc_base_factura;
@@ -643,9 +631,9 @@ END credit132_convert_base;
            trim(coalesce(nullif(concepto,''),'(sin concepto)')) AS etiqueta,
            moneda::text AS moneda, coalesce(monto,0)::numeric AS monto,
            proveedor_id, coalesce(proveedor_nombre,'(sin proveedor)') AS proveedor_nombre,
-           CASE WHEN UPPER(moneda::text) = 'EUR' THEN NULLIF(_tc_eur,0) ELSE NULLIF(_tc_usd,0) END AS tc_doc
-    FROM public.conceptos_costo
-    WHERE embarque_id = _embarque_id AND deleted_at IS NULL
+           CASE WHEN moneda = 'EUR' THEN NULLIF(tc_eur_original,0) ELSE NULLIF(tc_usd_original,0) END AS tc_doc
+    FROM mcp_privado.costos_atribuidos
+    WHERE organization_id = _org AND (_embarque_id IN (embarque_id,embarque_original)) AND deleted_at IS NULL
   ),
   seg AS (
     SELECT 'seguro de carga'::text AS concepto, 'Seguro de carga'::text AS etiqueta, moneda::text AS moneda,
@@ -685,26 +673,34 @@ END credit132_convert_base;
            pf.embarque_id, pf.total, pf.subtotal::numeric AS base_gravable,
            pf.moneda::text AS moneda, pf.estado::text AS estado,
            (SELECT t.tc FROM public.tc_para_documento(pf.fecha_emision, pf.moneda::text,
-             pf.tipo_cambio_usd, CASE WHEN pf.moneda::text = 'EUR' THEN _tc_eur ELSE _tc_usd END) t) AS tc_doc
+             pf.tipo_cambio_usd, CASE WHEN fuente.id IS NULL
+               THEN CASE WHEN pf.moneda = 'EUR' THEN _tc_eur ELSE _tc_usd END
+               ELSE CASE WHEN pf.moneda = 'EUR' THEN fuente.tipo_cambio_eur ELSE fuente.tipo_cambio_usd END END) t) AS tc_doc
     FROM public.proveedor_facturas pf
+    LEFT JOIN public.embarques fuente ON fuente.id=pf.embarque_id AND fuente.organization_id=_org
+      AND EXISTS(SELECT FROM mcp_privado.consolidacion_costos m WHERE m.organization_id=_org
+        AND m.destino=_embarque_id AND m.origen=fuente.id AND m.proveedor_factura_id=pf.id)
     WHERE pf.deleted_at IS NULL AND pf.organization_id = _org
       AND pf.estado::text NOT IN ('Borrador','Cancelada')
       AND COALESCE(pf.estado_aprobacion::text, 'pendiente') <> 'rechazada'
       AND (pf.embarque_id = _embarque_id OR EXISTS (
         SELECT 1 FROM public.proveedor_facturas_conceptos pfc
-        JOIN public.conceptos_costo cc ON cc.id = pfc.concepto_costo_id
-        WHERE pfc.proveedor_factura_id = pf.id AND cc.embarque_id = _embarque_id
+        JOIN mcp_privado.costos_atribuidos cc ON cc.id=pfc.concepto_costo_id AND cc.organization_id=_org
+        WHERE pfc.proveedor_factura_id = pf.id AND _embarque_id IN (cc.embarque_id,cc.embarque_original)
+          AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pf.id)
           AND cc.deleted_at IS NULL AND cc.origen <> 'ajuste_factura_proveedor'))
   ),
   pf_asignaciones AS (
-    SELECT pfc.proveedor_factura_id AS factura_id, cc.embarque_id,
+    SELECT pfc.proveedor_factura_id AS factura_id,
+           CASE WHEN cc.embarque_original=_embarque_id THEN _embarque_id ELSE cc.embarque_id END AS embarque_id,
            lower(trim(coalesce(nullif(pfc.descripcion,''),cc.concepto,'(sin concepto)'))) AS concepto,
            trim(coalesce(nullif(pfc.descripcion,''),nullif(cc.concepto,''),'(sin concepto)')) AS etiqueta,
            pfc.monto * coalesce(nullif(pfc.cantidad,0),1) AS monto,
            coalesce(nullif(pfc.cantidad,0),1) AS cantidad_efectiva
     FROM public.proveedor_facturas_conceptos pfc
     JOIN pf_cand pf ON pf.id = pfc.proveedor_factura_id
-    JOIN public.conceptos_costo cc ON cc.id = pfc.concepto_costo_id
+    JOIN mcp_privado.costos_atribuidos cc ON cc.id=pfc.concepto_costo_id
+      AND (cc.factura_atribuida IS NULL OR cc.factura_atribuida=pf.id)
     WHERE cc.deleted_at IS NULL AND cc.organization_id = _org
       AND cc.origen <> 'ajuste_factura_proveedor'
       AND pfc.monto > 0
@@ -795,8 +791,8 @@ END credit132_convert_base;
       WHERE pfc.concepto_costo_id = c.id AND pfc.monto > 0
         AND pfc.monto * coalesce(nullif(pfc.cantidad,0),1) > 0
     ) AS documentado
-    FROM public.conceptos_costo c
-    WHERE c.embarque_id = _embarque_id AND c.organization_id = _org
+    FROM mcp_privado.costos_atribuidos c
+    WHERE _embarque_id IN (c.embarque_id,c.embarque_original) AND c.organization_id = _org
       AND c.deleted_at IS NULL AND c.origen <> 'ajuste_factura_proveedor'
   ),
   estado_costos AS (

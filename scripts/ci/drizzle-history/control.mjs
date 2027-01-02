@@ -311,6 +311,14 @@ export const HISTORY = [
   { file: '0315_comprobacion_aplicacion_0314.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20270102031223_replay_comprobacion_aplicacion_0314.sql' },
   { file: '0316_reintegros_conciliados.sql', sha256: '0da2e83db230cc0d49ca41b3335a563d97c841df4db848061d5435aef89fe818', eligibleName: '20270102031459_replay_reintegros_conciliados.sql' },
   { file: '0317_comprobacion_aplicacion_0316.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20270102041724_replay_comprobacion_aplicacion_0316.sql' },
+  { file: '0318_auditoria_embarques_mcp.sql', sha256: '011dac5f625617bf438210db64806e2305fe4ccdd8d3ec3885f61e82ac842142', eligibleName: '20270102042111_replay_auditoria_embarques_mcp.sql' },
+  { file: '0319_mcp_documentos_embarques.sql', sha256: '81d43f70a60a059a90e8ae8255a60fc0e755afc3d08b1baa6977a87a58f0a03d', eligibleName: '20270102042112_replay_mcp_documentos_embarques.sql' },
+  { file: '0320_mcp_auditoria_financiera_embarque.sql', sha256: '763fe102130f96f9f619a04a3f19ff654f4c79583ab44b56933bb1c673fc5f06', eligibleName: '20270102042113_replay_mcp_auditoria_financiera_embarque.sql' },
+  { file: '0321_catalogo_auditoria_embarques.sql', sha256: '957dbe70101460c445339a3a7d95c170ef75497d28dae2ec60d81f04f85ef3fb', eligibleName: '20270102042114_replay_catalogo_auditoria_embarques.sql' },
+  { file: '0322_consolidacion_complementaria.sql', sha256: '59355b285bfd774b457b9abffa48b8aa64efe9c0a6acaefe13973e66d661ac3d', eligibleName: '20270102042115_replay_consolidacion_complementaria.sql' },
+  { file: '0323_estimacion_complementaria_reportes.sql', sha256: 'd643fbc375032458781f8eb751063c037cad8a03a9e26d871fcb7c576b74c7f9', eligibleName: '20270102042116_replay_estimacion_complementaria_reportes.sql' },
+  { file: '0324_mcp_previsualizacion_complementaria.sql', sha256: 'f8be91349edb0ecf533b77e8a3882936a21d7dbc742780fba8b6203179fd572c', eligibleName: '20270102042117_replay_mcp_previsualizacion_complementaria.sql' },
+  { file: '0325_atribucion_costos_conciliacion.sql', sha256: '3abdd4c7cda21115d632d703bdb664916cb2bb92c94f0e51e995514bf58b0d0b', eligibleName: '20270102042118_replay_atribucion_costos_conciliacion.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

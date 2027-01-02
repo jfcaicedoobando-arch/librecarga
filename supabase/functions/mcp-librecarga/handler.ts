@@ -225,7 +225,15 @@ async function dispatchLectura(params: Data, access: Access, result: Reply, fail
   if (lector) {
     const args = lector.schema.safeParse(params.arguments === undefined ? {} : params.arguments);
     if (!args.success) return fail(-32602, "Revisa los filtros e inicia de nuevo sin cursor", 200);
-    return contestar(await consultar(lector, args.data, access), base, result);
+    const consulta = await consultar(lector, args.data, access);
+    if (lector.name === "lc_auditar_embarques" && consulta.salida) {
+      const capacidades = await catalogoOperaciones(access.operaciones, digest);
+      return contestar({ salida: {
+        ...consulta.salida,
+        capacidades: { cierreMcp: capacidades.some(t => t.name === "lc_cerrar_embarque") },
+      } }, base, result);
+    }
+    return contestar(consulta, base, result);
   }
   if (access.lecturas.modular) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
   return undefined;

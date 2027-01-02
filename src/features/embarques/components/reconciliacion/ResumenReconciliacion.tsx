@@ -8,25 +8,26 @@ import { fmt, pctOPendiente, colorPorClasificacion, etiquetaClasificacion } from
 interface Props {
   resumen: ResumenReconciliacion3C;
   versionAceptada: number | null;
+  complementaria?: boolean;
 }
 
-export function ResumenReconciliacion({ resumen, versionAceptada }: Props) {
+export function ResumenReconciliacion({ resumen, versionAceptada, complementaria }: Props) {
   return (
     <div className="rounded-md border p-3 text-body">
       <div className="flex justify-between">
-        <span>Total cotizado:</span>
+        <span>{complementaria ? "Presupuesto total" : "Total cotizado:"}</span>
         <span>{fmt(resumen.total_cotizado, resumen.moneda_total)}</span>
       </div>
-      <div className="flex justify-between">
+      {!complementaria && <div className="flex justify-between">
         <span>Total refrescado:</span>
         <span>{fmt(resumen.total_refrescado, resumen.moneda_total)}</span>
-      </div>
+      </div>}
       <div className="flex justify-between font-semibold">
         <span>Total real:</span>
         <span>{fmt(resumen.total_real, resumen.moneda_total)}</span>
       </div>
       <div className="flex justify-between mt-1">
-        <span>Δ Cot. vs Real:</span>
+        <span>{complementaria ? "Variación vs. presupuesto" : "Δ Cot. vs Real:"}</span>
         <span>
           {pctOPendiente(resumen.delta_cot_vs_real.pct, resumen.clasificacion === "pendiente")}{" "}
           <Badge className={colorPorClasificacion(resumen.clasificacion)}>
@@ -35,7 +36,9 @@ export function ResumenReconciliacion({ resumen, versionAceptada }: Props) {
         </span>
       </div>
       <div className="text-body-sm text-muted-foreground mt-2">
-        Totales convertidos a MXN con el tipo de cambio del embarque.
+        {complementaria
+          ? "Totales en MXN con los tipos de cambio de los expedientes y sus facturas."
+          : "Totales convertidos a MXN con el tipo de cambio del embarque."}
       </div>
       {(resumen.filas_pendientes ?? 0) > 0 && resumen.clasificacion !== "pendiente" && (
         <div className="text-body-sm text-warning mt-1">

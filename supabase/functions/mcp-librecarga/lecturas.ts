@@ -7,6 +7,9 @@ import { cartera } from "./cartera.ts";
 import { excepciones } from "./excepciones.ts";
 import { facturacion } from "./bandejas.ts";
 import { solicitudes } from "./solicitudes.ts";
+import { lecturasAuditoria } from "./auditoriaEmbarques.ts";
+import { lecturasFusion } from "./auditoriaDocumentos.ts";
+import { auditarFiscalEmbarque, conciliarEmbarque } from "./auditoriaFinanciera.ts";
 import { z } from "npm:zod@4.6.7";
 import type { Invoke } from "./handler.ts";
 
@@ -39,7 +42,10 @@ const cuentas: Lector = {
   }).parse(r),
 };
 
-const lectores: readonly Lector[] = [cuentas, excepciones, facturacion, solicitudes, cartera, remesa, cotejo, alertas, margen, comercial];
+const lectores: readonly Lector[] = [
+  cuentas, excepciones, facturacion, solicitudes, cartera, remesa, cotejo, alertas, margen, comercial,
+  ...lecturasAuditoria, ...lecturasFusion, conciliarEmbarque, auditarFiscalEmbarque,
+];
 
 export function habilitadas(p: Permiso) {
   return lectores.filter(t => p.nombres.includes(t.name) && (p.modular || t.name !== "lc_cuentas"));
@@ -50,7 +56,8 @@ export function descriptores(p: Permiso) {
     name: t.name,
     description: t.description,
     inputSchema: z.toJSONSchema(t.schema, { target: "draft-7", io: "input" }),
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: t.name === "lc_cotejo_contable" },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true,
+      openWorldHint: t.name === "lc_cotejo_contable" || t.name === auditarFiscalEmbarque.name },
   }));
 }
 

@@ -47,3 +47,9 @@ REVOKE EXECUTE ON FUNCTION public._consolidacion_documental_admin(uuid),
   public._adjunto_consolidado_documental_inmutable() FROM authenticated, service_role;
 REVOKE EXECUTE ON FUNCTION public.previsualizar_consolidacion_documental(uuid,uuid,uuid),
   public.consolidar_embarques_documental(uuid,uuid,uuid,text,text) FROM service_role;
+
+-- Conservar los permisos de sesión en la auditoría y la fusión complementaria.
+REVOKE EXECUTE ON FUNCTION public.seguimiento_auditoria_embarque(uuid,text,text,uuid),
+  public.previsualizar_consolidacion_complementaria(uuid,uuid,uuid,jsonb),
+  public.consolidar_embarques_complementaria(uuid,uuid,uuid,jsonb,text,text),
+  public.atribucion_costos_conciliacion(uuid) FROM service_role;

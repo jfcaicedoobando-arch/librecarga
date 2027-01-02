@@ -1,9 +1,11 @@
 -- Financial authorization at the SECURITY DEFINER entry point.
 -- Preserve signature, volatility, owner, ACL and all financial expressions.
-CREATE OR REPLACE FUNCTION public.profit_por_cliente(_fecha_desde date DEFAULT NULL::date, _fecha_hasta date DEFAULT NULL::date, _modo text DEFAULT NULL::text, _cliente_id uuid DEFAULT NULL::uuid) RETURNS TABLE(cliente_id uuid, cliente_nombre text, total_embarques bigint, venta_usd numeric, costo_usd numeric, venta_mxn numeric, costo_mxn numeric, embarques_sin_tc bigint)
-    LANGUAGE plpgsql STABLE SECURITY DEFINER
-    SET search_path TO 'public'
-    AS $$
+CREATE OR REPLACE FUNCTION public.profit_por_cliente(_fecha_desde date DEFAULT NULL::date, _fecha_hasta date DEFAULT NULL::date, _modo text DEFAULT NULL::text, _cliente_id uuid DEFAULT NULL::uuid)
+ RETURNS TABLE(cliente_id uuid, cliente_nombre text, total_embarques bigint, venta_usd numeric, costo_usd numeric, venta_mxn numeric, costo_mxn numeric, embarques_sin_tc bigint)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $$
 DECLARE
   v_uid uuid := auth.uid();
   v_org uuid := public.org_scope();
@@ -91,6 +93,10 @@ BEGIN
       AND (_modo IS NULL OR e.modo::text = _modo)
       AND (_cliente_id IS NULL OR e.cliente_id = _cliente_id)
       AND (e.organization_id = v_org)
+      AND NOT EXISTS (
+        SELECT FROM public.embarque_consolidaciones c
+        WHERE c.organization_id=e.organization_id AND c.origen=e.id AND c.solicitud IS NULL
+      )
   ),
   ventas AS (
     SELECT v.embarque_id, SUM(v.venta_mxn) AS venta_mxn,
@@ -103,13 +109,19 @@ BEGIN
   costos AS (
     SELECT
       cc.embarque_id,
-      SUM(public.a_mxn(cc.monto, cc.moneda::text, b.tc_usd, b.tc_eur)) AS costo_mxn,
-      COUNT(*) FILTER (
-        WHERE public.a_mxn(cc.monto, cc.moneda::text, b.tc_usd, b.tc_eur) IS NULL
-      ) AS costo_sin_tc
-    FROM public.conceptos_costo cc
+      SUM(valuado.monto_mxn) AS costo_mxn,
+      COUNT(*) FILTER (WHERE valuado.monto_mxn IS NULL) AS costo_sin_tc
+    FROM mcp_privado.costos_atribuidos cc
     JOIN base b ON b.id = cc.embarque_id
-    WHERE cc.deleted_at IS NULL
+    CROSS JOIN LATERAL (
+      SELECT public.a_mxn(cc.monto,cc.moneda::text,
+        CASE WHEN cc.embarque_original=b.id THEN b.tc_usd ELSE
+          coalesce(nullif(cc.tc_usd_original,0),(SELECT d.usd_mxn FROM public.tc_dof_vigente(cc.fecha_original) d)) END,
+        CASE WHEN cc.embarque_original=b.id THEN b.tc_eur ELSE
+          coalesce(nullif(cc.tc_eur_original,0),(SELECT d.eur_mxn FROM public.tc_dof_vigente(cc.fecha_original) d)) END
+      ) monto_mxn
+    ) valuado
+    WHERE cc.deleted_at IS NULL AND cc.organization_id=v_org
     GROUP BY cc.embarque_id
   ),
   neto AS (

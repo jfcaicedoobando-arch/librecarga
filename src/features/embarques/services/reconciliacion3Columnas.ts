@@ -17,6 +17,7 @@ import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { supabase } from "@/integrations/supabase/client";
 import { obtenerEmbarqueInterno } from "./internoEmbarque";
 import { fetchReconciliacionEmbarque } from "./reconciliacionCostos";
+import { obtenerReconciliacionComplementaria } from "./reconciliacionComplementaria";
 import {
   obtenerCostosCotizacionVersion,
   type CostoVersionado,
@@ -81,6 +82,7 @@ export function completarCotizadosDesdeEmbarque(
 export async function obtenerReconciliacion3Columnas(
   embarqueId: string,
   umbrales: UmbralesVarianza = UMBRALES_DEFAULT,
+  complementaria = false,
 ): Promise<ResultadoReconciliacion3C> {
   const scope = captureAuthOperationScope();
   // 1. Meta del embarque (cotizacion_id). El delta de Fase 1 vive en
@@ -100,6 +102,14 @@ export async function obtenerReconciliacion3Columnas(
       tiene_cotizacion: false,
       version_aceptada: null,
     };
+  }
+  if (complementaria) {
+    const resultado = await obtenerReconciliacionComplementaria(embarqueId, {
+      usd: emb.tipo_cambio_usd,
+      eur: emb.tipo_cambio_eur,
+    }, umbrales);
+    scope.assertCurrent();
+    return resultado;
   }
 
   let cotizados: CostoVersionado[] = [];

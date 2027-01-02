@@ -24,9 +24,10 @@ const DECISION_NICE: Record<string, string> = {
 
 interface Props {
   embarqueId: string;
+  destinoComplementario?: boolean;
 }
 
-export function TabConciliacion({ embarqueId }: Props) {
+export function TabConciliacion({ embarqueId, destinoComplementario }: Props) {
   const { data: tarifaInfo } = useEmbarqueTarifaInfo(embarqueId);
   const decisionLabel = tarifaInfo?.tarifa_decision
     ? DECISION_NICE[tarifaInfo.tarifa_decision] ?? tarifaInfo.tarifa_decision
@@ -48,15 +49,17 @@ export function TabConciliacion({ embarqueId }: Props) {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle>Reconciliación 3 columnas (Cotizado · Refrescado · Real)</CardTitle>
+          <CardTitle>{destinoComplementario ? "Conciliación de costos de la fusión" : "Reconciliación 3 columnas (Cotizado · Refrescado · Real)"}</CardTitle>
         </CardHeader>
         <CardContent>
-          <ReconciliacionTresColumnas embarqueId={embarqueId} />
+          <ReconciliacionTresColumnas embarqueId={embarqueId} destinoComplementario={destinoComplementario} />
         </CardContent>
       </Card>
 
       <p className="text-body-sm text-muted-foreground">
-        El detalle por proveedor y las facturas ligadas ahora viven en la pestaña <span className="font-medium">Costos</span>.
+        {destinoComplementario ? "Consulta las facturas y los pagos en su expediente original." : <>
+          El detalle por proveedor y las facturas ligadas ahora viven en la pestaña <span className="font-medium">Costos</span>.
+        </>}
       </p>
     </div>
   );

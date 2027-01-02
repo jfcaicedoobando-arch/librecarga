@@ -118,4 +118,12 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0315_comprobacion_aplicacion_0314.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0316_reintegros_conciliados.sql", "0da2e83db230cc0d49ca41b3335a563d97c841df4db848061d5435aef89fe818"],
   ["0317_comprobacion_aplicacion_0316.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
+  ["0318_auditoria_embarques_mcp.sql", "011dac5f625617bf438210db64806e2305fe4ccdd8d3ec3885f61e82ac842142"],
+  ["0319_mcp_documentos_embarques.sql", "81d43f70a60a059a90e8ae8255a60fc0e755afc3d08b1baa6977a87a58f0a03d"],
+  ["0320_mcp_auditoria_financiera_embarque.sql", "763fe102130f96f9f619a04a3f19ff654f4c79583ab44b56933bb1c673fc5f06"],
+  ["0321_catalogo_auditoria_embarques.sql", "957dbe70101460c445339a3a7d95c170ef75497d28dae2ec60d81f04f85ef3fb"],
+  ["0322_consolidacion_complementaria.sql", "59355b285bfd774b457b9abffa48b8aa64efe9c0a6acaefe13973e66d661ac3d"],
+  ["0323_estimacion_complementaria_reportes.sql", "d643fbc375032458781f8eb751063c037cad8a03a9e26d871fcb7c576b74c7f9"],
+  ["0324_mcp_previsualizacion_complementaria.sql", "f8be91349edb0ecf533b77e8a3882936a21d7dbc742780fba8b6203179fd572c"],
+  ["0325_atribucion_costos_conciliacion.sql", "3abdd4c7cda21115d632d703bdb664916cb2bb92c94f0e51e995514bf58b0d0b"],
 ];

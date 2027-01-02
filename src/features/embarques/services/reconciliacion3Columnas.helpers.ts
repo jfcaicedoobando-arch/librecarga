@@ -36,6 +36,7 @@ export interface ResultadoReconciliacion3C {
   resumen: ResumenReconciliacion3C;
   tiene_cotizacion: boolean;
   version_aceptada: number | null;
+  complementaria?: boolean;
 }
 
 export * from "./reconciliacion3Columnas.csv";

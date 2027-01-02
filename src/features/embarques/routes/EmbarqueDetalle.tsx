@@ -1,4 +1,4 @@
-import { useLocation, useParams } from "react-router";
+import { useLocation, useParams, useSearchParams } from "react-router";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { useCallback, useState } from "react";
 
@@ -24,6 +24,7 @@ import { useRegisterBreadcrumbLabel } from "@/lib/contexts/BreadcrumbContext";
 import { DemorasPorAutorizar } from '../components/demoras/DemorasPorAutorizar';
 import { AprobacionMargenBorrador } from '../components/AprobacionMargenBorrador';
 import { AvisoConsolidacion } from '../components/AvisoConsolidacion';
+import { SeguimientoAuditoria } from '../components/SeguimientoAuditoria';
 import { useConsolidacionEmbarque } from '../hooks/useConsolidacionEmbarque';
 import { useEtiquetasMargen } from '../hooks/useEtiquetasMargen';
 import { EtiquetaMargenBajo } from '../components/EtiquetaMargenBajo';
@@ -46,14 +47,40 @@ const TABS_LEGACY: Record<string, (typeof TABS_VALIDOS)[number]> = {
   "proforma": "facturacion",
 };
 
-function puedeFusionarDocumental(estado: string, role: string | null) {
-  return estado === "Cerrado" && (role === "admin" || role === "admin_org");
+function puedeAdministrarEmbarque(role: string | null) {
+  return role === "admin" || role === "admin_org";
 }
 
 function useDetalleConsolidacion(embarque: { id: string; organization_id: string } | null | undefined, canEdit: boolean) {
   const consolidacion = useConsolidacionEmbarque(embarque?.organization_id ?? "", embarque?.id ?? "");
-  const antecedente = consolidacion.data?.modalidad === "documental" && consolidacion.data.cancelado;
-  return { consolidacion, antecedente, puedeEditarExpediente: canEdit && !antecedente };
+  const antecedente = !!consolidacion.data?.modalidad && consolidacion.data.cancelado;
+  const destinoComplementario = consolidacion.data?.modalidad === "complementaria" && !antecedente;
+  return { consolidacion, antecedente, destinoComplementario, puedeEditarExpediente: canEdit && !antecedente };
+}
+
+function estadosDetalle(embarque: ReturnType<typeof useEmbarqueResumen>["embarque"]) {
+  if (!embarque) return { estadoVisual: null, siguienteEstado: null };
+  const estadoVisual = calcularEstadoEmbarque(embarque.modo, embarque.tipo, embarque.etd,
+    embarque.eta, embarque.estado, embarque.fecha_llegada_real);
+  return { estadoVisual, siguienteEstado: estadoVisual ? getSiguienteEstado(estadoVisual) : null };
+}
+
+function useDialogoBaja(puedeEditar: boolean, esAdministrador: boolean, consultaVigente: boolean) {
+  const [parametros, cambiarParametros] = useSearchParams();
+  const [dialogEliminarAbierto, setDialogEliminarAbierto] = useState(false);
+  const revisarBaja = parametros.get('accion') === 'revisar-baja';
+  const puedeRevisarBaja = puedeEditar && esAdministrador && consultaVigente;
+  function cambiarDialogoBaja(abierto: boolean) {
+    setDialogEliminarAbierto(abierto);
+    if (!abierto && revisarBaja) {
+      cambiarParametros(prev => {
+        const siguiente = new URLSearchParams(prev);
+        siguiente.delete('accion');
+        return siguiente;
+      }, { replace: true });
+    }
+  }
+  return { abierto: dialogEliminarAbierto || (revisarBaja && puedeRevisarBaja), cambiarDialogoBaja };
 }
 
 /**
@@ -70,7 +97,7 @@ export default function EmbarqueDetalle() {
   const { activeTab, setActiveTab } = useTabsParam(TABS_VALIDOS, "resumen", "tab", TABS_LEGACY, state);
 
   const { embarque, isLoading, error, refetch } = useEmbarqueResumen(id);
-  const { consolidacion, antecedente, puedeEditarExpediente } = useDetalleConsolidacion(embarque, canEdit);
+  const { consolidacion, antecedente, destinoComplementario, puedeEditarExpediente } = useDetalleConsolidacion(embarque, canEdit);
   const expediente = embarque?.expediente;
   const [idBorradorTracking, setIdBorradorTracking] = useState<string | null>(null);
   const trackingModificado = idBorradorTracking === id;
@@ -91,7 +118,8 @@ export default function EmbarqueDetalle() {
   useDocumentTitle(expediente ? `Embarque ${expediente}` : "Embarque");
 
 
-  const [dialogEliminarAbierto, setDialogEliminarAbierto] = useState(false);
+  const esAdministrador = puedeAdministrarEmbarque(role);
+  const dialogoBaja = useDialogoBaja(puedeEditarExpediente, esAdministrador, consolidacion.isSuccess);
   const [dialogDuplicarAbierto, setDialogDuplicarAbierto] = useState(false);
 
   const { handleCompartirTracking, handleRevocarTracking, tieneLinkActivo, avisoEnlace,
@@ -99,10 +127,7 @@ export default function EmbarqueDetalle() {
 
   if (!isLoading && !error && !embarque) return <NotFoundState />;
 
-  const estadoVisual = embarque
-    ? calcularEstadoEmbarque(embarque.modo, embarque.tipo, embarque.etd, embarque.eta, embarque.estado, embarque.fecha_llegada_real)
-    : null;
-  const siguienteEstado = estadoVisual ? getSiguienteEstado(estadoVisual) : null;
+  const { estadoVisual, siguienteEstado } = estadosDetalle(embarque);
 
   return (
     <PageContainer>
@@ -130,14 +155,15 @@ export default function EmbarqueDetalle() {
               tieneLinkActivo={tieneLinkActivo}
               onCompartirTracking={handleCompartirTracking}
               onRevocarTracking={handleRevocarTracking}
-              onAbrirEliminar={() => confirmarSalida(() => setDialogEliminarAbierto(true))}
+              onAbrirEliminar={() => confirmarSalida(() => dialogoBaja.cambiarDialogoBaja(true))}
               onAbrirDuplicar={() => confirmarSalida(() => setDialogDuplicarAbierto(true))}
               onNavigateTab={cambiarTab}
               confirmarSalida={confirmarSalida}
             />
 
             <AvisoConsolidacion org={embarque.organization_id} id={embarque.id} consulta={consolidacion}
-              puedeFusionar={puedeFusionarDocumental(embarque.estado, role)} />
+              puedeFusionar={esAdministrador && embarque.estado === "Cerrado"} />
+            {esAdministrador && <SeguimientoAuditoria key={embarque.id} embarque={embarque.id} />}
             <AprobacionMargenBorrador id={embarque.id} estado={embarque.estado} canEdit={canEdit} />
             <DemorasPorAutorizar embarqueId={embarque.id} />
             <EtiquetaMargenBajo data={etiquetas.data?.[embarque.id]} detalle />
@@ -147,7 +173,8 @@ export default function EmbarqueDetalle() {
                 <AlertDescription>No se pudo consultar la etiqueta ni el autorizador del margen.</AlertDescription>
               </Alert>
             )}
-            <DialogEliminarEmbarque embarque={embarque} open={dialogEliminarAbierto} onOpenChange={setDialogEliminarAbierto} />
+            <DialogEliminarEmbarque embarque={embarque}
+              open={dialogoBaja.abierto} onOpenChange={dialogoBaja.cambiarDialogoBaja} />
             <DialogDuplicarEmbarque embarque={embarque} open={dialogDuplicarAbierto} onOpenChange={setDialogDuplicarAbierto} />
 
             <EmbarqueDetalleTabs
@@ -159,6 +186,7 @@ export default function EmbarqueDetalle() {
               estadoVisual={estadoVisual}
               canEdit={puedeEditarExpediente}
               antecedente={antecedente}
+              destinoComplementario={destinoComplementario}
               borradorNota={borradorNota}
             />
           </>

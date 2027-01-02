@@ -2528,5 +2528,69 @@
       "0317_comprobacion_aplicacion_0316.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0318_auditoria_embarques_mcp.sql",
+    "sha256": "011dac5f625617bf438210db64806e2305fe4ccdd8d3ec3885f61e82ac842142",
+    "replays": [
+      "0318_auditoria_embarques_mcp.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0319_mcp_documentos_embarques.sql",
+    "sha256": "81d43f70a60a059a90e8ae8255a60fc0e755afc3d08b1baa6977a87a58f0a03d",
+    "replays": [
+      "0319_mcp_documentos_embarques.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0320_mcp_auditoria_financiera_embarque.sql",
+    "sha256": "763fe102130f96f9f619a04a3f19ff654f4c79583ab44b56933bb1c673fc5f06",
+    "replays": [
+      "0320_mcp_auditoria_financiera_embarque.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0321_catalogo_auditoria_embarques.sql",
+    "sha256": "957dbe70101460c445339a3a7d95c170ef75497d28dae2ec60d81f04f85ef3fb",
+    "replays": [
+      "0321_catalogo_auditoria_embarques.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0322_consolidacion_complementaria.sql",
+    "sha256": "59355b285bfd774b457b9abffa48b8aa64efe9c0a6acaefe13973e66d661ac3d",
+    "replays": [
+      "0322_consolidacion_complementaria.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0323_estimacion_complementaria_reportes.sql",
+    "sha256": "d643fbc375032458781f8eb751063c037cad8a03a9e26d871fcb7c576b74c7f9",
+    "replays": [
+      "0323_estimacion_complementaria_reportes.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0324_mcp_previsualizacion_complementaria.sql",
+    "sha256": "f8be91349edb0ecf533b77e8a3882936a21d7dbc742780fba8b6203179fd572c",
+    "replays": [
+      "0324_mcp_previsualizacion_complementaria.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0325_atribucion_costos_conciliacion.sql",
+    "sha256": "3abdd4c7cda21115d632d703bdb664916cb2bb92c94f0e51e995514bf58b0d0b",
+    "replays": [
+      "0325_atribucion_costos_conciliacion.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
